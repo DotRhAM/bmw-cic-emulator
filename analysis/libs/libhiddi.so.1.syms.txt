@@ -1,0 +1,115 @@
+libhiddi.so.1: 114 named symbols, 114 shown
+  0x000095a4 OBJ   HiddcGlobals
+  0x00000000 FUNC UND  MsgSend_r
+  0x00000000 FUNC UND  MsgSendv_r
+  0x000093f8 OBJ   _DYNAMIC
+  0x000094c0 OBJ   _GLOBAL_OFFSET_TABLE_
+  0x000095a4 t0  __bss_start
+  0x00000000 FUNC UND  __get_errno_ptr
+  0x00008344 FUNC  __sdivsi3_i4
+  0x00001ac0 t0  _btext
+  0x000095a4 t0  _edata
+  0x000096f0 t0  _end
+  0x00008360 FUNC  _fini
+  0x000017b8 FUNC  _init
+  0x00000000 FUNC UND  calloc
+  0x00000000 FUNC UND  close
+  0x000032c0 FUNC  fill_local_info
+  0x00000000 FUNC UND  free
+  0x000067a0 FUNC  hidd_button_list_diff
+  0x000069c0 FUNC  hidd_button_list_same
+  0x00007460 FUNC  hidd_collection_usage
+  0x00007e60 FUNC  hidd_connect
+  0x00002fa0 FUNC  hidd_device_inserted
+  0x00002ee0 FUNC  hidd_device_lookup
+  0x00003200 FUNC  hidd_device_removed
+  0x000057a0 FUNC  hidd_device_report_usage
+  0x000027e0 FUNC  hidd_device_reset
+  0x00008260 FUNC  hidd_disconnect
+  0x00005940 FUNC  hidd_field_data_size
+  0x00005880 FUNC  hidd_field_log_max
+  0x00005840 FUNC  hidd_field_log_min
+  0x00005900 FUNC  hidd_field_usage_max
+  0x000058c0 FUNC  hidd_field_usage_min
+  0x00002420 FUNC  hidd_flush_buffers
+  0x00006620 FUNC  hidd_get_all_buttons
+  0x00006460 FUNC  hidd_get_buttons
+  0x000075c0 FUNC  hidd_get_collections
+  0x00002ba0 FUNC  hidd_get_device_instance
+  0x00005800 FUNC  hidd_get_field_properties
+  0x00002620 FUNC  hidd_get_idle
+  0x00002ae0 FUNC  hidd_get_indexed_string
+  0x00002900 FUNC  hidd_get_manufacturer_string
+  0x000024a0 FUNC  hidd_get_num_input_buffers
+  0x00003a60 FUNC  hidd_get_num_props
+  0x000029a0 FUNC  hidd_get_product_string
+  0x000026c0 FUNC  hidd_get_protocol
+  0x000022a0 FUNC  hidd_get_report
+  0x00002c40 FUNC  hidd_get_report_desc
+  0x000074c0 FUNC  hidd_get_report_instance
+  0x00003640 FUNC  hidd_get_report_props
+  0x00006e40 FUNC  hidd_get_scaled_usage_value
+  0x00002a40 FUNC  hidd_get_serial_number_string
+  0x00006d40 FUNC  hidd_get_usage_value
+  0x00007d80 FUNC  hidd_init_client_globals
+  0x00003280 FUNC  hidd_num_button_caps
+  0x00005980 FUNC  hidd_num_buttons
+  0x00005ac0 FUNC  hidd_num_values
+  0x00001d20 FUNC  hidd_report_attach
+  0x00007660 FUNC  hidd_report_collection
+  0x00002dc0 FUNC  hidd_report_desc
+  0x00001f00 FUNC  hidd_report_detach
+  0x00002520 FUNC  hidd_report_extra
+  0x00002ea0 FUNC  hidd_report_len
+  0x00002100 FUNC  hidd_reports_detach
+  0x000021c0 FUNC  hidd_send_report
+  0x00002860 FUNC  hidd_server_info
+  0x000070e0 FUNC  hidd_set_buttons
+  0x00002560 FUNC  hidd_set_idle
+  0x00002380 FUNC  hidd_set_num_input_buffers
+  0x00002740 FUNC  hidd_set_protocol
+  0x00006f80 FUNC  hidd_set_scaled_usage_value
+  0x00007360 FUNC  hidd_set_usage_value
+  0x000096e8 OBJ   hiddi_coroutines
+  0x00007880 FUNC  hiddi_eventloop
+  0x00007ba0 FUNC  hiddi_eventsetup
+  0x000076a0 FUNC  hiddi_filter
+  0x000096ec OBJ   hiddi_proxy
+  0x00007760 FUNC  hiddi_report_lookup
+  0x000096e0 OBJ   hiddi_sem
+  0x00001ac0 FUNC  hiddi_sendcmd
+  0x00001ce0 FUNC  hiddi_synchronise
+  0x00004a80 FUNC  hidp_add_to_report
+  0x00003ae0 FUNC  hidp_analyse_byte
+  0x00004780 FUNC  hidp_find_report
+  0x00003c20 FUNC  hidp_free_collection
+  0x00003f60 FUNC  hidp_free_hid_info
+  0x00003e80 FUNC  hidp_free_hid_reports
+  0x00003ba0 FUNC  hidp_free_litem
+  0x00003e00 FUNC  hidp_free_ltable
+  0x000042a0 FUNC  hidp_get_data
+  0x000043c0 FUNC  hidp_get_signed_data
+  0x000040c0 FUNC  hidp_init_gtable
+  0x00005040 FUNC  hidp_link_litem
+  0x00005360 FUNC  hidp_parse_descriptor
+  0x000044e0 FUNC  hidp_parse_gitem
+  0x00005180 FUNC  hidp_parse_litem
+  0x00004ba0 FUNC  hidp_parse_mitem
+  0x00004220 FUNC  hidp_pop_gtable
+  0x00004140 FUNC  hidp_push_gtable
+  0x00000000 FUNC UND  malloc
+  0x00000000 FUNC UND  memcpy
+  0x00000000 FUNC UND  memset
+  0x00000000 FUNC UND  open
+  0x00000000 FUNC UND  pthread_attr_destroy
+  0x00000000 FUNC UND  pthread_attr_init
+  0x00000000 FUNC UND  pthread_attr_setdetachstate
+  0x00000000 FUNC UND  pthread_attr_setstacksize
+  0x00000000 FUNC UND  pthread_create
+  0x00000000 FUNC UND  pthread_kill
+  0x00000000 FUNC UND  pthread_mutex_init
+  0x00000000 FUNC UND  pthread_sigmask
+  0x00000000 FUNC UND  realloc
+  0x00005e20 FUNC  set_data
+  0x00000000 FUNC UND  sigfillset
+  0x00005b00 FUNC  valueto32

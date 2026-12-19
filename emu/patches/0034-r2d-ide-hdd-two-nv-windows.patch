@@ -1,0 +1,151 @@
+diff -ru a/hw/ide/mmio.c b/hw/ide/mmio.c
+--- a/hw/ide/mmio.c	2026-12-19 11:51:29
++++ b/hw/ide/mmio.c	2026-12-19 11:51:29
+@@ -32,6 +32,7 @@
+ #include "hw/ide/mmio.h"
+ #include "hw/core/qdev-properties.h"
+ #include "ide-internal.h"
++#include "system/block-backend.h"
+ 
+ /***********************************************************/
+ /* MMIO based ide port
+@@ -58,6 +59,20 @@
+     ide_bus_reset(&s->bus);
+ }
+ 
++/*
++ * CIC emu (patch 0034): complete PIO sector transfers synchronously.  QNX devb-eide reads the status once after its interrupt wait
++ * (with a timeout counted in guest time); under single-thread TCG the asynchronous block request can still be pending then (BUSY),
++ * the driver takes it as an error and retries, and data words written while BUSY are dropped (proven: 412 KiB raw write, ~150 B lost
++ * per 16-sector block).  Draining the request inside the MMIO access that started it makes the device look like a fast disk.
++ */
++static void mmio_ide_sync(MMIOIDEState *s)
++{
++    IDEState *d = ide_bus_active_if(&s->bus);
++    if (d->blk && d->pio_aiocb) {
++        blk_drain(d->blk);
++    }
++}
++
+ static uint64_t mmio_ide_read(void *opaque, hwaddr addr,
+                               unsigned size)
+ {
+@@ -65,8 +80,12 @@
+     addr >>= s->shift;
+     if (addr & 7)
+         return ide_ioport_read(&s->bus, addr);
+-    else
+-        return ide_data_readw(&s->bus, 0);
++    else {
++        uint32_t v = size == 4 ? ide_data_readl(&s->bus, 0)      /* CIC emu (patch 0034): 32-bit PIO on the data register */
++                               : ide_data_readw(&s->bus, 0);
++        mmio_ide_sync(s);
++        return v;
++    }
+ }
+ 
+ static void mmio_ide_write(void *opaque, hwaddr addr,
+@@ -76,8 +95,11 @@
+     addr >>= s->shift;
+     if (addr & 7)
+         ide_ioport_write(&s->bus, addr, val);
++    else if (size == 4)         /* CIC emu (patch 0034): 32-bit PIO on the data register */
++        ide_data_writel(&s->bus, 0, val);
+     else
+         ide_data_writew(&s->bus, 0, val);
++    mmio_ide_sync(s);
+ }
+ 
+ static const MemoryRegionOps mmio_ide_ops = {
+diff -ru a/hw/sh4/r2d.c b/hw/sh4/r2d.c
+--- a/hw/sh4/r2d.c	2026-12-19 09:58:08
++++ b/hw/sh4/r2d.c	2026-12-19 11:51:29
+@@ -140,6 +140,9 @@
+             irl = irqtab[i].irl;
+         }
+     }
++    if (getenv("CICEMU_IRL_TRACE")) {
++        fprintf(stderr, "r2d-irl: irlmon=%04x irlmsk=%04x cicmask=%08x -> irl %d\n", fpga->irlmon, fpga->irlmsk, fpga->cicmask, irl);
++    }
+     qemu_set_irq(fpga->irl, irl ^ 15);
+ }
+ 
+@@ -352,33 +355,64 @@
+                           0x555, 0x2aa, 0);
+ 
+     /*
+-     * CIC emu (patch 0033): an SMC91C111 Ethernet controller in area 1 at 0x05000000, only when the command line asks for one
++     * CIC emu (patch 0033): an SMC91C111 Ethernet controller in area 1 at 0x04800000 (0x05000000 until patch 0034), only when the command line asks for one
+      * (-nic ...,model=smc91c111), so every other run is unchanged.  Non-PCI (the r2d SH7751 PCIC model does not match the
+      * SH7785 PCI server); the guest uses the QNX SDK's devn-smc9000.so.  Its interrupt goes through the FPGA IRL encoder on the
+      * line of the CF/IDE controller this board no longer has (IRL level 1); that line is unmasked in the FPGA's IRLMSK here
+      * because no guest software programs the r2d FPGA.
+      */
+     /*
+-     * CIC emu (patch 0033): optional host-backed, non-volatile memory window at 0x06800000 (area 1, outside the guest's RAM in the
+-     * syspage), only when the command line defines `-object memory-backend-file,id=cicnv,...,share=on`.  The guest runs devf-ram on
+-     * it (-s0x06800000,SIZE), i.e. a QNX flash file system whose bytes live in a host file and survive QEMU kill/system_reset.
++     * CIC emu (patch 0033, replaced by 0034): optional host-backed, non-volatile memory windows in area 1, outside the guest's RAM
++     * in the syspage, each only when the command line defines its `-object memory-backend-file,id=...,share=on`:
++     *   cicnv   at 0x06000000, <= 32 MiB: the car's EFS_RO flash file system (fs0p3 copy)
++     *   cicnv2  at 0x05000000, <= 16 MiB: the car's equalizing + HBpersistence + logistics file systems (fs0p1, fs0p5, fs0p6 copies)
++     * The guest runs one devf-ram array per window (-i9 / -i10, never /dev/fs0*).  devf-ram takes the largest power of two dividing
++     * its window size as the chip size, hence two power-of-two windows instead of one.  The bytes live in the host files and survive
++     * QEMU kill/system_reset.
+      */
+     {
+-        Object *nv = object_resolve_path_type("/objects/cicnv", TYPE_MEMORY_BACKEND, NULL);
+-        if (nv) {
+-            HostMemoryBackend *be = MEMORY_BACKEND(nv);
+-            MemoryRegion *mr = host_memory_backend_get_memory(be);
+-            if (memory_region_size(mr) <= 0x01800000) {
+-                host_memory_backend_set_mapped(be, true);
+-                memory_region_add_subregion(address_space_mem, 0x06800000, mr);
+-            } else {
+-                error_report("cicnv: larger than 24 MiB, not mapped");
++        static const struct { const char *path; hwaddr base; uint64_t max; } nvw[] = {
++            { "/objects/cicnv", 0x06000000, 0x02000000 }, { "/objects/cicnv2", 0x05000000, 0x01000000 },
++        };
++        for (int i = 0; i < 2; i++) {
++            Object *nv = object_resolve_path_type(nvw[i].path, TYPE_MEMORY_BACKEND, NULL);
++            if (nv) {
++                HostMemoryBackend *be = MEMORY_BACKEND(nv);
++                MemoryRegion *mr = host_memory_backend_get_memory(be);
++                if (memory_region_size(mr) <= nvw[i].max) {
++                    host_memory_backend_set_mapped(be, true);
++                    memory_region_add_subregion(address_space_mem, nvw[i].base, mr);
++                } else {
++                    error_report("%s: larger than its window, not mapped", nvw[i].path);
++                }
+             }
+         }
+     }
+ 
++    /*
++     * CIC emu (patch 0034): the HDD.  The car's disk hangs off an IDE channel of the Harman FPGA (devb-eide-hbfpga, PCI
++     * 10EE:7534, not modelled); here one plain ATA channel (QEMU mmio-ide, registers 1 byte apart = ISA layout) with the
++     * command block at 0x04900000 and the control block at 0x04900206 (as 0x1F0 / 0x3F6), interrupt on the FPGA IRL line of
++     * the absent CF card-detect (IRL level 2, QNX irq 2), only when the command line gives `-drive if=ide,index=0,...` (index=1 = slave).  The
++     * guest runs the QNX SDK's devb-eide with the car's io-blk/cam-disk/fs-qnx6 modules.
++     */
++    {
++        DriveInfo *hd = drive_get(IF_IDE, 0, 0);
++        if (hd) {
++            DeviceState *ide = qdev_new(TYPE_MMIO_IDE);
++            SysBusDevice *ibus = SYS_BUS_DEVICE(ide);
++            qdev_prop_set_uint32(ide, "shift", 0);
++            sysbus_connect_irq(ibus, 0, &fpga->irq[CF_CD]);     /* before realize: mmio-ide copies its irq at realize */
++            sysbus_realize_and_unref(ibus, &error_fatal);
++            mmio_ide_init_drives(ide, hd, drive_get(IF_IDE, 0, 1));   /* slave: the factory seed disk, first boot only */
++            sysbus_mmio_map(ibus, 0, 0x04900000);
++            sysbus_mmio_map(ibus, 1, 0x04900206);
++            fpga->irlmsk |= irqtab[CF_CD].msk;
++        }
++    }
++
+     if (qemu_find_nic_info("smc91c111", false, NULL)) {
+-        smc91c111_init(0x05000000, &fpga->irq[CF_IDE]);
++        smc91c111_init(0x04800000, &fpga->irq[CF_IDE]);   /* 0034: moved from 0x05000000 (NV window) */
+         fpga->irlmsk |= irqtab[CF_IDE].msk;
+     }
+ 

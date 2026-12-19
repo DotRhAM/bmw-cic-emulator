@@ -1,0 +1,110 @@
+--- a/hw/display/sm501.c	2026-12-19 00:26:25
++++ b/hw/display/sm501.c	2026-12-18 23:53:08
+@@ -417,7 +417,7 @@
+  *     +0x14 FMT: bits 1:0 bytes per pixel - 1 (1, 2 or 4 bytes); bits 9:8 conversion of 32-bit source words:
+  *           0 none, 1 rotate right 8 (word 0xRRGGBBAA -> 0xAARRGGBB), 2 rotate left 8 (the reverse);
+  *           bit 10: (blend ops) the destination holds 0xRRGGBBAA words (read rotated right 8, written back rotated left 8);
+- *           bits 15:12 operation: 0 COPY, 1 BLEND, 2 ALPHA, 3 FILLMAP (below)
++ *           bits 15:12 operation: 0 COPY, 1 BLEND, 2 ALPHA, 3 FILLMAP (below), 4 FILL (32-bit words = CONSTA, no source)
+  *     +0x18 GO   write: execute (synchronously; COPY has memmove semantics for overlapping rectangles) and free the bank;
+  *                read: result of the last operation of this bank (0 ok, 1 rejected: out of local memory / bad parameters)
+  *     +0x1c MODE (QNX DISP_BLEND mode word)  +0x20 M1  +0x24 M2  +0x28 KEEP (destination bits kept)  +0x2c CONSTA / FG colour
+@@ -428,10 +428,13 @@
+  *          DISP_ALPHA_M1 origin: constant / source pixel alpha; M2 origin none -> M2 = M1):
+  *          c = min(255, (Sc*m1 + Dc*(255-m1) + 255) >> 8) per colour lane, alpha = min(255, (m1*m1 + (255-m1)*m2 + 255) >> 8),
+  *          then out = (out & ~KEEP) | (D & KEEP).  Other modes are rejected.
++ *          M1 origin 0x50000 (source pixel alpha scaled by the constant, the HMI's fades): m1 = ((M1 * Sa + 255) >> 8) & 255.
+  *   ALPHA  only the destination alpha byte changes: a = (sA*fs + dA*fd + 127) / 255 with the QNX factor codes of MODE applied to
+  *          alpha (M1/M2 = source/destination alpha or the constants M1/M2 per the origin bits), clamped to 255.
+  *   FILLMAP  solid fill with the colour FG through an alpha map (libffb, mode 0x80102): m = map byte, the map is tiled from
+  *          (mx, my) at the rectangle's top-left corner; every lane L = min(255, (FG_L*m + D_L*(255-m) + 255) >> 8), then KEEP.
++ *          Mode 0xc0102 (map scaled by the constant, faded text; one plain libffb call, no lane split):
++ *          m = ((M1 * map byte + 255) >> 8) & 255 for the colour lanes; alpha lane as in BLEND with m1 = m2 = m.
+  */
+ #define SM501_QLAYERS                   0x0F0000
+ 
+@@ -1944,13 +1947,15 @@
+     uint32_t mode = b[Q2_MODE / 4], keep = b[Q2_KEEP / 4], k1 = b[Q2_M1 / 4] & 255, k2 = b[Q2_M2 / 4] & 255;
+     uint32_t o1 = mode & 0x00ff0000u, o2 = mode & 0x0f000000u;
+ 
+-    if (op == 1 && ((mode & 0xffff) != 0x0102 || (o1 != 0 && o1 != 0x10000 && o1 != 0x40000) || o2)) {
++    if (op == 1 && ((mode & 0xffff) != 0x0102 ||
++                    (o1 != 0 && o1 != 0x10000 && o1 != 0x40000 && o1 != 0x50000) || o2)) {
+         return 1;                                 /* only the verified libffb path */
+     }
+     if (op == 3) {
+         uint32_t mx0 = b[Q2_MAPXY / 4] & 0xffff, my = b[Q2_MAPXY / 4] >> 16, mw = b[Q2_MAPWH / 4] & 0xffff;
+         uint32_t mh = b[Q2_MAPWH / 4] >> 16, fg = b[Q2_CONSTA / 4];
+-        if (mode != 0x80102 || !mw || !mh || mx0 >= mw || my >= mh ||
++        uint32_t km = b[Q2_M1 / 4];               /* full word, as libffb multiplies it */
++        if ((mode != 0x80102 && mode != 0xc0102) || !mw || !mh || mx0 >= mw || my >= mh ||
+             (uint64_t)src + (uint64_t)(mh - 1) * ss + mw > memory_region_size(&s->local_mem_region)) {
+             return 1;
+         }
+@@ -1961,12 +1966,18 @@
+             for (x = 0; x < w; x++, mx = mx + 1 == mw ? 0 : mx + 1) {
+                 uint32_t dv = ldl_le_p(dp + 4 * x), m = mp[mx], out = 0;
+                 int sh;
++                if (mode == 0xc0102) {            /* libffb.so.2 0xd480: map byte scaled by the constant M1 */
++                    m = ((km * m + 255) >> 8) & 255;
++                }
+                 if (dswap) {
+                     dv = ror32(dv, 8);
+                 }
+                 for (sh = 0; sh <= 24; sh += 8) {
+                     out |= MIN(255, (((fg >> sh) & 255) * m + ((dv >> sh) & 255) * (255 - m) + 255) >> 8) << sh;
+                 }
++                if (mode == 0xc0102) {            /* libffb's own alpha lane (same as BLEND): from M1/M2, not the pixels */
++                    out = (out & 0x00ffffffu) | (MIN(255, (m * m + (255 - m) * m + 255) >> 8) << 24);
++                }
+                 out = (out & ~keep) | (dv & keep);
+                 stl_le_p(dp + 4 * x, dswap ? rol32(out, 8) : out);
+             }
+@@ -1990,8 +2001,15 @@
+             da = dv >> 24;
+             if (op == 1) {
+                 uint32_t r, g, bl, a;
+-                m1 = o1 == 0x10000 ? sa : k1;
++                if (o1 == 0x50000) {              /* libffb.so.2 0xd420: source alpha scaled by the constant M1 */
++                    m1 = ((b[Q2_M1 / 4] * sa + 255) >> 8) & 255;
++                } else {
++                    m1 = o1 == 0x10000 ? sa : k1;
++                }
+                 m2 = m1;
++                if (m1 == 0 && (keep >> 24) == 255) {
++                    continue;                     /* every colour lane: (D*255 + 255) >> 8 = D; alpha kept: no change */
++                }
+                 r = MIN(255, (((sv >> 16) & 255) * m1 + ((dv >> 16) & 255) * (255 - m1) + 255) >> 8);
+                 g = MIN(255, (((sv >> 8) & 255) * m1 + ((dv >> 8) & 255) * (255 - m1) + 255) >> 8);
+                 bl = MIN(255, ((sv & 255) * m1 + (dv & 255) * (255 - m1) + 255) >> 8);
+@@ -2030,17 +2048,28 @@
+     uint64_t size = memory_region_size(&s->local_mem_region), y;
+     int dir = 1, y0 = 0, op = (b[Q2_FMT / 4] >> 12) & 15;
+ 
+-    if (bpp == 3 || (conv && bpp != 4) || conv == 3 || op > 3 || (op && bpp != 4)) {
++    if (bpp == 3 || (conv && bpp != 4) || conv == 3 || op > 4 || (op && bpp != 4)) {
+         return 1;
+     }
+     if (!w || !h) {
+         return 0;
+     }
+-    if ((op != 3 && (uint64_t)src + (uint64_t)(h - 1) * ss + (uint64_t)w * bpp > size) ||
++    if ((op < 3 && (uint64_t)src + (uint64_t)(h - 1) * ss + (uint64_t)w * bpp > size) ||
+         (uint64_t)dst + (uint64_t)(h - 1) * ds + (uint64_t)w * bpp > size) {
+         qemu_log_mask(LOG_GUEST_ERROR, "sm501: 2D copy outside local memory (src 0x%x dst 0x%x %ux%u)\n",
+                       src, dst, w, h);
+         return 1;
++    }
++    if (op == 4) {                                /* FILL: the guest's solid rectangle (libffb ffb_draw_solid_rect_32) */
++        uint32_t x, c = b[Q2_CONSTA / 4];
++        for (y = 0; y < h; y++) {
++            uint8_t *dp = s->local_mem + dst + y * ds;
++            for (x = 0; x < w; x++) {
++                stl_le_p(dp + 4 * x, c);
++            }
++            memory_region_set_dirty(&s->local_mem_region, dst + y * ds, w * 4);
++        }
++        return 0;
+     }
+     if (op) {
+         return sm501_q2_blend(s, b, op);

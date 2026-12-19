@@ -1,0 +1,789 @@
+   135c0:	86 2f       	mov.l	r8,@-r15
+   135c2:	96 2f       	mov.l	r9,@-r15
+   135c4:	a6 2f       	mov.l	r10,@-r15
+   135c6:	b6 2f       	mov.l	r11,@-r15
+   135c8:	c6 2f       	mov.l	r12,@-r15
+   135ca:	d6 2f       	mov.l	r13,@-r15
+   135cc:	e6 2f       	mov.l	r14,@-r15
+   135ce:	22 4f       	sts.l	pr,@-r15
+   135d0:	3a c7       	mova	0x136bc,r0
+   135d2:	3a dc       	mov.l	0x136bc,r12	! 0x17274
+   135d4:	0c 3c       	add	r0,r12
+   135d6:	cc 7f       	add	#-52,r15
+   135d8:	41 1f       	mov.l	r4,@(4,r15)
+   135da:	62 1f       	mov.l	r6,@(8,r15)
+   135dc:	73 66       	mov	r7,r6
+   135de:	00 e0       	mov	#0,r0
+   135e0:	05 1f       	mov.l	r0,@(20,r15)
+   135e2:	06 1f       	mov.l	r0,@(24,r15)
+   135e4:	50 e1       	mov	#80,r1
+   135e6:	f2 52       	mov.l	@(8,r15),r2
+   135e8:	17 02       	mul.l	r1,r2
+   135ea:	1a 01       	sts	macl,r1
+   135ec:	63 69       	mov	r6,r9
+   135ee:	1c 39       	add	r1,r9
+   135f0:	63 90       	mov.w	0x136ba,r0	! 0x12fc
+   135f2:	6e 02       	mov.l	@(r0,r6),r2
+   135f4:	f8 70       	add	#-8,r0
+   135f6:	2c e1       	mov	#44,r1
+   135f8:	17 02       	mul.l	r1,r2
+   135fa:	1a 01       	sts	macl,r1
+   135fc:	6e 02       	mov.l	@(r0,r6),r2
+   135fe:	2c 31       	add	r2,r1
+   13600:	15 51       	mov.l	@(20,r1),r1
+   13602:	1c 1f       	mov.l	r1,@(48,r15)
+   13604:	46 52       	mov.l	@(24,r4),r2
+   13606:	53 60       	mov	r5,r0
+   13608:	01 88       	cmp/eq	#1,r0
+   1360a:	02 8b       	bf	0x13612
+   1360c:	2c d1       	mov.l	0x136c0,r1	! 0x140000
+   1360e:	01 a0       	bra	0x13614
+   13610:	09 00       	nop	
+   13612:	2c d1       	mov.l	0x136c4,r1	! 0x100000
+   13614:	23 68       	mov	r2,r8
+   13616:	1c 38       	add	r1,r8
+   13618:	9f 51       	mov.l	@(60,r9),r1
+   1361a:	13 1f       	mov.l	r1,@(12,r15)
+   1361c:	96 52       	mov.l	@(24,r9),r2
+   1361e:	e2 e1       	mov	#-30,r1
+   13620:	23 60       	mov	r2,r0
+   13622:	1d 40       	shld	r1,r0
+   13624:	02 88       	cmp/eq	#2,r0
+   13626:	0b 89       	bt	0x13640
+   13628:	03 88       	cmp/eq	#3,r0
+   1362a:	29 89       	bt	0x13680
+   1362c:	33 a0       	bra	0x13696
+   1362e:	09 00       	nop	
+   13630:	09 00       	nop	
+   13632:	09 00       	nop	
+   13634:	09 00       	nop	
+   13636:	09 00       	nop	
+   13638:	09 00       	nop	
+   1363a:	09 00       	nop	
+   1363c:	09 00       	nop	
+   1363e:	09 00       	nop	
+   13640:	f3 50       	mov.l	@(12,r15),r0
+   13642:	29 40       	shlr16	r0
+   13644:	f8 c9       	and	#-8,r0
+   13646:	18 40       	shll8	r0
+   13648:	01 40       	shlr	r0
+   1364a:	03 61       	mov	r0,r1
+   1364c:	f3 50       	mov.l	@(12,r15),r0
+   1364e:	19 40       	shlr8	r0
+   13650:	f8 c9       	and	#-8,r0
+   13652:	08 40       	shll2	r0
+   13654:	13 62       	mov	r1,r2
+   13656:	0b 22       	or	r0,r2
+   13658:	f3 50       	mov.l	@(12,r15),r0
+   1365a:	f8 c9       	and	#-8,r0
+   1365c:	03 61       	mov	r0,r1
+   1365e:	09 41       	shlr2	r1
+   13660:	01 41       	shlr	r1
+   13662:	1b 22       	or	r1,r2
+   13664:	23 1f       	mov.l	r2,@(12,r15)
+   13666:	16 a0       	bra	0x13696
+   13668:	09 00       	nop	
+   1366a:	09 00       	nop	
+   1366c:	09 00       	nop	
+   1366e:	09 00       	nop	
+   13670:	09 00       	nop	
+   13672:	09 00       	nop	
+   13674:	09 00       	nop	
+   13676:	09 00       	nop	
+   13678:	09 00       	nop	
+   1367a:	09 00       	nop	
+   1367c:	09 00       	nop	
+   1367e:	09 00       	nop	
+   13680:	f3 51       	mov.l	@(12,r15),r1
+   13682:	29 41       	shlr16	r1
+   13684:	1c 61       	extu.b	r1,r1
+   13686:	28 41       	shll16	r1
+   13688:	0f d2       	mov.l	0x136c8,r2	! 0xff00
+   1368a:	f3 53       	mov.l	@(12,r15),r3
+   1368c:	39 22       	and	r3,r2
+   1368e:	2b 21       	or	r2,r1
+   13690:	3c 62       	extu.b	r3,r2
+   13692:	2b 21       	or	r2,r1
+   13694:	13 1f       	mov.l	r1,@(12,r15)
+   13696:	9f 51       	mov.l	@(60,r9),r1
+   13698:	0c d2       	mov.l	0x136cc,r2	! 0x80000000
+   1369a:	29 21       	and	r2,r1
+   1369c:	f3 50       	mov.l	@(12,r15),r0
+   1369e:	1b 20       	or	r1,r0
+   136a0:	03 1f       	mov.l	r0,@(12,r15)
+   136a2:	95 51       	mov.l	@(20,r9),r1
+   136a4:	14 1f       	mov.l	r1,@(16,r15)
+   136a6:	07 e1       	mov	#7,r1
+   136a8:	f2 52       	mov.l	@(8,r15),r2
+   136aa:	16 32       	cmp/hi	r1,r2
+   136ac:	18 89       	bt	0x136e0
+   136ae:	23 61       	mov	r2,r1
+   136b0:	07 c7       	mova	0x136d0,r0
+   136b2:	1c 31       	add	r1,r1
+   136b4:	1d 01       	mov.w	@(r0,r1),r1
+   136b6:	23 01       	braf	r1
+   136b8:	09 00       	nop	
+   136ba:	fc 12       	mov.l	r15,@(48,r2)
+   136bc:	74 72       	add	#116,r2
+   136c2:	14 00       	mov.b	r1,@(r0,r0)
+   136c8:	00 ff       	fadd	fr0,fr15
+   136ce:	00 80       	mov.b	r0,@(0,r0)
+   136d0:	26 00       	mov.l	r2,@(r0,r0)
+   136d2:	86 00       	mov.l	r8,@(r0,r0)
+   136d4:	26 01       	mov.l	r2,@(r0,r1)
+   136d6:	86 01       	mov.l	r8,@(r0,r1)
+   136d8:	06 02       	mov.l	r0,@(r0,r2)
+   136da:	66 02       	mov.l	r6,@(r0,r2)
+   136dc:	c6 02       	mov.l	r12,@(r0,r2)
+   136de:	26 03       	mov.l	r2,@(r0,r3)
+   136e0:	83 61       	mov	r8,r1
+   136e2:	20 71       	add	#32,r1
+   136e4:	17 1f       	mov.l	r1,@(28,r15)
+   136e6:	cf 91       	mov.w	0x13888,r1	! 0x110
+   136e8:	83 67       	mov	r8,r7
+   136ea:	1c 37       	add	r1,r7
+   136ec:	83 62       	mov	r8,r2
+   136ee:	24 72       	add	#36,r2
+   136f0:	28 1f       	mov.l	r2,@(32,r15)
+   136f2:	83 63       	mov	r8,r3
+   136f4:	28 73       	add	#40,r3
+   136f6:	39 1f       	mov.l	r3,@(36,r15)
+   136f8:	83 60       	mov	r8,r0
+   136fa:	2c 70       	add	#44,r0
+   136fc:	0a 1f       	mov.l	r0,@(40,r15)
+   136fe:	83 61       	mov	r8,r1
+   13700:	2e 71       	add	#46,r1
+   13702:	1b 1f       	mov.l	r1,@(44,r15)
+   13704:	c1 91       	mov.w	0x1388a,r1	! 0x114
+   13706:	83 6e       	mov	r8,r14
+   13708:	1c 3e       	add	r1,r14
+   1370a:	02 71       	add	#2,r1
+   1370c:	83 6d       	mov	r8,r13
+   1370e:	1c 3d       	add	r1,r13
+   13710:	02 71       	add	#2,r1
+   13712:	83 6b       	mov	r8,r11
+   13714:	1c 3b       	add	r1,r11
+   13716:	02 71       	add	#2,r1
+   13718:	83 6a       	mov	r8,r10
+   1371a:	1c 3a       	add	r1,r10
+   1371c:	9a 71       	add	#-102,r1
+   1371e:	83 64       	mov	r8,r4
+   13720:	1c 34       	add	r1,r4
+   13722:	b3 91       	mov.w	0x1388c,r1	! 0x1a0
+   13724:	7e a1       	bra	0x13a24
+   13726:	09 00       	nop	
+   13728:	09 00       	nop	
+   1372a:	09 00       	nop	
+   1372c:	09 00       	nop	
+   1372e:	09 00       	nop	
+   13730:	09 00       	nop	
+   13732:	09 00       	nop	
+   13734:	09 00       	nop	
+   13736:	09 00       	nop	
+   13738:	09 00       	nop	
+   1373a:	09 00       	nop	
+   1373c:	09 00       	nop	
+   1373e:	09 00       	nop	
+   13740:	a5 91       	mov.w	0x1388e,r1	! 0x1304
+   13742:	17 05       	mul.l	r1,r5
+   13744:	1a 00       	sts	macl,r0
+   13746:	a3 91       	mov.w	0x13890,r1	! 0x152c
+   13748:	f1 52       	mov.l	@(4,r15),r2
+   1374a:	2c 31       	add	r2,r1
+   1374c:	1e 01       	mov.l	@(r0,r1),r1
+   1374e:	18 21       	tst	r1,r1
+   13750:	08 89       	bt	0x13764
+   13752:	24 e1       	mov	#36,r1
+   13754:	17 05       	mul.l	r1,r5
+   13756:	1a 00       	sts	macl,r0
+   13758:	9b 91       	mov.w	0x13892,r1	! 0x23c
+   1375a:	2c 31       	add	r2,r1
+   1375c:	1e 01       	mov.l	@(r0,r1),r1
+   1375e:	14 1f       	mov.l	r1,@(16,r15)
+   13760:	09 a0       	bra	0x13776
+   13762:	09 00       	nop	
+   13764:	95 53       	mov.l	@(20,r9),r3
+   13766:	34 1f       	mov.l	r3,@(16,r15)
+   13768:	94 91       	mov.w	0x13894,r1	! 0xfc
+   1376a:	83 63       	mov	r8,r3
+   1376c:	1c 33       	add	r1,r3
+   1376e:	39 51       	mov.l	@(36,r3),r1
+   13770:	4c d2       	mov.l	0x138a4,r2	! 0xfcffffff
+   13772:	29 21       	and	r2,r1
+   13774:	19 13       	mov.l	r1,@(36,r3)
+   13776:	f4 57       	mov.l	@(16,r15),r7
+   13778:	7c 18       	mov.l	r7,@(48,r8)
+   1377a:	8b 91       	mov.w	0x13894,r1	! 0xfc
+   1377c:	83 63       	mov	r8,r3
+   1377e:	1c 33       	add	r1,r3
+   13780:	39 51       	mov.l	@(36,r3),r1
+   13782:	49 d2       	mov.l	0x138a8,r2	! 0x3000000
+   13784:	29 21       	and	r2,r1
+   13786:	96 52       	mov.l	@(24,r9),r2
+   13788:	2b 21       	or	r2,r1
+   1378a:	19 13       	mov.l	r1,@(36,r3)
+   1378c:	83 90       	mov.w	0x13896,r0	! 0x280
+   1378e:	6e 01       	mov.l	@(r0,r6),r1
+   13790:	18 21       	tst	r1,r1
+   13792:	03 89       	bt	0x1379c
+   13794:	f1 54       	mov.l	@(4,r15),r4
+   13796:	45 d1       	mov.l	0x138ac,r1	! 0xfffffc84
+   13798:	03 01       	bsrf	r1
+   1379a:	09 00       	nop	
+   1379c:	83 60       	mov	r8,r0
+   1379e:	30 70       	add	#48,r0
+   137a0:	07 1f       	mov.l	r0,@(28,r15)
+   137a2:	79 91       	mov.w	0x13898,r1	! 0x120
+   137a4:	83 67       	mov	r8,r7
+   137a6:	1c 37       	add	r1,r7
+   137a8:	83 61       	mov	r8,r1
+   137aa:	34 71       	add	#52,r1
+   137ac:	18 1f       	mov.l	r1,@(32,r15)
+   137ae:	83 62       	mov	r8,r2
+   137b0:	38 72       	add	#56,r2
+   137b2:	29 1f       	mov.l	r2,@(36,r15)
+   137b4:	fa 1f       	mov.l	r15,@(40,r15)
+   137b6:	fb 1f       	mov.l	r15,@(44,r15)
+   137b8:	6f 91       	mov.w	0x1389a,r1	! 0x124
+   137ba:	83 6e       	mov	r8,r14
+   137bc:	1c 3e       	add	r1,r14
+   137be:	02 71       	add	#2,r1
+   137c0:	83 6d       	mov	r8,r13
+   137c2:	1c 3d       	add	r1,r13
+   137c4:	02 71       	add	#2,r1
+   137c6:	83 6b       	mov	r8,r11
+   137c8:	1c 3b       	add	r1,r11
+   137ca:	02 71       	add	#2,r1
+   137cc:	83 6a       	mov	r8,r10
+   137ce:	1c 3a       	add	r1,r10
+   137d0:	5e 71       	add	#94,r1
+   137d2:	83 64       	mov	r8,r4
+   137d4:	1c 34       	add	r1,r4
+   137d6:	1c 71       	add	#28,r1
+   137d8:	24 a1       	bra	0x13a24
+   137da:	09 00       	nop	
+   137dc:	09 00       	nop	
+   137de:	09 00       	nop	
+   137e0:	83 63       	mov	r8,r3
+   137e2:	40 73       	add	#64,r3
+   137e4:	37 1f       	mov.l	r3,@(28,r15)
+   137e6:	59 91       	mov.w	0x1389c,r1	! 0x130
+   137e8:	83 67       	mov	r8,r7
+   137ea:	1c 37       	add	r1,r7
+   137ec:	83 60       	mov	r8,r0
+   137ee:	44 70       	add	#68,r0
+   137f0:	08 1f       	mov.l	r0,@(32,r15)
+   137f2:	83 61       	mov	r8,r1
+   137f4:	48 71       	add	#72,r1
+   137f6:	19 1f       	mov.l	r1,@(36,r15)
+   137f8:	83 62       	mov	r8,r2
+   137fa:	54 72       	add	#84,r2
+   137fc:	2a 1f       	mov.l	r2,@(40,r15)
+   137fe:	16 73       	add	#22,r3
+   13800:	3b 1f       	mov.l	r3,@(44,r15)
+   13802:	4c 91       	mov.w	0x1389e,r1	! 0x134
+   13804:	83 6e       	mov	r8,r14
+   13806:	1c 3e       	add	r1,r14
+   13808:	02 71       	add	#2,r1
+   1380a:	83 6d       	mov	r8,r13
+   1380c:	1c 3d       	add	r1,r13
+   1380e:	02 71       	add	#2,r1
+   13810:	83 6b       	mov	r8,r11
+   13812:	1c 3b       	add	r1,r11
+   13814:	02 71       	add	#2,r1
+   13816:	83 6a       	mov	r8,r10
+   13818:	1c 3a       	add	r1,r10
+   1381a:	52 71       	add	#82,r1
+   1381c:	83 64       	mov	r8,r4
+   1381e:	1c 34       	add	r1,r4
+   13820:	1c 71       	add	#28,r1
+   13822:	ff a0       	bra	0x13a24
+   13824:	09 00       	nop	
+   13826:	09 00       	nop	
+   13828:	09 00       	nop	
+   1382a:	09 00       	nop	
+   1382c:	09 00       	nop	
+   1382e:	09 00       	nop	
+   13830:	09 00       	nop	
+   13832:	09 00       	nop	
+   13834:	09 00       	nop	
+   13836:	09 00       	nop	
+   13838:	09 00       	nop	
+   1383a:	09 00       	nop	
+   1383c:	09 00       	nop	
+   1383e:	09 00       	nop	
+   13840:	83 67       	mov	r8,r7
+   13842:	58 77       	add	#88,r7
+   13844:	77 1f       	mov.l	r7,@(28,r15)
+   13846:	2b 91       	mov.w	0x138a0,r1	! 0x140
+   13848:	83 67       	mov	r8,r7
+   1384a:	1c 37       	add	r1,r7
+   1384c:	83 60       	mov	r8,r0
+   1384e:	5c 70       	add	#92,r0
+   13850:	08 1f       	mov.l	r0,@(32,r15)
+   13852:	83 61       	mov	r8,r1
+   13854:	60 71       	add	#96,r1
+   13856:	19 1f       	mov.l	r1,@(36,r15)
+   13858:	83 62       	mov	r8,r2
+   1385a:	6c 72       	add	#108,r2
+   1385c:	2a 1f       	mov.l	r2,@(40,r15)
+   1385e:	83 63       	mov	r8,r3
+   13860:	6e 73       	add	#110,r3
+   13862:	3b 1f       	mov.l	r3,@(44,r15)
+   13864:	1d 91       	mov.w	0x138a2,r1	! 0x144
+   13866:	83 6e       	mov	r8,r14
+   13868:	1c 3e       	add	r1,r14
+   1386a:	02 71       	add	#2,r1
+   1386c:	83 6d       	mov	r8,r13
+   1386e:	1c 3d       	add	r1,r13
+   13870:	02 71       	add	#2,r1
+   13872:	83 6b       	mov	r8,r11
+   13874:	1c 3b       	add	r1,r11
+   13876:	02 71       	add	#2,r1
+   13878:	83 6a       	mov	r8,r10
+   1387a:	1c 3a       	add	r1,r10
+   1387c:	46 71       	add	#70,r1
+   1387e:	83 64       	mov	r8,r4
+   13880:	1c 34       	add	r1,r4
+   13882:	1c 71       	add	#28,r1
+   13884:	ce a0       	bra	0x13a24
+   13886:	09 00       	nop	
+   1388a:	14 01       	mov.b	r1,@(r0,r1)
+   1388e:	04 13       	mov.l	r0,@(16,r3)
+   13890:	2c 15       	mov.l	r2,@(48,r5)
+   13892:	3c 02       	mov.b	@(r0,r3),r2
+   13894:	fc 00       	mov.b	@(r0,r15),r0
+   1389a:	24 01       	mov.b	r2,@(r0,r1)
+   1389e:	34 01       	mov.b	r3,@(r0,r1)
+   138a2:	44 01       	mov.b	r4,@(r0,r1)
+   138ac:	84 fc       	fcmp/eq	fr8,fr12
+   138b0:	09 00       	nop	
+   138b2:	09 00       	nop	
+   138b4:	09 00       	nop	
+   138b6:	09 00       	nop	
+   138b8:	09 00       	nop	
+   138ba:	09 00       	nop	
+   138bc:	09 00       	nop	
+   138be:	09 00       	nop	
+   138c0:	83 67       	mov	r8,r7
+   138c2:	70 77       	add	#112,r7
+   138c4:	77 1f       	mov.l	r7,@(28,r15)
+   138c6:	bb 91       	mov.w	0x13a40,r1	! 0x150
+   138c8:	83 67       	mov	r8,r7
+   138ca:	1c 37       	add	r1,r7
+   138cc:	83 60       	mov	r8,r0
+   138ce:	74 70       	add	#116,r0
+   138d0:	08 1f       	mov.l	r0,@(32,r15)
+   138d2:	83 61       	mov	r8,r1
+   138d4:	78 71       	add	#120,r1
+   138d6:	19 1f       	mov.l	r1,@(36,r15)
+   138d8:	b3 91       	mov.w	0x13a42,r1	! 0x84
+   138da:	8c 31       	add	r8,r1
+   138dc:	1a 1f       	mov.l	r1,@(40,r15)
+   138de:	b1 91       	mov.w	0x13a44,r1	! 0x86
+   138e0:	8c 31       	add	r8,r1
+   138e2:	1b 1f       	mov.l	r1,@(44,r15)
+   138e4:	af 91       	mov.w	0x13a46,r1	! 0x154
+   138e6:	83 6e       	mov	r8,r14
+   138e8:	1c 3e       	add	r1,r14
+   138ea:	02 71       	add	#2,r1
+   138ec:	83 6d       	mov	r8,r13
+   138ee:	1c 3d       	add	r1,r13
+   138f0:	02 71       	add	#2,r1
+   138f2:	83 6b       	mov	r8,r11
+   138f4:	1c 3b       	add	r1,r11
+   138f6:	02 71       	add	#2,r1
+   138f8:	83 6a       	mov	r8,r10
+   138fa:	1c 3a       	add	r1,r10
+   138fc:	3a 71       	add	#58,r1
+   138fe:	83 64       	mov	r8,r4
+   13900:	1c 34       	add	r1,r4
+   13902:	1c 71       	add	#28,r1
+   13904:	8e a0       	bra	0x13a24
+   13906:	09 00       	nop	
+   13908:	09 00       	nop	
+   1390a:	09 00       	nop	
+   1390c:	09 00       	nop	
+   1390e:	09 00       	nop	
+   13910:	09 00       	nop	
+   13912:	09 00       	nop	
+   13914:	09 00       	nop	
+   13916:	09 00       	nop	
+   13918:	09 00       	nop	
+   1391a:	09 00       	nop	
+   1391c:	09 00       	nop	
+   1391e:	09 00       	nop	
+   13920:	92 91       	mov.w	0x13a48,r1	! 0x88
+   13922:	8c 31       	add	r8,r1
+   13924:	17 1f       	mov.l	r1,@(28,r15)
+   13926:	90 91       	mov.w	0x13a4a,r1	! 0x160
+   13928:	83 67       	mov	r8,r7
+   1392a:	1c 37       	add	r1,r7
+   1392c:	8e 91       	mov.w	0x13a4c,r1	! 0x8c
+   1392e:	8c 31       	add	r8,r1
+   13930:	18 1f       	mov.l	r1,@(32,r15)
+   13932:	8c 91       	mov.w	0x13a4e,r1	! 0x90
+   13934:	8c 31       	add	r8,r1
+   13936:	19 1f       	mov.l	r1,@(36,r15)
+   13938:	8a 91       	mov.w	0x13a50,r1	! 0x9c
+   1393a:	8c 31       	add	r8,r1
+   1393c:	1a 1f       	mov.l	r1,@(40,r15)
+   1393e:	88 91       	mov.w	0x13a52,r1	! 0x9e
+   13940:	8c 31       	add	r8,r1
+   13942:	1b 1f       	mov.l	r1,@(44,r15)
+   13944:	86 91       	mov.w	0x13a54,r1	! 0x164
+   13946:	83 6e       	mov	r8,r14
+   13948:	1c 3e       	add	r1,r14
+   1394a:	02 71       	add	#2,r1
+   1394c:	83 6d       	mov	r8,r13
+   1394e:	1c 3d       	add	r1,r13
+   13950:	02 71       	add	#2,r1
+   13952:	83 6b       	mov	r8,r11
+   13954:	1c 3b       	add	r1,r11
+   13956:	02 71       	add	#2,r1
+   13958:	83 6a       	mov	r8,r10
+   1395a:	1c 3a       	add	r1,r10
+   1395c:	2e 71       	add	#46,r1
+   1395e:	83 64       	mov	r8,r4
+   13960:	1c 34       	add	r1,r4
+   13962:	1c 71       	add	#28,r1
+   13964:	5e a0       	bra	0x13a24
+   13966:	09 00       	nop	
+   13968:	09 00       	nop	
+   1396a:	09 00       	nop	
+   1396c:	09 00       	nop	
+   1396e:	09 00       	nop	
+   13970:	09 00       	nop	
+   13972:	09 00       	nop	
+   13974:	09 00       	nop	
+   13976:	09 00       	nop	
+   13978:	09 00       	nop	
+   1397a:	09 00       	nop	
+   1397c:	09 00       	nop	
+   1397e:	09 00       	nop	
+   13980:	69 91       	mov.w	0x13a56,r1	! 0x1900
+   13982:	8c 31       	add	r8,r1
+   13984:	17 1f       	mov.l	r1,@(28,r15)
+   13986:	67 91       	mov.w	0x13a58,r1	! 0x1918
+   13988:	83 67       	mov	r8,r7
+   1398a:	1c 37       	add	r1,r7
+   1398c:	ec 71       	add	#-20,r1
+   1398e:	8c 31       	add	r8,r1
+   13990:	18 1f       	mov.l	r1,@(32,r15)
+   13992:	62 91       	mov.w	0x13a5a,r1	! 0x1908
+   13994:	8c 31       	add	r8,r1
+   13996:	19 1f       	mov.l	r1,@(36,r15)
+   13998:	60 91       	mov.w	0x13a5c,r1	! 0x1914
+   1399a:	8c 31       	add	r8,r1
+   1399c:	1a 1f       	mov.l	r1,@(40,r15)
+   1399e:	5e 91       	mov.w	0x13a5e,r1	! 0x1916
+   139a0:	8c 31       	add	r8,r1
+   139a2:	1b 1f       	mov.l	r1,@(44,r15)
+   139a4:	5c 91       	mov.w	0x13a60,r1	! 0x191c
+   139a6:	83 6e       	mov	r8,r14
+   139a8:	1c 3e       	add	r1,r14
+   139aa:	02 71       	add	#2,r1
+   139ac:	83 6d       	mov	r8,r13
+   139ae:	1c 3d       	add	r1,r13
+   139b0:	02 71       	add	#2,r1
+   139b2:	83 6b       	mov	r8,r11
+   139b4:	1c 3b       	add	r1,r11
+   139b6:	02 71       	add	#2,r1
+   139b8:	83 6a       	mov	r8,r10
+   139ba:	1c 3a       	add	r1,r10
+   139bc:	6e 71       	add	#110,r1
+   139be:	2e a0       	bra	0x13a1e
+   139c0:	09 00       	nop	
+   139c2:	09 00       	nop	
+   139c4:	09 00       	nop	
+   139c6:	09 00       	nop	
+   139c8:	09 00       	nop	
+   139ca:	09 00       	nop	
+   139cc:	09 00       	nop	
+   139ce:	09 00       	nop	
+   139d0:	09 00       	nop	
+   139d2:	09 00       	nop	
+   139d4:	09 00       	nop	
+   139d6:	09 00       	nop	
+   139d8:	09 00       	nop	
+   139da:	09 00       	nop	
+   139dc:	09 00       	nop	
+   139de:	09 00       	nop	
+   139e0:	3f 91       	mov.w	0x13a62,r1	! 0x1940
+   139e2:	8c 31       	add	r8,r1
+   139e4:	17 1f       	mov.l	r1,@(28,r15)
+   139e6:	3d 91       	mov.w	0x13a64,r1	! 0x1958
+   139e8:	83 67       	mov	r8,r7
+   139ea:	1c 37       	add	r1,r7
+   139ec:	ec 71       	add	#-20,r1
+   139ee:	8c 31       	add	r8,r1
+   139f0:	18 1f       	mov.l	r1,@(32,r15)
+   139f2:	38 91       	mov.w	0x13a66,r1	! 0x1948
+   139f4:	8c 31       	add	r8,r1
+   139f6:	19 1f       	mov.l	r1,@(36,r15)
+   139f8:	36 91       	mov.w	0x13a68,r1	! 0x1954
+   139fa:	8c 31       	add	r8,r1
+   139fc:	1a 1f       	mov.l	r1,@(40,r15)
+   139fe:	34 91       	mov.w	0x13a6a,r1	! 0x1956
+   13a00:	8c 31       	add	r8,r1
+   13a02:	1b 1f       	mov.l	r1,@(44,r15)
+   13a04:	32 91       	mov.w	0x13a6c,r1	! 0x195c
+   13a06:	83 6e       	mov	r8,r14
+   13a08:	1c 3e       	add	r1,r14
+   13a0a:	02 71       	add	#2,r1
+   13a0c:	83 6d       	mov	r8,r13
+   13a0e:	1c 3d       	add	r1,r13
+   13a10:	02 71       	add	#2,r1
+   13a12:	83 6b       	mov	r8,r11
+   13a14:	1c 3b       	add	r1,r11
+   13a16:	02 71       	add	#2,r1
+   13a18:	83 6a       	mov	r8,r10
+   13a1a:	1c 3a       	add	r1,r10
+   13a1c:	32 71       	add	#50,r1
+   13a1e:	83 64       	mov	r8,r4
+   13a20:	1c 34       	add	r1,r4
+   13a22:	08 71       	add	#8,r1
+   13a24:	83 65       	mov	r8,r5
+   13a26:	1c 35       	add	r1,r5
+   13a28:	93 61       	mov	r9,r1
+   13a2a:	40 71       	add	#64,r1
+   13a2c:	11 56       	mov.l	@(4,r1),r6
+   13a2e:	94 52       	mov.l	@(16,r9),r2
+   13a30:	08 e1       	mov	#8,r1
+   13a32:	16 32       	cmp/hi	r1,r2
+   13a34:	24 89       	bt	0x13a80
+   13a36:	0e c7       	mova	0x13a70,r0
+   13a38:	2c 01       	mov.b	@(r0,r2),r1
+   13a3a:	1c 61       	extu.b	r1,r1
+   13a3c:	23 01       	braf	r1
+   13a3e:	09 00       	nop	
+   13a42:	84 00       	mov.b	r8,@(r0,r0)
+   13a44:	86 00       	mov.l	r8,@(r0,r0)
+   13a46:	54 01       	mov.b	r5,@(r0,r1)
+   13a4c:	8c 00       	mov.b	@(r0,r8),r0
+   13a50:	9c 00       	mov.b	@(r0,r9),r0
+   13a52:	9e 00       	mov.l	@(r0,r9),r0
+   13a54:	64 01       	mov.b	r6,@(r0,r1)
+   13a56:	00 19       	mov.l	r0,@(0,r9)
+   13a58:	18 19       	mov.l	r1,@(32,r9)
+   13a5a:	08 19       	mov.l	r0,@(32,r9)
+   13a5c:	14 19       	mov.l	r1,@(16,r9)
+   13a5e:	16 19       	mov.l	r1,@(24,r9)
+   13a60:	1c 19       	mov.l	r1,@(48,r9)
+   13a62:	40 19       	mov.l	r4,@(0,r9)
+   13a64:	58 19       	mov.l	r5,@(32,r9)
+   13a66:	48 19       	mov.l	r4,@(32,r9)
+   13a68:	54 19       	mov.l	r5,@(16,r9)
+   13a6a:	56 19       	mov.l	r5,@(24,r9)
+   13a6c:	5c 19       	mov.l	r5,@(48,r9)
+   13a6e:	09 00       	nop	
+   13a70:	40 60       	mov.b	@r4,r0
+   13a7a:	09 00       	nop	
+   13a7c:	09 00       	nop	
+   13a7e:	09 00       	nop	
+   13a80:	00 e1       	mov	#0,r1
+   13a82:	1c 1f       	mov.l	r1,@(48,r15)
+   13a84:	40 a0       	bra	0x13b08
+   13a86:	09 00       	nop	
+   13a88:	09 00       	nop	
+   13a8a:	09 00       	nop	
+   13a8c:	09 00       	nop	
+   13a8e:	09 00       	nop	
+   13a90:	09 00       	nop	
+   13a92:	09 00       	nop	
+   13a94:	09 00       	nop	
+   13a96:	09 00       	nop	
+   13a98:	09 00       	nop	
+   13a9a:	09 00       	nop	
+   13a9c:	09 00       	nop	
+   13a9e:	09 00       	nop	
+   13aa0:	00 e2       	mov	#0,r2
+   13aa2:	24 1f       	mov.l	r2,@(16,r15)
+   13aa4:	30 a0       	bra	0x13b08
+   13aa6:	09 00       	nop	
+   13aa8:	09 00       	nop	
+   13aaa:	09 00       	nop	
+   13aac:	09 00       	nop	
+   13aae:	09 00       	nop	
+   13ab0:	09 00       	nop	
+   13ab2:	09 00       	nop	
+   13ab4:	09 00       	nop	
+   13ab6:	09 00       	nop	
+   13ab8:	09 00       	nop	
+   13aba:	09 00       	nop	
+   13abc:	09 00       	nop	
+   13abe:	09 00       	nop	
+   13ac0:	04 e3       	mov	#4,r3
+   13ac2:	34 1f       	mov.l	r3,@(16,r15)
+   13ac4:	a4 91       	mov.w	0x13c10,r1	! 0x400
+   13ac6:	1e a0       	bra	0x13b06
+   13ac8:	09 00       	nop	
+   13aca:	09 00       	nop	
+   13acc:	09 00       	nop	
+   13ace:	09 00       	nop	
+   13ad0:	09 00       	nop	
+   13ad2:	09 00       	nop	
+   13ad4:	09 00       	nop	
+   13ad6:	09 00       	nop	
+   13ad8:	09 00       	nop	
+   13ada:	09 00       	nop	
+   13adc:	09 00       	nop	
+   13ade:	09 00       	nop	
+   13ae0:	08 e0       	mov	#8,r0
+   13ae2:	04 1f       	mov.l	r0,@(16,r15)
+   13ae4:	95 91       	mov.w	0x13c12,r1	! 0x800
+   13ae6:	0e a0       	bra	0x13b06
+   13ae8:	09 00       	nop	
+   13aea:	09 00       	nop	
+   13aec:	09 00       	nop	
+   13aee:	09 00       	nop	
+   13af0:	09 00       	nop	
+   13af2:	09 00       	nop	
+   13af4:	09 00       	nop	
+   13af6:	09 00       	nop	
+   13af8:	09 00       	nop	
+   13afa:	09 00       	nop	
+   13afc:	09 00       	nop	
+   13afe:	09 00       	nop	
+   13b00:	0c e1       	mov	#12,r1
+   13b02:	14 1f       	mov.l	r1,@(16,r15)
+   13b04:	86 91       	mov.w	0x13c14,r1	! 0xc00
+   13b06:	1b 26       	or	r1,r6
+   13b08:	fc 52       	mov.l	@(48,r15),r2
+   13b0a:	28 22       	tst	r2,r2
+   13b0c:	21 89       	bt	0x13b52
+   13b0e:	f4 51       	mov.l	@(16,r15),r1
+   13b10:	08 41       	shll2	r1
+   13b12:	13 60       	mov	r1,r0
+   13b14:	8c 30       	add	r8,r0
+   13b16:	7e 93       	mov.w	0x13c16,r3	! 0x1a00
+   13b18:	93 62       	mov	r9,r2
+   13b1a:	40 72       	add	#64,r2
+   13b1c:	22 51       	mov.l	@(8,r2),r1
+   13b1e:	16 03       	mov.l	r1,@(r0,r3)
+   13b20:	04 73       	add	#4,r3
+   13b22:	23 51       	mov.l	@(12,r2),r1
+   13b24:	16 03       	mov.l	r1,@(r0,r3)
+   13b26:	f4 51       	mov.l	@(16,r15),r1
+   13b28:	08 41       	shll2	r1
+   13b2a:	13 60       	mov	r1,r0
+   13b2c:	8c 30       	add	r8,r0
+   13b2e:	04 73       	add	#4,r3
+   13b30:	93 61       	mov	r9,r1
+   13b32:	2c 71       	add	#44,r1
+   13b34:	11 61       	mov.w	@r1,r1
+   13b36:	15 03       	mov.w	r1,@(r0,r3)
+   13b38:	02 73       	add	#2,r3
+   13b3a:	93 61       	mov	r9,r1
+   13b3c:	30 71       	add	#48,r1
+   13b3e:	11 61       	mov.w	@r1,r1
+   13b40:	15 03       	mov.w	r1,@(r0,r3)
+   13b42:	02 73       	add	#2,r3
+   13b44:	21 61       	mov.w	@r2,r1
+   13b46:	15 03       	mov.w	r1,@(r0,r3)
+   13b48:	66 92       	mov.w	0x13c18,r2	! 0x1a0e
+   13b4a:	93 61       	mov	r9,r1
+   13b4c:	42 71       	add	#66,r1
+   13b4e:	11 61       	mov.w	@r1,r1
+   13b50:	15 02       	mov.w	r1,@(r0,r2)
+   13b52:	f2 50       	mov.l	@(8,r15),r0
+   13b54:	01 88       	cmp/eq	#1,r0
+   13b56:	04 89       	bt	0x13b62
+   13b58:	95 51       	mov.l	@(20,r9),r1
+   13b5a:	f7 52       	mov.l	@(28,r15),r2
+   13b5c:	12 22       	mov.l	r1,@r2
+   13b5e:	96 51       	mov.l	@(24,r9),r1
+   13b60:	12 27       	mov.l	r1,@r7
+   13b62:	9b 51       	mov.l	@(44,r9),r1
+   13b64:	11 41       	cmp/pz	r1
+   13b66:	01 89       	bt	0x13b6c
+   13b68:	1b 61       	neg	r1,r1
+   13b6a:	15 1f       	mov.l	r1,@(20,r15)
+   13b6c:	9c 51       	mov.l	@(48,r9),r1
+   13b6e:	11 41       	cmp/pz	r1
+   13b70:	01 89       	bt	0x13b76
+   13b72:	1b 61       	neg	r1,r1
+   13b74:	16 1f       	mov.l	r1,@(24,r15)
+   13b76:	98 51       	mov.l	@(32,r9),r1
+   13b78:	f6 52       	mov.l	@(24,r15),r2
+   13b7a:	1c 32       	add	r1,r2
+   13b7c:	91 51       	mov.l	@(4,r9),r1
+   13b7e:	17 02       	mul.l	r1,r2
+   13b80:	1a 02       	sts	macl,r2
+   13b82:	92 67       	mov.l	@r9,r7
+   13b84:	7c 32       	add	r7,r2
+   13b86:	97 51       	mov.l	@(28,r9),r1
+   13b88:	f5 53       	mov.l	@(20,r15),r3
+   13b8a:	1c 33       	add	r1,r3
+   13b8c:	92 51       	mov.l	@(8,r9),r1
+   13b8e:	17 03       	mul.l	r1,r3
+   13b90:	1a 01       	sts	macl,r1
+   13b92:	1c 32       	add	r1,r2
+   13b94:	f8 53       	mov.l	@(32,r15),r3
+   13b96:	72 23       	mov.l	r7,@r3
+   13b98:	f9 57       	mov.l	@(36,r15),r7
+   13b9a:	22 27       	mov.l	r2,@r7
+   13b9c:	93 61       	mov	r9,r1
+   13b9e:	1c 71       	add	#28,r1
+   13ba0:	11 61       	mov.w	@r1,r1
+   13ba2:	f5 50       	mov.l	@(20,r15),r0
+   13ba4:	0c 31       	add	r0,r1
+   13ba6:	fa 52       	mov.l	@(40,r15),r2
+   13ba8:	11 22       	mov.w	r1,@r2
+   13baa:	93 61       	mov	r9,r1
+   13bac:	20 71       	add	#32,r1
+   13bae:	11 61       	mov.w	@r1,r1
+   13bb0:	f6 53       	mov.l	@(24,r15),r3
+   13bb2:	3c 31       	add	r3,r1
+   13bb4:	fb 57       	mov.l	@(44,r15),r7
+   13bb6:	11 27       	mov.w	r1,@r7
+   13bb8:	93 61       	mov	r9,r1
+   13bba:	2c 71       	add	#44,r1
+   13bbc:	11 61       	mov.w	@r1,r1
+   13bbe:	0c 31       	add	r0,r1
+   13bc0:	11 2e       	mov.w	r1,@r14
+   13bc2:	93 61       	mov	r9,r1
+   13bc4:	30 71       	add	#48,r1
+   13bc6:	11 61       	mov.w	@r1,r1
+   13bc8:	0c 31       	add	r0,r1
+   13bca:	11 2d       	mov.w	r1,@r13
+   13bcc:	93 61       	mov	r9,r1
+   13bce:	40 71       	add	#64,r1
+   13bd0:	11 61       	mov.w	@r1,r1
+   13bd2:	0c 31       	add	r0,r1
+   13bd4:	11 2b       	mov.w	r1,@r11
+   13bd6:	93 61       	mov	r9,r1
+   13bd8:	42 71       	add	#66,r1
+   13bda:	11 61       	mov.w	@r1,r1
+   13bdc:	3c 31       	add	r3,r1
+   13bde:	11 2a       	mov.w	r1,@r10
+   13be0:	62 24       	mov.l	r6,@r4
+   13be2:	f3 50       	mov.l	@(12,r15),r0
+   13be4:	02 25       	mov.l	r0,@r5
+   13be6:	18 91       	mov.w	0x13c1a,r1	! 0x288c
+   13be8:	f1 50       	mov.l	@(4,r15),r0
+   13bea:	1e 01       	mov.l	@(r0,r1),r1
+   13bec:	18 21       	tst	r1,r1
+   13bee:	04 8b       	bf	0x13bfa
+   13bf0:	14 91       	mov.w	0x13c1c,r1	! 0xfc
+   13bf2:	83 62       	mov	r8,r2
+   13bf4:	1c 32       	add	r1,r2
+   13bf6:	03 e1       	mov	#3,r1
+   13bf8:	12 12       	mov.l	r1,@(8,r2)
+   13bfa:	34 7f       	add	#52,r15
+   13bfc:	26 4f       	lds.l	@r15+,pr
+   13bfe:	f6 6e       	mov.l	@r15+,r14
+   13c00:	f6 6d       	mov.l	@r15+,r13
+   13c02:	f6 6c       	mov.l	@r15+,r12
+   13c04:	f6 6b       	mov.l	@r15+,r11
+   13c06:	f6 6a       	mov.l	@r15+,r10
+   13c08:	f6 69       	mov.l	@r15+,r9
+   13c0a:	f6 68       	mov.l	@r15+,r8
+   13c0c:	0b 00       	rts	
+   13c0e:	09 00       	nop	
+   13c16:	00 1a       	mov.l	r0,@(0,r10)
+   13c18:	0e 1a       	mov.l	r0,@(56,r10)
+   13c1a:	8c 28       	cmp/str	r8,r8
+   13c1c:	fc 00       	mov.b	@(r0,r15),r0
+   13c1e:	09 00       	nop	
+   13c20:	86 2f       	mov.l	r8,@-r15

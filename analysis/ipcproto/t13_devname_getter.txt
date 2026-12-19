@@ -1,0 +1,30 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+082306c0 <.data>:
+ 82306c0:	e6 2f       	mov.l	r14,@-r15
+ 82306c2:	00 e0       	mov	#0,r0
+ 82306c4:	22 4f       	sts.l	pr,@-r15
+ 82306c6:	f3 6e       	mov	r15,r14
+ 82306c8:	e3 6f       	mov	r14,r15
+ 82306ca:	26 4f       	lds.l	@r15+,pr
+ 82306cc:	0b 00       	rts	
+ 82306ce:	f6 6e       	mov.l	@r15+,r14
+ 82306d0:	e6 2f       	mov.l	r14,@-r15
+ 82306d2:	22 4f       	sts.l	pr,@-r15
+ 82306d4:	02 d0       	mov.l	0x82306e0,r0	! 0x845113c   ; "/dev/ipc/ioc/ch"
+ 82306d6:	f3 6e       	mov	r15,r14
+ 82306d8:	e3 6f       	mov	r14,r15
+ 82306da:	26 4f       	lds.l	@r15+,pr
+ 82306dc:	0b 00       	rts	
+ 82306de:	f6 6e       	mov.l	@r15+,r14
+ 82306e0:	3c 11       	mov.l	r3,@(48,r1)
+ 82306e2:	45 08       	mov.w	r4,@(r0,r8)
+ 82306e4:	e6 2f       	mov.l	r14,@-r15
+ 82306e6:	22 4f       	sts.l	pr,@-r15
+ 82306e8:	02 d0       	mov.l	0x82306f4,r0   ; data
+ 82306ea:	f3 6e       	mov	r15,r14
+ 82306ec:	e3 6f       	mov	r14,r15
+ 82306ee:	26 4f       	lds.l	@r15+,pr

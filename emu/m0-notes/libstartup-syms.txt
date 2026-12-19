@@ -1,0 +1,324 @@
+## __main.o
+  DEF: __main
+  UND: 
+## _main.o
+  DEF: paddr_bits debug_flag max_cpus system_icache_idx system_dcache_idx _argc _argv _main shdr mdriver_hook smp_hook_rtn mdriver_check __get_errno_ptr errno __stackavail _syspage_ptr dbg_device timer_chip patch_channel cpu_freq cycles_freq timer_freq reserved_size timer_start timer_diff
+  UND: boot_args cpu_startup ws_init ws_alloc init_syspage_memory avoid_ram main write_syspage_memory startnext
+## acpi.o
+  DEF: acpi_find_table
+  UND: board_find_acpi_rsdp startup_memory_unmap startup_memory_map ws_alloc
+## add_cache.o
+  DEF: add_cache
+  UND: lsp callout_output_one callout_output_rtn grow_syspage_section
+## add_interrupt.o
+  DEF: add_interrupt add_interrupt_array
+  UND: lsp callout_output_one callout_output_rtn grow_syspage_section __movstr_i4_even callout_register_data __udivsi3_i4
+## alloc_qtime.o
+  DEF: alloc_qtime
+  UND: set_syspage_section lsp find_startup_info rtc_time
+## as_add.o
+  DEF: as_add
+  UND: as_add64
+## as_add64.o
+  DEF: as_add64
+  UND: add_string lsp grow_syspage_section as_add
+## as_add_containing.o
+  DEF: as_add_containing
+  UND: as_off2info __stackavail as_find_containing as_add
+## as_default.o
+  DEF: as_default
+  UND: as_add
+## as_find.o
+  DEF: as_find
+  UND: strcmp __hwi_find_string lsp __stackavail
+## as_find_containing.o
+  DEF: as_find_containing
+  UND: strcmp __hwi_find_string lsp
+## as_info2off.o
+  DEF: as_info2off
+  UND: lsp
+## as_off2info.o
+  DEF: as_off2info
+  UND: lsp
+## as_set_checker.o
+  DEF: as_set_checker
+  UND: lsp callout_output_one as_off2info callout_output_rtn
+## as_set_priority.o
+  DEF: as_set_priority
+  UND: as_off2info
+## bcd2bin.o
+  DEF: bcd2bin
+  UND: 
+## board_find_acpi_rsdp.o
+  DEF: board_find_acpi_rsdp
+  UND: kprintf
+## calc_cksum.o
+  DEF: calc_cksum
+  UND: 
+## calc_time_t.o
+  DEF: calc_time_t
+  UND: __udivsi3_i4
+## callout_cache_dummy.o
+  DEF: 
+  UND: 
+## callout_cache_sh.o
+  DEF: 
+  UND: 
+## callout_debug_sci.o
+  DEF: 
+  UND: 
+## callout_debug_scif.o
+  DEF: 
+  UND: 
+## callout_interrupt_ext.o
+  DEF: 
+  UND: 
+## callout_interrupt_gpio.o
+  DEF: 
+  UND: 
+## callout_interrupt_nmi.o
+  DEF: 
+  UND: 
+## callout_interrupt_onchip.o
+  DEF: 
+  UND: 
+## callout_io_map_indirect.o
+  DEF: callout_io_map_indirect
+  UND: callout_io_map
+## callout_memory_map_indirect.o
+  DEF: callout_memory_map_indirect
+  UND: callout_memory_map
+## callout_reboot.o
+  DEF: 
+  UND: 
+## callout_timer_sh.o
+  DEF: 
+  UND: 
+## callouts.o
+  DEF: output_callouts callout_output_rtn callout_output_one callout_register_data callout_reloc_data add_callout add_callout_array
+  UND: ws_alloc crash lsp _syspage_ptr memset memmove syspage_paddr dbg_device patch_channel
+## chip_access.o
+  DEF: chip_access chip_done chip_read8 chip_write8 chip_read16 chip_write16 chip_read32 chip_write32
+  UND: startup_memory_map startup_io_map startup_memory_unmap startup_io_unmap
+## common_options.o
+  DEF: handle_common_option set_debug select_debug
+  UND: strtoul optarg cpu_handle_common_option cpu_freq cycles_freq timer_freq add_typed_string getsize reserved_size max_cpus debug_flag rifs_flag ifs2_size strchr ifs2_paddr_src ifs2_paddr_dst set_print_char add_callout strlen memcmp
+## cpu_common_options.o
+  DEF: cpu_handle_common_option
+  UND: 
+## cpu_debug.o
+  DEF: print_sh_boxinfo
+  UND: lsp kprintf
+## cpu_startnext.o
+  DEF: cpu_startnext
+  UND: lsp
+## cpu_startup.o
+  DEF: cpu_startup
+  UND: 
+## cpu_syspage_memory.o
+  DEF: cpu_init_syspage_memory cpu_alloc_syspage_memory cpu_write_syspage_memory
+  UND: lsp alloc_ram crash shdr
+## cstart.o
+  DEF: 
+  UND: __set_fpscr _main
+## debug.o
+  DEF: print_typed_strings print_strings print_system_private print_meminfo print_asinfo print_hwinfo print_qtime print_cpuinfo print_cacheattr print_callout print_intrinfo print_smp print_pminfo print_mdriver print_syspage
+  UND: lsp kprintf strlen ksprintf hwi_tag2off __hwi_find_string print_sh_boxinfo strcmp debug_flag optind _argc _argv getopt optarg
+## elf.o
+  DEF: is_elf load_elf32
+  UND: startup_memory_map startup_memory_unmap memcmp elf_map calloc_ram copy_memory shdr alloc_ram crash memmove memset
+## elf_map.o
+  DEF: elf_map elf_vaddr_to_paddr
+  UND: 
+## getopt.o
+  DEF: optind getopt optarg
+  UND: 
+## getsize.o
+  DEF: getsize
+  UND: strtopaddr
+## gmtime.o
+  DEF: _gmtime
+  UND: __udivsi3_i4
+## hw_cpuspeed.o
+  DEF: sh_cpuspeed
+  UND: timer_ns2tick timer_start timer_diff crash __udivsi3_i4
+## hw_pcnet_reset.o
+  DEF: pcnet_reset
+  UND: startup_io_map startup_io_unmap
+## hw_rtc_ds1386.o
+  DEF: rtc_time_ds1386
+  UND: hwi_add_rtc bcd2bin chip_done chip_access chip_read8 calc_time_t
+## hw_rtc_ds15x1.o
+  DEF: rtc_time_ds15x1
+  UND: chip_done calc_time_t hwi_add_rtc chip_access chip_read8 chip_write8 bcd2bin
+## hw_rtc_ds1743.o
+  DEF: rtc_time_ds1743
+  UND: chip_write8 hwi_add_rtc chip_access chip_read8 bcd2bin chip_done calc_time_t
+## hw_rtc_m48t5x.o
+  DEF: rtc_time_m48t5x
+  UND: chip_write8 chip_read8 hwi_add_rtc chip_done calc_time_t chip_access bcd2bin
+## hw_rtc_mc146818.o
+  DEF: rtc_time_mc146818
+  UND: chip_write8 chip_read8 hwi_add_rtc chip_access chip_done calc_time_t bcd2bin
+## hw_rtc_none.o
+  DEF: rtc_time_none
+  UND: hwi_add_device
+## hw_rtc_rtc72423.o
+  DEF: rtc_time_rtc72423
+  UND: hwi_add_rtc chip_done chip_access calc_time_t chip_read8 bcd2bin
+## hw_rtc_sh4.o
+  DEF: rtc_time_sh4
+  UND: hwi_add_rtc chip_access chip_read8 chip_read16 chip_write8 bcd2bin chip_write16 chip_done calc_time_t
+## hw_ser2681.o
+  DEF: init_2681 put_2681
+  UND: strtopaddr strtoul dbg_device chip_access chip_write8 chip_done chip_read8
+## hw_ser8250.o
+  DEF: init_8250 put_8250
+  UND: strtopaddr dbg_device strtoul chip_read8 chip_write8 chip_done chip_access __udivsi3_i4
+## hw_sersci.o
+  DEF: init_sci put_sci
+  UND: strtopaddr dbg_device strtoul __udivsi3_i4 mdriver_check
+## hw_serscif.o
+  DEF: init_scif put_scif
+  UND: strtopaddr dbg_device strtoul __udivsi3_i4 mdriver_check
+## hw_serzscc.o
+  DEF: reg_recovery init_zscc put_zscc
+  UND: strtopaddr dbg_device strtoul chip_write8 chip_access __udivsi3_i4 chip_done chip_read8
+## hw_tulip_reset.o
+  DEF: tulip_reset
+  UND: startup_io_map startup_io_unmap
+## hwi_add_device.o
+  DEF: hwi_add_device
+  UND: hwi_find_item hwi_alloc_item hwi_tag2off
+## hwi_add_inputclk.o
+  DEF: hwi_add_inputclk
+  UND: hwi_alloc_tag
+## hwi_add_irq.o
+  DEF: hwi_add_irq
+  UND: hwi_alloc_tag
+## hwi_add_location.o
+  DEF: hwi_add_location
+  UND: hwi_alloc_tag
+## hwi_add_nicaddr.o
+  DEF: hwi_add_nicaddr
+  UND: hwi_alloc_tag memmove
+## hwi_add_nicphyaddr.o
+  DEF: hwi_add_nicphyaddr
+  UND: hwi_alloc_tag
+## hwi_add_rtc.o
+  DEF: hwi_add_rtc
+  UND: hwi_add_device hwi_find_as hwi_add_location hwi_alloc_tag
+## hwi_alloc.o
+  DEF: __hwi_find_string __hwi_base hwi_alloc_tag hwi_alloc_item hwi_grow_tag
+  UND: lsp add_string grow_syspage_section hwi_off2tag
+## hwi_default.o
+  DEF: hwi_default
+  UND: hwi_alloc_item hwi_tag2off
+## hwi_find_as.o
+  DEF: hwi_find_as
+  UND: as_find_containing
+## init_cacheattr.o
+  DEF: init_cacheattr
+  UND: 
+## init_cpuinfo.o
+  DEF: init_cpuinfo
+  UND: set_syspage_section lsp system_icache_idx system_dcache_idx add_string shdr cache_dsh add_cache cache_ish cpu_freq sh_cpuspeed
+## init_hwinfo.o
+  DEF: init_hwinfo
+  UND: set_syspage_section lsp kprintf
+## init_mmu.o
+  DEF: init_mmu
+  UND: 
+## init_pminfo.o
+  DEF: init_pminfo
+  UND: set_syspage_section lsp
+## init_qtime.o
+  DEF: init_qtime
+  UND: timer_load_sh timer_value_sh timer_reload_sh __udivdi3_i4 alloc_qtime cpu_freq timer_start timer_diff add_callout_array
+## init_smp.o
+  DEF: syspage_available cpu_starting smp_spin_vaddr smp_prev_output_rtn init_smp
+  UND: _syspage_ptr lsp board_smp_start smp_start crash smp_hook_rtn callout_output_one max_cpus board_smp_num_cpu set_syspage_section board_smp_init smp_spin callout_output_rtn
+## init_system_private.o
+  DEF: init_system_private
+  UND: elf_vaddr_to_paddr startup_memory_map crash shdr load_elf32 rifs_flag rifs_save_elf32data lsp startup_memory_unmap set_syspage_section find_typed_string add_typed_string rifs_restore_ifs load_ifs load_ifs2_nonbootable as_find as_add ifs2_paddr_dst ifs2_size alloc_ram rifs_set_cksum memmove optind getopt reserved_size optarg strtoul getsize add_ram kprintf jtag_reserve_memory jtag_reserve_syspage_addr _argc _argv find_top_ram as_add_containing smp_hook_rtn mdriver_hook add_sysram alloc_syspage_memory jtag_store_syspage_addr
+## interrupt_valid.o
+  DEF: interrupt_valid
+  UND: lsp
+## invert_timer_freq.o
+  DEF: invert_timer_freq
+  UND: crash __udivsi3_i4
+## jtag.o
+  DEF: jtag_reserve_memory jtag_reserve_syspage_addr jtag_store_syspage_addr
+  UND: alloc_ram startup_memory_map memset startup_memory_unmap syspage_paddr
+## kprintf.o
+  DEF: kprintf ksprintf crash set_print_char get_print_char
+  UND: __udivdi3_i4
+## load_ifs.o
+  DEF: load_ifs
+  UND: shdr find_ram copy_memory uncompress
+## map_callout_io.o
+  DEF: callout_io_map
+  UND: 
+## map_callout_mem.o
+  DEF: callout_memory_map
+  UND: 
+## map_startup_io.o
+  DEF: startup_io_map startup_io_unmap
+  UND: 
+## map_startup_mem.o
+  DEF: startup_memory_map startup_memory_unmap
+  UND: 
+## mdriver_max.o
+  DEF: mdriver_max
+  UND: 
+## memcpy.o
+  DEF: memcpy
+  UND: 
+## memfuncs.o
+  DEF: copy_memory
+  UND: lsp mdriver_max mdriver_check shdr startup_memory_map memmove startup_memory_unmap
+## memmove.o
+  DEF: memmove
+  UND: memcpy
+## ram.o
+  DEF: find_top_ram find_ram alloc_ram calloc_ram add_ram avoid_ram add_sysram ws_init ws_alloc
+  UND: memmove crash lsp as_find_containing as_off2info as_add shdr memset as_default init_asinfo as_add_containing reloc_syspage_memory
+## restore_ifs.o
+  DEF: rifs_flag ifs2_paddr_src ifs2_paddr_dst ifs2_size mdriver_cksum_max load_ifs2_nonbootable rifs_restore_ifs2 rifs_load_ifs2 rifs2_info rifs_restore_ifs rifs_info rifs_save_elf32data rifs_set_cksum
+  UND: alloc_ram debug_flag kprintf shdr copy_memory memcpy lsp mdriver_check
+## rtc_time.o
+  DEF: rtc_time
+  UND: rtc_time_sh4
+## startnext.o
+  DEF: startnext
+  UND: lsp debug_flag kprintf syspage_paddr crash cpu_startnext
+## startup_info.o
+  DEF: find_startup_info
+  UND: shdr
+## strings.o
+  DEF: find_typed_string del_typed_string add_typed_string add_string
+  UND: lsp strlen grow_syspage_section strcpy strcmp
+## strtoul.o
+  DEF: strtopaddr strtoul
+  UND: 
+## syspage_memory.o
+  DEF: grow_syspage_section lsp set_syspage_section init_syspage_memory reloc_syspage_memory alloc_syspage_memory syspage_paddr write_syspage_memory
+  UND: mdriver_check crash memmove callout_reloc_data memset cpu_init_syspage_memory hwi_default output_callouts cpu_alloc_syspage_memory _syspage_ptr startup_memory_map startup_memory_unmap cpu_write_syspage_memory
+## timer_ns2tick.o
+  DEF: timer_ns2tick
+  UND: timer_tick2ns __udivsi3_i4
+## timer_tick2ns.o
+  DEF: timer_tick2ns
+  UND: lsp __udivsi3_i4
+## ultoa_end.o
+  DEF: ultoa_end
+  UND: __udivsi3_i4
+## uncompress.o
+  DEF: uncompress
+  UND: shdr startup_memory_map uncompress_ucl crash startup_memory_unmap
+## uncompress_lzo.o
+  DEF: uncompress_lzo
+  UND: __lzo_init2 crash lzo1x_decompress
+## uncompress_ucl.o
+  DEF: uncompress_ucl
+  UND: ucl_nrv2b_decompress_8 crash

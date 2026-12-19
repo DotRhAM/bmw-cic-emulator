@@ -1,0 +1,18 @@
+carve  : 4946792 B, LOADS 0x8040000+0x466444, 0x84a7444+0x51724
+dump A : base 0x8400000 len 684032 B (167 pages) -> covers 0x8400000..0x84a7000
+dump B : base 0x8000000 len 249856 B, nonzero bytes = 0
+
+[anchor check] VA = dump base + file offset
+  0x8400000  dump_off 0x0  dump=b'CSPDiagnosticErrorMemoryControllerResponseEv'  carve='CSPDiagnosticErrorMemoryControllerResponseEvent'  MATCH
+  0x84281f4  dump_off 0x281f4  dump=b'startVideoGrabbing'  carve='startVideoGrabbing'  MATCH
+  0x842af78  dump_off 0x2af78  dump=b'buildVideoConnection'  carve='buildVideoConnection'  MATCH
+  0x845e044  dump_off 0x5e044  dump=b'HBMOSTDevice'  carve='HBMOSTDevice'  MATCH
+
+[byte diff] dump A vs carve at the same VA
+  compared 681028 B (0x8400000..0x84a6444): 0 differing bytes
+  carve segment 0 ends at 0x84a6444; dump continues 3004 B past it (live-only bytes)
+  segment 1 (0x84a7444..0x84f8b68) NOT reached by this dump
+
+[truncation] dump A stops at 0x84a7000 = page 0x84a7000; the gap between PT_LOADs is 0x84a6444..0x84a7444, so the read stopped on the first gap page
+
+[dump B] 0x8000000..0x803d000 lies entirely below the first PT_LOAD base 0x8040000: it holds no program bytes.

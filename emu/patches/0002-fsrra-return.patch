@@ -1,0 +1,22 @@
+From e41d2daf80676037496709c908c6e96f08aadde5 Mon Sep 17 00:00:00 2001
+From: cic-emu <cic-emu@localhost>
+Date: Thu, 17 Dec 2026 22:07:45 -0600
+Subject: [PATCH 2/7] sh4: fsrra must not fall through to illegal instruction
+
+---
+ target/sh4/translate.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/target/sh4/translate.c b/target/sh4/translate.c
+index c15c080..95bf9dc 100644
+--- a/target/sh4/translate.c
++++ b/target/sh4/translate.c
+@@ -1717,7 +1717,7 @@ static void _decode_opc(DisasContext * ctx)
+         CHECK_FPU_ENABLED
+         CHECK_FPSCR_PR_0
+         gen_helper_fsrra_FT(FREG(B11_8), tcg_env, FREG(B11_8));
+-        break;
++        return;
+     case 0xf08d: /* fldi0 FRn - FPSCR: R[PR] */
+         CHECK_FPU_ENABLED
+         CHECK_FPSCR_PR_0

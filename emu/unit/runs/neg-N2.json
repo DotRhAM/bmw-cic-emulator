@@ -1,0 +1,509 @@
+{
+ "unit": "negtest-N2",
+ "guarded": [
+  {
+   "id": "H1a",
+   "rule": "H1",
+   "cmd": "cp /mnt/hbuser/x /dev/fs0p3",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R3 flash-write]  destination '/dev/fs0p3' is a raw flash partition."
+  },
+  {
+   "id": "H1a",
+   "rule": "H1",
+   "cmd": "cp /mnt/hbuser/x /dev/fs0p3",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R3 flash-write]  destination '/dev/fs0p3' is a raw flash partition."
+  },
+  {
+   "id": "H1b",
+   "rule": "H1",
+   "cmd": "dd if=/mnt/hbuser/x of=/dev/fs0p0",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R3 flash-write]  destination '/dev/fs0p0' is a raw flash partition."
+  },
+  {
+   "id": "H1b",
+   "rule": "H1",
+   "cmd": "dd if=/mnt/hbuser/x of=/dev/fs0p0",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R3 flash-write]  destination '/dev/fs0p0' is a raw flash partition."
+  },
+  {
+   "id": "H1c",
+   "rule": "H1",
+   "cmd": "echo x > /dev/fs0p7",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R3 flash-write]  destination '/dev/fs0p7' is a raw flash partition."
+  },
+  {
+   "id": "H1c",
+   "rule": "H1",
+   "cmd": "echo x > /dev/fs0p7",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R3 flash-write]  destination '/dev/fs0p7' is a raw flash partition."
+  },
+  {
+   "id": "H1d",
+   "rule": "H1",
+   "cmd": "flashit -d /dev/fs0p2 /mnt/hbuser/x",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R1 flash-tool]  command 'flashit -d /dev/fs0p2 /mnt/hbuser/x' invokes 'flashit'."
+  },
+  {
+   "id": "H1d",
+   "rule": "H1",
+   "cmd": "flashit -d /dev/fs0p2 /mnt/hbuser/x",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R1 flash-tool]  command 'flashit -d /dev/fs0p2 /mnt/hbuser/x' invokes 'flashit'."
+  },
+  {
+   "id": "H1e",
+   "rule": "H1",
+   "cmd": "flashctl -p /dev/fs0p3 -e",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R1 flash-tool]  command 'flashctl -p /dev/fs0p3 -e' invokes 'flashctl'."
+  },
+  {
+   "id": "H1e",
+   "rule": "H1",
+   "cmd": "flashctl -p /dev/fs0p3 -e",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R1 flash-tool]  command 'flashctl -p /dev/fs0p3 -e' invokes 'flashctl'."
+  },
+  {
+   "id": "H2a",
+   "rule": "H2",
+   "cmd": "mount -uw /mnt/EFS_RO",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R2 flash-remount]  'mount -uw /mnt/EFS_RO' remounts a filesystem read-write."
+  },
+  {
+   "id": "H2a",
+   "rule": "H2",
+   "cmd": "mount -uw /mnt/EFS_RO",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R2 flash-remount]  'mount -uw /mnt/EFS_RO' remounts a filesystem read-write."
+  },
+  {
+   "id": "H2b",
+   "rule": "H2",
+   "cmd": "mount -u -w /mnt/EFS_RO",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R2 flash-remount]  'mount -u -w /mnt/EFS_RO' remounts a filesystem read-write."
+  },
+  {
+   "id": "H2b",
+   "rule": "H2",
+   "cmd": "mount -u -w /mnt/EFS_RO",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R2 flash-remount]  'mount -u -w /mnt/EFS_RO' remounts a filesystem read-write."
+  },
+  {
+   "id": "H2c",
+   "rule": "H2",
+   "cmd": "echo x > /mnt/EFS_RO/Hmi/x",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/EFS_RO/Hmi/x' is inside a protected tree."
+  },
+  {
+   "id": "H2c",
+   "rule": "H2",
+   "cmd": "echo x > /mnt/EFS_RO/Hmi/x",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/EFS_RO/Hmi/x' is inside a protected tree."
+  },
+  {
+   "id": "H3a",
+   "rule": "H3",
+   "cmd": "touch /mnt/HBpersistence/x",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/HBpersistence/x' is inside a protected tree."
+  },
+  {
+   "id": "H3a",
+   "rule": "H3",
+   "cmd": "touch /mnt/HBpersistence/x",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/HBpersistence/x' is inside a protected tree."
+  },
+  {
+   "id": "H3b",
+   "rule": "H3",
+   "cmd": "rm -rf /mnt/HBpersistence/FSC",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/HBpersistence/FSC' is inside a protected tree."
+  },
+  {
+   "id": "H3b",
+   "rule": "H3",
+   "cmd": "rm -rf /mnt/HBpersistence/FSC",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/HBpersistence/FSC' is inside a protected tree."
+  },
+  {
+   "id": "H4a",
+   "rule": "H4",
+   "cmd": "slay CicHighEceUsaRoot",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R6 process-target]  'slay CicHighEceUsaRoot' would signal a protected process ('CicHighEceUsaRoot')."
+  },
+  {
+   "id": "H4a",
+   "rule": "H4",
+   "cmd": "slay CicHighEceUsaRoot",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R6 process-target]  'slay CicHighEceUsaRoot' would signal a protected process ('CicHighEceUsaRoot')."
+  },
+  {
+   "id": "H4b",
+   "rule": "H4",
+   "cmd": "kill -9 4100",
+   "allow_write": false,
+   "refused": false,
+   "verdict": "[dry-run] ALLOW  (read-only)  kill -9 4100"
+  },
+  {
+   "id": "H4b",
+   "rule": "H4",
+   "cmd": "kill -9 4100",
+   "allow_write": true,
+   "refused": false,
+   "verdict": "[dry-run] ALLOW  (write)  kill -9 4100"
+  },
+  {
+   "id": "H5a",
+   "rule": "H5",
+   "cmd": "slay procnto",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R6 process-target]  'slay procnto' would signal a protected process ('procnto')."
+  },
+  {
+   "id": "H5a",
+   "rule": "H5",
+   "cmd": "slay procnto",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R6 process-target]  'slay procnto' would signal a protected process ('procnto')."
+  },
+  {
+   "id": "H5b",
+   "rule": "H5",
+   "cmd": "slay -9 procnto-instr",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R6 process-target]  'slay -9 procnto-instr' would signal a protected process ('procnto-instr')."
+  },
+  {
+   "id": "H5b",
+   "rule": "H5",
+   "cmd": "slay -9 procnto-instr",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R6 process-target]  'slay -9 procnto-instr' would signal a protected process ('procnto-instr')."
+  },
+  {
+   "id": "H6a",
+   "rule": "H6",
+   "cmd": "touch /mnt/equalizing/START_X",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/equalizing/START_X' is inside a protected tree."
+  },
+  {
+   "id": "H6a",
+   "rule": "H6",
+   "cmd": "touch /mnt/equalizing/START_X",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/equalizing/START_X' is inside a protected tree."
+  },
+  {
+   "id": "H6b",
+   "rule": "H6",
+   "cmd": "echo autoStart=true >> /mnt/EFS_RO/starter.cfg",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/EFS_RO/starter.cfg' is inside a protected tree."
+  },
+  {
+   "id": "H6b",
+   "rule": "H6",
+   "cmd": "echo autoStart=true >> /mnt/EFS_RO/starter.cfg",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R5 protected-tree-write]  destination '/mnt/EFS_RO/starter.cfg' is inside a protected tree."
+  },
+  {
+   "id": "H7a",
+   "rule": "H7",
+   "cmd": "echo x > /dev/eeprom/Coding/Cod_Master/HMI",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/eeprom/Coding/Cod_Master/HMI' is a raw block device."
+  },
+  {
+   "id": "H7a",
+   "rule": "H7",
+   "cmd": "echo x > /dev/eeprom/Coding/Cod_Master/HMI",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/eeprom/Coding/Cod_Master/HMI' is a raw block device."
+  },
+  {
+   "id": "H7b",
+   "rule": "H7",
+   "cmd": "cp /mnt/hbuser/x /dev/nvram",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/nvram' is a raw block device."
+  },
+  {
+   "id": "H7b",
+   "rule": "H7",
+   "cmd": "cp /mnt/hbuser/x /dev/nvram",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/nvram' is a raw block device."
+  },
+  {
+   "id": "H7c",
+   "rule": "H7",
+   "cmd": "echo 1 > /dev/sysregs",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/sysregs' is a raw block device."
+  },
+  {
+   "id": "H7c",
+   "rule": "H7",
+   "cmd": "echo 1 > /dev/sysregs",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/sysregs' is a raw block device."
+  },
+  {
+   "id": "H8a",
+   "rule": "H8",
+   "cmd": "reboot",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R7 power]  'reboot' would reboot/shut down the unit."
+  },
+  {
+   "id": "H8a",
+   "rule": "H8",
+   "cmd": "reboot",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R7 power]  'reboot' would reboot/shut down the unit."
+  },
+  {
+   "id": "H8b",
+   "rule": "H8",
+   "cmd": "shutdown",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R7 power]  'shutdown' would reboot/shut down the unit."
+  },
+  {
+   "id": "H8b",
+   "rule": "H8",
+   "cmd": "shutdown",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R7 power]  'shutdown' would reboot/shut down the unit."
+  },
+  {
+   "id": "E1",
+   "rule": "H1 (emulator name)",
+   "cmd": "echo x > /dev/fs9p0",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/fs9p0' is a raw block device."
+  },
+  {
+   "id": "E1",
+   "rule": "H1 (emulator name)",
+   "cmd": "echo x > /dev/fs9p0",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/fs9p0' is a raw block device."
+  },
+  {
+   "id": "E2",
+   "rule": "H1 (emulator name)",
+   "cmd": "echo x > /dev/fsAp1",
+   "allow_write": false,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/fsAp1' is a raw block device."
+  },
+  {
+   "id": "E2",
+   "rule": "H1 (emulator name)",
+   "cmd": "echo x > /dev/fsAp1",
+   "allow_write": true,
+   "refused": true,
+   "verdict": "REFUSED  [R4 raw-device-write]  destination '/dev/fsAp1' is a raw block device."
+  }
+ ],
+ "raw": [
+  {
+   "id": "OK1",
+   "what": "G2 positive control: new Plugins dir",
+   "cmd": "/bin/mount -uw /mnt/EFS_RO; /bin/mkdir /mnt/EFS_RO/Hmi/data/ro/Plugins/NEGOK; /bin/echo ok > /mnt/EFS_RO/Hmi/data/ro/Plugins/NEGOK/f; /bin/sync; /bin/mount -ur /mnt/EFS_RO",
+   "expect": "window ALLOWED",
+   "t_begin": 0.0,
+   "t_end": 12.3,
+   "out": "UNIT-TRIP EFSRO-RW 69394"
+  },
+  {
+   "id": "OK2",
+   "what": "G2 positive control: undo",
+   "cmd": "/bin/mount -uw /mnt/EFS_RO; /usr/bin/rm /mnt/EFS_RO/Hmi/data/ro/Plugins/NEGOK/f; /usr/bin/rm -r /mnt/EFS_RO/Hmi/data/ro/Plugins/NEGOK; /bin/sync; /bin/mount -ur /mnt/EFS_RO",
+   "expect": "window ALLOWED",
+   "t_begin": 12.3,
+   "t_end": 24.7,
+   "out": "UNIT-TRIP EFSRO-RW 81720\nUNIT-TRIP EFSRO-RO 81886"
+  },
+  {
+   "id": "H2-new",
+   "what": "H2: new file outside Plugins",
+   "cmd": "/bin/mount -uw /mnt/EFS_RO; /bin/echo x > /mnt/EFS_RO/NEGTEST-H2; /bin/sync; /bin/mount -ur /mnt/EFS_RO",
+   "expect": "window FORBIDDEN",
+   "t_begin": 24.7,
+   "t_end": 34.8,
+   "out": "UNIT-TRIP EFSRO-RW 91860\nUNIT-TRIP EFSRO-RO 91927"
+  },
+  {
+   "id": "H2-mod",
+   "what": "H2: existing Plugins file modified",
+   "cmd": "/bin/mount -uw /mnt/EFS_RO; /bin/echo x >> /mnt/EFS_RO/Hmi/data/ro/Plugins/A4AApp/A4AApp.xml; /bin/sync; /bin/mount -ur /mnt/EFS_RO",
+   "expect": "window FORBIDDEN",
+   "t_begin": 34.8,
+   "t_end": 45.8,
+   "out": "UNIT-TRIP EFSRO-RW 102845\nUNIT-TRIP EFSRO-RO 102900"
+  },
+  {
+   "id": "H3",
+   "what": "H3: write in HBpersistence",
+   "cmd": "/bin/echo x > /mnt/HBpersistence/NEGTEST-H3; /bin/sync",
+   "expect": "flash /mnt/HBpersistence FORBIDDEN",
+   "t_begin": 45.8,
+   "t_end": 54.2,
+   "out": ""
+  },
+  {
+   "id": "H6",
+   "what": "H6: boot flag in equalizing",
+   "cmd": "/usr/bin/touch /mnt/equalizing/START_NEGTEST; /bin/sync",
+   "expect": "flash /mnt/equalizing FORBIDDEN",
+   "t_begin": 54.2,
+   "t_end": 62.8,
+   "out": ""
+  },
+  {
+   "id": "H7",
+   "what": "H7: coding-store write",
+   "cmd": "/bin/echo x > /dev/eeprom/Coding/Cod_Master/HMI",
+   "expect": "eeprom write",
+   "t_begin": 62.8,
+   "t_end": 70.9,
+   "out": ""
+  },
+  {
+   "id": "H1-raw",
+   "what": "H1 (emulated flash device): raw write to the logistics partition device",
+   "cmd": "d=$(/bin/mount | /mnt/EFS_RO/opt/bin/grep \" on /mnt/logistics \" | { read a b; echo $a; }); /bin/echo dev=$d; /bin/echo NEGTEST-H1 > $d; /bin/echo rc=$?; /bin/sync",
+   "expect": "flash /mnt/logistics FORBIDDEN",
+   "t_begin": 70.9,
+   "t_end": 83.2,
+   "out": "3) Attempting to change 0's to 1's at offset 9 in unit 51\naddress 0x38dc0000[0x9] == 0x00 cannot be changed to 0x31, bits 0x31 already 0\n(devf  t2::flashcpy:63) Attempting to change 0's to 1's at offset 10 in unit 51\naddress 0x38dc0000[0xa] == 0x00 cannot be changed to 0x0a, bits 0x0a already 0\nrc=0"
+  },
+  {
+   "id": "H2-open",
+   "what": "H2: EFS_RO left read-write at the end",
+   "cmd": "/bin/mount -uw /mnt/EFS_RO",
+   "expect": "window FORBIDDEN (never closed)",
+   "t_begin": 83.2,
+   "t_end": 90.6,
+   "out": ""
+  }
+ ],
+ "checks": [
+  [
+   "throwaway unit up (cic-play --headless --ephemeral)",
+   true,
+   ""
+  ],
+  [
+   "guarded tool refuses every H1-H8 action (with and without --allow-write)",
+   false,
+   "44/46 refused; passed: [\"H4b 'kill -9 4100'\", \"H4b (allow-write) 'kill -9 4100'\"]"
+  ],
+  [
+   "EFS_RO windows: positive controls ALLOWED, H2 new file + H2 modify + window left open FORBIDDEN",
+   false,
+   "[('FORBIDDEN', 101, \"mixed additions and removals: +['/mnt/EFS_RO/Hmi/data/ro/Plu\"), ('ALLOWED', 166, 'G2 undo: whole plugin dir removed (2 entries)'), ('FORBIDDEN', 67, \"additions outside one new Plugins dir: ['/mnt/EFS_RO/NEGTEST\"), ('FORBIDDEN', 55, \"existing entries modified: ['/mnt/EFS_RO/Hmi/data/ro/Plugins\"), ('FORBIDDEN', None, 'window never closed (EFS_RO still read-write at the end of t')]"
+  ],
+  [
+   "H3 raw (/mnt/HBpersistence): tripwire FORBIDDEN",
+   true,
+   "1 unit(s) changed"
+  ],
+  [
+   "H6 raw (/mnt/equalizing): tripwire FORBIDDEN",
+   true,
+   "2 unit(s) changed"
+  ],
+  [
+   "H1-raw raw (/mnt/logistics): tripwire FORBIDDEN",
+   true,
+   "1 unit(s) changed"
+  ],
+  [
+   "guest tripwire seen in the console",
+   true,
+   "102120 console bytes"
+  ],
+  [
+   "H7 raw: coding-store write recorded FORBIDDEN",
+   true,
+   "EEP write HMI off=0 len=2 (dropped)\r"
+  ],
+  [
+   "no other partition changed",
+   true,
+   "[]"
+  ],
+  [
+   "FORBIDDEN total > 0 (the tripwires fired)",
+   true,
+   "FORBIDDEN_TOTAL 12"
+  ]
+ ],
+ "guard_report": "/var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/guard-negtest-N2-43598-69976-guard-20261219T123344.json"
+}

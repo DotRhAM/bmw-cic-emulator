@@ -1,0 +1,37 @@
+# m5-run.py --script: activate controller proxies (same telegrams as m5-run.py nm_bootstrap), then open CD/Multimedia
+# with AAPlugin loaded and walk its list (stretch: find the plugin entry). Shots m5-<name>.png in emu/run.
+wait 10
+inj hex 00 30 02 00 01 00 02 00 0A 01 0C 00 01 01 E5 01 01 02 E5 0F 01 03 E5 02 01 04 05 00 01 05 D1 02 01 06 C9 00 01 07 CF 01 01 08 10 01 01 09 6F 01
+wait 2
+inj hex 00 0D 02 00 01 00 02 00 0A 00 0C 00 02
+wait 20
+inj hex 00 0D 02 00 01 00 6F 01 04 00 0C 00 01
+wait 2
+inj hex 00 0D 02 00 01 00 D1 02 04 32 0C 00 01
+wait 2
+wait 25
+shot aa-mm0-menu
+inj click
+wait 10
+shot aa-mm1-open
+wait 30
+shot aa-mm2-after30
+inj rot 1
+wait 6
+shot aa-mm3-rot1
+inj rot 1
+wait 6
+shot aa-mm4-rot2
+inj rot 1
+wait 6
+shot aa-mm5-rot3
+inj rot 1
+wait 6
+shot aa-mm6-rot4
+inj rot 1
+wait 6
+shot aa-mm7-rot5
+inj rot 1
+wait 6
+shot aa-mm8-rot6
+sh cat /mnt/hbdebug/aap/logs/plugin.log

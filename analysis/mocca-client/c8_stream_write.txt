@@ -1,0 +1,78 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0808ac88 <.data>:
+ 808ac88:	86 2f       	mov.l	r8,@-r15
+ 808ac8a:	58 25       	tst	r5,r5
+ 808ac8c:	96 2f       	mov.l	r9,@-r15
+ 808ac8e:	43 68       	mov	r4,r8
+ 808ac90:	a6 2f       	mov.l	r10,@-r15
+ 808ac92:	63 69       	mov	r6,r9
+ 808ac94:	b6 2f       	mov.l	r11,@-r15
+ 808ac96:	53 6a       	mov	r5,r10
+ 808ac98:	e6 2f       	mov.l	r14,@-r15
+ 808ac9a:	63 6b       	mov	r6,r11
+ 808ac9c:	22 4f       	sts.l	pr,@-r15
+ 808ac9e:	f8 7f       	add	#-8,r15
+ 808aca0:	48 8d       	bt.s	0x808ad34
+ 808aca2:	f3 6e       	mov	r15,r14
+ 808aca4:	68 26       	tst	r6,r6
+ 808aca6:	45 89       	bt	0x808ad34
+ 808aca8:	84 56       	mov.l	@(16,r8),r6
+ 808acaa:	92 36       	cmp/hs	r9,r6
+ 808acac:	0c 8f       	bf.s	0x808acc8
+ 808acae:	68 26       	tst	r6,r6
+ 808acb0:	25 d0       	mov.l	0x808ad48,r0   ; IMPORT memcpy
+ 808acb2:	a3 65       	mov	r10,r5
+ 808acb4:	82 54       	mov.l	@(8,r8),r4
+ 808acb6:	0b 40       	jsr	@r0
+ 808acb8:	93 66       	mov	r9,r6
+ 808acba:	82 51       	mov.l	@(8,r8),r1
+ 808acbc:	9c 31       	add	r9,r1
+ 808acbe:	12 18       	mov.l	r1,@(8,r8)
+ 808acc0:	84 51       	mov.l	@(16,r8),r1
+ 808acc2:	98 31       	sub	r9,r1
+ 808acc4:	36 a0       	bra	0x808ad34
+ 808acc6:	14 18       	mov.l	r1,@(16,r8)
+ 808acc8:	03 8d       	bt.s	0x808acd2
+ 808acca:	a3 65       	mov	r10,r5
+ 808accc:	1e d0       	mov.l	0x808ad48,r0   ; IMPORT memcpy
+ 808acce:	0b 40       	jsr	@r0
+ 808acd0:	82 54       	mov.l	@(8,r8),r4
+ 808acd2:	84 51       	mov.l	@(16,r8),r1
+ 808acd4:	83 52       	mov.l	@(12,r8),r2
+ 808acd6:	1c 3a       	add	r1,r10
+ 808acd8:	18 39       	sub	r1,r9
+ 808acda:	81 51       	mov.l	@(4,r8),r1
+ 808acdc:	24 18       	mov.l	r2,@(16,r8)
+ 808acde:	12 18       	mov.l	r1,@(8,r8)
+ 808ace0:	85 51       	mov.l	@(20,r8),r1
+ 808ace2:	13 60       	mov	r1,r0
+ 808ace4:	09 40       	shlr2	r0
+ 808ace6:	01 40       	shlr	r0
+ 808ace8:	01 c9       	and	#1,r0
+ 808acea:	08 20       	tst	r0,r0
+ 808acec:	1d 89       	bt	0x808ad2a
+ 808acee:	08 e1       	mov	#8,r1
+ 808acf0:	16 d0       	mov.l	0x808ad4c,r0   ; text? 0x807822c
+ 808acf2:	fc 7f       	add	#-4,r15
+ 808acf4:	12 2e       	mov.l	r1,@r14
+ 808acf6:	00 e1       	mov	#0,r1
+ 808acf8:	21 1e       	mov.l	r2,@(4,r14)
+ 808acfa:	12 2f       	mov.l	r1,@r15
+ 808acfc:	83 64       	mov	r8,r4
+ 808acfe:	e3 65       	mov	r14,r5
+ 808ad00:	18 74       	add	#24,r4
+ 808ad02:	08 e6       	mov	#8,r6
+ 808ad04:	0b 40       	jsr	@r0
+ 808ad06:	00 e7       	mov	#0,r7
+ 808ad08:	01 88       	cmp/eq	#1,r0
+ 808ad0a:	05 8f       	bf.s	0x808ad18
+ 808ad0c:	04 7f       	add	#4,r15
+ 808ad0e:	85 51       	mov.l	@(20,r8),r1
+ 808ad10:	f7 e2       	mov	#-9,r2
+ 808ad12:	29 21       	and	r2,r1
+ 808ad14:	0c a0       	bra	0x808ad30
+ 808ad16:	15 18       	mov.l	r1,@(20,r8)

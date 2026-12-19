@@ -1,0 +1,406 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+081bfb30 <.data>:
+ 81bfb30:	88 28       	tst	r8,r8
+ 81bfb32:	10 8d       	bt.s	0x81bfb56
+ 81bfb34:	c0 3b       	cmp/eq	r12,r11
+ 81bfb36:	ba d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfb38:	cb d4       	mov.l	0x81bfe68,r4   ; data
+ 81bfb3a:	bb d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfb3c:	cb d6       	mov.l	0x81bfe6c,r6   ; "handleMostEvent_SESSION_PENDING"
+ 81bfb3e:	0b 41       	jsr	@r1
+ 81bfb40:	09 00       	nop	
+ 81bfb42:	88 28       	tst	r8,r8
+ 81bfb44:	07 8d       	bt.s	0x81bfb56
+ 81bfb46:	c0 3b       	cmp/eq	r12,r11
+ 81bfb48:	b5 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfb4a:	c9 d4       	mov.l	0x81bfe70,r4   ; data
+ 81bfb4c:	b6 d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfb4e:	c9 d6       	mov.l	0x81bfe74,r6   ; "checkRequestQueue"
+ 81bfb50:	0b 41       	jsr	@r1
+ 81bfb52:	09 00       	nop	
+ 81bfb54:	c0 3b       	cmp/eq	r12,r11
+ 81bfb56:	a3 60       	mov	r10,r0
+ 81bfb58:	29 08       	movt	r8
+ 81bfb5a:	01 88       	cmp/eq	#1,r0
+ 81bfb5c:	29 01       	movt	r1
+ 81bfb5e:	19 28       	and	r1,r8
+ 81bfb60:	88 28       	tst	r8,r8
+ 81bfb62:	59 8d       	bt.s	0x81bfc18
+ 81bfb64:	c0 3b       	cmp/eq	r12,r11
+ 81bfb66:	ae d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfb68:	c3 d4       	mov.l	0x81bfe78,r4   ; data
+ 81bfb6a:	af d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfb6c:	c3 d6       	mov.l	0x81bfe7c,r6   ; "checkConnections"
+ 81bfb6e:	0b 41       	jsr	@r1
+ 81bfb70:	09 00       	nop	
+ 81bfb72:	88 28       	tst	r8,r8
+ 81bfb74:	4f 8d       	bt.s	0x81bfc16
+ 81bfb76:	c0 3b       	cmp/eq	r12,r11
+ 81bfb78:	a9 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfb7a:	c1 d4       	mov.l	0x81bfe80,r4   ; data
+ 81bfb7c:	aa d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfb7e:	c1 d6       	mov.l	0x81bfe84,r6   ; "processRequest"
+ 81bfb80:	0b 41       	jsr	@r1
+ 81bfb82:	09 00       	nop	
+ 81bfb84:	88 28       	tst	r8,r8
+ 81bfb86:	46 8d       	bt.s	0x81bfc16
+ 81bfb88:	c0 3b       	cmp/eq	r12,r11
+ 81bfb8a:	a5 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfb8c:	be d4       	mov.l	0x81bfe88,r4   ; data
+ 81bfb8e:	a6 d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfb90:	be d6       	mov.l	0x81bfe8c,r6   ; "finishRequest"
+ 81bfb92:	0b 41       	jsr	@r1
+ 81bfb94:	09 00       	nop	
+ 81bfb96:	88 28       	tst	r8,r8
+ 81bfb98:	3d 8d       	bt.s	0x81bfc16
+ 81bfb9a:	c0 3b       	cmp/eq	r12,r11
+ 81bfb9c:	a0 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfb9e:	bc d4       	mov.l	0x81bfe90,r4   ; data
+ 81bfba0:	a1 d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfba2:	bc d6       	mov.l	0x81bfe94,r6   ; "abortRequest"
+ 81bfba4:	0b 41       	jsr	@r1
+ 81bfba6:	09 00       	nop	
+ 81bfba8:	88 28       	tst	r8,r8
+ 81bfbaa:	34 8d       	bt.s	0x81bfc16
+ 81bfbac:	c0 3b       	cmp/eq	r12,r11
+ 81bfbae:	9c d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfbb0:	b9 d4       	mov.l	0x81bfe98,r4   ; data
+ 81bfbb2:	9d d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfbb4:	b9 d6       	mov.l	0x81bfe9c,r6   ; "processSingleAck"
+ 81bfbb6:	0b 41       	jsr	@r1
+ 81bfbb8:	09 00       	nop	
+ 81bfbba:	88 28       	tst	r8,r8
+ 81bfbbc:	2b 8d       	bt.s	0x81bfc16
+ 81bfbbe:	c0 3b       	cmp/eq	r12,r11
+ 81bfbc0:	97 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfbc2:	b7 d4       	mov.l	0x81bfea0,r4   ; data
+ 81bfbc4:	98 d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfbc6:	b7 d6       	mov.l	0x81bfea4,r6   ; "buildVideoConnection"
+ 81bfbc8:	0b 41       	jsr	@r1
+ 81bfbca:	09 00       	nop	
+ 81bfbcc:	88 28       	tst	r8,r8
+ 81bfbce:	22 8d       	bt.s	0x81bfc16
+ 81bfbd0:	c0 3b       	cmp/eq	r12,r11
+ 81bfbd2:	93 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfbd4:	b4 d4       	mov.l	0x81bfea8,r4   ; data
+ 81bfbd6:	94 d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfbd8:	b4 d6       	mov.l	0x81bfeac,r6   ; "removeVideoConnection"
+ 81bfbda:	0b 41       	jsr	@r1
+ 81bfbdc:	09 00       	nop	
+ 81bfbde:	88 28       	tst	r8,r8
+ 81bfbe0:	19 8d       	bt.s	0x81bfc16
+ 81bfbe2:	c0 3b       	cmp/eq	r12,r11
+ 81bfbe4:	8e d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfbe6:	b2 d4       	mov.l	0x81bfeb0,r4   ; data
+ 81bfbe8:	8f d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfbea:	b2 d6       	mov.l	0x81bfeb4,r6   ; "routeVideoConnection"
+ 81bfbec:	0b 41       	jsr	@r1
+ 81bfbee:	09 00       	nop	
+ 81bfbf0:	88 28       	tst	r8,r8
+ 81bfbf2:	10 8d       	bt.s	0x81bfc16
+ 81bfbf4:	c0 3b       	cmp/eq	r12,r11
+ 81bfbf6:	8a d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfbf8:	af d4       	mov.l	0x81bfeb8,r4   ; data
+ 81bfbfa:	8b d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfbfc:	af d6       	mov.l	0x81bfebc,r6   ; "addToConnectionTable"
+ 81bfbfe:	0b 41       	jsr	@r1
+ 81bfc00:	09 00       	nop	
+ 81bfc02:	88 28       	tst	r8,r8
+ 81bfc04:	07 8d       	bt.s	0x81bfc16
+ 81bfc06:	c0 3b       	cmp/eq	r12,r11
+ 81bfc08:	85 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfc0a:	ad d4       	mov.l	0x81bfec0,r4   ; data
+ 81bfc0c:	86 d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfc0e:	ad d6       	mov.l	0x81bfec4,r6   ; "sendListVideoConnection"
+ 81bfc10:	0b 41       	jsr	@r1
+ 81bfc12:	09 00       	nop	
+ 81bfc14:	c0 3b       	cmp/eq	r12,r11
+ 81bfc16:	a3 60       	mov	r10,r0
+ 81bfc18:	29 08       	movt	r8
+ 81bfc1a:	01 88       	cmp/eq	#1,r0
+ 81bfc1c:	29 01       	movt	r1
+ 81bfc1e:	19 28       	and	r1,r8
+ 81bfc20:	88 28       	tst	r8,r8
+ 81bfc22:	5b 8d       	bt.s	0x81bfcdc
+ 81bfc24:	c0 3b       	cmp/eq	r12,r11
+ 81bfc26:	7e d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfc28:	a7 d4       	mov.l	0x81bfec8,r4   ; data
+ 81bfc2a:	7f d5       	mov.l	0x81bfe28,r5	! 0x842add4   ; "project_mostdev_collect_videoconnectionmaster_CPVideoConnectionMasterDevImpl"
+ 81bfc2c:	a7 d6       	mov.l	0x81bfecc,r6   ; "setListVideoConnection"
+ 81bfc2e:	0b 41       	jsr	@r1
+ 81bfc30:	09 00       	nop	
+ 81bfc32:	88 28       	tst	r8,r8
+ 81bfc34:	52 8d       	bt.s	0x81bfcdc
+ 81bfc36:	c0 3b       	cmp/eq	r12,r11
+ 81bfc38:	79 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfc3a:	a5 d4       	mov.l	0x81bfed0,r4   ; data
+ 81bfc3c:	a5 d5       	mov.l	0x81bfed4,r5   ; "project_mostdev_collect_videoconnectionmaster_taste"
+ 81bfc3e:	a6 d6       	mov.l	0x81bfed8,r6   ; "callback"
+ 81bfc40:	0b 41       	jsr	@r1
+ 81bfc42:	09 00       	nop	
+ 81bfc44:	88 28       	tst	r8,r8
+ 81bfc46:	49 8d       	bt.s	0x81bfcdc
+ 81bfc48:	c0 3b       	cmp/eq	r12,r11
+ 81bfc4a:	75 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfc4c:	a3 d4       	mov.l	0x81bfedc,r4   ; data
+ 81bfc4e:	a4 d5       	mov.l	0x81bfee0,r5   ; "project_mostdev_collect_videoconnectionmaster_buildVideoConnection"
+ 81bfc50:	a1 d6       	mov.l	0x81bfed8,r6   ; "callback"
+ 81bfc52:	0b 41       	jsr	@r1
+ 81bfc54:	09 00       	nop	
+ 81bfc56:	88 28       	tst	r8,r8
+ 81bfc58:	40 8d       	bt.s	0x81bfcdc
+ 81bfc5a:	c0 3b       	cmp/eq	r12,r11
+ 81bfc5c:	70 d1       	mov.l	0x81bfe20,r1	! 0x806fefc   ; text? 0x806fefc
+ 81bfc5e:	a1 d4       	mov.l	0x81bfee4,r4   ; data
+ 81bfc60:	a1 d5       	mov.l	0x81bfee8,r5   ; "project_mostdev_collect_videoconnectionmaster_removeVideoConnection"
+ 81bfc62:	9d d6       	mov.l	0x81bfed8,r6   ; "callback"
+ 81bfc64:	0b 41       	jsr	@r1
+ 81bfc66:	09 00       	nop	
+ 81bfc68:	88 28       	tst	r8,r8
+ 81bfc6a:	37 8d       	bt.s	0x81bfcdc
+ 81bfc6c:	c0 3b       	cmp/eq	r12,r11
+ 81bfc6e:	9f d1       	mov.l	0x81bfeec,r1   ; text? 0x8072ac0
+ 81bfc70:	9f d4       	mov.l	0x81bfef0,r4   ; data
+ 81bfc72:	a0 d5       	mov.l	0x81bfef4,r5   ; text? 0x81be540
+ 81bfc74:	97 d6       	mov.l	0x81bfed4,r6   ; "project_mostdev_collect_videoconnectionmaster_taste"
+ 81bfc76:	a0 d7       	mov.l	0x81bfef8,r7   ; text? 0x842b0d0
+ 81bfc78:	0b 41       	jsr	@r1
+ 81bfc7a:	09 00       	nop	
+ 81bfc7c:	88 28       	tst	r8,r8
+ 81bfc7e:	2d 8d       	bt.s	0x81bfcdc
+ 81bfc80:	c0 3b       	cmp/eq	r12,r11
+ 81bfc82:	9a d1       	mov.l	0x81bfeec,r1   ; text? 0x8072ac0
+ 81bfc84:	9d d4       	mov.l	0x81bfefc,r4   ; data
+ 81bfc86:	9e d5       	mov.l	0x81bff00,r5   ; text? 0x81bf7f8
+ 81bfc88:	95 d6       	mov.l	0x81bfee0,r6   ; "project_mostdev_collect_videoconnectionmaster_buildVideoConnection"
+ 81bfc8a:	9e d7       	mov.l	0x81bff04,r7   ; "BuildVideoConnection(source, sink) as in MOST"
+ 81bfc8c:	0b 41       	jsr	@r1
+ 81bfc8e:	09 00       	nop	
+ 81bfc90:	88 28       	tst	r8,r8
+ 81bfc92:	23 8d       	bt.s	0x81bfcdc
+ 81bfc94:	c0 3b       	cmp/eq	r12,r11
+ 81bfc96:	9c d1       	mov.l	0x81bff08,r1   ; text? 0x807203c
+ 81bfc98:	9c d4       	mov.l	0x81bff0c,r4   ; data
+ 81bfc9a:	98 d5       	mov.l	0x81bfefc,r5   ; data
+ 81bfc9c:	9c d6       	mov.l	0x81bff10,r6   ; "source"
+ 81bfc9e:	0b 41       	jsr	@r1
+ 81bfca0:	01 e7       	mov	#1,r7
+ 81bfca2:	88 28       	tst	r8,r8
+ 81bfca4:	1a 8d       	bt.s	0x81bfcdc
+ 81bfca6:	c0 3b       	cmp/eq	r12,r11
+ 81bfca8:	97 d1       	mov.l	0x81bff08,r1   ; text? 0x807203c
+ 81bfcaa:	9a d4       	mov.l	0x81bff14,r4   ; data
+ 81bfcac:	93 d5       	mov.l	0x81bfefc,r5   ; data
+ 81bfcae:	9a d6       	mov.l	0x81bff18,r6   ; "sink"
+ 81bfcb0:	0b 41       	jsr	@r1
+ 81bfcb2:	01 e7       	mov	#1,r7
+ 81bfcb4:	88 28       	tst	r8,r8
+ 81bfcb6:	11 8d       	bt.s	0x81bfcdc
+ 81bfcb8:	c0 3b       	cmp/eq	r12,r11
+ 81bfcba:	8c d1       	mov.l	0x81bfeec,r1   ; text? 0x8072ac0
+ 81bfcbc:	97 d4       	mov.l	0x81bff1c,r4   ; data
+ 81bfcbe:	98 d5       	mov.l	0x81bff20,r5   ; text? 0x81bf674
+ 81bfcc0:	89 d6       	mov.l	0x81bfee8,r6   ; "project_mostdev_collect_videoconnectionmaster_removeVideoConnection"
+ 81bfcc2:	98 d7       	mov.l	0x81bff24,r7   ; "removeVideoConnection(source, sink) as in MOST"
+ 81bfcc4:	0b 41       	jsr	@r1
+ 81bfcc6:	09 00       	nop	
+ 81bfcc8:	88 28       	tst	r8,r8
+ 81bfcca:	07 8d       	bt.s	0x81bfcdc
+ 81bfccc:	c0 3b       	cmp/eq	r12,r11
+ 81bfcce:	8e d1       	mov.l	0x81bff08,r1   ; text? 0x807203c
+ 81bfcd0:	95 d4       	mov.l	0x81bff28,r4   ; data
+ 81bfcd2:	92 d5       	mov.l	0x81bff1c,r5   ; data
+ 81bfcd4:	8e d6       	mov.l	0x81bff10,r6   ; "source"
+ 81bfcd6:	0b 41       	jsr	@r1
+ 81bfcd8:	01 e7       	mov	#1,r7
+ 81bfcda:	c0 3b       	cmp/eq	r12,r11
+ 81bfcdc:	a3 60       	mov	r10,r0
+ 81bfcde:	29 08       	movt	r8
+ 81bfce0:	01 88       	cmp/eq	#1,r0
+ 81bfce2:	29 01       	movt	r1
+ 81bfce4:	89 21       	and	r8,r1
+ 81bfce6:	18 21       	tst	r1,r1
+ 81bfce8:	07 8d       	bt.s	0x81bfcfa
+ 81bfcea:	a8 2a       	tst	r10,r10
+ 81bfcec:	86 d1       	mov.l	0x81bff08,r1   ; text? 0x807203c
+ 81bfcee:	8f d4       	mov.l	0x81bff2c,r4   ; data
+ 81bfcf0:	8a d5       	mov.l	0x81bff1c,r5   ; data
+ 81bfcf2:	89 d6       	mov.l	0x81bff18,r6   ; "sink"
+ 81bfcf4:	0b 41       	jsr	@r1
+ 81bfcf6:	01 e7       	mov	#1,r7
+ 81bfcf8:	a8 2a       	tst	r10,r10
+ 81bfcfa:	29 09       	movt	r9
+ 81bfcfc:	99 28       	and	r9,r8
+ 81bfcfe:	88 28       	tst	r8,r8
+ 81bfd00:	3d 8d       	bt.s	0x81bfd7e
+ 81bfd02:	c0 3b       	cmp/eq	r12,r11
+ 81bfd04:	8a d1       	mov.l	0x81bff30,r1   ; text? 0x80720c8
+ 81bfd06:	89 d4       	mov.l	0x81bff2c,r4   ; data
+ 81bfd08:	0b 41       	jsr	@r1
+ 81bfd0a:	09 00       	nop	
+ 81bfd0c:	88 28       	tst	r8,r8
+ 81bfd0e:	36 8d       	bt.s	0x81bfd7e
+ 81bfd10:	c0 3b       	cmp/eq	r12,r11
+ 81bfd12:	87 d1       	mov.l	0x81bff30,r1   ; text? 0x80720c8
+ 81bfd14:	84 d4       	mov.l	0x81bff28,r4   ; data
+ 81bfd16:	0b 41       	jsr	@r1
+ 81bfd18:	09 00       	nop	
+ 81bfd1a:	88 28       	tst	r8,r8
+ 81bfd1c:	2f 8d       	bt.s	0x81bfd7e
+ 81bfd1e:	c0 3b       	cmp/eq	r12,r11
+ 81bfd20:	84 d1       	mov.l	0x81bff34,r1   ; text? 0x8072bf4
+ 81bfd22:	7e d4       	mov.l	0x81bff1c,r4   ; data
+ 81bfd24:	0b 41       	jsr	@r1
+ 81bfd26:	09 00       	nop	
+ 81bfd28:	88 28       	tst	r8,r8
+ 81bfd2a:	28 8d       	bt.s	0x81bfd7e
+ 81bfd2c:	c0 3b       	cmp/eq	r12,r11
+ 81bfd2e:	80 d1       	mov.l	0x81bff30,r1   ; text? 0x80720c8
+ 81bfd30:	78 d4       	mov.l	0x81bff14,r4   ; data
+ 81bfd32:	0b 41       	jsr	@r1
+ 81bfd34:	09 00       	nop	
+ 81bfd36:	88 28       	tst	r8,r8
+ 81bfd38:	21 8d       	bt.s	0x81bfd7e
+ 81bfd3a:	c0 3b       	cmp/eq	r12,r11
+ 81bfd3c:	7c d1       	mov.l	0x81bff30,r1   ; text? 0x80720c8
+ 81bfd3e:	73 d4       	mov.l	0x81bff0c,r4   ; data
+ 81bfd40:	0b 41       	jsr	@r1
+ 81bfd42:	09 00       	nop	
+ 81bfd44:	88 28       	tst	r8,r8
+ 81bfd46:	1a 8d       	bt.s	0x81bfd7e
+ 81bfd48:	c0 3b       	cmp/eq	r12,r11
+ 81bfd4a:	7a d1       	mov.l	0x81bff34,r1   ; text? 0x8072bf4
+ 81bfd4c:	6b d4       	mov.l	0x81bfefc,r4   ; data
+ 81bfd4e:	0b 41       	jsr	@r1
+ 81bfd50:	09 00       	nop	
+ 81bfd52:	88 28       	tst	r8,r8
+ 81bfd54:	13 8d       	bt.s	0x81bfd7e
+ 81bfd56:	c0 3b       	cmp/eq	r12,r11
+ 81bfd58:	76 d1       	mov.l	0x81bff34,r1   ; text? 0x8072bf4
+ 81bfd5a:	65 d4       	mov.l	0x81bfef0,r4   ; data
+ 81bfd5c:	0b 41       	jsr	@r1
+ 81bfd5e:	09 00       	nop	
+ 81bfd60:	88 28       	tst	r8,r8
+ 81bfd62:	0c 8d       	bt.s	0x81bfd7e
+ 81bfd64:	c0 3b       	cmp/eq	r12,r11
+ 81bfd66:	74 d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfd68:	5e d4       	mov.l	0x81bfee4,r4   ; data
+ 81bfd6a:	0b 41       	jsr	@r1
+ 81bfd6c:	09 00       	nop	
+ 81bfd6e:	88 28       	tst	r8,r8
+ 81bfd70:	05 8d       	bt.s	0x81bfd7e
+ 81bfd72:	c0 3b       	cmp/eq	r12,r11
+ 81bfd74:	70 d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfd76:	59 d4       	mov.l	0x81bfedc,r4   ; data
+ 81bfd78:	0b 41       	jsr	@r1
+ 81bfd7a:	09 00       	nop	
+ 81bfd7c:	c0 3b       	cmp/eq	r12,r11
+ 81bfd7e:	29 08       	movt	r8
+ 81bfd80:	89 29       	and	r8,r9
+ 81bfd82:	98 29       	tst	r9,r9
+ 81bfd84:	05 8d       	bt.s	0x81bfd92
+ 81bfd86:	a8 2a       	tst	r10,r10
+ 81bfd88:	6b d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfd8a:	51 d4       	mov.l	0x81bfed0,r4   ; data
+ 81bfd8c:	0b 41       	jsr	@r1
+ 81bfd8e:	09 00       	nop	
+ 81bfd90:	a8 2a       	tst	r10,r10
+ 81bfd92:	29 09       	movt	r9
+ 81bfd94:	99 28       	and	r9,r8
+ 81bfd96:	88 28       	tst	r8,r8
+ 81bfd98:	3c 8d       	bt.s	0x81bfe14
+ 81bfd9a:	c0 3b       	cmp/eq	r12,r11
+ 81bfd9c:	66 d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfd9e:	4a d4       	mov.l	0x81bfec8,r4   ; data
+ 81bfda0:	0b 41       	jsr	@r1
+ 81bfda2:	09 00       	nop	
+ 81bfda4:	88 28       	tst	r8,r8
+ 81bfda6:	35 8d       	bt.s	0x81bfe14
+ 81bfda8:	c0 3b       	cmp/eq	r12,r11
+ 81bfdaa:	63 d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfdac:	44 d4       	mov.l	0x81bfec0,r4   ; data
+ 81bfdae:	0b 41       	jsr	@r1
+ 81bfdb0:	09 00       	nop	
+ 81bfdb2:	88 28       	tst	r8,r8
+ 81bfdb4:	2e 8d       	bt.s	0x81bfe14
+ 81bfdb6:	c0 3b       	cmp/eq	r12,r11
+ 81bfdb8:	5f d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfdba:	3f d4       	mov.l	0x81bfeb8,r4   ; data
+ 81bfdbc:	0b 41       	jsr	@r1
+ 81bfdbe:	09 00       	nop	
+ 81bfdc0:	88 28       	tst	r8,r8
+ 81bfdc2:	27 8d       	bt.s	0x81bfe14
+ 81bfdc4:	c0 3b       	cmp/eq	r12,r11
+ 81bfdc6:	5c d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfdc8:	39 d4       	mov.l	0x81bfeb0,r4   ; data
+ 81bfdca:	0b 41       	jsr	@r1
+ 81bfdcc:	09 00       	nop	
+ 81bfdce:	88 28       	tst	r8,r8
+ 81bfdd0:	20 8d       	bt.s	0x81bfe14
+ 81bfdd2:	c0 3b       	cmp/eq	r12,r11
+ 81bfdd4:	58 d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfdd6:	34 d4       	mov.l	0x81bfea8,r4   ; data
+ 81bfdd8:	0b 41       	jsr	@r1
+ 81bfdda:	09 00       	nop	
+ 81bfddc:	88 28       	tst	r8,r8
+ 81bfdde:	19 8d       	bt.s	0x81bfe14
+ 81bfde0:	c0 3b       	cmp/eq	r12,r11
+ 81bfde2:	55 d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfde4:	2e d4       	mov.l	0x81bfea0,r4   ; data
+ 81bfde6:	0b 41       	jsr	@r1
+ 81bfde8:	09 00       	nop	
+ 81bfdea:	88 28       	tst	r8,r8
+ 81bfdec:	12 8d       	bt.s	0x81bfe14
+ 81bfdee:	c0 3b       	cmp/eq	r12,r11
+ 81bfdf0:	51 d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfdf2:	29 d4       	mov.l	0x81bfe98,r4   ; data
+ 81bfdf4:	0b 41       	jsr	@r1
+ 81bfdf6:	09 00       	nop	
+ 81bfdf8:	88 28       	tst	r8,r8
+ 81bfdfa:	0b 8d       	bt.s	0x81bfe14
+ 81bfdfc:	c0 3b       	cmp/eq	r12,r11
+ 81bfdfe:	4e d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfe00:	23 d4       	mov.l	0x81bfe90,r4   ; data
+ 81bfe02:	0b 41       	jsr	@r1
+ 81bfe04:	09 00       	nop	
+ 81bfe06:	88 28       	tst	r8,r8
+ 81bfe08:	03 89       	bt	0x81bfe12
+ 81bfe0a:	4b d1       	mov.l	0x81bff38,r1   ; text? 0x806ff9c
+ 81bfe0c:	1e d4       	mov.l	0x81bfe88,r4   ; data
+ 81bfe0e:	0b 41       	jsr	@r1
+ 81bfe10:	09 00       	nop	
+ 81bfe12:	c0 3b       	cmp/eq	r12,r11
+ 81bfe14:	29 08       	movt	r8
+ 81bfe16:	89 29       	and	r8,r9
+ 81bfe18:	90 a0       	bra	0x81bff3c
+ 81bfe1a:	98 29       	tst	r9,r9
+ 81bfe1c:	ff ff       	.word 0xffff
+ 81bfe1e:	00 00       	.word 0x0000
+ 81bfe20:	fc fe       	fmov	fr15,fr14
+ 81bfe22:	06 08       	mov.l	r0,@(r0,r8)
+ 81bfe24:	10 de       	mov.l	0x81bfe68,r14   ; data
+ 81bfe26:	4b 08       	.word 0x084b
+ 81bfe28:	d4 ad       	bra	0x81bf9d4
+ 81bfe2a:	42 08       	stc	spc,r8
+ 81bfe2c:	24 ae       	bra	0x81bfa78
+ 81bfe2e:	42 08       	stc	spc,r8
+ 81bfe30:	00 de       	mov.l	0x81bfe34,r14	! 0x842ae30   ; "initMostProperties"
+ 81bfe32:	4b 08       	.word 0x084b
+ 81bfe34:	30 ae       	bra	0x81bfa98
+ 81bfe36:	42 08       	stc	spc,r8
+ 81bfe38:	f0 dd       	mov.l	0x81c01fc,r13
+ 81bfe3a:	4b 08       	.word 0x084b
+ 81bfe3c:	44 ae       	bra	0x81bfac8
+ 81bfe3e:	42 08       	stc	spc,r8
+ 81bfe40:	e0 dd       	mov.l	0x81c01c4,r13
+ 81bfe42:	4b 08       	.word 0x084b
+ 81bfe44:	64 ae       	bra	0x81bfb10
+ 81bfe46:	42 08       	stc	spc,r8
+ 81bfe48:	d0 dd       	mov.l	0x81c018c,r13   ; text? 0x8090efc
+ 81bfe4a:	4b 08       	.word 0x084b
+ 81bfe4c:	84 ae       	bra	0x81bfb58
+ 81bfe4e:	42 08       	stc	spc,r8

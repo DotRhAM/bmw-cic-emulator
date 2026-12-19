@@ -1,0 +1,27 @@
+PCH4 hexread n=23 running_total=0
+PCH4 hex 60 01 12 01 02 e5 01 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 41 01 01 1d 01 fa de 
+PCH4 hexread n=23 running_total=0
+PCH4 hex 61 01 12 01 02 e5 01 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 42 01 02 1d 01 fa de 
+PCH4 hexread n=23 running_total=0
+PCH4 hex 62 01 12 01 02 e5 01 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 43 01 04 1d 01 fa de 
+PCH4 hexread n=23 running_total=0
+PCH4 hex 63 01 12 01 02 e5 01 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 44 01 08 1d 01 fa de 
+PCH4 hexread n=23 running_total=0
+PCH4 hex 64 01 12 01 02 e5 01 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 45 00 00 1d 01 fa de 
+PCH4 hexread n=23 running_total=0
+PCH4 hex 65 01 12 01 02 e5 01 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 46 01 00 1e 01 fa de 
+PCH4 hexread n=23 running_total=0
+PCH4 hex 66 01 12 01 02 e5 01 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 47 00 00 00 01 fa de 
+PCH4 hexread n=24 running_total=0
+PCH4 hex 70 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=23 running_total=0
+PCH4 hex 71 01 12 01 02 c5 00 0c 20 0c 00 07 06 00 01 1d 
+PCH4 hex 41 01 01 1d 01 fa de 

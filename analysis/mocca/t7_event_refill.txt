@@ -1,0 +1,86 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0808aaec <.data>:
+ 808aaec:	86 2f       	mov.l	r8,@-r15
+ 808aaee:	43 68       	mov	r4,r8
+ 808aaf0:	e6 2f       	mov.l	r14,@-r15
+ 808aaf2:	22 4f       	sts.l	pr,@-r15
+ 808aaf4:	45 54       	mov.l	@(20,r4),r4
+ 808aaf6:	f8 7f       	add	#-8,r15
+ 808aaf8:	15 44       	cmp/pl	r4
+ 808aafa:	12 8f       	bf.s	0x808ab22
+ 808aafc:	f3 6e       	mov	r15,r14
+ 808aafe:	26 d0       	mov.l	0x808ab98,r0   ; IMPORT MsgReply
+ 808ab00:	01 e5       	mov	#1,r5
+ 808ab02:	00 e6       	mov	#0,r6
+ 808ab04:	0b 40       	jsr	@r0
+ 808ab06:	00 e7       	mov	#0,r7
+ 808ab08:	ff 88       	cmp/eq	#-1,r0
+ 808ab0a:	ff e3       	mov	#-1,r3
+ 808ab0c:	3a 61       	negc	r3,r1
+ 808ab0e:	18 21       	tst	r1,r1
+ 808ab10:	02 8b       	bf	0x808ab18
+ 808ab12:	84 50       	mov.l	@(16,r8),r0
+ 808ab14:	04 cb       	or	#4,r0
+ 808ab16:	04 18       	mov.l	r0,@(16,r8)
+ 808ab18:	84 51       	mov.l	@(16,r8),r1
+ 808ab1a:	f7 e2       	mov	#-9,r2
+ 808ab1c:	35 18       	mov.l	r3,@(20,r8)
+ 808ab1e:	29 21       	and	r2,r1
+ 808ab20:	14 18       	mov.l	r1,@(16,r8)
+ 808ab22:	84 50       	mov.l	@(16,r8),r0
+ 808ab24:	09 40       	shlr2	r0
+ 808ab26:	01 40       	shlr	r0
+ 808ab28:	01 c9       	and	#1,r0
+ 808ab2a:	08 20       	tst	r0,r0
+ 808ab2c:	27 8d       	bt.s	0x808ab7e
+ 808ab2e:	00 e1       	mov	#0,r1
+ 808ab30:	1a d0       	mov.l	0x808ab9c,r0   ; IMPORT memset
+ 808ab32:	e3 64       	mov	r14,r4
+ 808ab34:	15 18       	mov.l	r1,@(20,r8)
+ 808ab36:	00 e5       	mov	#0,r5
+ 808ab38:	0b 40       	jsr	@r0
+ 808ab3a:	08 e6       	mov	#8,r6
+ 808ab3c:	18 d0       	mov.l	0x808aba0,r0   ; text? 0x80781d8
+ 808ab3e:	83 64       	mov	r8,r4
+ 808ab40:	e3 65       	mov	r14,r5
+ 808ab42:	18 74       	add	#24,r4
+ 808ab44:	0b 40       	jsr	@r0
+ 808ab46:	08 e6       	mov	#8,r6
+ 808ab48:	08 20       	tst	r0,r0
+ 808ab4a:	f7 8d       	bt.s	0x808ab3c
+ 808ab4c:	05 18       	mov.l	r0,@(20,r8)
+ 808ab4e:	15 40       	cmp/pl	r0
+ 808ab50:	12 8b       	bf	0x808ab78
+ 808ab52:	83 51       	mov.l	@(12,r8),r1
+ 808ab54:	03 64       	mov	r0,r4
+ 808ab56:	e1 52       	mov.l	@(4,r14),r2
+ 808ab58:	01 e5       	mov	#1,r5
+ 808ab5a:	0f d0       	mov.l	0x808ab98,r0   ; IMPORT MsgReply
+ 808ab5c:	00 e6       	mov	#0,r6
+ 808ab5e:	2c 31       	add	r2,r1
+ 808ab60:	00 e7       	mov	#0,r7
+ 808ab62:	0b 40       	jsr	@r0
+ 808ab64:	13 18       	mov.l	r1,@(12,r8)
+ 808ab66:	ff 88       	cmp/eq	#-1,r0
+ 808ab68:	ff e1       	mov	#-1,r1
+ 808ab6a:	1a 61       	negc	r1,r1
+ 808ab6c:	18 21       	tst	r1,r1
+ 808ab6e:	06 8b       	bf	0x808ab7e
+ 808ab70:	84 50       	mov.l	@(16,r8),r0
+ 808ab72:	04 cb       	or	#4,r0
+ 808ab74:	03 a0       	bra	0x808ab7e
+ 808ab76:	04 18       	mov.l	r0,@(16,r8)
+ 808ab78:	84 50       	mov.l	@(16,r8),r0
+ 808ab7a:	04 cb       	or	#4,r0
+ 808ab7c:	04 18       	mov.l	r0,@(16,r8)
+ 808ab7e:	83 51       	mov.l	@(12,r8),r1
+ 808ab80:	18 21       	tst	r1,r1
+ 808ab82:	02 89       	bt	0x808ab8a
+ 808ab84:	84 50       	mov.l	@(16,r8),r0
+ 808ab86:	01 cb       	or	#1,r0
+ 808ab88:	04 18       	mov.l	r0,@(16,r8)
+ 808ab8a:	08 7e       	add	#8,r14

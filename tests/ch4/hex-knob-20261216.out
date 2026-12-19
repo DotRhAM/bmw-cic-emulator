@@ -1,0 +1,596 @@
+PCH4 program=start pid=1773635 path=/dev/ipc/ioc/ch4 seconds=12 mode=decode note=CH4-READER-UNTESTED
+PCH4 open rc=0 flags=O_RDONLY|O_NONBLOCK
+PCH4 hexread n=19 running_total=19
+PCH4 hex a6 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=43
+PCH4 hex a7 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=18 running_total=61
+PCH4 hex a8 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=79
+PCH4 hex a9 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=103
+PCH4 hex aa 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=18 running_total=121
+PCH4 hex ab 01 0d 01 02 c0 03 0c 22 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=17 running_total=138
+PCH4 hex ac 01 0c 01 02 c0 03 0c 27 0c 00 01 06 00 20 fa 
+PCH4 hex de 
+PCH4 hexread n=24 running_total=162
+PCH4 hex ad 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=182
+PCH4 hex ae 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=24 running_total=206
+PCH4 hex af 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+5 seq=0xaf cnt=1
+PCH4 hexread n=26 running_total=232
+PCH4 hex b0 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=19 running_total=251
+PCH4 hex b1 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=20 running_total=271
+PCH4 hex b2 01 0f 01 02 e5 0f 0c 06 0c 00 04 06 00 01 0a 
+PCH4 hex 80 01 fa de 
+PCH4 hexread n=24 running_total=295
+PCH4 hex b3 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=17 running_total=312
+PCH4 hex b4 01 0c 01 04 00 04 03 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=18 running_total=330
+PCH4 hex b5 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=348
+PCH4 hex b6 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=372
+PCH4 hex b7 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+8 seq=0xb7 cnt=1
+PCH4 hexread n=24 running_total=396
+PCH4 hex b8 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=416
+PCH4 hex b9 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=24 running_total=440
+PCH4 hex ba 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+3 seq=0xba cnt=1
+PCH4 hexread n=21 running_total=461
+PCH4 hex bb 01 10 00 00 fa 01 0d 00 00 00 05 00 ff 00 00 
+PCH4 hex 94 b7 60 fa de 
+PCH4 seq_delta=+1 seq=0xbb cnt=1
+PCH4 hexread n=26 running_total=487
+PCH4 hex bc 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=19 running_total=506
+PCH4 hex bd 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=530
+PCH4 hex be 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=18 running_total=548
+PCH4 hex bf 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=566
+PCH4 hex c0 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=590
+PCH4 hex c1 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+6 seq=0xc1 cnt=1
+PCH4 hexread n=18 running_total=608
+PCH4 hex c2 01 0d 01 02 c0 03 0c 22 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=17 running_total=625
+PCH4 hex c3 01 0c 01 02 c0 03 0c 27 0c 00 01 06 00 20 fa 
+PCH4 hex de 
+PCH4 hexread n=45 running_total=670
+PCH4 hex c4 01 28 00 00 f1 02 0f 1d 0c 00 1d 00 ff 00 00 
+PCH4 hex 00 ff 78 01 00 02 56 45 52 54 49 43 41 4c 00 01 
+PCH4 hex 00 01 8a 24 14 50 00 01 02 17 14 fa de 
+PCH4 seq_delta=+3 seq=0xc4 cnt=1
+PCH4 plencheck L=0x28 plen=29 total=45 prologue=1 src=F1:02 fktid=0xF1D
+PCH4 hexread n=24 running_total=694
+PCH4 hex c5 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=17 running_total=711
+PCH4 hex c6 01 0c 01 02 05 00 04 20 0c 00 01 06 00 00 fa 
+PCH4 hex de 
+PCH4 hexread n=20 running_total=731
+PCH4 hex c7 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=23 running_total=754
+PCH4 hex c8 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 4f 80 00 1e 00 fa de 
+PCH4 hexread n=24 running_total=778
+PCH4 hex c9 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+5 seq=0xc9 cnt=1
+PCH4 hexread n=26 running_total=804
+PCH4 hex ca 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=19 running_total=823
+PCH4 hex cb 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=847
+PCH4 hex cc 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=867
+PCH4 hex cd 01 0f 01 02 e5 0f 0c 06 0c 00 04 06 00 01 0a 
+PCH4 hex 81 01 fa de 
+PCH4 hexread n=18 running_total=885
+PCH4 hex ce 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=903
+PCH4 hex cf 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=23 running_total=926
+PCH4 hex d0 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 50 80 01 1e 00 fa de 
+PCH4 hexread n=24 running_total=950
+PCH4 hex d1 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+8 seq=0xd1 cnt=1
+PCH4 hexread n=20 running_total=970
+PCH4 hex d2 01 0f 01 02 05 00 09 20 0c 00 04 06 00 1c 14 
+PCH4 hex f2 ca fa de 
+PCH4 hexread n=17 running_total=987
+PCH4 hex d3 01 0c 01 02 05 00 0c 82 0c 00 01 06 00 03 fa 
+PCH4 hex de 
+PCH4 hexread n=24 running_total=1011
+PCH4 hex d4 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=17 running_total=1028
+PCH4 hex d5 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=20 running_total=1048
+PCH4 hex d6 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=17 running_total=1065
+PCH4 hex d7 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=21 running_total=1086
+PCH4 hex d8 01 10 01 02 05 00 0c 01 0c 00 05 06 00 67 02 
+PCH4 hex a0 a0 a0 fa de 
+PCH4 hexread n=24 running_total=1110
+PCH4 hex d9 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+8 seq=0xd9 cnt=1
+PCH4 hexread n=17 running_total=1127
+PCH4 hex da 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=21 running_total=1148
+PCH4 hex db 01 10 00 00 fa 01 0d 00 00 00 05 00 ff 00 00 
+PCH4 hex 94 b7 60 fa de 
+PCH4 seq_delta=+2 seq=0xdb cnt=1
+PCH4 hexread n=26 running_total=1174
+PCH4 hex dc 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=20 running_total=1194
+PCH4 hex dd 01 0f 01 02 05 00 0c a0 0c 00 04 06 00 00 01 
+PCH4 hex f0 7a fa de 
+PCH4 hexread n=23 running_total=1217
+PCH4 hex de 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 51 80 02 1e 00 fa de 
+PCH4 hexread n=17 running_total=1234
+PCH4 hex df 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=19 running_total=1253
+PCH4 hex e0 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=1277
+PCH4 hex e1 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=18 running_total=1295
+PCH4 hex e2 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=1313
+PCH4 hex e3 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=1337
+PCH4 hex e4 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+9 seq=0xe4 cnt=1
+PCH4 hexread n=25 running_total=1362
+PCH4 hex e5 01 14 01 01 e0 00 05 12 0c 00 09 06 00 00 00 
+PCH4 hex 03 0f 00 1f 00 00 62 fa de 
+PCH4 hexread n=18 running_total=1380
+PCH4 hex e6 01 0d 01 02 c0 03 0c 22 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=17 running_total=1397
+PCH4 hex e7 01 0c 01 02 c0 03 0c 27 0c 00 01 06 00 20 fa 
+PCH4 hex de 
+PCH4 hexread n=24 running_total=1421
+PCH4 hex e8 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=1441
+PCH4 hex e9 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=23 running_total=1464
+PCH4 hex ea 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 52 80 03 1e 00 fa de 
+PCH4 hexread n=24 running_total=1488
+PCH4 hex eb 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+7 seq=0xeb cnt=1
+PCH4 hexread n=26 running_total=1514
+PCH4 hex ec 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=27 running_total=1541
+PCH4 hex ed 01 16 00 00 6f 01 04 00 0c 00 0b 00 ff 00 00 
+PCH4 hex 00 03 00 02 03 02 81 02 00 fa de 
+PCH4 seq_delta=+2 seq=0xed cnt=1
+PCH4 plencheck L=0x16 plen=11 total=27 prologue=1 src=6F:01 fktid=0x400
+PCH4 hexread n=19 running_total=1560
+PCH4 hex ee 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=1584
+PCH4 hex ef 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=1604
+PCH4 hex f0 01 0f 01 02 e5 0f 0c 06 0c 00 04 06 00 01 0a 
+PCH4 hex 82 01 fa de 
+PCH4 hexread n=18 running_total=1622
+PCH4 hex f1 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=1640
+PCH4 hex f2 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=1664
+PCH4 hex f3 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+6 seq=0xf3 cnt=1
+PCH4 hexread n=23 running_total=1687
+PCH4 hex f4 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 53 80 04 1e 00 fa de 
+PCH4 hexread n=24 running_total=1711
+PCH4 hex f5 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=1731
+PCH4 hex f6 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=24 running_total=1755
+PCH4 hex f7 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+4 seq=0xf7 cnt=1
+PCH4 hexread n=21 running_total=1776
+PCH4 hex f8 01 10 00 00 fa 01 0d 00 00 00 05 00 ff 00 00 
+PCH4 hex 94 b7 60 fa de 
+PCH4 seq_delta=+1 seq=0xf8 cnt=1
+PCH4 hexread n=26 running_total=1802
+PCH4 hex f9 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=19 running_total=1821
+PCH4 hex fa 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=23 running_total=1844
+PCH4 hex fb 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 54 80 03 1e 00 fa de 
+PCH4 hexread n=24 running_total=1868
+PCH4 hex fc 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=18 running_total=1886
+PCH4 hex fd 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=1904
+PCH4 hex fe 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=1928
+PCH4 hex ff 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+7 seq=0xff cnt=1
+PCH4 hexread n=18 running_total=1946
+PCH4 hex 00 01 0d 01 02 c0 03 0c 22 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=17 running_total=1963
+PCH4 hex 01 01 0c 01 02 c0 03 0c 27 0c 00 01 06 00 20 fa 
+PCH4 hex de 
+PCH4 hexread n=24 running_total=1987
+PCH4 hex 02 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=2007
+PCH4 hex 03 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=23 running_total=2030
+PCH4 hex 04 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 55 80 02 1e 00 fa de 
+PCH4 hexread n=24 running_total=2054
+PCH4 hex 05 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+6 seq=0x05 cnt=1
+PCH4 hexread n=26 running_total=2080
+PCH4 hex 06 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=19 running_total=2099
+PCH4 hex 07 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=2123
+PCH4 hex 08 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=2143
+PCH4 hex 09 01 0f 01 02 e5 0f 0c 06 0c 00 04 06 00 01 0a 
+PCH4 hex 83 01 fa de 
+PCH4 hexread n=18 running_total=2161
+PCH4 hex 0a 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=2179
+PCH4 hex 0b 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=17 running_total=2196
+PCH4 hex 0c 01 0c 00 00 41 01 02 06 0c 00 01 00 ff 00 fa 
+PCH4 hex de 
+PCH4 seq_delta=+7 seq=0x0c cnt=1
+PCH4 hexread n=17 running_total=2213
+PCH4 hex 0d 01 0c 00 00 41 01 02 06 0c 00 01 00 ff 00 fa 
+PCH4 hex de 
+PCH4 seq_delta=+1 seq=0x0d cnt=1
+PCH4 hexread n=17 running_total=2230
+PCH4 hex 0e 01 0c 00 00 41 01 02 06 0c 00 01 00 ff 00 fa 
+PCH4 hex de 
+PCH4 seq_delta=+1 seq=0x0e cnt=1
+PCH4 hexread n=24 running_total=2254
+PCH4 hex 0f 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+1 seq=0x0f cnt=1
+PCH4 hexread n=23 running_total=2277
+PCH4 hex 10 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 56 80 01 1e 00 fa de 
+PCH4 hexread n=36 running_total=2313
+PCH4 hex 11 01 1f 00 00 41 01 02 03 0c 00 14 00 ff 01 00 
+PCH4 hex 00 00 00 00 00 00 00 00 00 20 20 20 20 20 20 20 
+PCH4 hex 20 00 fa de 
+PCH4 seq_delta=+2 seq=0x11 cnt=1
+PCH4 plencheck L=0x1f plen=20 total=36 prologue=1 src=41:01 fktid=0x203
+PCH4 hexread n=36 running_total=2349
+PCH4 hex 12 01 1f 00 00 41 01 02 03 0c 00 14 00 ff 02 00 
+PCH4 hex 00 00 00 00 00 00 00 00 00 20 20 20 20 20 20 20 
+PCH4 hex 20 00 fa de 
+PCH4 seq_delta=+1 seq=0x12 cnt=1
+PCH4 plencheck L=0x1f plen=20 total=36 prologue=1 src=41:01 fktid=0x203
+PCH4 hexread n=36 running_total=2385
+PCH4 hex 13 01 1f 00 00 41 01 02 03 0c 00 14 00 ff 03 00 
+PCH4 hex 00 00 00 00 00 00 00 00 00 20 20 20 20 20 20 20 
+PCH4 hex 20 00 fa de 
+PCH4 seq_delta=+1 seq=0x13 cnt=1
+PCH4 plencheck L=0x1f plen=20 total=36 prologue=1 src=41:01 fktid=0x203
+PCH4 hexread n=36 running_total=2421
+PCH4 hex 14 01 1f 00 00 41 01 02 03 0c 00 14 00 ff 04 00 
+PCH4 hex 00 00 00 00 00 00 00 00 00 20 20 20 20 20 20 20 
+PCH4 hex 20 00 fa de 
+PCH4 seq_delta=+1 seq=0x14 cnt=1
+PCH4 plencheck L=0x1f plen=20 total=36 prologue=1 src=41:01 fktid=0x203
+PCH4 hexread n=24 running_total=2445
+PCH4 hex 15 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=17 running_total=2462
+PCH4 hex 16 01 0c 01 02 05 00 04 20 0c 00 01 06 00 00 fa 
+PCH4 hex de 
+PCH4 hexread n=20 running_total=2482
+PCH4 hex 17 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=24 running_total=2506
+PCH4 hex 18 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+4 seq=0x18 cnt=1
+PCH4 hexread n=21 running_total=2527
+PCH4 hex 19 01 10 00 00 fa 01 0d 00 00 00 05 00 ff 00 00 
+PCH4 hex 94 b7 60 fa de 
+PCH4 seq_delta=+1 seq=0x19 cnt=1
+PCH4 hexread n=26 running_total=2553
+PCH4 hex 1a 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=23 running_total=2576
+PCH4 hex 1b 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 57 80 00 1e 00 fa de 
+PCH4 hexread n=19 running_total=2595
+PCH4 hex 1c 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=2619
+PCH4 hex 1d 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=18 running_total=2637
+PCH4 hex 1e 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=2655
+PCH4 hex 1f 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=2679
+PCH4 hex 20 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+7 seq=0x20 cnt=1
+PCH4 hexread n=17 running_total=2696
+PCH4 hex 21 01 0c 01 02 05 00 0c 82 0c 00 01 06 00 03 fa 
+PCH4 hex de 
+PCH4 hexread n=18 running_total=2714
+PCH4 hex 22 01 0d 01 02 c0 03 0c 22 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=17 running_total=2731
+PCH4 hex 23 01 0c 01 02 c0 03 0c 27 0c 00 01 06 00 20 fa 
+PCH4 hex de 
+PCH4 hexread n=23 running_total=2754
+PCH4 hex 24 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 58 7f ff 1e 00 fa de 
+PCH4 hexread n=24 running_total=2778
+PCH4 hex 25 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=17 running_total=2795
+PCH4 hex 26 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=23 running_total=2818
+PCH4 hex 27 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 59 7f fe 1e 00 fa de 
+PCH4 hexread n=20 running_total=2838
+PCH4 hex 28 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=21 running_total=2859
+PCH4 hex 29 01 10 01 02 05 00 0c 01 0c 00 05 06 00 fa 03 
+PCH4 hex a0 a0 a0 fa de 
+PCH4 hexread n=24 running_total=2883
+PCH4 hex 2a 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+10 seq=0x2a cnt=1
+PCH4 hexread n=26 running_total=2909
+PCH4 hex 2b 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=17 running_total=2926
+PCH4 hex 2c 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=19 running_total=2945
+PCH4 hex 2d 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=2969
+PCH4 hex 2e 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=2989
+PCH4 hex 2f 01 0f 01 02 e5 0f 0c 06 0c 00 04 06 00 01 0a 
+PCH4 hex 84 01 fa de 
+PCH4 hexread n=17 running_total=3006
+PCH4 hex 30 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=18 running_total=3024
+PCH4 hex 31 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=3042
+PCH4 hex 32 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=3066
+PCH4 hex 33 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+9 seq=0x33 cnt=1
+PCH4 hexread n=17 running_total=3083
+PCH4 hex 34 01 0c 01 02 05 00 08 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=23 running_total=3106
+PCH4 hex 35 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 5a 7f fd 1e 00 fa de 
+PCH4 hexread n=24 running_total=3130
+PCH4 hex 36 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=3150
+PCH4 hex 37 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=24 running_total=3174
+PCH4 hex 38 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+5 seq=0x38 cnt=1
+PCH4 hexread n=21 running_total=3195
+PCH4 hex 39 01 10 00 00 fa 01 0d 00 00 00 05 00 ff 00 00 
+PCH4 hex 94 b7 60 fa de 
+PCH4 seq_delta=+1 seq=0x39 cnt=1
+PCH4 hexread n=23 running_total=3218
+PCH4 hex 3a 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 5b 7f fc 1e 00 fa de 
+PCH4 hexread n=26 running_total=3244
+PCH4 hex 3b 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=27 running_total=3271
+PCH4 hex 3c 01 16 01 01 e0 00 05 15 0c 00 0b 06 00 00 00 
+PCH4 hex 05 16 10 13 10 0f 0c 07 ea fa de 
+PCH4 hexread n=19 running_total=3290
+PCH4 hex 3d 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=3314
+PCH4 hex 3e 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=18 running_total=3332
+PCH4 hex 3f 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=3350
+PCH4 hex 40 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=3374
+PCH4 hex 41 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+8 seq=0x41 cnt=1
+PCH4 hexread n=23 running_total=3397
+PCH4 hex 42 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 5c 7f fd 1e 00 fa de 
+PCH4 hexread n=18 running_total=3415
+PCH4 hex 43 01 0d 01 02 c0 03 0c 22 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=17 running_total=3432
+PCH4 hex 44 01 0c 01 02 c0 03 0c 27 0c 00 01 06 00 20 fa 
+PCH4 hex de 
+PCH4 hexread n=24 running_total=3456
+PCH4 hex 45 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=3476
+PCH4 hex 46 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=24 running_total=3500
+PCH4 hex 47 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+6 seq=0x47 cnt=1
+PCH4 hexread n=26 running_total=3526
+PCH4 hex 48 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 hexread n=19 running_total=3545
+PCH4 hex 49 01 0e 01 02 05 00 02 1f 0c 00 03 06 00 0a 05 
+PCH4 hex 0d fa de 
+PCH4 hexread n=24 running_total=3569
+PCH4 hex 4a 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=23 running_total=3592
+PCH4 hex 4b 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 5d 7f fe 1e 00 fa de 
+PCH4 hexread n=20 running_total=3612
+PCH4 hex 4c 01 0f 01 02 e5 0f 0c 06 0c 00 04 06 00 01 0a 
+PCH4 hex 85 01 fa de 
+PCH4 hexread n=18 running_total=3630
+PCH4 hex 4d 01 0d 01 02 05 00 02 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=18 running_total=3648
+PCH4 hex 4e 01 0d 01 02 05 00 06 21 0c 00 02 06 00 00 00 
+PCH4 hex fa de 
+PCH4 hexread n=24 running_total=3672
+PCH4 hex 4f 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+8 seq=0x4f cnt=1
+PCH4 hexread n=17 running_total=3689
+PCH4 hex 50 01 0c 01 01 00 01 03 00 0c 00 01 06 00 02 fa 
+PCH4 hex de 
+PCH4 hexread n=24 running_total=3713
+PCH4 hex 51 01 13 01 02 05 00 02 20 0c 00 08 06 00 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 hexread n=20 running_total=3733
+PCH4 hex 52 01 0f 01 02 15 02 04 01 0c 00 04 06 00 00 00 
+PCH4 hex 00 01 fa de 
+PCH4 hexread n=23 running_total=3756
+PCH4 hex 53 01 12 01 02 e5 01 0c 10 0c 00 07 06 00 01 1d 
+PCH4 hex 5e 7f ff 1e 00 fa de 
+PCH4 hexread n=24 running_total=3780
+PCH4 hex 54 01 13 00 00 d6 01 02 20 0c 00 08 00 ff 00 00 
+PCH4 hex 01 01 00 00 01 00 fa de 
+PCH4 seq_delta=+5 seq=0x54 cnt=1
+PCH4 hexread n=21 running_total=3801
+PCH4 hex 55 01 10 00 00 fa 01 0d 00 00 00 05 00 ff 00 00 
+PCH4 hex 94 b7 60 fa de 
+PCH4 seq_delta=+1 seq=0x55 cnt=1
+PCH4 hexread n=26 running_total=3827
+PCH4 hex 56 01 15 01 02 05 00 02 2d 0c 00 0a 06 00 00 00 
+PCH4 hex 03 02 01 01 03 03 01 03 fa de 
+PCH4 summary result=ok aborted=0 seconds=12 bytes=3827 messages=39 reported=0 skipped_nonE5=39 resyncs=2845 discarded=0 carry_left=13
+PCH4 hist fktid=0x220 src=D6:01 count=24
+PCH4 hist fktid=0xD00 src=FA:01 count=6
+PCH4 hist fktid=0xF1D src=F1:02 count=1
+PCH4 hist fktid=0x400 src=6F:01 count=1
+PCH4 hist fktid=0x206 src=41:01 count=3
+PCH4 hist fktid=0x203 src=41:01 count=4
+PCH4 hist_plen plen=1 count=3
+PCH4 hist_plen plen=5 count=6
+PCH4 hist_plen plen=8 count=24
+PCH4 hist_plen plen=11 count=1
+PCH4 hist_plen plen=20 count=4
+PCH4 hist_plen plen=29 count=1
+PCH4 hist_cnt cnt=1 count=39

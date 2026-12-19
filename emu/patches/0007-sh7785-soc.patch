@@ -1,0 +1,529 @@
+From 09f04a7bcc36071325d8d9f83172c19c76b6415b Mon Sep 17 00:00:00 2001
+From: cic-emu <cic-emu@localhost>
+Date: Thu, 17 Dec 2026 22:07:54 -0600
+Subject: [PATCH 7/7] sh7785: SH7785 INTC/INTC2, TMU0-5 and SCIF0/1 for r2d
+ -cpu sh7785
+
+---
+ hw/sh4/meson.build  |   1 +
+ hw/sh4/sh7750.c     |  10 +
+ hw/sh4/sh7785.c     | 456 ++++++++++++++++++++++++++++++++++++++++++++
+ include/hw/sh4/sh.h |   4 +
+ 4 files changed, 471 insertions(+)
+ create mode 100644 hw/sh4/sh7785.c
+
+diff --git a/hw/sh4/meson.build b/hw/sh4/meson.build
+index 7d27839..4e4564b 100644
+--- a/hw/sh4/meson.build
++++ b/hw/sh4/meson.build
+@@ -1,6 +1,7 @@
+ sh4_ss = ss.source_set()
+ sh4_ss.add(when: 'CONFIG_SH7750', if_true: files(
+   'sh7750.c',
++  'sh7785.c',
+   'sh7750_regnames.c',
+ ))
+ sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
+diff --git a/hw/sh4/sh7750.c b/hw/sh4/sh7750.c
+index 9880f77..cc37770 100644
+--- a/hw/sh4/sh7750.c
++++ b/hw/sh4/sh7750.c
+@@ -769,6 +769,12 @@ SH7750State *sh7750_init(SuperHCPU *cpu, MemoryRegion *sysmem)
+                           "cache-and-tlb", 0x08000000);
+     memory_region_add_subregion(sysmem, 0xf0000000, &s->mmct_iomem);
+ 
++    if (cpu->env.id & SH_CPU_SH7785) {
++        /* SH7785 has different INTC, TMU and SCIF blocks: see sh7785.c */
++        sh7785_init(cpu, sysmem, &s->intc);
++        return s;
++    }
++
+     sh_intc_init(sysmem, &s->intc, NR_SOURCES,
+                  _INTC_ARRAY(mask_registers),
+                  _INTC_ARRAY(prio_registers));
+@@ -866,6 +872,10 @@ qemu_irq sh7750_irl(SH7750State *s)
+ {
+     intc_enum id;
+ 
++    if (s->cpu->env.id & SH_CPU_SH7785) {
++        return sh7785_irl(&s->intc);
++    }
++
+     sh_intc_toggle_source(&s->intc.sources[IRL], 1, 0); /* enable */
+     /* The IRL levels have no mask register here: enable them all */
+     for (id = s->intc.sources[IRL].next_enum_id; id;
+diff --git a/hw/sh4/sh7785.c b/hw/sh4/sh7785.c
+new file mode 100644
+index 0000000..533c4f3
+--- /dev/null
++++ b/hw/sh4/sh7785.c
+@@ -0,0 +1,456 @@
++/*
++ * SH7785 on-chip peripherals (INTC/INTC2, TMU0-5, SCIF0/1) for the r2d board
++ *
++ * The interrupt tables follow Linux arch/sh/kernel/cpu/sh4a/setup-sh7785.c
++ * (the same model as the SH7750 tables in sh7750.c, which come from the
++ * matching Linux file).  Everything else in the on-chip register window
++ * 0xFC000000-0xFFFFFFFF that is not modelled logs (-d unimp) and reads 0.
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#include "qemu/osdep.h"
++#include "qapi/error.h"
++#include "qemu/log.h"
++#include "hw/core/sysbus.h"
++#include "hw/core/irq.h"
++#include "hw/core/qdev-properties.h"
++#include "hw/core/qdev-properties-system.h"
++#include "hw/sh4/sh.h"
++#include "hw/timer/tmu012.h"
++#include "system/system.h"
++#include "target/sh4/cpu.h"
++
++/* Peripheral clock (Pck) of the car's SH7785: 594 MHz / 12 */
++#define SH7785_PCLK_HZ 49500000
++
++#define SCIF_ENUMS(n) SCIF##n##_ERI, SCIF##n##_BRI, SCIF##n##_RXI, SCIF##n##_TXI
++
++enum {
++    UNUSED = 0,
++
++    /* interrupt sources */
++    IRL0_LLLL, IRL0_LLLH, IRL0_LLHL, IRL0_LLHH,
++    IRL0_LHLL, IRL0_LHLH, IRL0_LHHL, IRL0_LHHH,
++    IRL0_HLLL, IRL0_HLLH, IRL0_HLHL, IRL0_HLHH,
++    IRL0_HHLL, IRL0_HHLH, IRL0_HHHL,
++
++    IRL4_LLLL, IRL4_LLLH, IRL4_LLHL, IRL4_LLHH,
++    IRL4_LHLL, IRL4_LHLH, IRL4_LHHL, IRL4_LHHH,
++    IRL4_HLLL, IRL4_HLLH, IRL4_HLHL, IRL4_HLHH,
++    IRL4_HHLL, IRL4_HHLH, IRL4_HHHL,
++
++    IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7,
++    WDT, TMU0, TMU1, TMU2, TMU2_TICPI,
++    HUDI,
++    DMAC0_DMINT0, DMAC0_DMINT1, DMAC0_DMINT2, DMAC0_DMINT3,
++    DMAC0_DMINT4, DMAC0_DMINT5, DMAC0_DMAE,
++    SCIF_ENUMS(0), SCIF_ENUMS(1),
++    DMAC1_DMINT6, DMAC1_DMINT7, DMAC1_DMINT8, DMAC1_DMINT9,
++    DMAC1_DMINT10, DMAC1_DMINT11, DMAC1_DMAE,
++    HSPI,
++    SCIF2, SCIF3, SCIF4, SCIF5,
++    PCISERR, PCIINTA, PCIINTB, PCIINTC, PCIINTD,
++    PCIC5_0, PCIC5_1, PCIC5_2, PCIC5_3, PCIC5_4,
++    SIOF,
++    MMCIF_0, MMCIF_1, MMCIF_2, MMCIF_3,
++    DU,
++    GDTA_0, GDTA_1, GDTA_2,
++    TMU3, TMU4, TMU5,
++    SSI0, SSI1,
++    HAC0, HAC1,
++    FLCTL_0, FLCTL_1, FLCTL_2, FLCTL_3,
++    GPIO_0, GPIO_1, GPIO_2, GPIO_3,
++
++    /* interrupt groups */
++    TMU012, TMU345,
++    DMAC0, DMAC1,
++    SCIF0, SCIF1,
++    PCIC5, MMCIF, GDTA, FLCTL, GPIO,
++    IRL3_0, IRL7_4,
++
++    NR_SOURCES,
++};
++
++#define SCIF_VECTS(n, base) \
++    INTC_VECT(SCIF##n##_ERI, (base)), INTC_VECT(SCIF##n##_BRI, (base) + 0x20), \
++    INTC_VECT(SCIF##n##_RXI, (base) + 0x40), \
++    INTC_VECT(SCIF##n##_TXI, (base) + 0x60)
++
++/*
++ * Linux lists the four SCIF0/1 vectors under one source without naming
++ * them.  The ERI/BRI/RXI/TXI order within a block (BRI before RXI) is the
++ * SH7780-family manual order (inferred, not verified on the car).
++ */
++static struct intc_vect vectors[] = {
++    INTC_VECT(WDT, 0x560),
++    INTC_VECT(TMU0, 0x580), INTC_VECT(TMU1, 0x5a0),
++    INTC_VECT(TMU2, 0x5c0), INTC_VECT(TMU2_TICPI, 0x5e0),
++    INTC_VECT(HUDI, 0x600),
++    INTC_VECT(DMAC0_DMINT0, 0x620), INTC_VECT(DMAC0_DMINT1, 0x640),
++    INTC_VECT(DMAC0_DMINT2, 0x660), INTC_VECT(DMAC0_DMINT3, 0x680),
++    INTC_VECT(DMAC0_DMINT4, 0x6a0), INTC_VECT(DMAC0_DMINT5, 0x6c0),
++    INTC_VECT(DMAC0_DMAE, 0x6e0),
++    SCIF_VECTS(0, 0x700), SCIF_VECTS(1, 0x780),
++    INTC_VECT(DMAC1_DMINT6, 0x880), INTC_VECT(DMAC1_DMINT7, 0x8a0),
++    INTC_VECT(DMAC1_DMINT8, 0x8c0), INTC_VECT(DMAC1_DMINT9, 0x8e0),
++    INTC_VECT(DMAC1_DMINT10, 0x900), INTC_VECT(DMAC1_DMINT11, 0x920),
++    INTC_VECT(DMAC1_DMAE, 0x940),
++    INTC_VECT(HSPI, 0x960),
++    INTC_VECT(SCIF2, 0x980), INTC_VECT(SCIF3, 0x9a0),
++    INTC_VECT(SCIF4, 0x9c0), INTC_VECT(SCIF5, 0x9e0),
++    INTC_VECT(PCISERR, 0xa00), INTC_VECT(PCIINTA, 0xa20),
++    INTC_VECT(PCIINTB, 0xa40), INTC_VECT(PCIINTC, 0xa60),
++    INTC_VECT(PCIINTD, 0xa80),
++    INTC_VECT(PCIC5_0, 0xaa0), INTC_VECT(PCIC5_1, 0xac0),
++    INTC_VECT(PCIC5_2, 0xae0), INTC_VECT(PCIC5_3, 0xb00),
++    INTC_VECT(PCIC5_4, 0xb20),
++    INTC_VECT(SIOF, 0xc00),
++    INTC_VECT(MMCIF_0, 0xd00), INTC_VECT(MMCIF_1, 0xd20),
++    INTC_VECT(MMCIF_2, 0xd40), INTC_VECT(MMCIF_3, 0xd60),
++    INTC_VECT(DU, 0xd80),
++    INTC_VECT(GDTA_0, 0xda0), INTC_VECT(GDTA_1, 0xdc0),
++    INTC_VECT(GDTA_2, 0xde0),
++    INTC_VECT(TMU3, 0xe00), INTC_VECT(TMU4, 0xe20), INTC_VECT(TMU5, 0xe40),
++    INTC_VECT(SSI0, 0xe80), INTC_VECT(SSI1, 0xea0),
++    INTC_VECT(HAC0, 0xec0), INTC_VECT(HAC1, 0xee0),
++    INTC_VECT(FLCTL_0, 0xf00), INTC_VECT(FLCTL_1, 0xf20),
++    INTC_VECT(FLCTL_2, 0xf40), INTC_VECT(FLCTL_3, 0xf60),
++    INTC_VECT(GPIO_0, 0xf80), INTC_VECT(GPIO_1, 0xfa0),
++    INTC_VECT(GPIO_2, 0xfc0), INTC_VECT(GPIO_3, 0xfe0),
++
++    /* external pins in IRQ mode (Linux vectors_irq0123 / vectors_irq4567) */
++    INTC_VECT(IRQ0, 0x240), INTC_VECT(IRQ1, 0x280),
++    INTC_VECT(IRQ2, 0x2c0), INTC_VECT(IRQ3, 0x300),
++    INTC_VECT(IRQ4, 0x340), INTC_VECT(IRQ5, 0x380),
++    INTC_VECT(IRQ6, 0x3c0), INTC_VECT(IRQ7, 0x200),
++
++    /* external pins in IRL mode (Linux vectors_irl0123 / vectors_irl4567) */
++    INTC_VECT(IRL0_LLLL, 0x200), INTC_VECT(IRL0_LLLH, 0x220),
++    INTC_VECT(IRL0_LLHL, 0x240), INTC_VECT(IRL0_LLHH, 0x260),
++    INTC_VECT(IRL0_LHLL, 0x280), INTC_VECT(IRL0_LHLH, 0x2a0),
++    INTC_VECT(IRL0_LHHL, 0x2c0), INTC_VECT(IRL0_LHHH, 0x2e0),
++    INTC_VECT(IRL0_HLLL, 0x300), INTC_VECT(IRL0_HLLH, 0x320),
++    INTC_VECT(IRL0_HLHL, 0x340), INTC_VECT(IRL0_HLHH, 0x360),
++    INTC_VECT(IRL0_HHLL, 0x380), INTC_VECT(IRL0_HHLH, 0x3a0),
++    INTC_VECT(IRL0_HHHL, 0x3c0),
++
++    INTC_VECT(IRL4_LLLL, 0xb00), INTC_VECT(IRL4_LLLH, 0xb20),
++    INTC_VECT(IRL4_LLHL, 0xb40), INTC_VECT(IRL4_LLHH, 0xb60),
++    INTC_VECT(IRL4_LHLL, 0xb80), INTC_VECT(IRL4_LHLH, 0xba0),
++    INTC_VECT(IRL4_LHHL, 0xbc0), INTC_VECT(IRL4_LHHH, 0xbe0),
++    INTC_VECT(IRL4_HLLL, 0xc00), INTC_VECT(IRL4_HLLH, 0xc20),
++    INTC_VECT(IRL4_HLHL, 0xc40), INTC_VECT(IRL4_HLHH, 0xc60),
++    INTC_VECT(IRL4_HHLL, 0xc80), INTC_VECT(IRL4_HHLH, 0xca0),
++    INTC_VECT(IRL4_HHHL, 0xcc0),
++};
++
++/*
++ * QEMU's sh_intc gives every vector its own source id and chains the members
++ * of a group, so the multi-vector sources of the Linux table become groups.
++ * Groups are used by the mask and priority registers (Linux uses a single
++ * enum there, e.g. SCIF0 or DMAC0).
++ */
++static struct intc_group groups[] = {
++    INTC_GROUP(TMU012, TMU0, TMU1, TMU2, TMU2_TICPI),
++    INTC_GROUP(TMU345, TMU3, TMU4, TMU5),
++    INTC_GROUP(DMAC0, DMAC0_DMINT0, DMAC0_DMINT1, DMAC0_DMINT2,
++               DMAC0_DMINT3, DMAC0_DMINT4, DMAC0_DMINT5, DMAC0_DMAE),
++    INTC_GROUP(DMAC1, DMAC1_DMINT6, DMAC1_DMINT7, DMAC1_DMINT8,
++               DMAC1_DMINT9, DMAC1_DMINT10, DMAC1_DMINT11, DMAC1_DMAE),
++    INTC_GROUP(SCIF0, SCIF0_ERI, SCIF0_BRI, SCIF0_RXI, SCIF0_TXI),
++    INTC_GROUP(SCIF1, SCIF1_ERI, SCIF1_BRI, SCIF1_RXI, SCIF1_TXI),
++    INTC_GROUP(PCIC5, PCIC5_0, PCIC5_1, PCIC5_2, PCIC5_3, PCIC5_4),
++    INTC_GROUP(MMCIF, MMCIF_0, MMCIF_1, MMCIF_2, MMCIF_3),
++    INTC_GROUP(GDTA, GDTA_0, GDTA_1, GDTA_2),
++    INTC_GROUP(FLCTL, FLCTL_0, FLCTL_1, FLCTL_2, FLCTL_3),
++    INTC_GROUP(GPIO, GPIO_0, GPIO_1, GPIO_2, GPIO_3),
++    INTC_GROUP(IRL3_0, IRL0_LLLL, IRL0_LLLH, IRL0_LLHL, IRL0_LLHH,
++               IRL0_LHLL, IRL0_LHLH, IRL0_LHHL, IRL0_LHHH,
++               IRL0_HLLL, IRL0_HLLH, IRL0_HLHL, IRL0_HLHH,
++               IRL0_HHLL, IRL0_HHLH, IRL0_HHHL),
++    INTC_GROUP(IRL7_4, IRL4_LLLL, IRL4_LLLH, IRL4_LLHL, IRL4_LLHH,
++               IRL4_LHLL, IRL4_LHLH, IRL4_LHHL, IRL4_LHHH,
++               IRL4_HLLL, IRL4_HLLH, IRL4_HLHL, IRL4_HLHH,
++               IRL4_HHLL, IRL4_HHLH, IRL4_HHHL),
++};
++
++/* A set bit masks the source; the CLR register clears bits (unmasks). */
++static struct intc_mask_reg mask_registers[] = {
++    { 0xffd00044, 0xffd00064, 32, /* INTMSK0 / INTMSKCLR0 */
++      { IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7 } },
++
++    { 0xffd00048, 0xffd00068, 32, /* INTMSK1 / INTMSKCLR1 (IRL pin groups) */
++      { IRL3_0, IRL7_4 } },
++
++    { 0xffd40080, 0xffd40084, 32, /* INTMSK2 / INTMSKCLR2 */
++      { IRL0_LLLL, IRL0_LLLH, IRL0_LLHL, IRL0_LLHH,
++        IRL0_LHLL, IRL0_LHLH, IRL0_LHHL, IRL0_LHHH,
++        IRL0_HLLL, IRL0_HLLH, IRL0_HLHL, IRL0_HLHH,
++        IRL0_HHLL, IRL0_HHLH, IRL0_HHHL, 0,
++        IRL4_LLLL, IRL4_LLLH, IRL4_LLHL, IRL4_LLHH,
++        IRL4_LHLL, IRL4_LHLH, IRL4_LHHL, IRL4_LHHH,
++        IRL4_HLLL, IRL4_HLLH, IRL4_HLHL, IRL4_HLHH,
++        IRL4_HHLL, IRL4_HHLH, IRL4_HHHL, 0, } },
++
++#define INT2MSKR_IDX 3
++    { 0xffd40038, 0xffd4003c, 32, /* INT2MSKR / INT2MSKCR */
++      { 0, 0, 0, GDTA, DU, SSI0, SSI1, GPIO,
++        FLCTL, MMCIF, HSPI, SIOF, PCIC5, PCIINTD, PCIINTC, PCIINTB,
++        PCIINTA, PCISERR, HAC1, HAC0, DMAC1, DMAC0, HUDI, WDT,
++        SCIF5, SCIF4, SCIF3, SCIF2, SCIF1, SCIF0, TMU345, TMU012 } },
++};
++
++/* A source is enabled while its priority field is non-zero. */
++static struct intc_prio_reg prio_registers[] = {
++    { 0xffd00010, 0, 32, 4, /* INTPRI */   { IRQ0, IRQ1, IRQ2, IRQ3,
++                                             IRQ4, IRQ5, IRQ6, IRQ7 } },
++    { 0xffd40000, 0, 32, 8, /* INT2PRI0 */ { TMU0, TMU1, TMU2, TMU2_TICPI } },
++    { 0xffd40004, 0, 32, 8, /* INT2PRI1 */ { TMU3, TMU4, TMU5, } },
++    { 0xffd40008, 0, 32, 8, /* INT2PRI2 */ { SCIF0, SCIF1, SCIF2, SCIF3 } },
++    { 0xffd4000c, 0, 32, 8, /* INT2PRI3 */ { SCIF4, SCIF5, WDT, } },
++    { 0xffd40010, 0, 32, 8, /* INT2PRI4 */ { HUDI, DMAC0, DMAC1, } },
++    { 0xffd40014, 0, 32, 8, /* INT2PRI5 */ { HAC0, HAC1, PCISERR, PCIINTA } },
++    { 0xffd40018, 0, 32, 8, /* INT2PRI6 */ { PCIINTB, PCIINTC, PCIINTD,
++                                             PCIC5 } },
++    { 0xffd4001c, 0, 32, 8, /* INT2PRI7 */ { SIOF, HSPI, MMCIF, } },
++    { 0xffd40020, 0, 32, 8, /* INT2PRI8 */ { FLCTL, GPIO, SSI0, SSI1, } },
++    { 0xffd40024, 0, 32, 8, /* INT2PRI9 */ { DU, GDTA, } },
++};
++
++/*
++ * INTC registers that are not mask/priority registers, at 0xFFD00000..
++ * 0xFFD4FFFF (ICR0/ICR1, INTREQ, NMIFCR, USERIMASK, INT2A*, INT2B*,
++ * INT2GPIC).  Plain storage, except INT2A0 which reports signalled sources.
++ */
++#define INTC_REGION_BASE   0xffd00000
++#define INTC_REGION_SIZE   0x00050000
++#define INTC_ICR0          0x00000
++#define INTC_ICR1          0x0001c
++#define INTC_INTREQ        0x00024
++#define INTC_NMIFCR        0x000c0
++#define INTC_USERIMASK     0x30000
++#define INTC_INT2A0        0x40030
++#define INTC_INT2A1        0x40034
++#define INTC_INT2B0        0x40040
++#define INTC_INT2B7        0x4005c
++#define INTC_INT2GPIC      0x40090
++
++/* CPG FRQCR (kept as plain storage) */
++#define CPG_FRQCR_ADDR     0xffc80000
++
++typedef struct SH7785State {
++    struct intc_desc *intc;
++    MemoryRegion intc_ctl;
++    MemoryRegion intc_ctl_a7;
++    MemoryRegion onchip;
++    uint32_t icr0, icr1, nmifcr, userimask, int2gpic;
++    uint32_t frqcr;
++} SH7785State;
++
++static void sh7785_unimp(const char *what, unsigned size, hwaddr addr,
++                         uint64_t val, bool write)
++{
++    if (write) {
++        qemu_log_mask(LOG_UNIMP, "sh7785: unimplemented %s write%u @0x%08"
++                      HWADDR_PRIx " = 0x%" PRIx64 "\n", what, size * 8, addr,
++                      val);
++    } else {
++        qemu_log_mask(LOG_UNIMP, "sh7785: unimplemented %s read%u @0x%08"
++                      HWADDR_PRIx "\n", what, size * 8, addr);
++    }
++}
++
++static uint64_t sh7785_intc_ctl_read(void *opaque, hwaddr offs, unsigned size)
++{
++    SH7785State *s = opaque;
++    struct intc_mask_reg *msk = &mask_registers[INT2MSKR_IDX];
++    uint32_t v;
++    unsigned k;
++
++    switch (offs) {
++    case INTC_ICR0:
++        return s->icr0;
++    case INTC_ICR1:
++        return s->icr1;
++    case INTC_INTREQ:
++        return 0;       /* external IRQ request flags: no pins wired */
++    case INTC_NMIFCR:
++        return s->nmifcr;
++    case INTC_USERIMASK:
++        return s->userimask;
++    case INTC_INT2A0:
++        /* inferred: request status in the INT2MSKR bit layout, unmasked */
++        v = 0;
++        for (k = 0; k < 32; k++) {
++            if (msk->enum_ids[k] &&
++                sh_intc_source_asserted(s->intc, msk->enum_ids[k])) {
++                v |= 1u << (31 - k);
++            }
++        }
++        return v;
++    case INTC_INT2A1:
++        return 0;
++    case INTC_INT2GPIC:
++        return s->int2gpic;
++    default:
++        if (offs >= INTC_INT2B0 && offs <= INTC_INT2B7) {
++            return 0;   /* per-source status: not modelled */
++        }
++        sh7785_unimp("intc", size, INTC_REGION_BASE + offs, 0, false);
++        return 0;
++    }
++}
++
++static void sh7785_intc_ctl_write(void *opaque, hwaddr offs, uint64_t val,
++                                  unsigned size)
++{
++    SH7785State *s = opaque;
++
++    switch (offs) {
++    case INTC_ICR0:
++        s->icr0 = val;
++        return;
++    case INTC_ICR1:
++        s->icr1 = val;
++        return;
++    case INTC_INTREQ:
++        return;         /* write 0 to clear request flags: none are set */
++    case INTC_NMIFCR:
++        s->nmifcr = val;
++        return;
++    case INTC_USERIMASK:
++        s->userimask = val;
++        return;
++    case INTC_INT2GPIC:
++        s->int2gpic = val;
++        return;
++    case INTC_INT2A0:
++    case INTC_INT2A1:
++        return;         /* read-only status */
++    default:
++        if (offs >= INTC_INT2B0 && offs <= INTC_INT2B7) {
++            return;
++        }
++        sh7785_unimp("intc", size, INTC_REGION_BASE + offs, val, true);
++    }
++}
++
++static const MemoryRegionOps sh7785_intc_ctl_ops = {
++    .read = sh7785_intc_ctl_read,
++    .write = sh7785_intc_ctl_write,
++    .valid.min_access_size = 1,
++    .valid.max_access_size = 4,
++    .endianness = DEVICE_NATIVE_ENDIAN,
++};
++
++/* Catch-all for the rest of the on-chip register window (P4 0xFC000000+) */
++#define ONCHIP_BASE 0xfc000000
++#define ONCHIP_SIZE 0x04000000
++
++static uint64_t sh7785_onchip_read(void *opaque, hwaddr offs, unsigned size)
++{
++    SH7785State *s = opaque;
++    hwaddr addr = ONCHIP_BASE + offs;
++
++    if (addr == CPG_FRQCR_ADDR) {
++        return s->frqcr;
++    }
++    sh7785_unimp("on-chip", size, addr, 0, false);
++    return 0;
++}
++
++static void sh7785_onchip_write(void *opaque, hwaddr offs, uint64_t val,
++                                unsigned size)
++{
++    SH7785State *s = opaque;
++    hwaddr addr = ONCHIP_BASE + offs;
++
++    if (addr == CPG_FRQCR_ADDR) {
++        s->frqcr = val;
++        return;
++    }
++    sh7785_unimp("on-chip", size, addr, val, true);
++}
++
++static const MemoryRegionOps sh7785_onchip_ops = {
++    .read = sh7785_onchip_read,
++    .write = sh7785_onchip_write,
++    .valid.min_access_size = 1,
++    .valid.max_access_size = 4,
++    .endianness = DEVICE_NATIVE_ENDIAN,
++};
++
++static void sh7785_scif_init(MemoryRegion *sysmem, struct intc_desc *intc,
++                             const char *id, hwaddr base, Chardev *chr,
++                             intc_enum eri, intc_enum bri, intc_enum rxi,
++                             intc_enum txi)
++{
++    DeviceState *dev = qdev_new(TYPE_SH_SERIAL);
++    SysBusDevice *sb = SYS_BUS_DEVICE(dev);
++    MemoryRegion *mr, *alias;
++
++    dev->id = g_strdup(id);
++    qdev_prop_set_chr(dev, "chardev", chr);
++    qdev_prop_set_uint8(dev, "features",
++                        SH_SERIAL_FEAT_SCIF | SH_SERIAL_FEAT_SCIF_SPLIT_FDR);
++    sysbus_realize_and_unref(sb, &error_fatal);
++    sysbus_mmio_map(sb, 0, base);
++    mr = sysbus_mmio_get_region(sb, 0);
++    alias = g_new(MemoryRegion, 1);
++    memory_region_init_alias(alias, OBJECT(dev), "scif-a7", mr,
++                             0, memory_region_size(mr));
++    memory_region_add_subregion(sysmem, A7ADDR(base), alias);
++    qdev_connect_gpio_out_named(dev, "eri", 0, intc->irqs[eri]);
++    qdev_connect_gpio_out_named(dev, "bri", 0, intc->irqs[bri]);
++    qdev_connect_gpio_out_named(dev, "rxi", 0, intc->irqs[rxi]);
++    qdev_connect_gpio_out_named(dev, "txi", 0, intc->irqs[txi]);
++}
++
++void sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem, struct intc_desc *intc)
++{
++    SH7785State *s = g_new0(SH7785State, 1);
++
++    s->intc = intc;
++
++    /* Unmodelled on-chip registers: log, read 0, ignore writes */
++    memory_region_init_io(&s->onchip, NULL, &sh7785_onchip_ops, s,
++                          "sh7785-onchip", ONCHIP_SIZE);
++    memory_region_add_subregion_overlap(sysmem, ONCHIP_BASE, &s->onchip, -2);
++
++    /* INTC / INTC2 */
++    sh_intc_init(sysmem, intc, NR_SOURCES,
++                 _INTC_ARRAY(mask_registers), _INTC_ARRAY(prio_registers));
++    sh_intc_register_sources(intc, _INTC_ARRAY(vectors), _INTC_ARRAY(groups));
++    cpu->env.intc_handle = intc;
++
++    memory_region_init_io(&s->intc_ctl, NULL, &sh7785_intc_ctl_ops, s,
++                          "sh7785-intc-ctl", INTC_REGION_SIZE);
++    memory_region_add_subregion_overlap(sysmem, INTC_REGION_BASE,
++                                        &s->intc_ctl, -1);
++    memory_region_init_alias(&s->intc_ctl_a7, NULL, "sh7785-intc-ctl-a7",
++                             &s->intc_ctl, 0, INTC_REGION_SIZE);
++    memory_region_add_subregion_overlap(sysmem, A7ADDR(INTC_REGION_BASE),
++                                        &s->intc_ctl_a7, -1);
++
++    /* TMU0-2 and TMU3-5 */
++    tmu012_init(sysmem, A7ADDR(0xffd80000),
++                TMU012_FEAT_TOCR | TMU012_FEAT_3CHAN | TMU012_FEAT_EXTCLK,
++                SH7785_PCLK_HZ, intc->irqs[TMU0], intc->irqs[TMU1],
++                intc->irqs[TMU2], intc->irqs[TMU2_TICPI]);
++    tmu012_init(sysmem, A7ADDR(0xffdc0000),
++                TMU012_FEAT_TOCR | TMU012_FEAT_3CHAN, SH7785_PCLK_HZ,
++                intc->irqs[TMU3], intc->irqs[TMU4], intc->irqs[TMU5], NULL);
++
++    /* SCIF0 and SCIF1 (-serial 0 / -serial 1) */
++    sh7785_scif_init(sysmem, intc, "scif0", 0xffea0000, serial_hd(0),
++                     SCIF0_ERI, SCIF0_BRI, SCIF0_RXI, SCIF0_TXI);
++    sh7785_scif_init(sysmem, intc, "scif1", 0xffeb0000, serial_hd(1),
++                     SCIF1_ERI, SCIF1_BRI, SCIF1_RXI, SCIF1_TXI);
++}
++
++/* IRL3-0 pins (r2d FPGA): level n selects IRL0_xxxx, vectors 0x200-0x3c0 */
++qemu_irq sh7785_irl(struct intc_desc *intc)
++{
++    return qemu_allocate_irq(sh_intc_set_irl, &intc->sources[IRL3_0], 0);
++}
+diff --git a/include/hw/sh4/sh.h b/include/hw/sh4/sh.h
+index 35789f5..9da94a1 100644
+--- a/include/hw/sh4/sh.h
++++ b/include/hw/sh4/sh.h
+@@ -46,4 +46,8 @@ struct SH7750State *sh7750_init(SuperHCPU *cpu, MemoryRegion *sysmem);
+ /* sh7750.c */
+ qemu_irq sh7750_irl(struct SH7750State *s);
+ 
++/* sh7785.c: SH7785 INTC/INTC2, TMU0-5 and SCIF0/1 in place of the SH7750 set */
++void sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem, struct intc_desc *intc);
++qemu_irq sh7785_irl(struct intc_desc *intc);
++
+ #endif

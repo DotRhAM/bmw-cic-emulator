@@ -1,0 +1,26 @@
+
+/work/mocca_enc_wuz3wbbt.bin:     file format binary
+
+Disassembly of section .data:
+
+080514c8 <.data>:
+ 80514c8:	86 2f       	mov.l	r8,@-r15
+ 80514ca:	53 68       	mov	r5,r8
+ 80514cc:	e6 2f       	mov.l	r14,@-r15
+ 80514ce:	05 d0       	mov.l	0x80514e4,r0	! 0x8064040   ; text? 0x8064040
+ 80514d0:	22 4f       	sts.l	pr,@-r15
+ 80514d2:	0b 40       	jsr	@r0
+ 80514d4:	f3 6e       	mov	r15,r14
+ 80514d6:	83 60       	mov	r8,r0
+ 80514d8:	e3 6f       	mov	r14,r15
+ 80514da:	26 4f       	lds.l	@r15+,pr
+ 80514dc:	f6 6e       	mov.l	@r15+,r14
+ 80514de:	0b 00       	rts	
+ 80514e0:	f6 68       	mov.l	@r15+,r8
+ 80514e2:	09 00       	nop	
+ 80514e4:	40 40       	.word 0x4040
+ 80514e6:	06 08       	mov.l	r0,@(r0,r8)
+ 80514e8:	13 d1       	mov.l	0x8051538,r1
+ 80514ea:	43 60       	mov	r4,r0
+ 80514ec:	86 2f       	mov.l	r8,@-r15
+ 80514ee:	96 2f       	mov.l	r9,@-r15

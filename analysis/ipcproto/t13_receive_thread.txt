@@ -1,0 +1,206 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+08396144 <.data>:
+ 8396144:	86 2f       	mov.l	r8,@-r15
+ 8396146:	96 2f       	mov.l	r9,@-r15
+ 8396148:	a6 2f       	mov.l	r10,@-r15
+ 839614a:	b6 2f       	mov.l	r11,@-r15
+ 839614c:	c6 2f       	mov.l	r12,@-r15
+ 839614e:	d6 2f       	mov.l	r13,@-r15
+ 8396150:	e6 2f       	mov.l	r14,@-r15
+ 8396152:	22 4f       	sts.l	pr,@-r15
+ 8396154:	a1 91       	mov.w	0x839629a,r1	! 0x114
+ 8396156:	a1 90       	mov.w	0x839629c,r0	! 0x104
+ 8396158:	18 3f       	sub	r1,r15
+ 839615a:	54 d1       	mov.l	0x83962ac,r1	! 0x8070150   ; text? 0x8070150
+ 839615c:	f3 6e       	mov	r15,r14
+ 839615e:	54 d5       	mov.l	0x83962b0,r5	! 0x84f09f4   ; data
+ 8396160:	46 0e       	mov.l	r4,@(r0,r14)
+ 8396162:	0b 41       	jsr	@r1
+ 8396164:	e3 64       	mov	r14,r4
+ 8396166:	9a 91       	mov.w	0x839629e,r1	! 0xfc
+ 8396168:	ff e2       	mov	#-1,r2
+ 839616a:	ec 31       	add	r14,r1
+ 839616c:	12 53       	mov.l	@(8,r1),r3
+ 839616e:	38 23       	tst	r3,r3
+ 8396170:	02 8f       	bf.s	0x8396178
+ 8396172:	23 11       	mov.l	r2,@(12,r1)
+ 8396174:	ed a0       	bra	0x8396352
+ 8396176:	09 00       	nop	
+ 8396178:	90 90       	mov.w	0x839629c,r0	! 0x104
+ 839617a:	e3 68       	mov	r14,r8
+ 839617c:	04 78       	add	#4,r8
+ 839617e:	8f 96       	mov.w	0x83962a0,r6	! 0xfe
+ 8396180:	ee 00       	mov.l	@(r0,r14),r0
+ 8396182:	01 54       	mov.l	@(4,r0),r4
+ 8396184:	4b d0       	mov.l	0x83962b4,r0	! 0x83958ec   ; text? 0x83958ec
+ 8396186:	0b 40       	jsr	@r0
+ 8396188:	83 65       	mov	r8,r5
+ 839618a:	ff 88       	cmp/eq	#-1,r0
+ 839618c:	12 8f       	bf.s	0x83961b4
+ 839618e:	03 6d       	mov	r0,r13
+ 8396190:	49 d0       	mov.l	0x83962b8,r0	! 0x804746c   ; IMPORT __get_errno_ptr
+ 8396192:	0b 40       	jsr	@r0
+ 8396194:	09 00       	nop	
+ 8396196:	02 64       	mov.l	@r0,r4
+ 8396198:	48 d0       	mov.l	0x83962bc,r0	! 0x8047434   ; IMPORT strerror
+ 839619a:	0b 40       	jsr	@r0
+ 839619c:	09 00       	nop	
+ 839619e:	48 d1       	mov.l	0x83962c0,r1	! 0x80705b8   ; text? 0x80705b8
+ 83961a0:	e3 64       	mov	r14,r4
+ 83961a2:	48 d5       	mov.l	0x83962c4,r5	! 0x84a4ee4   ; "CHBIpcProtocol::receiveThread - error (reading data: %s)"
+ 83961a4:	0b 41       	jsr	@r1
+ 83961a6:	03 66       	mov	r0,r6
+ 83961a8:	47 d1       	mov.l	0x83962c8,r1	! 0x8076b20   ; text? 0x8076b20
+ 83961aa:	7a 94       	mov.w	0x83962a2,r4	! 0x3e8
+ 83961ac:	0b 41       	jsr	@r1
+ 83961ae:	09 00       	nop	
+ 83961b0:	e2 af       	bra	0x8396178
+ 83961b2:	09 00       	nop	
+ 83961b4:	76 90       	mov.w	0x83962a4,r0	! 0x108
+ 83961b6:	ee 01       	mov.l	@(r0,r14),r1
+ 83961b8:	11 41       	cmp/pz	r1
+ 83961ba:	12 8b       	bf	0x83961e2
+ 83961bc:	ee 00       	mov.l	@(r0,r14),r0
+ 83961be:	72 91       	mov.w	0x83962a6,r1	! 0xff
+ 83961c0:	10 30       	cmp/eq	r1,r0
+ 83961c2:	02 8f       	bf.s	0x83961ca
+ 83961c4:	ff e2       	mov	#-1,r2
+ 83961c6:	6d 90       	mov.w	0x83962a4,r0	! 0x108
+ 83961c8:	26 0e       	mov.l	r2,@(r0,r14)
+ 83961ca:	6b 90       	mov.w	0x83962a4,r0	! 0x108
+ 83961cc:	80 61       	mov.b	@r8,r1
+ 83961ce:	ee 07       	mov.l	@(r0,r14),r7
+ 83961d0:	1c 66       	extu.b	r1,r6
+ 83961d2:	01 77       	add	#1,r7
+ 83961d4:	60 37       	cmp/eq	r6,r7
+ 83961d6:	06 8d       	bt.s	0x83961e6
+ 83961d8:	7f eb       	mov	#127,r11
+ 83961da:	39 d1       	mov.l	0x83962c0,r1	! 0x80705b8   ; text? 0x80705b8
+ 83961dc:	3b d5       	mov.l	0x83962cc,r5	! 0x84a4f20   ; "CHBIpcProtocol::receiveThread - error (wrong frame cnt (rcv: %u, exp: %u)"
+ 83961de:	0b 41       	jsr	@r1
+ 83961e0:	e3 64       	mov	r14,r4
+ 83961e2:	80 61       	mov.b	@r8,r1
+ 83961e4:	7f eb       	mov	#127,r11
+ 83961e6:	5d 90       	mov.w	0x83962a4,r0	! 0x108
+ 83961e8:	02 e8       	mov	#2,r8
+ 83961ea:	1c 62       	extu.b	r1,r2
+ 83961ec:	e3 61       	mov	r14,r1
+ 83961ee:	05 71       	add	#5,r1
+ 83961f0:	26 0e       	mov.l	r2,@(r0,r14)
+ 83961f2:	10 60       	mov.b	@r1,r0
+ 83961f4:	ff e1       	mov	#-1,r1
+ 83961f6:	52 93       	mov.w	0x839629e,r3	! 0xfc
+ 83961f8:	0c 60       	extu.b	r0,r0
+ 83961fa:	09 2b       	and	r0,r11
+ 83961fc:	b8 2b       	tst	r11,r11
+ 83961fe:	80 c9       	and	#-128,r0
+ 8396200:	1a 62       	negc	r1,r2
+ 8396202:	87 3d       	cmp/gt	r8,r13
+ 8396204:	ec 33       	add	r14,r3
+ 8396206:	29 01       	movt	r1
+ 8396208:	18 22       	tst	r1,r2
+ 839620a:	02 8f       	bf.s	0x8396212
+ 839620c:	04 13       	mov.l	r0,@(16,r3)
+ 839620e:	86 a0       	bra	0x839631e
+ 8396210:	09 00       	nop	
+ 8396212:	49 90       	mov.w	0x83962a8,r0	! 0x110
+ 8396214:	00 e1       	mov	#0,r1
+ 8396216:	e3 6c       	mov	r14,r12
+ 8396218:	04 7c       	add	#4,r12
+ 839621a:	16 0e       	mov.l	r1,@(r0,r14)
+ 839621c:	83 60       	mov	r8,r0
+ 839621e:	cc 01       	mov.b	@(r0,r12),r1
+ 8396220:	01 78       	add	#1,r8
+ 8396222:	1c 69       	extu.b	r1,r9
+ 8396224:	83 67       	mov	r8,r7
+ 8396226:	cc 37       	add	r12,r7
+ 8396228:	73 61       	mov	r7,r1
+ 839622a:	9c 31       	add	r9,r1
+ 839622c:	10 60       	mov.b	@r1,r0
+ 839622e:	fa 88       	cmp/eq	#-6,r0
+ 8396230:	2d 8f       	bf.s	0x839628e
+ 8396232:	01 71       	add	#1,r1
+ 8396234:	10 60       	mov.b	@r1,r0
+ 8396236:	de 88       	cmp/eq	#-34,r0
+ 8396238:	29 8f       	bf.s	0x839628e
+ 839623a:	00 e5       	mov	#0,r5
+ 839623c:	2e 90       	mov.w	0x839629c,r0	! 0x104
+ 839623e:	93 66       	mov	r9,r6
+ 8396240:	ee 01       	mov.l	@(r0,r14),r1
+ 8396242:	1f 54       	mov.l	@(60,r1),r4
+ 8396244:	42 61       	mov.l	@r4,r1
+ 8396246:	12 60       	mov.l	@r1,r0
+ 8396248:	0b 40       	jsr	@r0
+ 839624a:	00 ea       	mov	#0,r10
+ 839624c:	08 20       	tst	r0,r0
+ 839624e:	43 89       	bt	0x83962d8
+ 8396250:	1d d1       	mov.l	0x83962c8,r1	! 0x8076b20   ; text? 0x8076b20
+ 8396252:	0b 41       	jsr	@r1
+ 8396254:	01 e4       	mov	#1,r4
+ 8396256:	a3 61       	mov	r10,r1
+ 8396258:	01 71       	add	#1,r1
+ 839625a:	1c 6a       	extu.b	r1,r10
+ 839625c:	a3 60       	mov	r10,r0
+ 839625e:	32 88       	cmp/eq	#50,r0
+ 8396260:	0d 8d       	bt.s	0x839627e
+ 8396262:	00 e5       	mov	#0,r5
+ 8396264:	1a 90       	mov.w	0x839629c,r0	! 0x104
+ 8396266:	93 66       	mov	r9,r6
+ 8396268:	c3 67       	mov	r12,r7
+ 839626a:	ee 01       	mov.l	@(r0,r14),r1
+ 839626c:	1f 54       	mov.l	@(60,r1),r4
+ 839626e:	42 61       	mov.l	@r4,r1
+ 8396270:	12 60       	mov.l	@r1,r0
+ 8396272:	0b 40       	jsr	@r0
+ 8396274:	8c 37       	add	r8,r7
+ 8396276:	08 20       	tst	r0,r0
+ 8396278:	ea 8b       	bf	0x8396250
+ 839627a:	2d a0       	bra	0x83962d8
+ 839627c:	09 00       	nop	
+ 839627e:	10 d1       	mov.l	0x83962c0,r1	! 0x80705b8   ; text? 0x80705b8
+ 8396280:	13 d5       	mov.l	0x83962d0,r5	! 0x84a4f6c   ; "CHBIpcProtocol::receiveThread - error (all retries failed)"
+ 8396282:	0b 41       	jsr	@r1
+ 8396284:	e3 64       	mov	r14,r4
+ 8396286:	0f 90       	mov.w	0x83962a8,r0	! 0x110
+ 8396288:	01 e3       	mov	#1,r3
+ 839628a:	25 a0       	bra	0x83962d8
+ 839628c:	36 0e       	mov.l	r3,@(r0,r14)
+ 839628e:	0c d1       	mov.l	0x83962c0,r1	! 0x80705b8   ; text? 0x80705b8
+ 8396290:	10 d5       	mov.l	0x83962d4,r5   ; "CHBIpcProtocol::receiveThread - error (0xFADE expected but not received)"
+ 8396292:	0b 41       	jsr	@r1
+ 8396294:	e3 64       	mov	r14,r4
+ 8396296:	28 a0       	bra	0x83962ea
+ 8396298:	09 00       	nop	
+ 839629a:	14 01       	mov.b	r1,@(r0,r1)
+ 839629c:	04 01       	mov.b	r0,@(r0,r1)
+ 839629e:	fc 00       	mov.b	@(r0,r15),r0
+ 83962a0:	fe 00       	mov.l	@(r0,r15),r0
+ 83962a2:	e8 03       	.word 0x03e8
+ 83962a4:	08 01       	.word 0x0108
+ 83962a6:	ff 00       	mac.l	@r15+,@r0+
+ 83962a8:	10 01       	.word 0x0110
+ 83962aa:	09 00       	nop	
+ 83962ac:	50 01       	.word 0x0150
+ 83962ae:	07 08       	mul.l	r0,r8
+ 83962b0:	f4 09       	mov.b	r15,@(r0,r9)
+ 83962b2:	4f 08       	mac.l	@r4+,@r8+
+ 83962b4:	ec 58       	mov.l	@(48,r14),r8
+ 83962b6:	39 08       	.word 0x0839
+ 83962b8:	6c 74       	add	#108,r4
+ 83962ba:	04 08       	mov.b	r0,@(r0,r8)
+ 83962bc:	34 74       	add	#52,r4
+ 83962be:	04 08       	mov.b	r0,@(r0,r8)
+ 83962c0:	b8 05       	.word 0x05b8
+ 83962c2:	07 08       	mul.l	r0,r8
+ 83962c4:	e4 4e       	.word 0x4ee4
+ 83962c6:	4a 08       	.word 0x084a
+ 83962c8:	20 6b       	mov.b	@r2,r11
+ 83962ca:	07 08       	mul.l	r0,r8
+ 83962cc:	20 4f       	shal	r15
+ 83962ce:	4a 08       	.word 0x084a
+ 83962d0:	6c 4f       	shad	r6,r15
+ 83962d2:	4a 08       	.word 0x084a

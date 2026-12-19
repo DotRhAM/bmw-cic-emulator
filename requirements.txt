@@ -1,0 +1,6 @@
+# Current probes (probes/identify.py, probes/portscan.py) use the Python stdlib only —
+# nothing to install yet. The venv exists so we can add deps when the UDS/HSFZ phase starts.
+#
+# Likely-next candidates (install only when actually used):
+# udsoncan          # ISO 14229 UDS client (diagnostic sessions, DIDs, routines)
+# python-can        # if we ever talk CAN directly instead of over HSFZ/Ethernet

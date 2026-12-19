@@ -1,0 +1,90 @@
+run bis0 401 features -> True
+start 401 features; full set shows row: True
+run bis1 201 features -> False
+run bis2 201 features -> False
+run bis3 400 features -> True
+now 400 
+run bis4 200 features -> False
+run bis5 200 features -> False
+now 400 
+run bis6 300 features -> True
+run bis7 300 features -> False
+run bis8 300 features -> True
+run bis9 300 features -> False
+now 300 
+run bis10 200 features -> True
+run bis11 200 features -> False
+now 200 
+run bis12 100 features -> False
+run bis13 100 features -> False
+now 200 
+run bis14 150 features -> False
+run bis15 150 features -> True
+run bis16 150 features -> True
+run bis17 150 features -> True
+now 150 
+run bis18 100 features -> True
+run bis19 100 features -> True
+now 100 
+run bis20 50 features -> False
+run bis21 50 features -> False
+now 100 
+run bis22 75 features -> True
+run bis23 75 features -> False
+run bis24 75 features -> True
+run bis25 75 features -> True
+now 75 
+run bis26 50 features -> True
+run bis27 50 features -> True
+now 50 
+run bis28 25 features -> False
+run bis29 25 features -> False
+now 50 
+run bis30 38 features -> True
+run bis31 38 features -> False
+run bis32 38 features -> False
+run bis33 38 features -> True
+run bis34 48 features -> True
+now 38 
+run bis35 26 features -> False
+run bis36 26 features -> False
+run bis37 26 features -> True
+run bis38 36 features -> True
+now 26 
+run bis39 13 features -> False
+run bis40 13 features -> False
+now 26 
+run bis41 20 features -> False
+run bis42 20 features -> True
+run bis43 20 features -> False
+run bis44 20 features -> True
+run bis45 24 features -> True
+now 20 ['ENT_ONLINE', 'ECO_ROUTE_TEXT', 'A4A_REMOTE_APPS', 'MMI_STATISTIK', 'ENABLE_SW_INFO_REQUEST', 'CONNECTED_DRIVE', 'HIST_BEV_CONSUMP', 'LCP_ECHO_REQUEST', 'TDA_CFG_LEVEL3', 'ONLINE_BROWSER_LIVE', 'TDA_CFG_BDA_REMOTE_HELP', 'SWUP_ENABLE_SW_UPDATES', 'SWUP_ENABLE_ENG_UPDATES', 'SWUP_ASK_CONF_ENABLED', 'SWUP_SOURCE_USBMSCDD', 'SWUP_SOURCE_ONLINE', 'SWUP_INSTALL_TIME_SWIP', 'PIA_PORTIERUNGSMASTER', 'EXTERNE_MOST_DIAG', 'ZBE_LOW']
+run bis46 14 features -> False
+run bis47 14 features -> False
+run bis48 14 features -> True
+run bis49 18 features -> True
+now 14 ['ENT_ONLINE', 'ECO_ROUTE_TEXT', 'A4A_REMOTE_APPS', 'MMI_STATISTIK', 'ENABLE_SW_INFO_REQUEST', 'CONNECTED_DRIVE', 'HIST_BEV_CONSUMP', 'LCP_ECHO_REQUEST', 'TDA_CFG_LEVEL3', 'ONLINE_BROWSER_LIVE', 'TDA_CFG_BDA_REMOTE_HELP', 'SWUP_ENABLE_SW_UPDATES', 'EXTERNE_MOST_DIAG', 'ZBE_LOW']
+run bis50 7 features -> False
+run bis51 7 features -> False
+now 14 ['ENT_ONLINE', 'ECO_ROUTE_TEXT', 'A4A_REMOTE_APPS', 'MMI_STATISTIK', 'ENABLE_SW_INFO_REQUEST', 'CONNECTED_DRIVE', 'HIST_BEV_CONSUMP', 'LCP_ECHO_REQUEST', 'TDA_CFG_LEVEL3', 'ONLINE_BROWSER_LIVE', 'TDA_CFG_BDA_REMOTE_HELP', 'SWUP_ENABLE_SW_UPDATES', 'EXTERNE_MOST_DIAG', 'ZBE_LOW']
+run bis52 11 features -> True
+run bis53 11 features -> False
+run bis54 11 features -> True
+run bis55 11 features -> False
+run bis56 12 features -> True
+now 11 ['MMI_STATISTIK', 'ENABLE_SW_INFO_REQUEST', 'CONNECTED_DRIVE', 'HIST_BEV_CONSUMP', 'LCP_ECHO_REQUEST', 'TDA_CFG_LEVEL3', 'ONLINE_BROWSER_LIVE', 'TDA_CFG_BDA_REMOTE_HELP', 'SWUP_ENABLE_SW_UPDATES', 'EXTERNE_MOST_DIAG', 'ZBE_LOW']
+run bis57 8 features -> False
+run bis58 8 features -> True
+run bis59 8 features -> False
+run bis60 9 features -> True
+now 8 ['MMI_STATISTIK', 'ENABLE_SW_INFO_REQUEST', 'CONNECTED_DRIVE', 'ONLINE_BROWSER_LIVE', 'TDA_CFG_BDA_REMOTE_HELP', 'SWUP_ENABLE_SW_UPDATES', 'EXTERNE_MOST_DIAG', 'ZBE_LOW']
+run bis61 4 features -> False
+run bis62 4 features -> True
+now 4 ['MMI_STATISTIK', 'ENABLE_SW_INFO_REQUEST', 'CONNECTED_DRIVE', 'ONLINE_BROWSER_LIVE']
+run bis63 2 features -> True
+run bis64 2 features -> False
+now 2 ['CONNECTED_DRIVE', 'ONLINE_BROWSER_LIVE']
+run bis65 1 features -> False
+run bis66 1 features -> False
+MINIMAL [('CONNECTED_DRIVE', '-'), ('ONLINE_BROWSER_LIVE', '-')]

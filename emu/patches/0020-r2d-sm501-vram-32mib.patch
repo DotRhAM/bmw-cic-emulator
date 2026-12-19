@@ -1,0 +1,11 @@
+--- a/hw/sh4/r2d.c	2026-12-18 13:08:27
++++ b/hw/sh4/r2d.c	2026-12-18 13:08:27
+@@ -61,7 +61,7 @@
+ #define SDRAM2_BASE 0x14000000
+ #define SDRAM2_SIZE 0x08000000 /* 128 MiB */
+ 
+-#define SM501_VRAM_SIZE 0x800000
++#define SM501_VRAM_SIZE 0x2000000   /* CIC emu: 32 MiB local memory (was 8 MiB): 0x10000000-0x11ffffff, below the regs at 0x13e00000 */
+ 
+ #define BOOT_PARAMS_OFFSET 0x0010000
+ /* CONFIG_BOOT_LINK_OFFSET of Linux kernel */

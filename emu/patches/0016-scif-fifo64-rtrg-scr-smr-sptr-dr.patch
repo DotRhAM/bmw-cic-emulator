@@ -1,0 +1,183 @@
+Subject: [PATCH 16] sh_serial (SH7785 SCIF): 64-byte FIFO, RTRG 1/16/32/48, SCSMR/SCSCR/SCSPTR bits, DR on idle timeout
+
+SH7785 Hardware Manual (REJ09B0261), SCIF, section 21:
+- SCFRDR/SCFTDR are 64-stage FIFOs (pp. 1034, 1046-1047), SCRFDR holds 0-64;
+  the model had a 16-byte receive FIFO (the SH7750 size). Also can_receive
+  now counts the bytes held, not the head index.
+- SCFCR.RTRG1:0 = 1/16/32/48 bytes (p. 1062); the model used 1/4/8/14.
+- SCSMR bit 7 (C/A) is R/W (p. 1048); SCSCR bit 0 (CKE0) is R/W (p. 1054);
+  both were masked off (the SH7750 SCIF masks). SCSPTR keeps SCKIO/SCKDT
+  (bits 3-2) and, on channel 0 only, RTSIO/RTSDT/CTSIO/CTSDT (bits 7-4)
+  (p. 1066-1068; reserved on channels 1-5): new SH_SERIAL_FEAT_SCIF_MODEM.
+- Receive-idle timeout (15 etu below the trigger count) sets SCFSR.DR
+  (p. 1060), not RDF.
+SH7750-family SCIF behaviour is unchanged.
+Plain diff -u against the tree after 0015; apply with patch -p1.
+
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -404,8 +404,8 @@
+ 
+ static void sh7785_scif_init(MemoryRegion *sysmem, struct intc_desc *intc,
+                              const char *id, hwaddr base, Chardev *chr,
+-                             intc_enum eri, intc_enum bri, intc_enum rxi,
+-                             intc_enum txi)
++                             uint8_t extra_feat, intc_enum eri,
++                             intc_enum bri, intc_enum rxi, intc_enum txi)
+ {
+     DeviceState *dev = qdev_new(TYPE_SH_SERIAL);
+     SysBusDevice *sb = SYS_BUS_DEVICE(dev);
+@@ -414,7 +414,8 @@
+     dev->id = g_strdup(id);
+     qdev_prop_set_chr(dev, "chardev", chr);
+     qdev_prop_set_uint8(dev, "features",
+-                        SH_SERIAL_FEAT_SCIF | SH_SERIAL_FEAT_SCIF_SPLIT_FDR);
++                        SH_SERIAL_FEAT_SCIF | SH_SERIAL_FEAT_SCIF_SPLIT_FDR |
++                        extra_feat);
+     sysbus_realize_and_unref(sb, &error_fatal);
+     sysbus_mmio_map(sb, 0, base);
+     mr = sysbus_mmio_get_region(sb, 0);
+@@ -465,9 +466,10 @@
+ 
+     /* SCIF0 and SCIF1 (-serial 0 / -serial 1) */
+     sh7785_scif_init(sysmem, intc, "scif0", 0xffea0000, serial_hd(0),
++                     SH_SERIAL_FEAT_SCIF_MODEM,
+                      SCIF0_ERI, SCIF0_BRI, SCIF0_RXI, SCIF0_TXI);
+     sh7785_scif_init(sysmem, intc, "scif1", 0xffeb0000, serial_hd(1),
+-                     SCIF1_ERI, SCIF1_BRI, SCIF1_RXI, SCIF1_TXI);
++                     0, SCIF1_ERI, SCIF1_BRI, SCIF1_RXI, SCIF1_TXI);
+ }
+ 
+ /* IRL3-0 pins (r2d FPGA): level n selects IRL0_xxxx, vectors 0x200-0x3c0 */
+--- a/hw/char/sh_serial.c
++++ b/hw/char/sh_serial.c
+@@ -44,7 +44,9 @@
+ #define SH_SERIAL_FLAG_BRK  (1 << 3)
+ #define SH_SERIAL_FLAG_DR   (1 << 4)
+ 
+-#define SH_RX_FIFO_LENGTH (16)
++/* receive FIFO: 16 stages (SH7750 SCIF), 64 stages (SH7785 SCIF) */
++#define SH_RX_FIFO_LENGTH (64)
++#define SH_RX_FIFO_LENGTH_SH4 (16)
+ 
+ OBJECT_DECLARE_SIMPLE_TYPE(SHSerialState, SH_SERIAL)
+ 
+@@ -80,6 +82,12 @@
+     qemu_irq bri;
+ };
+ 
++static unsigned sh_serial_fifo_len(SHSerialState *s)
++{
++    return (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ?
++           SH_RX_FIFO_LENGTH : SH_RX_FIFO_LENGTH_SH4;
++}
++
+ static void sh_serial_clear_fifo(SHSerialState *s)
+ {
+     memset(s->rx_fifo, 0, SH_RX_FIFO_LENGTH);
+@@ -131,14 +139,18 @@
+     trace_sh_serial_write(d->id, size, offs, val);
+     switch (offs) {
+     case 0x00: /* SMR */
+-        s->smr = val & ((s->feat & SH_SERIAL_FEAT_SCIF) ? 0x7b : 0xff);
++        /* SH7785 SCSMR has C/A in bit 7 (SH7750 SCIF: reserved) */
++        s->smr = val & ((s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 0xfb :
++                        (s->feat & SH_SERIAL_FEAT_SCIF) ? 0x7b : 0xff);
+         return;
+     case 0x04: /* BRR */
+         s->brr = val;
+         return;
+     case 0x08: /* SCR */
+         /* TODO : For SH7751, SCIF mask should be 0xfb. */
+-        s->scr = val & ((s->feat & SH_SERIAL_FEAT_SCIF) ? 0xfa : 0xff);
++        /* SH7785 SCSCR has CKE0 in bit 0 (SH7750 SCIF: reserved) */
++        s->scr = val & ((s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 0xfb :
++                        (s->feat & SH_SERIAL_FEAT_SCIF) ? 0xfa : 0xff);
+         if (!(val & (1 << 5))) {
+             s->flags |= SH_SERIAL_FLAG_TEND;
+         }
+@@ -227,13 +239,13 @@
+                 s->rtrg = 1;
+                 break;
+             case 1:
+-                s->rtrg = 4;
++                s->rtrg = (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 16 : 4;
+                 break;
+             case 2:
+-                s->rtrg = 8;
++                s->rtrg = (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 32 : 8;
+                 break;
+             case 3:
+-                s->rtrg = 14;
++                s->rtrg = (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 48 : 14;
+                 break;
+             }
+             if (val & (1 << 1)) {
+@@ -244,7 +256,13 @@
+             return;
+         }
+         if (offs == sh_serial_sptr_offs(s)) { /* SCSPTR */
+-            s->sptr = val & 0xf3;
++            if (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) {
++                /* SCKIO/SCKDT included; RTS/CTS bits 7-4 on channel 0 only */
++                s->sptr = val & ((s->feat & SH_SERIAL_FEAT_SCIF_MODEM) ?
++                                 0xff : 0x0f);
++            } else {
++                s->sptr = val & 0xf3;
++            }
+             return;
+         }
+         if (offs == sh_serial_sptr_offs(s) + 4) { /* SCLSR */
+@@ -333,7 +351,7 @@
+             if (s->rx_cnt > 0) {
+                 ret = s->rx_fifo[s->rx_tail++];
+                 s->rx_cnt--;
+-                if (s->rx_tail == SH_RX_FIFO_LENGTH) {
++                if (s->rx_tail == sh_serial_fifo_len(s)) {
+                     s->rx_tail = 0;
+                 }
+                 if (s->rx_cnt < s->rtrg) {
+@@ -391,7 +409,7 @@
+ 
+ static int sh_serial_can_receive(SHSerialState *s)
+ {
+-    return s->scr & (1 << 4) ? SH_RX_FIFO_LENGTH - s->rx_head : 0;
++    return s->scr & (1 << 4) ? sh_serial_fifo_len(s) - s->rx_cnt : 0;
+ }
+ 
+ static void sh_serial_receive_break(SHSerialState *s)
+@@ -411,7 +429,13 @@
+ {
+     SHSerialState *s = opaque;
+ 
+-    s->flags |= SH_SERIAL_FLAG_RDF;
++    /*
++     * 15 etu without data while the FIFO holds fewer bytes than the receive
++     * trigger: SCFSR.DR (SH7785 manual p. 1060); both RDF and DR raise RXI.
++     * The SH7750 model sets RDF here, left unchanged.
++     */
++    s->flags |= (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ?
++                SH_SERIAL_FLAG_DR : SH_SERIAL_FLAG_RDF;
+     if (s->scr & (1 << 6) && s->rxi) {
+         qemu_set_irq(s->rxi, 1);
+     }
+@@ -425,7 +449,7 @@
+         int i;
+         for (i = 0; i < size; i++) {
+             s->rx_fifo[s->rx_head++] = buf[i];
+-            if (s->rx_head == SH_RX_FIFO_LENGTH) {
++            if (s->rx_head == sh_serial_fifo_len(s)) {
+                 s->rx_head = 0;
+             }
+             s->rx_cnt++;
+--- a/include/hw/sh4/sh.h
++++ b/include/hw/sh4/sh.h
+@@ -42,6 +42,8 @@
+ #define SH_SERIAL_FEAT_SCIF (1 << 0)
+ /* SCIF with separate SCTFDR/SCRFDR registers (SH7785): SCSPTR at 0x24 */
+ #define SH_SERIAL_FEAT_SCIF_SPLIT_FDR (1 << 1)
++/* SH7785 SCIF channel 0: SCSPTR has the RTS/CTS port bits 7-4 */
++#define SH_SERIAL_FEAT_SCIF_MODEM (1 << 2)
+ 
+ /* sh7750.c */
+ qemu_irq sh7750_irl(struct SH7750State *s);

@@ -1,0 +1,30 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807bac4 <.data>:
+ 807bac4:	e6 2f       	mov.l	r14,@-r15
+ 807bac6:	11 45       	cmp/pz	r5
+ 807bac8:	22 4f       	sts.l	pr,@-r15
+ 807baca:	01 e0       	mov	#1,r0
+ 807bacc:	04 8f       	bf.s	0x807bad8
+ 807bace:	f3 6e       	mov	r15,r14
+ 807bad0:	42 61       	mov.l	@r4,r1
+ 807bad2:	17 35       	cmp/gt	r1,r5
+ 807bad4:	07 8f       	bf.s	0x807bae6
+ 807bad6:	68 26       	tst	r6,r6
+ 807bad8:	08 d1       	mov.l	0x807bafc,r1   ; text? 0x8074d84
+ 807bada:	09 d5       	mov.l	0x807bb00,r5   ; "THBVector.hpp"
+ 807badc:	09 d6       	mov.l	0x807bb04,r6   ; "Index our of range"
+ 807bade:	0b 41       	jsr	@r1
+ 807bae0:	73 64       	mov	r7,r4
+ 807bae2:	07 a0       	bra	0x807baf4
+ 807bae4:	00 e0       	mov	#0,r0
+ 807bae6:	05 8b       	bf	0x807baf4
+ 807bae8:	04 d1       	mov.l	0x807bafc,r1   ; text? 0x8074d84
+ 807baea:	05 d5       	mov.l	0x807bb00,r5   ; "THBVector.hpp"
+ 807baec:	06 d6       	mov.l	0x807bb08,r6   ; "Invalid parameter"
+ 807baee:	0b 41       	jsr	@r1
+ 807baf0:	73 64       	mov	r7,r4
+ 807baf2:	00 e0       	mov	#0,r0

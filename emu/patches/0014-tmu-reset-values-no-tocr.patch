@@ -1,0 +1,78 @@
+Subject: [PATCH 14] sh_timer: reset values; SH7785 TMU has no TOCR, capture only on channel 2
+
+SH7785 Hardware Manual (REJ09B0261) TMU, section 18, PDF pp. 834-841:
+- TCOR/TCNT reset to H'FFFF FFFF and TCR to H'0000 (Pck/4), table 18.3.
+  sh_timer_init() passed byte offsets shifted right by two to
+  sh_timer_write(), so all four writes landed in TCOR and left it at the
+  0xdeadbeef TCPR dummy, TCNT at 0 and the timer clock unset (a guest that
+  started a timer without first writing TCR never got a tick). Fixed for
+  every user of sh_timer.c (SH7750 family has the same reset values).
+- There is no TOCR at base+0 on the SH7785 (the register list, table 18.2,
+  starts at TSTR = base+4): dropped TMU012_FEAT_TOCR for both blocks.
+- Input capture (TCR2.ICPE/ICPF, TCPR2) exists in channel 2 only: new
+  TMU012_FEAT_NOCAPT so channel 5 of the TMU3-5 block does not accept it.
+Plain diff -u against the tree after 0013; apply with patch -p1.
+
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -434,11 +434,11 @@
+ 
+     /* TMU0-2 and TMU3-5 */
+     tmu012_init(sysmem, A7ADDR(0xffd80000),
+-                TMU012_FEAT_TOCR | TMU012_FEAT_3CHAN | TMU012_FEAT_EXTCLK,
++                TMU012_FEAT_3CHAN | TMU012_FEAT_EXTCLK,
+                 SH7785_PCLK_HZ, intc->irqs[TMU0], intc->irqs[TMU1],
+                 intc->irqs[TMU2], intc->irqs[TMU2_TICPI]);
+     tmu012_init(sysmem, A7ADDR(0xffdc0000),
+-                TMU012_FEAT_TOCR | TMU012_FEAT_3CHAN, SH7785_PCLK_HZ,
++                TMU012_FEAT_3CHAN | TMU012_FEAT_NOCAPT, SH7785_PCLK_HZ,
+                 intc->irqs[TMU3], intc->irqs[TMU4], intc->irqs[TMU5], NULL);
+ 
+     /* SCIF0 and SCIF1 (-serial 0 / -serial 1) */
+--- a/hw/timer/sh_timer.c
++++ b/hw/timer/sh_timer.c
+@@ -241,10 +241,18 @@
+ 
+     s->timer = ptimer_init(sh_timer_tick, s, PTIMER_POLICY_LEGACY);
+ 
+-    sh_timer_write(s, OFFSET_TCOR >> 2, s->tcor);
+-    sh_timer_write(s, OFFSET_TCNT >> 2, s->tcnt);
+-    sh_timer_write(s, OFFSET_TCPR >> 2, s->tcpr);
+-    sh_timer_write(s, OFFSET_TCR  >> 2, s->tcpr);
++    /*
++     * The offsets are in bytes (sh_timer_write() shifts them): shifting them
++     * right here made all four writes hit TCOR, leaving TCOR = 0xdeadbeef
++     * (the TCPR dummy) instead of the reset value 0xffffffff, TCNT = 0 and
++     * the counter clock unset.  TCR = 0 selects Pck/4.
++     */
++    sh_timer_write(s, OFFSET_TCOR << 2, s->tcor);
++    sh_timer_write(s, OFFSET_TCNT << 2, s->tcnt);
++    if (feat & TIMER_FEAT_CAPT) {
++        sh_timer_write(s, OFFSET_TCPR << 2, s->tcpr);
++    }
++    sh_timer_write(s, OFFSET_TCR  << 2, 0);
+     /* ??? Save/restore.  */
+     return s;
+ }
+@@ -356,7 +364,9 @@
+     s->timer[0] = sh_timer_init(freq, timer_feat, ch0_irq);
+     s->timer[1] = sh_timer_init(freq, timer_feat, ch1_irq);
+     if (feat & TMU012_FEAT_3CHAN) {
+-        s->timer[2] = sh_timer_init(freq, timer_feat | TIMER_FEAT_CAPT,
++        s->timer[2] = sh_timer_init(freq, timer_feat |
++                                    ((feat & TMU012_FEAT_NOCAPT) ?
++                                     0 : TIMER_FEAT_CAPT),
+                                     ch2_irq0); /* ch2_irq1 not supported */
+     }
+ 
+--- a/include/hw/timer/tmu012.h
++++ b/include/hw/timer/tmu012.h
+@@ -14,6 +14,8 @@
+ #define TMU012_FEAT_TOCR   (1 << 0)
+ #define TMU012_FEAT_3CHAN  (1 << 1)
+ #define TMU012_FEAT_EXTCLK (1 << 2)
++/* third channel has no input capture (SH7785 TMU3-5; only channel 2 has it) */
++#define TMU012_FEAT_NOCAPT (1 << 3)
+ 
+ void tmu012_init(MemoryRegion *sysmem, hwaddr base,
+                  int feat, uint32_t freq,

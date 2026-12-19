@@ -1,0 +1,14 @@
+<pluginApps>
+    <pluginApp applicationType="Multimedia" text="NOP">
+        <actions />
+        <models />
+        <hmiStates>
+            <hmiState id="1" text="NOP">
+                <components>
+                    <button id="2" text="NOP" />
+                </components>
+            </hmiState>
+        </hmiStates>
+        <events />
+    </pluginApp>
+</pluginApps>

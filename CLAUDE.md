@@ -1,0 +1,209 @@
+# CIC Vehicle Safety Rules — BINDING
+
+**Applies to:** every agent, session, subagent, and script operating in `/Users/isaacrivas10/Personal/bmw/`, and to any tool that reaches the car.
+
+**Status:** binding, not advisory. If a task appears to require breaking a rule here, **stop and escalate** — do not interpret your way past it.
+
+**Revised 2026-12-18:** two prohibitions (H2, and suspending HmiMain) are now **gated** rather than absolute, on the evidence in `docs/BOOT-CHAIN.md` and `docs/CICROOT-LIVE.md`. The gates and their prerequisites are in §1a. Everything else in this file is unchanged.
+
+**Revised 2026-12-18 (later), at the user's instruction:** §6 item 3 now allows the AA head-unit cert/key to be copied by path into emulator images (never read out or shared).
+
+---
+
+## 0. Prime directive
+
+The car is a **running production system**, not a lab bench. There is currently **no practical reflash path**. A mistake here is not a rollback, it is a tow.
+
+Corollary: **every command whose effect persists past a power cycle is treated as irreversible** unless independently proven otherwise.
+
+The safety property is simple and entirely under our control:
+
+> **If we never write flash, we never need to reflash.**
+
+---
+
+## 1. Absolute prohibitions
+
+These are hard stops. No agent performs them without the user explicitly instructing that specific action in that specific session.
+
+| # | Never do this | Why |
+|---|---|---|
+| **H1** | Write to **any** `/dev/fs0*` — no `cp` to a device, no `dd`, no redirect, no `flashit` | Boot loader (`fs0p0`), root IFS (`fs0p2`), `BIOSCTRL` (`fs0p7`) → **brick** |
+| **H2** | `mount -uw /mnt/EFS_RO` followed by any write — **except under gate G2 (§1a)** | `fs0p3` holds HMI userland. Power loss mid-write = dead HMI |
+| **H3** | Write, create, or delete anything in `/mnt/HBpersistence` | `fs0p5` holds **FSC certificates and coding**. Corruption loses activations |
+| **H4** | Kill or `slay` `CicHighEceUsaRoot` | `FinalAction=SHUTDOWN_SYSTEM` → the car shuts down |
+| **H5** | Touch `procnto` / `procnto-instr` | Kernel panic → uncontrolled reboot |
+| **H6** | Create boot-persistence: `START_*` flags, `autoStart=true`, `starter.cfg` edits, a boot-time `copie_scr.sh` — **the only exception is a plugin directory installed under gate G2 (§1a)** | Turns a bad binary into a **boot loop** — the one failure class that can require service |
+| **H7** | Run any binary we wrote that opens `/dev/fs0*`, `/dev/sysregs`, `/dev/eeprom`, `/dev/nvram` **for writing**, until it has been reviewed and proven read-only | These are the only places where our bugs become *persistent* |
+| **H8** | Reboot, power-cycle, or change ignition state as part of an experiment | Requires the user present and consenting |
+
+**H1 is the single most important line in this file.** If a command contains `/dev/fs0` in a write position, the correct response is to refuse and ask.
+
+---
+
+## 1a. Gated actions (relaxed 2026-12-18)
+
+A gate is **not** standing permission. Every use needs: the user present, an explicit go-ahead **for that action in that session**, and a written test plan (commands, expected result, abort condition, recovery) stated before the first command. Halt triggers (§5) still stop the agent until that go-ahead is given.
+
+### Prerequisites (each logged in `docs/LEDGER.md` as PROVEN-HW before it counts)
+
+| # | Prerequisite | How it is met | Status |
+|---|---|---|---|
+| **P1** | Running HmiMain is the image we analysed | read-only compare of a live `/proc/<pid>/as` region against the `fs0p2` carve (`p_mem`), as done for ESA in `docs/CICROOT-LIVE.md` | open |
+| **P2** | Serial console works on this unit | a lead on the console port (`devc-sersci`, 57600 8N1, `/dev/ser1`, `/bin/login` from the boot `.script`), a login prompt seen and a root shell obtained | open |
+| **P3** | One HMI failure has been observed and the unit recovered | the G1 test below, with `sloginfo` captured before and after | open |
+
+### G1 — suspend HmiMain
+
+- **Allowed:** `slay -h HmiMain`, then `slay -u HmiMain` or letting the unit reset. **No prerequisite.** Send it through `probes/connect.py --gate G1`, which lets exactly these two commands past the guard and nothing else.
+- **Never with it:** creating `NO_HMI_WATCHDOG` (H3 stands).
+- **Expected:** the watchdog requests a component reset; escalation to a system reset is inferred (`docs/BOOT-CHAIN.md` §4). That is a reboot, not a flash write.
+- **Still halt-and-ask, not gated:** a plain `slay HmiMain` (terminate). The starter will not restart it (`IGNORE_ALL`) and the outcome is untested.
+
+### G2 — install a plugin directory in EFS_RO
+
+- **Prerequisites:** P1, P2 and P3 all met.
+- **Scope:** create **one new directory** under `/mnt/EFS_RO/Hmi/data/ro/Plugins/` and new files inside it. **Never** modify, replace or delete an existing file in `EFS_RO`. Nothing else on `fs0p3`.
+- **Before:** FTP GET the whole `Plugins/` tree and verify it is readable locally; stable power (engine running or a charger on the battery).
+- **During:** `mount -uw /mnt/EFS_RO` → copy → `sync` → `mount -ur /mnt/EFS_RO` immediately. Keep the window as short as possible.
+- **Order:** the first install is a **no-op plugin** that loads and does nothing. Real code only after the no-op has survived a full boot and been uninstalled and reinstalled cleanly.
+- **Boot-loop risk:** a plugin is loaded at every boot. If it crashes HmiMain, the inferred path is `HMI_DIED` → system reset → the same crash again. Recovery is a serial login (P2), then `mount -uw`, remove the directory, `mount -ur`. **The time window inside such a loop is untested.** Before the first real-code install, measure the time from power-on to the serial login prompt and to plugin load.
+- **After:** a `CIC-CHANGES.md` entry (§9) for every install and uninstall.
+
+---
+
+## 2. Classify every action *before* running it
+
+Every command touching the unit is classified first. State the class in the same message as the command.
+
+| Class | Meaning | Examples | Approval |
+|---|---|---|---|
+| **READ-ONLY** | Changes nothing | `ls`, `cat`, `ifconfig`, `pidin`, `sloginfo`, `cp` **from** a device to a file, FTP GET | free |
+| **EPHEMERAL** | Lost on reboot, cannot affect boot | anything in `/tmp`, `/dev/shmem`, `/fs/usb0`; running a binary from `/tmp` | free |
+| **PERSISTENT** | Survives reboot, but not boot-critical | writes to `/mnt/hbuser`, `/mnt/hbdata`, `/mnt/hbmedia` | state it, proceed |
+| **PERSISTENT+** | Survives reboot and is read at boot | `/mnt/EFS_RO`, `/mnt/HBpersistence`, `/mnt/equalizing`, starter flags | **explicit approval, backup first** |
+| **IRREVERSIBLE** | Flash partitions | H1–H3 territory | **refuse unless directly instructed** |
+
+If unsure which class applies, treat it as the more dangerous one and ask.
+
+**`slay HmiMain` is not EPHEMERAL.** `starter.cfg` gives HmiMain `OnTerminate=IGNORE_ALL`, so the starter does **not** restart it. What happens next is untested; the likely outcome is a system reset (inferred, `docs/BOOT-CHAIN.md` §4). Suspending HmiMain is gate G1 (§1a); killing it stays halt-and-ask.
+
+---
+
+## 3. Where we are allowed to write
+
+| Path | Backing | Verdict |
+|---|---|---|
+| `/tmp` → `/dev/shmem` | RAM | **preferred.** Default for everything experimental |
+| `/mnt/hbuser/tmp` | HDD | **preferred** for binaries that need to persist across a reboot of the *unit's software* but are still throwaway |
+| `/fs/usb0` | USB stick | fine for staging |
+| local disk (`dumps/`, `_dl/`, `tools/`) | Mac | free — but see §7 |
+
+| `/mnt/EFS_RO/Hmi/data/ro/Plugins/<new dir>` | flash (`fs0p3`) | **only under gate G2 (§1a)** |
+
+**Nothing else.** Any other write target requires §2 classification and approval.
+
+---
+
+## 4. Partition risk map (memorise the numbers)
+
+| Image | Mount | Risk |
+|---|---|---|
+| `fs0p0` | boot loader / compressed startup | **BRICK** |
+| `fs0p1` | `/mnt/equalizing` (EEPROM-mirror coding) | high |
+| `fs0p2` | root IFS, read-only RAM-backed | **BRICK** if written |
+| `fs0p3` | `/mnt/EFS_RO` (HMI userland, DSP blobs) | **high** |
+| `fs0p4` | reserved / blank | — |
+| `fs0p5` | `/mnt/HBpersistence` (FSC certs, coding) | moderate |
+| `fs0p6` | `/mnt/logistics` (SVK/version) | moderate |
+| `fs0p7` | `BIOSCTRL` | **BRICK** |
+
+We hold byte-exact images of all eight in `dumps/flash-20261215/`. **Having a backup is not permission to be careless** — restoring *is a flash write*, i.e. the risky operation itself.
+
+---
+
+## 5. Halt triggers
+
+Stop and ask before proceeding if the command or script contains any of:
+
+`/dev/fs0` · `fs0p` · `flashit` · `devf-generic` · `mount -uw` · `mount -u -w` · `mkqnx6fs` · `chkfsys` · `chkqnx6fs` · `rm -rf /mnt/` · `slay` · `kill <pid>` on a system process · `reboot` · `shutdown` · `poweroff` · `dd `
+
+A subagent that hits a halt trigger must **return the proposed command to the parent and stop** — not execute it.
+
+---
+
+## 6. Subagent contract
+
+Every subagent spawned on this project receives, in its prompt:
+
+1. **READ-ONLY** on `dumps/`. Never modify, move, `chmod`, or write inside it.
+2. **Analysis only** — subagents do **not** perform actions on the car. Car actions are the parent's, done with the user present.
+3. **Forbidden paths:** any `certs/*.CRT` or `*.KEY` in cloned repos (an AA head-unit cert *and private key* ship in `bmw-cic-androidauto`). Reference paths, never contents. **Exception (user decision 2026-12-18):** the AA head-unit cert/key from that repo may be **copied by path** into emulator images and build dirs under `emu/` for AA work in the emulator. Never print, cat, hexdump, summarise or quote their contents; never put them in `docs/`, notes, logs or commits; never send them off the Mac.
+4. **No secrets in output:** see §7.
+5. Scratch only in `$TMPDIR/opencode/`.
+6. Deadline discipline: write long findings to disk, return a short summary.
+
+A subagent that discovers it needs a car action must report the recommended command, not run it.
+
+Route heavy extraction and binary spelunking through subagents: they write to disk and return summaries, which keeps the main session's context free.
+
+---
+
+## 7. Secrets and privacy
+
+This repo is a record of **the user's own vehicle**.
+
+- **Never** reproduce the **VIN**, **root password**, or any certificate/key material in agent output, documentation, or commits.
+- `FINDINGS.md` may contain them because it is the local authoritative record. Everything else must not.
+- **Never commit** `dumps/`, `_dl/`, or the `tools/` clones. They are large, and several are third-party licensed (PolyForm Noncommercial, MIT, etc.).
+- No commit of any file without explicit approval.
+
+---
+
+## 8. Evidence discipline
+
+Label every claim:
+
+- **proven** — reproduced from a file, a command's real output, or a logged on-car test
+- **inferred** — follows from evidence but not directly observed
+- **untested** — believed, not verified
+
+**Never present on-car behaviour as fact without a logged test.** "The framework says it works" is *untested* unless someone ran it on this unit. Several documents in this repo already contain claims later disproved — that is exactly the failure mode this rule prevents.
+
+When a prior claim is found wrong, **append a correction entry**; do not silently rewrite the record.
+
+---
+
+## 9. Change log — mandatory for anything PERSISTENT+
+
+Before a persistent change: back up the target, verify the backup is readable, then act.
+After: append to `CIC-CHANGES.md`:
+
+```
+## YYYY-MM-DD HH:MM — <one-line summary>
+- Target:      <path or partition>
+- Class:       PERSISTENT+ / IRREVERSIBLE
+- Action:      <exact commands>
+- Backup:      <where, and proof it is readable>
+- Rollback:    <exact steps>
+- Verified:    <how we know it is still healthy>
+```
+
+If the backup fails or cannot be verified: **abort — change nothing.**
+
+---
+
+## 10. If something goes wrong
+
+1. **Power cycle the unit.** Do not attempt to "repair" anything. The one sanctioned repair is undoing our own G2 install (remove the plugin directory we added) from a telnet or serial shell, with the user present.
+2. **Do not run `flashit`.** Do not write any backup image back.
+3. Record what was running, what was observed, and the exact commands issued *before* the event.
+4. Escalate to the user. The recovery path is a joint decision, not an agent's.
+
+The reflex to "fix it quickly" is the thing that converts a soft failure into a brick.
+
+---
+
+## 11. Escalation
+
+An agent may always say: *"this needs the user present and an explicit go-ahead"* — and that is a correct outcome, never a failure. The cost of a paused task is minutes. The cost of a bricked head unit is the project.

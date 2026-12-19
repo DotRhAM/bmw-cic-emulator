@@ -1,0 +1,95 @@
+--- a/accel/tcg/cpu-exec.c	2026-12-19 00:26:25
++++ b/accel/tcg/cpu-exec.c	2026-12-18 23:53:48
+@@ -427,6 +427,8 @@
+  * TCG is not considered a security-sensitive part of QEMU so this does not
+  * affect the impact of CFI in environment with high security requirements
+  */
++__thread bool tcg_jit_exec_mode;
++
+ static inline TranslationBlock * QEMU_DISABLE_CFI
+ cpu_tb_exec(CPUState *cpu, TranslationBlock *itb, int *tb_exit)
+ {
+@@ -438,7 +440,7 @@
+         log_cpu_exec(log_pc(cpu, itb), cpu, itb);
+     }
+ 
+-    qemu_thread_jit_execute();
++    tcg_jit_execute();
+     ret = tcg_qemu_tb_exec(cpu_env(cpu), tb_ptr);
+     cpu->neg.can_do_io = true;
+     qemu_plugin_disable_mem_helpers(cpu);
+@@ -623,7 +625,7 @@
+ {
+     uintptr_t old;
+ 
+-    qemu_thread_jit_write();
++    tcg_jit_write();
+     assert(n < ARRAY_SIZE(tb->jmp_list_next));
+     qemu_spin_lock(&tb_next->jmp_lock);
+ 
+--- a/accel/tcg/internal-common.h	2026-12-19 00:26:25
++++ b/accel/tcg/internal-common.h	2026-12-18 23:53:48
+@@ -142,4 +142,32 @@
+ 
+ void tcg_get_stats(AccelState *accel, GString *buf);
+ 
++/*
++ * JIT write/execute mode of the current thread (hosts with per-thread
++ * W^X on MAP_JIT pages, i.e. macOS on Apple silicon).  cpu_tb_exec() used
++ * to call qemu_thread_jit_execute() on every entry; on macOS that is a
++ * system-register write with barriers, and a guest that leaves the code
++ * cache often (MMIO, TLB-miss exceptions, indirect jumps that miss the
++ * jump cache) paid it several hundred thousand times a second.  The mode
++ * is now tracked: the switch to execute is skipped while this thread has
++ * not switched to write since.  Every qemu_thread_jit_write() of accel/tcg
++ * goes through tcg_jit_write(); the only other caller, tcg_prologue_init(),
++ * runs once before the first TB is executed.
++ */
++extern __thread bool tcg_jit_exec_mode;
++
++static inline void tcg_jit_execute(void)
++{
++    if (!tcg_jit_exec_mode) {
++        qemu_thread_jit_execute();
++        tcg_jit_exec_mode = true;
++    }
++}
++
++static inline void tcg_jit_write(void)
++{
++    tcg_jit_exec_mode = false;
++    qemu_thread_jit_write();
++}
++
+ #endif
+--- a/accel/tcg/tb-maint.c	2026-12-19 00:26:25
++++ b/accel/tcg/tb-maint.c	2026-12-18 23:53:48
+@@ -926,7 +926,7 @@
+     uint32_t orig_cflags = tb_cflags(tb);
+ 
+     assert_memory_lock();
+-    qemu_thread_jit_write();
++    tcg_jit_write();
+ 
+     /* make sure no further incoming jumps will be chained to this TB */
+     qemu_spin_lock(&tb->jmp_lock);
+@@ -958,7 +958,7 @@
+                     tb_ctx.tb_phys_invalidate_count + 1);
+     }
+ 
+-    qemu_thread_jit_execute();
++    tcg_jit_execute();
+ }
+ 
+ /*
+--- a/accel/tcg/translate-all.c	2026-12-19 00:26:25
++++ b/accel/tcg/translate-all.c	2026-12-18 23:53:48
+@@ -269,7 +269,7 @@
+     void *host_pc;
+ 
+     assert_memory_lock();
+-    qemu_thread_jit_write();
++    tcg_jit_write();
+ 
+     phys_pc = get_page_addr_code_hostp(env, s.pc, &host_pc);
+ 

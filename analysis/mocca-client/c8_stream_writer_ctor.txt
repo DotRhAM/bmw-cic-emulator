@@ -1,0 +1,86 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0808abc4 <.data>:
+ 808abc4:	86 2f       	mov.l	r8,@-r15
+ 808abc6:	43 68       	mov	r4,r8
+ 808abc8:	96 2f       	mov.l	r9,@-r15
+ 808abca:	53 69       	mov	r5,r9
+ 808abcc:	a6 2f       	mov.l	r10,@-r15
+ 808abce:	63 6a       	mov	r6,r10
+ 808abd0:	b6 2f       	mov.l	r11,@-r15
+ 808abd2:	73 6b       	mov	r7,r11
+ 808abd4:	e6 2f       	mov.l	r14,@-r15
+ 808abd6:	0b d1       	mov.l	0x808ac04,r1	! 0x8073380   ; text? 0x8073380
+ 808abd8:	22 4f       	sts.l	pr,@-r15
+ 808abda:	0b 41       	jsr	@r1
+ 808abdc:	f3 6e       	mov	r15,r14
+ 808abde:	0a d1       	mov.l	0x808ac08,r1	! 0x83ae4d0   ; text? 0x83ae4d0
+ 808abe0:	91 18       	mov.l	r9,@(4,r8)
+ 808abe2:	12 28       	mov.l	r1,@r8
+ 808abe4:	92 18       	mov.l	r9,@(8,r8)
+ 808abe6:	08 e1       	mov	#8,r1
+ 808abe8:	a3 18       	mov.l	r10,@(12,r8)
+ 808abea:	a4 18       	mov.l	r10,@(16,r8)
+ 808abec:	15 18       	mov.l	r1,@(20,r8)
+ 808abee:	b2 61       	mov.l	@r11,r1
+ 808abf0:	16 18       	mov.l	r1,@(24,r8)
+ 808abf2:	e3 6f       	mov	r14,r15
+ 808abf4:	26 4f       	lds.l	@r15+,pr
+ 808abf6:	f6 6e       	mov.l	@r15+,r14
+ 808abf8:	f6 6b       	mov.l	@r15+,r11
+ 808abfa:	f6 6a       	mov.l	@r15+,r10
+ 808abfc:	f6 69       	mov.l	@r15+,r9
+ 808abfe:	0b 00       	rts	
+ 808ac00:	f6 68       	mov.l	@r15+,r8
+ 808ac02:	09 00       	nop	
+ 808ac04:	80 33       	cmp/eq	r8,r3
+ 808ac06:	07 08       	mul.l	r0,r8
+ 808ac08:	d0 e4       	mov	#-48,r4
+ 808ac0a:	3a 08       	stc	sgr,r8
+ 808ac0c:	e6 2f       	mov.l	r14,@-r15
+ 808ac0e:	01 e0       	mov	#1,r0
+ 808ac10:	22 4f       	sts.l	pr,@-r15
+ 808ac12:	f3 6e       	mov	r15,r14
+ 808ac14:	e3 6f       	mov	r14,r15
+ 808ac16:	26 4f       	lds.l	@r15+,pr
+ 808ac18:	0b 00       	rts	
+ 808ac1a:	f6 6e       	mov.l	@r15+,r14
+ 808ac1c:	86 2f       	mov.l	r8,@-r15
+ 808ac1e:	43 68       	mov	r4,r8
+ 808ac20:	e6 2f       	mov.l	r14,@-r15
+ 808ac22:	22 4f       	sts.l	pr,@-r15
+ 808ac24:	45 51       	mov.l	@(20,r4),r1
+ 808ac26:	f8 7f       	add	#-8,r15
+ 808ac28:	f3 6e       	mov	r15,r14
+ 808ac2a:	43 52       	mov.l	@(12,r4),r2
+ 808ac2c:	13 60       	mov	r1,r0
+ 808ac2e:	09 40       	shlr2	r0
+ 808ac30:	01 40       	shlr	r0
+ 808ac32:	01 c9       	and	#1,r0
+ 808ac34:	08 20       	tst	r0,r0
+ 808ac36:	1a 8d       	bt.s	0x808ac6e
+ 808ac38:	44 53       	mov.l	@(16,r4),r3
+ 808ac3a:	12 d0       	mov.l	0x808ac84,r0   ; text? 0x807822c
+ 808ac3c:	09 e1       	mov	#9,r1
+ 808ac3e:	fc 7f       	add	#-4,r15
+ 808ac40:	12 2e       	mov.l	r1,@r14
+ 808ac42:	38 32       	sub	r3,r2
+ 808ac44:	00 e1       	mov	#0,r1
+ 808ac46:	21 1e       	mov.l	r2,@(4,r14)
+ 808ac48:	18 74       	add	#24,r4
+ 808ac4a:	12 2f       	mov.l	r1,@r15
+ 808ac4c:	e3 65       	mov	r14,r5
+ 808ac4e:	08 e6       	mov	#8,r6
+ 808ac50:	0b 40       	jsr	@r0
+ 808ac52:	00 e7       	mov	#0,r7
+ 808ac54:	08 20       	tst	r0,r0
+ 808ac56:	04 8f       	bf.s	0x808ac62
+ 808ac58:	04 7f       	add	#4,r15
+ 808ac5a:	85 50       	mov.l	@(20,r8),r0
+ 808ac5c:	02 cb       	or	#2,r0
+ 808ac5e:	0b a0       	bra	0x808ac78
+ 808ac60:	05 18       	mov.l	r0,@(20,r8)
+ 808ac62:	01 88       	cmp/eq	#1,r0

@@ -1,0 +1,18 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+08066fa4 <.data>:
+ 8066fa4:	e6 2f       	mov.l	r14,@-r15
+ 8066fa6:	43 61       	mov	r4,r1
+ 8066fa8:	22 4f       	sts.l	pr,@-r15
+ 8066faa:	53 67       	mov	r5,r7
+ 8066fac:	12 65       	mov.l	@r1,r5
+ 8066fae:	03 d1       	mov.l	0x8066fbc,r1   ; text? 0x8066eb8
+ 8066fb0:	f3 6e       	mov	r15,r14
+ 8066fb2:	01 e6       	mov	#1,r6
+ 8066fb4:	e3 6f       	mov	r14,r15
+ 8066fb6:	26 4f       	lds.l	@r15+,pr
+ 8066fb8:	2b 41       	jmp	@r1
+ 8066fba:	f6 6e       	mov.l	@r15+,r14

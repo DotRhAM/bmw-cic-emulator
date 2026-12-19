@@ -1,0 +1,38 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+08380688 <.data>:
+ 8380688:	ec 32       	add	r14,r2
+ 838068a:	24 51       	mov.l	@(16,r2),r1
+ 838068c:	f8 7f       	add	#-8,r15
+ 838068e:	26 d0       	mov.l	0x8380728,r0   ; text? 0x839603c
+ 8380690:	a3 64       	mov	r10,r4
+ 8380692:	12 2f       	mov.l	r1,@r15
+ 8380694:	04 e5       	mov	#4,r5
+ 8380696:	25 51       	mov.l	@(20,r2),r1
+ 8380698:	a3 67       	mov	r10,r7
+ 838069a:	2b 96       	mov.w	0x83806f4,r6
+ 838069c:	11 1f       	mov.l	r1,@(4,r15)
+ 838069e:	2a 91       	mov.w	0x83806f6,r1
+ 83806a0:	0b 40       	jsr	@r0
+ 83806a2:	1c 34       	add	r1,r4
+ 83806a4:	08 20       	tst	r0,r0
+ 83806a6:	05 8d       	bt.s	0x83806b4
+ 83806a8:	08 7f       	add	#8,r15
+ 83806aa:	1c d1       	mov.l	0x838071c,r1   ; text? 0x80705b8
+ 83806ac:	e3 64       	mov	r14,r4
+ 83806ae:	1f d5       	mov.l	0x838072c,r5   ; text? 0x849c660
+ 83806b0:	0b 41       	jsr	@r1
+ 83806b2:	02 eb       	mov	#2,r11
+ 83806b4:	68 e0       	mov	#104,r0
+ 83806b6:	ee 01       	mov.l	@(r0,r14),r1
+ 83806b8:	1d d0       	mov.l	0x8380730,r0   ; text? 0x8380544
+ 83806ba:	a3 64       	mov	r10,r4
+ 83806bc:	c1 1a       	mov.l	r12,@(4,r10)
+ 83806be:	d2 1a       	mov.l	r13,@(8,r10)
+ 83806c0:	0b 40       	jsr	@r0
+ 83806c2:	13 1a       	mov.l	r1,@(12,r10)
+ 83806c4:	08 20       	tst	r0,r0
+ 83806c6:	03 89       	bt	0x83806d0

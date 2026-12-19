@@ -1,0 +1,106 @@
+From 20b39e6761bea3b0cf4f9074b0fef30811d81eb8 Mon Sep 17 00:00:00 2001
+From: cic-emu <cic-emu@localhost>
+Date: Thu, 17 Dec 2026 22:07:54 -0600
+Subject: [PATCH 6/7] sh_serial: SCIF with separate TX/RX FIFO count registers
+ (SH7785 layout)
+
+---
+ hw/char/sh_serial.c | 38 +++++++++++++++++++++++++++++---------
+ include/hw/sh4/sh.h |  2 ++
+ 2 files changed, 31 insertions(+), 9 deletions(-)
+
+diff --git a/hw/char/sh_serial.c b/hw/char/sh_serial.c
+index 10f96e3..404e444 100644
+--- a/hw/char/sh_serial.c
++++ b/hw/char/sh_serial.c
+@@ -86,6 +86,16 @@ static void sh_serial_clear_fifo(SHSerialState *s)
+     s->rx_tail = 0;
+ }
+ 
++/*
++ * SCSPTR offset.  The SH7750 SCIF has a single FIFO data count register
++ * (SCFDR, 0x1c); the SH7785 SCIF has separate SCTFDR (0x1c) and SCRFDR
++ * (0x20), which moves SCSPTR to 0x24 and SCLSR to 0x28.
++ */
++static unsigned sh_serial_sptr_offs(SHSerialState *s)
++{
++    return (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 0x24 : 0x20;
++}
++
+ static void sh_serial_write(void *opaque, hwaddr offs,
+                             uint64_t val, unsigned size)
+ {
+@@ -179,10 +189,12 @@ static void sh_serial_write(void *opaque, hwaddr offs,
+             }
+ 
+             return;
+-        case 0x20: /* SPTR */
++        }
++        if (offs == sh_serial_sptr_offs(s)) { /* SCSPTR */
+             s->sptr = val & 0xf3;
+             return;
+-        case 0x24: /* LSR */
++        }
++        if (offs == sh_serial_sptr_offs(s) + 4) { /* SCLSR */
+             return;
+         }
+     } else {
+@@ -233,6 +245,9 @@ static uint64_t sh_serial_read(void *opaque, hwaddr offs,
+         case 0x00: /* SMR */
+             ret = s->smr;
+             break;
++        case 0x04: /* BRR */
++            ret = s->brr;
++            break;
+         case 0x08: /* SCR */
+             ret = s->scr;
+             break;
+@@ -274,15 +289,20 @@ static uint64_t sh_serial_read(void *opaque, hwaddr offs,
+         case 0x18:
+             ret = s->fcr;
+             break;
+-        case 0x1c:
++        }
++        if (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) {
++            if (offs == 0x1c) { /* SCTFDR: TX is drained instantly */
++                ret = 0;
++            } else if (offs == 0x20) { /* SCRFDR */
++                ret = s->rx_cnt;
++            }
++        } else if (offs == 0x1c) { /* SCFDR: TX count in 12:8, RX in 4:0 */
+             ret = s->rx_cnt;
+-            break;
+-        case 0x20:
++        }
++        if (offs == sh_serial_sptr_offs(s)) { /* SCSPTR */
+             ret = s->sptr;
+-            break;
+-        case 0x24:
++        } else if (offs == sh_serial_sptr_offs(s) + 4) { /* SCLSR */
+             ret = 0;
+-            break;
+         }
+     } else {
+         switch (offs) {
+@@ -411,7 +431,7 @@ static void sh_serial_realize(DeviceState *d, Error **errp)
+     MemoryRegion *iomem = g_malloc(sizeof(*iomem));
+ 
+     assert(d->id);
+-    memory_region_init_io(iomem, OBJECT(d), &sh_serial_ops, s, d->id, 0x28);
++    memory_region_init_io(iomem, OBJECT(d), &sh_serial_ops, s, d->id, 0x30);
+     sysbus_init_mmio(SYS_BUS_DEVICE(d), iomem);
+     qdev_init_gpio_out_named(d, &s->eri, "eri", 1);
+     qdev_init_gpio_out_named(d, &s->rxi, "rxi", 1);
+diff --git a/include/hw/sh4/sh.h b/include/hw/sh4/sh.h
+index c82feef..35789f5 100644
+--- a/include/hw/sh4/sh.h
++++ b/include/hw/sh4/sh.h
+@@ -40,6 +40,8 @@ struct SH7750State *sh7750_init(SuperHCPU *cpu, MemoryRegion *sysmem);
+ 
+ #define TYPE_SH_SERIAL "sh-serial"
+ #define SH_SERIAL_FEAT_SCIF (1 << 0)
++/* SCIF with separate SCTFDR/SCRFDR registers (SH7785): SCSPTR at 0x24 */
++#define SH_SERIAL_FEAT_SCIF_SPLIT_FDR (1 << 1)
+ 
+ /* sh7750.c */
+ qemu_irq sh7750_irl(struct SH7750State *s);

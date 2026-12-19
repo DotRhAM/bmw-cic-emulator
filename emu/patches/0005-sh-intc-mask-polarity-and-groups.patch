@@ -1,0 +1,229 @@
+From 90664fa4694c6316565616eacae8e0cc96d52fb3 Mon Sep 17 00:00:00 2001
+From: cic-emu <cic-emu@localhost>
+Date: Thu, 17 Dec 2026 22:07:54 -0600
+Subject: [PATCH 5/7] sh_intc: mask registers (set bit = masked), shared
+ groups, priority change fix; sh7750_irl enables its IRL levels
+
+---
+ hw/intc/sh_intc.c        | 109 ++++++++++++++++++++++++++-------------
+ hw/sh4/sh7750.c          |   7 +++
+ include/hw/sh4/sh_intc.h |   3 ++
+ 3 files changed, 84 insertions(+), 35 deletions(-)
+
+diff --git a/hw/intc/sh_intc.c b/hw/intc/sh_intc.c
+index 0da82f9..f7dfa82 100644
+--- a/hw/intc/sh_intc.c
++++ b/hw/intc/sh_intc.c
+@@ -221,10 +221,13 @@ static void sh_intc_write(void *opaque, hwaddr offset,
+     unsigned long *valuep;
+     unsigned int k;
+     unsigned long mask;
++    unsigned long defined = 0;
++    bool is_prio;
+ 
+     trace_sh_intc_write(size, (uint64_t)offset, value);
+     sh_intc_locate(desc, (unsigned long)offset, &valuep,
+                    &enum_ids, &first, &width, &mode);
++    is_prio = mode & INTC_MODE_IS_PRIO;
+     switch (mode) {
+     case INTC_MODE_ENABLE_REG | INTC_MODE_IS_PRIO:
+         break;
+@@ -239,14 +242,29 @@ static void sh_intc_write(void *opaque, hwaddr offset,
+     }
+ 
+     for (k = 0; k <= first; k++) {
+-        mask = (1 << width) - 1;
++        bool old_on, new_on;
++
++        mask = (1UL << width) - 1;
+         mask <<= (first - k) * width;
++        if (enum_ids[k]) {
++            defined |= mask;
++        }
+ 
+-        if ((*valuep & mask) != (value & mask)) {
+-            sh_intc_toggle_mask(desc, enum_ids[k], value & mask, 0);
++        /*
++         * Priority registers: a source is enabled while its priority field
++         * is non-zero (the level itself is not modelled).  Mask registers:
++         * a set bit masks the source.
++         */
++        old_on = is_prio ? (*valuep & mask) != 0 : (*valuep & mask) == 0;
++        new_on = is_prio ? (value & mask) != 0 : (value & mask) == 0;
++        if (old_on != new_on) {
++            sh_intc_toggle_mask(desc, enum_ids[k], new_on, 0);
+         }
+     }
+ 
++    if (!is_prio) {
++        value &= defined; /* bits without a source read as 0 */
++    }
+     *valuep = value;
+ }
+ 
+@@ -256,53 +274,66 @@ static const MemoryRegionOps sh_intc_ops = {
+     .endianness = DEVICE_NATIVE_ENDIAN,
+ };
+ 
+-static void sh_intc_register_source(struct intc_desc *desc,
+-                                    intc_enum source,
+-                                    struct intc_group *groups,
+-                                    int nr_groups)
++/*
++ * Number of registers (mask or priority) that must enable @source: one per
++ * occurrence of the source in a register, plus, for each group containing
++ * it, as many as the group itself needs (at least one: a group that is in
++ * no register is simply enabled by its owner).
++ */
++static int sh_intc_count_refs(struct intc_desc *desc, intc_enum source,
++                              struct intc_group *groups, int nr_groups)
+ {
+     unsigned int i, k;
+-    intc_enum id;
++    int refs = 0;
+ 
+-    if (desc->mask_regs) {
+-        for (i = 0; i < desc->nr_mask_regs; i++) {
+-            struct intc_mask_reg *mr = &desc->mask_regs[i];
++    for (i = 0; i < desc->nr_mask_regs && desc->mask_regs; i++) {
++        struct intc_mask_reg *mr = &desc->mask_regs[i];
+ 
+-            for (k = 0; k < ARRAY_SIZE(mr->enum_ids); k++) {
+-                id = mr->enum_ids[k];
+-                if (id && id == source) {
+-                    desc->sources[id].enable_max++;
+-                }
++        for (k = 0; k < ARRAY_SIZE(mr->enum_ids); k++) {
++            if (mr->enum_ids[k] == source) {
++                refs++;
+             }
+         }
+     }
+ 
+-    if (desc->prio_regs) {
+-        for (i = 0; i < desc->nr_prio_regs; i++) {
+-            struct intc_prio_reg *pr = &desc->prio_regs[i];
++    for (i = 0; i < desc->nr_prio_regs && desc->prio_regs; i++) {
++        struct intc_prio_reg *pr = &desc->prio_regs[i];
+ 
+-            for (k = 0; k < ARRAY_SIZE(pr->enum_ids); k++) {
+-                id = pr->enum_ids[k];
+-                if (id && id == source) {
+-                    desc->sources[id].enable_max++;
+-                }
++        for (k = 0; k < ARRAY_SIZE(pr->enum_ids); k++) {
++            if (pr->enum_ids[k] == source) {
++                refs++;
+             }
+         }
+     }
+ 
+-    if (groups) {
+-        for (i = 0; i < nr_groups; i++) {
+-            struct intc_group *gr = &groups[i];
++    for (i = 0; groups && i < nr_groups; i++) {
++        struct intc_group *gr = &groups[i];
+ 
+-            for (k = 0; k < ARRAY_SIZE(gr->enum_ids); k++) {
+-                id = gr->enum_ids[k];
+-                if (id && id == source) {
+-                    desc->sources[id].enable_max++;
+-                }
++        for (k = 0; k < ARRAY_SIZE(gr->enum_ids); k++) {
++            if (gr->enum_ids[k] == source) {
++                refs += MAX(1, sh_intc_count_refs(desc, gr->enum_id,
++                                                  groups, nr_groups));
+             }
+         }
+     }
++    return refs;
++}
++
++bool sh_intc_source_asserted(struct intc_desc *desc, intc_enum id)
++{
++    struct intc_source *s = &desc->sources[id];
+ 
++    if (s->vect) {
++        return s->asserted;
++    }
++    /* group: any member asserted (members are chained via next_enum_id) */
++    for (id = s->next_enum_id; id; id = s->next_enum_id) {
++        s = &desc->sources[id];
++        if (s->asserted) {
++            return true;
++        }
++    }
++    return false;
+ }
+ 
+ void sh_intc_register_sources(struct intc_desc *desc,
+@@ -318,10 +349,10 @@ void sh_intc_register_sources(struct intc_desc *desc,
+     for (i = 0; i < nr_vectors; i++) {
+         struct intc_vect *vect = &vectors[i];
+ 
+-        sh_intc_register_source(desc, vect->enum_id, groups, nr_groups);
+         id = vect->enum_id;
+         if (id) {
+             s = &desc->sources[id];
++            s->enable_max += sh_intc_count_refs(desc, id, groups, nr_groups);
+             s->vect = vect->vect;
+             trace_sh_intc_register("source", vect->enum_id, s->vect,
+                                    s->enable_count, s->enable_max);
+@@ -409,6 +440,15 @@ int sh_intc_init(MemoryRegion *sysmem,
+     if (desc->mask_regs) {
+         for (i = 0; i < desc->nr_mask_regs; i++) {
+             struct intc_mask_reg *mr = &desc->mask_regs[i];
++            unsigned int k;
++
++            /* reset state: every implemented source is masked */
++            mr->value = 0;
++            for (k = 0; k < mr->reg_width; k++) {
++                if (mr->enum_ids[k]) {
++                    mr->value |= 1UL << (mr->reg_width - 1 - k);
++                }
++            }
+ 
+             j += sh_intc_register(sysmem, desc, mr->set_reg, "mask", "set", j);
+             j += sh_intc_register(sysmem, desc, mr->clr_reg, "mask", "clr", j);
+@@ -440,8 +480,7 @@ void sh_intc_set_irl(void *opaque, int n, int level)
+     for (i = 0; id; id = s->next_enum_id, i++) {
+         s = &s->parent->sources[id];
+         if (i == irl) {
+-            sh_intc_toggle_source(s, s->enable_count ? 0 : 1,
+-                                  s->asserted ? 0 : 1);
++            sh_intc_toggle_source(s, 0, s->asserted ? 0 : 1);
+         } else if (s->asserted) {
+             sh_intc_toggle_source(s, 0, -1);
+         }
+diff --git a/hw/sh4/sh7750.c b/hw/sh4/sh7750.c
+index 6d42d31..9880f77 100644
+--- a/hw/sh4/sh7750.c
++++ b/hw/sh4/sh7750.c
+@@ -864,6 +864,13 @@ SH7750State *sh7750_init(SuperHCPU *cpu, MemoryRegion *sysmem)
+ 
+ qemu_irq sh7750_irl(SH7750State *s)
+ {
++    intc_enum id;
++
+     sh_intc_toggle_source(&s->intc.sources[IRL], 1, 0); /* enable */
++    /* The IRL levels have no mask register here: enable them all */
++    for (id = s->intc.sources[IRL].next_enum_id; id;
++         id = s->intc.sources[id].next_enum_id) {
++        sh_intc_toggle_source(&s->intc.sources[id], 1, 0);
++    }
+     return qemu_allocate_irq(sh_intc_set_irl, &s->intc.sources[IRL], 0);
+ }
+diff --git a/include/hw/sh4/sh_intc.h b/include/hw/sh4/sh_intc.h
+index 94f1831..0963298 100644
+--- a/include/hw/sh4/sh_intc.h
++++ b/include/hw/sh4/sh_intc.h
+@@ -57,6 +57,9 @@ struct intc_desc {
+     int pending; /* number of interrupt sources that has pending set */
+ };
+ 
++/* true if the source, or (for a group) any of its members, is signalled */
++bool sh_intc_source_asserted(struct intc_desc *desc, intc_enum id);
++
+ int sh_intc_get_pending_vector(struct intc_desc *desc, int imask);
+ 
+ void sh_intc_toggle_source(struct intc_source *source,

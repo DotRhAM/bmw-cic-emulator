@@ -1,0 +1,135 @@
+
+/x/k.bin:     file format binary
+
+
+Disassembly of section .data:
+
+8804a180 <.data>:
+8804a180:	14 91       	mov.w	0x8804a1ac,r1	! b0
+8804a182:	23 1f       	mov.l	r2,@(12,r15)
+8804a184:	ec 31       	add	r14,r1
+8804a186:	14 1f       	mov.l	r1,@(16,r15)
+8804a188:	09 d1       	mov.l	0x8804a1b0,r1	! 88049c20
+8804a18a:	0b 41       	jsr	@r1
+8804a18c:	09 00       	nop	
+8804a18e:	09 d1       	mov.l	0x8804a1b4,r1	! 88049bc0
+8804a190:	03 68       	mov	r0,r8
+8804a192:	e3 64       	mov	r14,r4
+8804a194:	83 65       	mov	r8,r5
+8804a196:	50 7e       	add	#80,r14
+8804a198:	0b 41       	jsr	@r1
+8804a19a:	09 00       	nop	
+8804a19c:	54 7e       	add	#84,r14
+8804a19e:	83 60       	mov	r8,r0
+8804a1a0:	e3 6f       	mov	r14,r15
+8804a1a2:	26 4f       	lds.l	@r15+,pr
+8804a1a4:	f6 6e       	mov.l	@r15+,r14
+8804a1a6:	f6 68       	mov.l	@r15+,r8
+8804a1a8:	0b 00       	rts	
+8804a1aa:	09 00       	nop	
+8804a1ac:	b0 00       	.word 0x00b0
+8804a1ae:	09 00       	nop	
+8804a1b0:	20 9c       	mov.w	0x8804a1f4,r12	! f17b
+8804a1b2:	04 88       	cmp/eq	#4,r0
+8804a1b4:	c0 9b       	mov.w	0x8804a338,r11
+8804a1b6:	04 88       	cmp/eq	#4,r0
+8804a1b8:	09 00       	nop	
+8804a1ba:	09 00       	nop	
+8804a1bc:	09 00       	nop	
+8804a1be:	09 00       	nop	
+8804a1c0:	86 2f       	mov.l	r8,@-r15
+8804a1c2:	e6 2f       	mov.l	r14,@-r15
+8804a1c4:	22 4f       	sts.l	pr,@-r15
+8804a1c6:	ac 7f       	add	#-84,r15
+8804a1c8:	b0 7f       	add	#-80,r15
+8804a1ca:	f3 6e       	mov	r15,r14
+8804a1cc:	e3 61       	mov	r14,r1
+8804a1ce:	e3 62       	mov	r14,r2
+8804a1d0:	7c 71       	add	#124,r1
+8804a1d2:	e3 63       	mov	r14,r3
+8804a1d4:	79 11       	mov.l	r7,@(36,r1)
+8804a1d6:	78 72       	add	#120,r2
+8804a1d8:	57 11       	mov.l	r5,@(28,r1)
+8804a1da:	64 73       	add	#100,r3
+8804a1dc:	68 11       	mov.l	r6,@(32,r1)
+8804a1de:	ec 7f       	add	#-20,r15
+8804a1e0:	43 66       	mov	r4,r6
+8804a1e2:	fc 71       	add	#-4,r1
+8804a1e4:	e3 64       	mov	r14,r4
+8804a1e6:	20 71       	add	#32,r1
+8804a1e8:	64 e5       	mov	#100,r5
+8804a1ea:	ab f1       	fmov	fr10,@-r1
+8804a1ec:	bb f1       	fmov	fr11,@-r1
+8804a1ee:	8b f1       	fmov	fr8,@-r1
+8804a1f0:	9b f1       	fmov	fr9,@-r1
+8804a1f2:	6b f1       	fmov	fr6,@-r1
+8804a1f4:	7b f1       	fmov	fr7,@-r1
+8804a1f6:	f8 71       	add	#-8,r1
+8804a1f8:	04 71       	add	#4,r1
+8804a1fa:	4a f1       	fmov	fr4,@r1
+8804a1fc:	5b f1       	fmov	fr5,@-r1
+8804a1fe:	23 61       	mov	r2,r1
+8804a200:	22 13       	mov.l	r2,@(8,r3)
+8804a202:	20 71       	add	#32,r1
+8804a204:	13 13       	mov.l	r1,@(12,r3)
+8804a206:	2c 72       	add	#44,r2
+8804a208:	12 23       	mov.l	r1,@r3
+8804a20a:	1f 91       	mov.w	0x8804a24c,r1	! b0
+8804a20c:	21 13       	mov.l	r2,@(4,r3)
+8804a20e:	31 52       	mov.l	@(4,r3),r2
+8804a210:	ec 31       	add	r14,r1
+8804a212:	14 13       	mov.l	r1,@(16,r3)
+8804a214:	32 61       	mov.l	@r3,r1
+8804a216:	21 1f       	mov.l	r2,@(4,r15)
+8804a218:	12 2f       	mov.l	r1,@r15
+8804a21a:	32 51       	mov.l	@(8,r3),r1
+8804a21c:	33 52       	mov.l	@(12,r3),r2
+8804a21e:	12 1f       	mov.l	r1,@(8,r15)
+8804a220:	14 91       	mov.w	0x8804a24c,r1	! b0
+8804a222:	23 1f       	mov.l	r2,@(12,r15)
+8804a224:	ec 31       	add	r14,r1
+8804a226:	14 1f       	mov.l	r1,@(16,r15)
+8804a228:	09 d1       	mov.l	0x8804a250,r1	! 88049c20
+8804a22a:	0b 41       	jsr	@r1
+8804a22c:	09 00       	nop	
+8804a22e:	09 d1       	mov.l	0x8804a254,r1	! 88049ac0
+8804a230:	03 68       	mov	r0,r8
+8804a232:	e3 64       	mov	r14,r4
+8804a234:	83 65       	mov	r8,r5
+8804a236:	50 7e       	add	#80,r14
+8804a238:	0b 41       	jsr	@r1
+8804a23a:	09 00       	nop	
+8804a23c:	54 7e       	add	#84,r14
+8804a23e:	83 60       	mov	r8,r0
+8804a240:	e3 6f       	mov	r14,r15
+8804a242:	26 4f       	lds.l	@r15+,pr
+8804a244:	f6 6e       	mov.l	@r15+,r14
+8804a246:	f6 68       	mov.l	@r15+,r8
+8804a248:	0b 00       	rts	
+8804a24a:	09 00       	nop	
+8804a24c:	b0 00       	.word 0x00b0
+8804a24e:	09 00       	nop	
+8804a250:	20 9c       	mov.w	0x8804a294,r12
+8804a252:	04 88       	cmp/eq	#4,r0
+8804a254:	c0 9a       	mov.w	0x8804a3d8,r10
+8804a256:	04 88       	cmp/eq	#4,r0
+8804a258:	09 00       	nop	
+8804a25a:	09 00       	nop	
+8804a25c:	09 00       	nop	
+8804a25e:	09 00       	nop	
+8804a260:	e6 2f       	mov.l	r14,@-r15
+8804a262:	22 4f       	sts.l	pr,@-r15
+8804a264:	c4 7f       	add	#-60,r15
+8804a266:	f3 6e       	mov	r15,r14
+8804a268:	e3 61       	mov	r14,r1
+8804a26a:	6d 1e       	mov.l	r6,@(52,r14)
+8804a26c:	2c 71       	add	#44,r1
+8804a26e:	7e 1e       	mov.l	r7,@(56,r14)
+8804a270:	04 71       	add	#4,r1
+8804a272:	53 66       	mov	r5,r6
+8804a274:	aa f1       	fmov	fr10,@r1
+8804a276:	ec 7f       	add	#-20,r15
+8804a278:	bb f1       	fmov	fr11,@-r1
+8804a27a:	8b f1       	fmov	fr8,@-r1
+8804a27c:	9b f1       	fmov	fr9,@-r1
+8804a27e:	6b f1       	fmov	fr6,@-r1

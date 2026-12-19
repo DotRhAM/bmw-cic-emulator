@@ -1,0 +1,64 @@
+carve 19604384 B  sha256 6ce5033b0c34034a962c3e3638802c526aab0db997c09b9afff67dd7712ec92f
+carve padded to 0x12b4000 (filesystem allocation size) sha256 1fcecdc9c62cfaffe6b9d22ee72fe5d9c44a38e7f238fb1c08a080d740b9a976
+PASS  carve size == exact ELF extent 19,604,384
+PASS  exact-extent sha256 == 6ce5033b…2ec92f
+PASS  padded sha256 == 1fcecdc9… = the HmiMain kXlatF30 was generated from — 1fcecdc9c62cfaffe6b9d22ee72fe5d9c44a38e7f238fb1c08a080d740b9a976
+build string in carve: CIC_L6_1107_Release B1107-501-1123S Build 46 - Rev:76617  2012/04/05 11:26:19
+PASS  build string == F30 profile's documented build
+PASS  generated table reproduces kXlatF30 (58 common rows identical) — extra rows: ['0x8040000', '0x9200000']
+PASS  the 2 extra rows are AAPlugin.cpp:1512 bounds constants, not HmiMain addresses
+PASS  generated SigFix byte-identical to kSigFixF30
+
+-- 47 fingerprints against the carve --
+PASS  all 47 fingerprints present (0 missing)
+PASS  all 47 have a chosen translated address
+PASS  every chosen address matches its fingerprint (literal words aside)
+PASS  only the 2 SigFix anchors differ verbatim, and only in literal words — ['0x8201c58', '0x820cbe0']
+PASS  no fingerprint needed the by-order fallback (no hmi_profile warning)
+deltas: ['0xa0', '0xbc', '0x3fc', '0x408']  (hits==1: 21, disambiguated by region shift: 26)
+
+-- the six IBA calls + busy flag --
+PASS  0x8ce111c video connect -> 0x8ce1524 (delta +1032), 32 B match, real prologue
+      bytes: 86 2f 96 2f a6 2f b6 2f c6 2f e6 2f
+PASS  0x8ce135c video disconnect -> 0x8ce1764 (delta +1032), 32 B match, real prologue
+      bytes: 86 2f 96 2f a6 2f b6 2f c6 2f e6 2f
+PASS  0x8ce40e4 start video -> 0x8ce44ec (delta +1032), 32 B match, real prologue
+      bytes: 86 2f 96 2f c6 2f e6 2f cb ff 22 4f
+PASS  0x8ce42c0 stop video -> 0x8ce46c8 (delta +1032), 32 B match, real prologue
+      bytes: 86 2f 96 2f c6 2f e6 2f cb ff 22 4f
+PASS  0x8b9d308 audio acquire -> 0x8b9d710 (delta +1032), 32 B match, real prologue
+      bytes: 86 2f 96 2f a6 2f c6 2f e6 2f cb ff
+PASS  0x8b9d460 audio release -> 0x8b9d868 (delta +1032), 32 B match, real prologue
+      bytes: 86 2f 96 2f a6 2f c6 2f e6 2f cb ff
+PASS  0x91fda28 busy flag -> 0x91fe204 (data shift +0x7dc, untyped static)
+
+-- vtable rows verified by C++ type name --
+      0x9207650 -> 0x9207e2c : N18CPxyAuxiliaryInput16CSelectVideoFileE
+      0x920cbbc -> 0x920d398 : N20CPxyConnectionMaster24CBuildHighSyncConnectionE
+      0x922767c -> 0x9227e58 : N25CPxyVideoConnectionMaster22CRemoveVideoConnectionE
+      0x92276c0 -> 0x9227e9c : N25CPxyVideoConnectionMaster21CBuildVideoConnectionE
+      0x9227ab4 -> 0x9228290 : N13CPxyVideoSink11CStartVideoE
+      0x922d2b8 -> 0x922da94 : 16CHmiExecutorTask
+PASS  all 6 vtables carry the right typeinfo name at the +0x7dc-shifted address
+
+-- plugin's hand-written byte hashes (independent of any shift table) --
+PASS  _ZTVN22CPxyControlElementsMFL11CPTTButton1E in the dynamic symbols
+PASS  fnv1a(handler, 0x9c) == 0xe48a3b07 — handler 0x8ba10c8
+PASS  call_target relations (valid==0x58/0xa8, notify==0x6c/0xb0)
+PASS  fnv1a(valid,16)==0xe29bb935
+PASS  fnv1a(notify,16)==0x0d76613c
+PASS  fnv1a(dec,16)==0xd73400f9
+PASS  AAplugin declares the 2 KeyHooks
+PASS  key hook N22CPxyControlElementsMF: slot8==0x8ba0fb8 and getter 0x8ba0f68 matches kKeyGetterSig
+      handler 0x8ba0fb8 getter 0x8ba0f68 sig ['0x2f962f86', '0x2fe62fc6', '0xc70e4f22']
+PASS  key hook N17CPxyCECenterStack15CP: slot8==0x8b939e4 and getter 0x8b93994 matches kKeyGetterSig
+      handler 0x8b939e4 getter 0x8b93994 sig ['0x2f962f86', '0x2fe62fc6', '0xc70e4f22']
+
+-- HMIMAIN-VIDEO-PATH.md 1.5: untranslated base addresses read raw in a +0x408 build --
+PASS  0x8ce4ce8 is the shifted copy of 0x8ce48e0 — raw@0x8ce48e0=13 d1 03 01  @0x8ce4ce8=86 2f 96 2f a6 2f
+PASS  0x8d1b26c is the shifted copy of 0x8d1ae64 — raw@0x8d1ae64=0b 00 f6 6c  @0x8d1b26c=e6 2f 22 4f f3 6e
+PASS  0x8ae38ec is the shifted copy of 0x8ae34e4 — raw@0x8ae34e4=29 02 29 21  @0x8ae38ec=c6 2f e6 2f 22 4f
+PASS  untranslated 0x08ce48e0 reproduces VIDEO-PATH's 'd113 … 0103' (mov.l @(pc),r1; bsrf r1)
+PASS  untranslated 0x08d1ae64 holds the rts (0b 00) of the preceding function
+
+ALL CHECKS PASSED

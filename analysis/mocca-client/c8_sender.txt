@@ -1,0 +1,198 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0806ba34 <.data>:
+ 806ba34:	86 2f       	mov.l	r8,@-r15
+ 806ba36:	96 2f       	mov.l	r9,@-r15
+ 806ba38:	a6 2f       	mov.l	r10,@-r15
+ 806ba3a:	ff ea       	mov	#-1,r10
+ 806ba3c:	b6 2f       	mov.l	r11,@-r15
+ 806ba3e:	c6 2f       	mov.l	r12,@-r15
+ 806ba40:	d6 2f       	mov.l	r13,@-r15
+ 806ba42:	e6 2f       	mov.l	r14,@-r15
+ 806ba44:	22 4f       	sts.l	pr,@-r15
+ 806ba46:	72 d1       	mov.l	0x806bc10,r1   ; text? 0x8070150
+ 806ba48:	b8 7f       	add	#-72,r15
+ 806ba4a:	f3 6e       	mov	r15,r14
+ 806ba4c:	4c 1e       	mov.l	r4,@(48,r14)
+ 806ba4e:	5d 1e       	mov.l	r5,@(52,r14)
+ 806ba50:	70 d5       	mov.l	0x806bc14,r5   ; data
+ 806ba52:	0b 41       	jsr	@r1
+ 806ba54:	e3 64       	mov	r14,r4
+ 806ba56:	ed 50       	mov.l	@(52,r14),r0
+ 806ba58:	02 61       	mov.l	@r0,r1
+ 806ba5a:	15 50       	mov.l	@(20,r1),r0
+ 806ba5c:	0b 40       	jsr	@r0
+ 806ba5e:	ed 54       	mov.l	@(52,r14),r4
+ 806ba60:	ec 51       	mov.l	@(48,r14),r1
+ 806ba62:	1b 55       	mov.l	@(44,r1),r5
+ 806ba64:	d0 91       	mov.w	0x806bc08,r1
+ 806ba66:	58 25       	tst	r5,r5
+ 806ba68:	aa 62       	negc	r10,r2
+ 806ba6a:	02 31       	cmp/hs	r0,r1
+ 806ba6c:	29 01       	movt	r1
+ 806ba6e:	18 22       	tst	r1,r2
+ 806ba70:	07 8d       	bt.s	0x806ba82
+ 806ba72:	0c e1       	mov	#12,r1
+ 806ba74:	17 00       	mul.l	r1,r0
+ 806ba76:	1a 01       	sts	macl,r1
+ 806ba78:	1c 35       	add	r1,r5
+ 806ba7a:	52 5c       	mov.l	@(8,r5),r12
+ 806ba7c:	c3 60       	mov	r12,r0
+ 806ba7e:	fe 88       	cmp/eq	#-2,r0
+ 806ba80:	01 8b       	bf	0x806ba86
+ 806ba82:	3b a1       	bra	0x806bcfc
+ 806ba84:	09 00       	nop	
+ 806ba86:	64 d0       	mov.l	0x806bc18,r0   ; text? 0x806ce2c
+ 806ba88:	0b 40       	jsr	@r0
+ 806ba8a:	ed 54       	mov.l	@(52,r14),r4
+ 806ba8c:	ec 51       	mov.l	@(48,r14),r1
+ 806ba8e:	c3 65       	mov	r12,r5
+ 806ba90:	62 d2       	mov.l	0x806bc1c,r2   ; text? 0x806b9fc
+ 806ba92:	14 71       	add	#20,r1
+ 806ba94:	0e 1e       	mov.l	r0,@(56,r14)
+ 806ba96:	1f 1e       	mov.l	r1,@(60,r14)
+ 806ba98:	0b 42       	jsr	@r2
+ 806ba9a:	13 64       	mov	r1,r4
+ 806ba9c:	02 51       	mov.l	@(8,r0),r1
+ 806ba9e:	18 21       	tst	r1,r1
+ 806baa0:	54 8f       	bf.s	0x806bb4c
+ 806baa2:	ec 51       	mov.l	@(48,r14),r1
+ 806baa4:	ec 50       	mov.l	@(48,r14),r0
+ 806baa6:	04 54       	mov.l	@(16,r0),r4
+ 806baa8:	5d d0       	mov.l	0x806bc20,r0   ; text? 0x807af28
+ 806baaa:	0b 40       	jsr	@r0
+ 806baac:	c3 65       	mov	r12,r5
+ 806baae:	5b d1       	mov.l	0x806bc1c,r1   ; text? 0x806b9fc
+ 806bab0:	03 69       	mov	r0,r9
+ 806bab2:	ef 54       	mov.l	@(60,r14),r4
+ 806bab4:	0b 41       	jsr	@r1
+ 806bab6:	c3 65       	mov	r12,r5
+ 806bab8:	98 29       	tst	r9,r9
+ 806baba:	46 8d       	bt.s	0x806bb4a
+ 806babc:	a2 10       	mov.l	r10,@(8,r0)
+ 806babe:	59 d0       	mov.l	0x806bc24,r0   ; text? 0x807b4fc
+ 806bac0:	c3 65       	mov	r12,r5
+ 806bac2:	ec 52       	mov.l	@(48,r14),r2
+ 806bac4:	0b 40       	jsr	@r0
+ 806bac6:	24 54       	mov.l	@(16,r2),r4
+ 806bac8:	08 20       	tst	r0,r0
+ 806baca:	3f 8d       	bt.s	0x806bb4c
+ 806bacc:	ec 51       	mov.l	@(48,r14),r1
+ 806bace:	53 d1       	mov.l	0x806bc1c,r1   ; text? 0x806b9fc
+ 806bad0:	c3 65       	mov	r12,r5
+ 806bad2:	ef 54       	mov.l	@(60,r14),r4
+ 806bad4:	54 dd       	mov.l	0x806bc28,r13   ; IMPORT ConnectAttach
+ 806bad6:	0b 41       	jsr	@r1
+ 806bad8:	01 eb       	mov	#1,r11
+ 806bada:	50 d2       	mov.l	0x806bc1c,r2   ; text? 0x806b9fc
+ 806badc:	c3 65       	mov	r12,r5
+ 806bade:	b2 10       	mov.l	r11,@(8,r0)
+ 806bae0:	0b 42       	jsr	@r2
+ 806bae2:	ef 54       	mov.l	@(60,r14),r4
+ 806bae4:	fc 7f       	add	#-4,r15
+ 806bae6:	92 65       	mov.l	@r9,r5
+ 806bae8:	b2 2f       	mov.l	r11,@r15
+ 806baea:	03 68       	mov	r0,r8
+ 806baec:	00 e4       	mov	#0,r4
+ 806baee:	4f d7       	mov.l	0x806bc2c,r7
+ 806baf0:	0b 4d       	jsr	@r13
+ 806baf2:	93 56       	mov.l	@(12,r9),r6
+ 806baf4:	ff 88       	cmp/eq	#-1,r0
+ 806baf6:	04 7f       	add	#4,r15
+ 806baf8:	aa 61       	negc	r10,r1
+ 806bafa:	18 21       	tst	r1,r1
+ 806bafc:	06 8f       	bf.s	0x806bb0c
+ 806bafe:	02 28       	mov.l	r0,@r8
+ 806bb00:	46 d1       	mov.l	0x806bc1c,r1   ; text? 0x806b9fc
+ 806bb02:	c3 65       	mov	r12,r5
+ 806bb04:	0b 41       	jsr	@r1
+ 806bb06:	ef 54       	mov.l	@(60,r14),r4
+ 806bb08:	1f a0       	bra	0x806bb4a
+ 806bb0a:	a2 10       	mov.l	r10,@(8,r0)
+ 806bb0c:	43 d2       	mov.l	0x806bc1c,r2   ; text? 0x806b9fc
+ 806bb0e:	c3 65       	mov	r12,r5
+ 806bb10:	0b 42       	jsr	@r2
+ 806bb12:	ef 54       	mov.l	@(60,r14),r4
+ 806bb14:	fc 7f       	add	#-4,r15
+ 806bb16:	92 65       	mov.l	@r9,r5
+ 806bb18:	b2 2f       	mov.l	r11,@r15
+ 806bb1a:	03 68       	mov	r0,r8
+ 806bb1c:	00 e4       	mov	#0,r4
+ 806bb1e:	43 d7       	mov.l	0x806bc2c,r7
+ 806bb20:	0b 4d       	jsr	@r13
+ 806bb22:	94 56       	mov.l	@(16,r9),r6
+ 806bb24:	ff 88       	cmp/eq	#-1,r0
+ 806bb26:	04 7f       	add	#4,r15
+ 806bb28:	aa 61       	negc	r10,r1
+ 806bb2a:	18 21       	tst	r1,r1
+ 806bb2c:	0d 8f       	bf.s	0x806bb4a
+ 806bb2e:	01 18       	mov.l	r0,@(4,r8)
+ 806bb30:	3a d1       	mov.l	0x806bc1c,r1   ; text? 0x806b9fc
+ 806bb32:	c3 65       	mov	r12,r5
+ 806bb34:	0b 41       	jsr	@r1
+ 806bb36:	ef 54       	mov.l	@(60,r14),r4
+ 806bb38:	38 d2       	mov.l	0x806bc1c,r2   ; text? 0x806b9fc
+ 806bb3a:	c3 65       	mov	r12,r5
+ 806bb3c:	a2 10       	mov.l	r10,@(8,r0)
+ 806bb3e:	0b 42       	jsr	@r2
+ 806bb40:	ef 54       	mov.l	@(60,r14),r4
+ 806bb42:	02 64       	mov.l	@r0,r4
+ 806bb44:	3a d0       	mov.l	0x806bc30,r0   ; IMPORT ConnectDetach
+ 806bb46:	0b 40       	jsr	@r0
+ 806bb48:	09 00       	nop	
+ 806bb4a:	ec 51       	mov.l	@(48,r14),r1
+ 806bb4c:	40 e0       	mov	#64,r0
+ 806bb4e:	ee 52       	mov.l	@(56,r14),r2
+ 806bb50:	ec 30       	add	r14,r0
+ 806bb52:	40 71       	add	#64,r1
+ 806bb54:	28 22       	tst	r2,r2
+ 806bb56:	12 5d       	mov.l	@(8,r1),r13
+ 806bb58:	00 e1       	mov	#0,r1
+ 806bb5a:	30 8d       	bt.s	0x806bbbe
+ 806bb5c:	10 10       	mov.l	r1,@(0,r0)
+ 806bb5e:	d2 69       	mov.l	@r13,r9
+ 806bb60:	15 49       	cmp/pl	r9
+ 806bb62:	2c 8f       	bf.s	0x806bbbe
+ 806bb64:	11 10       	mov.l	r1,@(4,r0)
+ 806bb66:	93 68       	mov	r9,r8
+ 806bb68:	00 48       	shll	r8
+ 806bb6a:	8a 38       	subc	r8,r8
+ 806bb6c:	e1 e1       	mov	#-31,r1
+ 806bb6e:	1d 48       	shld	r1,r8
+ 806bb70:	44 e0       	mov	#68,r0
+ 806bb72:	9c 38       	add	r9,r8
+ 806bb74:	ee 02       	mov.l	@(r0,r14),r2
+ 806bb76:	21 48       	shar	r8
+ 806bb78:	0c e1       	mov	#12,r1
+ 806bb7a:	8c 32       	add	r8,r2
+ 806bb7c:	d1 50       	mov.l	@(4,r13),r0
+ 806bb7e:	17 02       	mul.l	r1,r2
+ 806bb80:	ee 54       	mov.l	@(56,r14),r4
+ 806bb82:	1a 0b       	sts	macl,r11
+ 806bb84:	be 05       	mov.l	@(r0,r11),r5
+ 806bb86:	2b d0       	mov.l	0x806bc34,r0   ; IMPORT strcmp
+ 806bb88:	0b 40       	jsr	@r0
+ 806bb8a:	83 6a       	mov	r8,r10
+ 806bb8c:	08 20       	tst	r0,r0
+ 806bb8e:	06 8f       	bf.s	0x806bb9e
+ 806bb90:	15 40       	cmp/pl	r0
+ 806bb92:	d1 52       	mov.l	@(4,r13),r2
+ 806bb94:	40 e0       	mov	#64,r0
+ 806bb96:	ff ea       	mov	#-1,r10
+ 806bb98:	bc 32       	add	r11,r2
+ 806bb9a:	09 a0       	bra	0x806bbb0
+ 806bb9c:	26 0e       	mov.l	r2,@(r0,r14)
+ 806bb9e:	07 8f       	bf.s	0x806bbb0
+ 806bba0:	44 e0       	mov	#68,r0
+ 806bba2:	ee 01       	mov.l	@(r0,r14),r1
+ 806bba4:	83 6a       	mov	r8,r10
+ 806bba6:	01 7a       	add	#1,r10
+ 806bba8:	ac 31       	add	r10,r1
+ 806bbaa:	a8 39       	sub	r10,r9
+ 806bbac:	16 0e       	mov.l	r1,@(r0,r14)
+ 806bbae:	93 6a       	mov	r9,r10
+ 806bbb0:	15 4a       	cmp/pl	r10
+ 806bbb2:	d8 8d       	bt.s	0x806bb66

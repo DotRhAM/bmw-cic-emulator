@@ -1,0 +1,42 @@
+
+/work/mocca_enc_vg8nuet0.bin:     file format binary
+
+Disassembly of section .data:
+
+08062d98 <.data>:
+ 8062d98:	e6 2f       	mov.l	r14,@-r15
+ 8062d9a:	22 4f       	sts.l	pr,@-r15
+ 8062d9c:	42 62       	mov.l	@r4,r2
+ 8062d9e:	52 61       	mov.l	@r5,r1
+ 8062da0:	10 32       	cmp/eq	r1,r2
+ 8062da2:	03 8d       	bt.s	0x8062dac
+ 8062da4:	f3 6e       	mov	r15,r14
+ 8062da6:	17 32       	cmp/gt	r1,r2
+ 8062da8:	13 a0       	bra	0x8062dd2
+ 8062daa:	29 00       	movt	r0
+ 8062dac:	41 51       	mov.l	@(4,r4),r1
+ 8062dae:	13 60       	mov	r1,r0
+ 8062db0:	ff 88       	cmp/eq	#-1,r0
+ 8062db2:	0d 89       	bt	0x8062dd0
+ 8062db4:	51 50       	mov.l	@(4,r5),r0
+ 8062db6:	ff 88       	cmp/eq	#-1,r0
+ 8062db8:	0a 8d       	bt.s	0x8062dd0
+ 8062dba:	00 31       	cmp/eq	r0,r1
+ 8062dbc:	02 8d       	bt.s	0x8062dc4
+ 8062dbe:	07 31       	cmp/gt	r0,r1
+ 8062dc0:	07 a0       	bra	0x8062dd2
+ 8062dc2:	29 00       	movt	r0
+ 8062dc4:	05 d0       	mov.l	0x8062ddc,r0	! 0x8067928   ; text? 0x8067928
+ 8062dc6:	08 74       	add	#8,r4
+ 8062dc8:	0b 40       	jsr	@r0
+ 8062dca:	08 75       	add	#8,r5
+ 8062dcc:	01 a0       	bra	0x8062dd2
+ 8062dce:	09 00       	nop	
+ 8062dd0:	00 e0       	mov	#0,r0
+ 8062dd2:	e3 6f       	mov	r14,r15
+ 8062dd4:	26 4f       	lds.l	@r15+,pr
+ 8062dd6:	0b 00       	rts	
+ 8062dd8:	f6 6e       	mov.l	@r15+,r14
+ 8062dda:	09 00       	nop	
+ 8062ddc:	28 79       	add	#40,r9
+ 8062dde:	06 08       	mov.l	r0,@(r0,r8)

@@ -1,0 +1,396 @@
+--- a/hw/sh4/Kconfig
++++ b/hw/sh4/Kconfig
+@@ -8,6 +8,7 @@
+     select I82378 if TEST_DEVICES
+     select IDE_MMIO
+     select PFLASH_CFI02
++    select SMC91C111
+     select PCI
+     select SM501
+     select SH7750
+--- a/hw/net/smc91c111.c
++++ b/hw/net/smc91c111.c
+@@ -69,6 +69,14 @@
+     uint8_t int_level;
+     uint8_t int_mask;
+     MemoryRegion mmio;
++    /* CIC emu (patch 0033): bit-banged MII management + a minimal internal PHY at address 0 */
++    uint8_t mii_mgmt;       /* last MGMT low nibble written: MDOE 8, MCLK 4, MDI 2, MDO 1 */
++    int mii_ones;           /* consecutive 1 bits clocked in (preamble) */
++    int mii_state;          /* 0 preamble/idle, 1 header, 2 read data out, 3 write turnaround+data in */
++    int mii_n;              /* bits collected / remaining in the current state */
++    uint32_t mii_sr;        /* shift register */
++    uint32_t mii_out;       /* read frame being clocked out (18 bits: turnaround + data) */
++    uint16_t phy_regs[32];
+ };
+ 
+ static const VMStateDescription vmstate_smc91c111 = {
+@@ -146,6 +154,121 @@
+ }
+ 
+ /* Update interrupt status.  */
++/* ---- CIC emu (patch 0033): MII management bit-bang + internal PHY (LAN91C111-like, id 0x0016:0xF840) ---- */
++#define MII_MDOE 0x08
++#define MII_MCLK 0x04
++#define MII_MDI  0x02
++#define MII_MDO  0x01
++static void smc91c111_phy_reset(smc91c111_state *s)
++{
++    memset(s->phy_regs, 0, sizeof(s->phy_regs));
++    s->phy_regs[0] = 0x3100;           /* BMCR: 100 Mb/s, autoneg enable, full duplex */
++    s->phy_regs[1] = 0x782d;           /* BMSR: 100/10 FD/HD capable, autoneg complete, link up, extended */
++    s->phy_regs[2] = 0x0016;           /* PHYID1 */
++    s->phy_regs[3] = 0xf840;           /* PHYID2 */
++    s->phy_regs[4] = 0x01e1;           /* ANAR */
++    s->phy_regs[5] = 0x45e1;           /* ANLPAR: partner 100FD/100HD/10FD/10HD, ack */
++    s->phy_regs[6] = 0x0001;
++    s->phy_regs[18] = 0x4000 | 0x0080 | 0x0040; /* 91C111 PHY status output: LNKFAIL clear, SPDDET 100, DPLXDET full */
++    s->mii_state = 0; s->mii_ones = 0; s->mii_n = 0; s->mii_sr = 0; s->mii_out = 0; s->mii_mgmt = 0;
++}
++static uint16_t smc91c111_phy_read(smc91c111_state *s, int phy, int reg)
++{
++    if (phy != 0) {
++        return 0xffff;
++    }
++    return s->phy_regs[reg & 31];
++}
++static void smc91c111_phy_write(smc91c111_state *s, int phy, int reg, uint16_t v)
++{
++    if (phy != 0) {
++        return;
++    }
++    reg &= 31;
++    if (reg == 0) {
++        v &= ~0x8000;                  /* reset bit self-clears */
++        if (v & 0x0200) {
++            v &= ~0x0200;              /* restart autoneg: complete at once */
++        }
++    }
++    if (reg == 1 || reg == 2 || reg == 3 || reg == 5 || reg == 18) {
++        return;                        /* read-only */
++    }
++    s->phy_regs[reg] = v;
++}
++/* one rising MCLK edge; 'bit' = MDO as driven by the host (valid only while MDOE) */
++static void smc91c111_mii_clock(smc91c111_state *s, int oe, int bit)
++{
++    switch (s->mii_state) {
++    case 0:                            /* preamble: >= 32 ones, then the start bits 0 1 */
++        if (!oe) {
++            s->mii_ones = 0;
++            break;
++        }
++        if (bit) {
++            if (s->mii_n == 1) {       /* "0" seen after the preamble, now "1": start of frame */
++                s->mii_state = 1; s->mii_n = 0; s->mii_sr = 0; s->mii_ones = 0;
++            } else {
++                s->mii_ones++;
++            }
++        } else {
++            s->mii_n = s->mii_ones >= 32 ? 1 : 0;
++            s->mii_ones = 0;
++        }
++        break;
++    case 1:                            /* op(2) phy(5) reg(5) */
++        s->mii_sr = (s->mii_sr << 1) | (bit & 1);
++        if (++s->mii_n == 12) {
++            int op = (s->mii_sr >> 10) & 3, phy = (s->mii_sr >> 5) & 31, reg = s->mii_sr & 31;
++            if (op == 2) {             /* read: turnaround (Z, 0) then 16 data bits, MSB first */
++                s->mii_out = smc91c111_phy_read(s, phy, reg);
++                s->mii_state = 2; s->mii_n = 18;
++            } else if (op == 1) {
++                s->mii_state = 3; s->mii_n = 0; s->mii_sr = (phy << 5) | reg;
++                s->mii_out = 0;
++            } else {
++                s->mii_state = 0; s->mii_n = 0;
++            }
++        }
++        break;
++    case 2:
++        if (--s->mii_n <= 0) {
++            s->mii_state = 0; s->mii_n = 0; s->mii_ones = 0;
++        }
++        break;
++    case 3:                            /* turnaround (1 0) + 16 data bits */
++        s->mii_out = (s->mii_out << 1) | (bit & 1);
++        if (++s->mii_n == 18) {
++            smc91c111_phy_write(s, (s->mii_sr >> 5) & 31, s->mii_sr & 31, s->mii_out & 0xffff);
++            s->mii_state = 0; s->mii_n = 0; s->mii_ones = 0;
++        }
++        break;
++    }
++}
++static void smc91c111_mgmt_write(smc91c111_state *s, uint8_t v)
++{
++    int rising = (v & MII_MCLK) && !(s->mii_mgmt & MII_MCLK);
++    s->mii_mgmt = v & 0x0f;
++    if (rising) {
++        smc91c111_mii_clock(s, !!(v & MII_MDOE), v & MII_MDO);
++    }
++}
++static uint8_t smc91c111_mgmt_read(smc91c111_state *s)
++{
++    uint8_t v = 0x30 | (s->mii_mgmt & (MII_MDOE | MII_MCLK | MII_MDO));
++    if (s->mii_state == 2) {
++        /* bit presented before the next rising edge: 18 bits = Z, 0, data15..0 */
++        int idx = s->mii_n - 1;        /* 17 .. 0 */
++        int b = idx >= 16 ? (idx == 17) : (s->mii_out >> idx) & 1;
++        if (b) {
++            v |= MII_MDI;
++        }
++    } else {
++        v |= MII_MDI;                  /* idle: pulled up */
++    }
++    return v;
++}
++
+ static void smc91c111_update(smc91c111_state *s)
+ {
+     int level;
+@@ -386,6 +509,7 @@
+     s->ercv = 0x1f;
+     s->int_level = INT_TX_EMPTY;
+     s->int_mask = 0;
++    smc91c111_phy_reset(s);
+     smc91c111_update(s);
+ }
+ 
+@@ -604,9 +728,11 @@
+             /* Multicast table.  */
+             /* Not implemented.  */
+             return;
+-        case 8: case 9: /* Management Interface.  */
+-            /* Not implemented.  */
++        case 8: /* Management Interface (CIC emu patch 0033: MII bit-bang).  */
++            smc91c111_mgmt_write(s, value);
+             return;
++        case 9:
++            return;
+         case 12: /* Early receive.  */
+             s->ercv = value & 0x1f;
+             return;
+@@ -747,9 +873,8 @@
+             /* Multicast table.  */
+             /* Not implemented.  */
+             return 0;
+-        case 8: /* Management Interface.  */
+-            /* Not implemented.  */
+-            return 0x30;
++        case 8: /* Management Interface (CIC emu patch 0033: MII bit-bang).  */
++            return smc91c111_mgmt_read(s);
+         case 9:
+             return 0x33;
+         case 10: /* Revision.  */
+@@ -769,6 +894,7 @@
+     return 0;
+ }
+ 
++static int smc_trace = -1;
+ static uint64_t smc91c111_readfn(void *opaque, hwaddr addr, unsigned size)
+ {
+     int i;
+@@ -777,6 +903,13 @@
+     for (i = 0; i < size; i++) {
+         val |= smc91c111_readb(opaque, addr + i) << (i * 8);
+     }
++    if (smc_trace < 0) {
++        smc_trace = getenv("CICEMU_SMC_TRACE") != NULL;
++    }
++    if (smc_trace) {
++        qemu_log_mask(LOG_GUEST_ERROR, "smc R b%d +%02x/%u = %x\n",
++                      ((smc91c111_state *)opaque)->bank, (int)addr, size, val);
++    }
+     return val;
+ }
+ 
+@@ -790,7 +923,15 @@
+      */
+     if (addr == 0xc && size == 4) {
+         i += 2;
++    }
++    if (smc_trace < 0) {
++        smc_trace = getenv("CICEMU_SMC_TRACE") != NULL;
+     }
++    if (smc_trace) {
++        qemu_log_mask(LOG_GUEST_ERROR, "smc W b%d +%02x/%u = %x\n",
++                      ((smc91c111_state *)opaque)->bank, (int)addr, size,
++                      (unsigned)value);
++    }
+ 
+     for (; i < size; i++) {
+         smc91c111_writeb(opaque, addr + i,
+@@ -814,8 +955,11 @@
+     int packetnum;
+     uint8_t *p;
+ 
+-    if ((s->rcr & RCR_RXEN) == 0 || (s->rcr & RCR_SOFT_RST))
++    if (smc_trace > 0) qemu_log_mask(LOG_GUEST_ERROR, "smc91c111: rx %zu B (rcr 0x%x int 0x%x/0x%x)\n", size, s->rcr, s->int_level, s->int_mask);
++    if ((s->rcr & RCR_RXEN) == 0 || (s->rcr & RCR_SOFT_RST)) {
++        if (smc_trace > 0) qemu_log_mask(LOG_GUEST_ERROR, "smc91c111: rx dropped, receiver off (rcr 0x%x)\n", s->rcr);
+         return -1;
++    }
+     /* Short packets are padded with zeros.  Receiving a packet
+        < 64 bytes long is considered an error condition.  */
+     if (size < 64)
+@@ -831,8 +975,10 @@
+         return -1;
+     }
+     packetnum = smc91c111_allocate_packet(s);
+-    if (packetnum == 0x80)
++    if (packetnum == 0x80) {
++        if (smc_trace > 0) qemu_log_mask(LOG_GUEST_ERROR, "smc91c111: rx dropped, no free packet (allocated 0x%x rx_fifo %d)\n", s->allocated, s->rx_fifo_len);
+         return -1;
++    }
+     s->rx_fifo[s->rx_fifo_len++] = packetnum;
+ 
+     /* allocate_packet() will not hand us back an invalid packet number */
+--- a/hw/sh4/r2d.c
++++ b/hw/sh4/r2d.c
+@@ -43,6 +43,9 @@
+ #include "hw/core/loader.h"
+ #include "hw/usb/usb.h"
+ #include "hw/block/flash.h"
++#include "hw/net/smc91c111.h"
++#include "system/hostmem.h"
++#include "qom/object.h"
+ #include "exec/tswap.h"
+ 
+ #define FLASH_BASE 0x00000000
+@@ -102,6 +105,9 @@
+     uint16_t outport;
+     uint16_t bverreg;
+ 
++    uint32_t cicmask;   /* CIC emu (patch 0033): Harman FPGA IRL mask at 0xFD000018 */
++    MemoryRegion cicmask_mr;
++
+ /* output pin */
+     qemu_irq irl;
+     IRQState irq[NR_IRQS];
+@@ -129,6 +135,7 @@
+     int i, irl = 15;
+     for (i = 0; i < NR_IRQS; i++) {
+         if ((fpga->irlmon & fpga->irlmsk & irqtab[i].msk) &&
++            !(fpga->cicmask & (1u << irqtab[i].irl)) &&
+             irqtab[i].irl < irl) {
+             irl = irqtab[i].irl;
+         }
+@@ -197,6 +204,30 @@
+     .endianness = DEVICE_NATIVE_ENDIAN,
+ };
+ 
++/*
++ * CIC emu (patch 0033): the car's IRL interrupt callouts (startup sh7785_{id,eoi,mask,unmask}_irl) mask one IRL vector by
++ * setting bit <vector> in a Harman FPGA register at 0xFD000018 (vector = (INTEVT - 0x200) >> 5, the board's irqtab irl).
++ * Modelled here as plain storage that gates the FPGA's IRL output, so a level interrupt is masked while its handler runs.
++ */
++static uint64_t cicmask_read(void *opaque, hwaddr addr, unsigned size)
++{
++    r2d_fpga_t *s = opaque;
++    return s->cicmask;
++}
++static void cicmask_write(void *opaque, hwaddr addr, uint64_t val, unsigned size)
++{
++    r2d_fpga_t *s = opaque;
++    s->cicmask = val;
++    update_irl(s);
++}
++static const MemoryRegionOps cicmask_ops = {
++    .read = cicmask_read,
++    .write = cicmask_write,
++    .impl.min_access_size = 4,
++    .impl.max_access_size = 4,
++    .endianness = DEVICE_NATIVE_ENDIAN,
++};
++
+ static r2d_fpga_t *r2d_fpga_init(MemoryRegion *sysmem,
+                                  hwaddr base, qemu_irq irl)
+ {
+@@ -208,6 +239,8 @@
+ 
+     memory_region_init_io(&s->iomem, NULL, &r2d_fpga_ops, s, "r2d-fpga", 0x40);
+     memory_region_add_subregion(sysmem, base, &s->iomem);
++    memory_region_init_io(&s->cicmask_mr, NULL, &cicmask_ops, s, "cic-fpga-irlmask", 4);
++    memory_region_add_subregion_overlap(sysmem, 0xfd000018, &s->cicmask_mr, 1);
+ 
+     qemu_init_irqs(s->irq, NR_IRQS, r2d_fpga_irq_set, s);
+ 
+@@ -318,6 +351,37 @@
+                           64 * KiB, 1, 2, 0x0001, 0x227e, 0x2220, 0x2200,
+                           0x555, 0x2aa, 0);
+ 
++    /*
++     * CIC emu (patch 0033): an SMC91C111 Ethernet controller in area 1 at 0x05000000, only when the command line asks for one
++     * (-nic ...,model=smc91c111), so every other run is unchanged.  Non-PCI (the r2d SH7751 PCIC model does not match the
++     * SH7785 PCI server); the guest uses the QNX SDK's devn-smc9000.so.  Its interrupt goes through the FPGA IRL encoder on the
++     * line of the CF/IDE controller this board no longer has (IRL level 1); that line is unmasked in the FPGA's IRLMSK here
++     * because no guest software programs the r2d FPGA.
++     */
++    /*
++     * CIC emu (patch 0033): optional host-backed, non-volatile memory window at 0x06800000 (area 1, outside the guest's RAM in the
++     * syspage), only when the command line defines `-object memory-backend-file,id=cicnv,...,share=on`.  The guest runs devf-ram on
++     * it (-s0x06800000,SIZE), i.e. a QNX flash file system whose bytes live in a host file and survive QEMU kill/system_reset.
++     */
++    {
++        Object *nv = object_resolve_path_type("/objects/cicnv", TYPE_MEMORY_BACKEND, NULL);
++        if (nv) {
++            HostMemoryBackend *be = MEMORY_BACKEND(nv);
++            MemoryRegion *mr = host_memory_backend_get_memory(be);
++            if (memory_region_size(mr) <= 0x01800000) {
++                host_memory_backend_set_mapped(be, true);
++                memory_region_add_subregion(address_space_mem, 0x06800000, mr);
++            } else {
++                error_report("cicnv: larger than 24 MiB, not mapped");
++            }
++        }
++    }
++
++    if (qemu_find_nic_info("smc91c111", false, NULL)) {
++        smc91c111_init(0x05000000, &fpga->irq[CF_IDE]);
++        fpga->irlmsk |= irqtab[CF_IDE].msk;
++    }
++
+     /* NIC: rtl8139 on-board, and 2 slots. */
+     pci_init_nic_in_slot(pci_bus, mc->default_nic, NULL, "2");
+     pci_init_nic_devices(pci_bus, mc->default_nic);
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -292,7 +292,12 @@
+     case INTC_ICR1:
+         return s->icr1;
+     case INTC_INTREQ:
+-        return 0;       /* external IRQ request flags: no pins wired */
++        /*
++         * CIC emu (patch 0033): the car's IRL id callout reads INTREQ and treats
++         * a value <= 0x0F000000 as spurious.  Report the IRL0-3 request bits
++         * (31..28) while any IRL3_0 source is asserted (inferred layout).
++         */
++        return sh_intc_source_asserted(s->intc, IRL3_0) ? 0xf0000000u : 0;
+     case INTC_NMIFCR:
+         return s->nmifcr;
+     case INTC_USERIMASK:
+--- a/hw/intc/sh_intc.c
++++ b/hw/intc/sh_intc.c
+@@ -92,11 +92,22 @@
+         struct intc_source *source = &desc->sources[i];
+ 
+         if (source->pending) {
++            /*
++             * CIC emu (patch 0033): IRL pin interrupts (INTEVT 0x200..0x3c0)
++             * carry the priority encoded on the pins (0x200 = 15 .. 0x3c0 = 1)
++             * and are accepted only above SR.IMASK.  The CIC kernel raises
++             * IMASK to the level being serviced and re-enables interrupts,
++             * which without this check re-takes the same IRL forever.
++             */
++            if (source->vect >= 0x200 && source->vect <= 0x3c0 &&
++                15 - ((source->vect - 0x200) >> 5) <= imask) {
++                continue;
++            }
+             trace_sh_intc_pending(desc->pending, source->vect);
+             return source->vect;
+         }
+     }
+-    g_assert_not_reached();
++    return -1;  /* only IRLs at or below IMASK are pending */
+ }
+ 
+ typedef enum {

@@ -1,0 +1,38 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0805c3f0 <.data>:
+ 805c3f0:	86 2f       	mov.l	r8,@-r15
+ 805c3f2:	43 61       	mov	r4,r1
+ 805c3f4:	e6 2f       	mov.l	r14,@-r15
+ 805c3f6:	53 68       	mov	r5,r8
+ 805c3f8:	22 4f       	sts.l	pr,@-r15
+ 805c3fa:	11 56       	mov.l	@(4,r1),r6
+ 805c3fc:	e0 7f       	add	#-32,r15
+ 805c3fe:	12 65       	mov.l	@r1,r5
+ 805c400:	f3 6e       	mov	r15,r14
+ 805c402:	08 d1       	mov.l	0x805c424,r1	! 0x806bf5c   ; text? 0x806bf5c
+ 805c404:	0b 41       	jsr	@r1
+ 805c406:	e3 64       	mov	r14,r4
+ 805c408:	07 d1       	mov.l	0x805c428,r1	! 0x8079cb4   ; text? 0x8079cb4
+ 805c40a:	e3 65       	mov	r14,r5
+ 805c40c:	0b 41       	jsr	@r1
+ 805c40e:	83 64       	mov	r8,r4
+ 805c410:	06 d1       	mov.l	0x805c42c,r1	! 0x806bfc4   ; text? 0x806bfc4
+ 805c412:	0b 41       	jsr	@r1
+ 805c414:	e3 64       	mov	r14,r4
+ 805c416:	20 7e       	add	#32,r14
+ 805c418:	e3 6f       	mov	r14,r15
+ 805c41a:	26 4f       	lds.l	@r15+,pr
+ 805c41c:	f6 6e       	mov.l	@r15+,r14
+ 805c41e:	0b 00       	rts	
+ 805c420:	f6 68       	mov.l	@r15+,r8
+ 805c422:	09 00       	nop	
+ 805c424:	5c bf       	bsr	0x805c2e0
+ 805c426:	06 08       	mov.l	r0,@(r0,r8)
+ 805c428:	b4 9c       	mov.w	0x805c594,r12   ; text? 0x805c510
+ 805c42a:	07 08       	mul.l	r0,r8
+ 805c42c:	c4 bf       	bsr	0x805c3b8
+ 805c42e:	06 08       	mov.l	r0,@(r0,r8)

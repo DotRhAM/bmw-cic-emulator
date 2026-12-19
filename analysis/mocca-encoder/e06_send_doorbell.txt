@@ -1,0 +1,246 @@
+
+/work/mocca_enc_061eomix.bin:     file format binary
+
+Disassembly of section .data:
+
+0806bb4a <.data>:
+ 806bb4a:	ec 51       	mov.l	@(48,r14),r1
+ 806bb4c:	40 e0       	mov	#64,r0
+ 806bb4e:	ee 52       	mov.l	@(56,r14),r2
+ 806bb50:	ec 30       	add	r14,r0
+ 806bb52:	40 71       	add	#64,r1
+ 806bb54:	28 22       	tst	r2,r2
+ 806bb56:	12 5d       	mov.l	@(8,r1),r13
+ 806bb58:	00 e1       	mov	#0,r1
+ 806bb5a:	30 8d       	bt.s	0x806bbbe
+ 806bb5c:	10 10       	mov.l	r1,@(0,r0)
+ 806bb5e:	d2 69       	mov.l	@r13,r9
+ 806bb60:	15 49       	cmp/pl	r9
+ 806bb62:	2c 8f       	bf.s	0x806bbbe
+ 806bb64:	11 10       	mov.l	r1,@(4,r0)
+ 806bb66:	93 68       	mov	r9,r8
+ 806bb68:	00 48       	shll	r8
+ 806bb6a:	8a 38       	subc	r8,r8
+ 806bb6c:	e1 e1       	mov	#-31,r1
+ 806bb6e:	1d 48       	shld	r1,r8
+ 806bb70:	44 e0       	mov	#68,r0
+ 806bb72:	9c 38       	add	r9,r8
+ 806bb74:	ee 02       	mov.l	@(r0,r14),r2
+ 806bb76:	21 48       	shar	r8
+ 806bb78:	0c e1       	mov	#12,r1
+ 806bb7a:	8c 32       	add	r8,r2
+ 806bb7c:	d1 50       	mov.l	@(4,r13),r0
+ 806bb7e:	17 02       	mul.l	r1,r2
+ 806bb80:	ee 54       	mov.l	@(56,r14),r4
+ 806bb82:	1a 0b       	sts	macl,r11
+ 806bb84:	be 05       	mov.l	@(r0,r11),r5
+ 806bb86:	2b d0       	mov.l	0x806bc34,r0	! 0x8047f08   ; IMPORT strcmp
+ 806bb88:	0b 40       	jsr	@r0
+ 806bb8a:	83 6a       	mov	r8,r10
+ 806bb8c:	08 20       	tst	r0,r0
+ 806bb8e:	06 8f       	bf.s	0x806bb9e
+ 806bb90:	15 40       	cmp/pl	r0
+ 806bb92:	d1 52       	mov.l	@(4,r13),r2
+ 806bb94:	40 e0       	mov	#64,r0
+ 806bb96:	ff ea       	mov	#-1,r10
+ 806bb98:	bc 32       	add	r11,r2
+ 806bb9a:	09 a0       	bra	0x806bbb0
+ 806bb9c:	26 0e       	mov.l	r2,@(r0,r14)
+ 806bb9e:	07 8f       	bf.s	0x806bbb0
+ 806bba0:	44 e0       	mov	#68,r0
+ 806bba2:	ee 01       	mov.l	@(r0,r14),r1
+ 806bba4:	83 6a       	mov	r8,r10
+ 806bba6:	01 7a       	add	#1,r10
+ 806bba8:	ac 31       	add	r10,r1
+ 806bbaa:	a8 39       	sub	r10,r9
+ 806bbac:	16 0e       	mov.l	r1,@(r0,r14)
+ 806bbae:	93 6a       	mov	r9,r10
+ 806bbb0:	15 4a       	cmp/pl	r10
+ 806bbb2:	d8 8d       	bt.s	0x806bb66
+ 806bbb4:	a3 69       	mov	r10,r9
+ 806bbb6:	40 e0       	mov	#64,r0
+ 806bbb8:	ee 02       	mov.l	@(r0,r14),r2
+ 806bbba:	28 22       	tst	r2,r2
+ 806bbbc:	18 8b       	bf	0x806bbf0
+ 806bbbe:	1e d0       	mov.l	0x806bc38,r0	! 0x806f2a8   ; text? 0x806f2a8
+ 806bbc0:	e3 68       	mov	r14,r8
+ 806bbc2:	1e d1       	mov.l	0x806bc3c,r1	! 0x84aaad4   ; data
+ 806bbc4:	04 78       	add	#4,r8
+ 806bbc6:	83 64       	mov	r8,r4
+ 806bbc8:	ee 56       	mov.l	@(56,r14),r6
+ 806bbca:	1d d5       	mov.l	0x806bc40,r5	! 0x83ae518   ; "Could not find Serialization info for %s"
+ 806bbcc:	0b 40       	jsr	@r0
+ 806bbce:	11 1e       	mov.l	r1,@(4,r14)
+ 806bbd0:	1c d1       	mov.l	0x806bc44,r1	! 0x8074cd8   ; text? 0x8074cd8
+ 806bbd2:	e1 56       	mov.l	@(4,r14),r6
+ 806bbd4:	1c d5       	mov.l	0x806bc48,r5	! 0x83ae544   ; "CHBSenderThread.cpp"
+ 806bbd6:	18 94       	mov.w	0x806bc0a,r4	! 0xd3
+ 806bbd8:	0b 41       	jsr	@r1
+ 806bbda:	11 76       	add	#17,r6
+ 806bbdc:	1b d1       	mov.l	0x806bc4c,r1	! 0x806e378   ; text? 0x806e378
+ 806bbde:	0b 41       	jsr	@r1
+ 806bbe0:	83 64       	mov	r8,r4
+ 806bbe2:	1b d1       	mov.l	0x806bc50,r1	! 0x807c050   ; text? 0x807c050
+ 806bbe4:	12 94       	mov.w	0x806bc0c,r4	! 0xd6
+ 806bbe6:	18 d5       	mov.l	0x806bc48,r5	! 0x83ae544   ; "CHBSenderThread.cpp"
+ 806bbe8:	0b 41       	jsr	@r1
+ 806bbea:	09 00       	nop	
+ 806bbec:	86 a0       	bra	0x806bcfc
+ 806bbee:	09 00       	nop	
+ 806bbf0:	ee 00       	mov.l	@(r0,r14),r0
+ 806bbf2:	01 51       	mov.l	@(4,r0),r1
+ 806bbf4:	18 21       	tst	r1,r1
+ 806bbf6:	2d 8f       	bf.s	0x806bc54
+ 806bbf8:	ee 51       	mov.l	@(56,r14),r1
+ 806bbfa:	15 d1       	mov.l	0x806bc50,r1	! 0x807c050   ; text? 0x807c050
+ 806bbfc:	07 94       	mov.w	0x806bc0e,r4	! 0xd7
+ 806bbfe:	12 d5       	mov.l	0x806bc48,r5	! 0x83ae544   ; "CHBSenderThread.cpp"
+ 806bc00:	0b 41       	jsr	@r1
+ 806bc02:	09 00       	nop	
+ 806bc04:	7a a0       	bra	0x806bcfc
+ 806bc06:	09 00       	nop	
+ 806bc08:	fe 7f       	add	#-2,r15
+ 806bc0a:	d3 00       	.word 0x00d3
+ 806bc0c:	d6 00       	mov.l	r13,@(r0,r0)
+ 806bc0e:	d7 00       	mul.l	r13,r0
+ 806bc10:	50 01       	.word 0x0150
+ 806bc12:	07 08       	mul.l	r0,r8
+ 806bc14:	98 73       	add	#-104,r3
+ 806bc16:	4b 08       	.word 0x084b
+ 806bc18:	2c ce       	xor.b	#44,@(r0,gbr)
+ 806bc1a:	06 08       	mov.l	r0,@(r0,r8)
+ 806bc1c:	fc b9       	bsr	0x806b018
+ 806bc1e:	06 08       	mov.l	r0,@(r0,r8)
+ 806bc20:	28 af       	bra	0x806ba74
+ 806bc22:	07 08       	mul.l	r0,r8
+ 806bc24:	fc b4       	bsr	0x806c620
+ 806bc26:	07 08       	mul.l	r0,r8
+ 806bc28:	90 6b       	mov.b	@r9,r11
+ 806bc2a:	04 08       	mov.b	r0,@(r0,r8)
+ 806bc2c:	00 00       	.word 0x0000
+ 806bc2e:	00 40       	shll	r0
+ 806bc30:	70 73       	add	#112,r3
+ 806bc32:	04 08       	mov.b	r0,@(r0,r8)
+ 806bc34:	08 7f       	add	#8,r15
+ 806bc36:	04 08       	mov.b	r0,@(r0,r8)
+ 806bc38:	a8 f2       	fmov	@r10,fr2
+ 806bc3a:	06 08       	mov.l	r0,@(r0,r8)
+ 806bc3c:	d4 aa       	bra	0x806b1e8
+ 806bc3e:	4a 08       	.word 0x084a
+ 806bc40:	18 e5       	mov	#24,r5
+ 806bc42:	3a 08       	stc	sgr,r8
+ 806bc44:	d8 4c       	.word 0x4cd8
+ 806bc46:	07 08       	mul.l	r0,r8
+ 806bc48:	44 e5       	mov	#68,r5
+ 806bc4a:	3a 08       	stc	sgr,r8
+ 806bc4c:	78 e3       	mov	#120,r3
+ 806bc4e:	06 08       	mov.l	r0,@(r0,r8)
+ 806bc50:	50 c0       	mov.b	r0,@(80,gbr)
+ 806bc52:	07 08       	mul.l	r0,r8
+ 806bc54:	18 21       	tst	r1,r1
+ 806bc56:	51 8d       	bt.s	0x806bcfc
+ 806bc58:	c3 65       	mov	r12,r5
+ 806bc5a:	2f d2       	mov.l	0x806bd18,r2	! 0x806b9fc   ; text? 0x806b9fc
+ 806bc5c:	0b 42       	jsr	@r2
+ 806bc5e:	ef 54       	mov.l	@(60,r14),r4
+ 806bc60:	02 51       	mov.l	@(8,r0),r1
+ 806bc62:	15 41       	cmp/pl	r1
+ 806bc64:	4a 8f       	bf.s	0x806bcfc
+ 806bc66:	ec 50       	mov.l	@(48,r14),r0
+ 806bc68:	07 e1       	mov	#7,r1
+ 806bc6a:	12 1e       	mov.l	r1,@(8,r14)
+ 806bc6c:	40 e2       	mov	#64,r2
+ 806bc6e:	0c 51       	mov.l	@(48,r0),r1
+ 806bc70:	ec 32       	add	r14,r2
+ 806bc72:	20 52       	mov.l	@(0,r2),r2
+ 806bc74:	e3 68       	mov	r14,r8
+ 806bc76:	13 1e       	mov.l	r1,@(12,r14)
+ 806bc78:	08 78       	add	#8,r8
+ 806bc7a:	22 51       	mov.l	@(8,r2),r1
+ 806bc7c:	12 18       	mov.l	r1,@(8,r8)
+ 806bc7e:	27 d1       	mov.l	0x806bd1c,r1	! 0x80795f6   ; text? 0x80795f6
+ 806bc80:	0b 41       	jsr	@r1
+ 806bc82:	03 64       	mov	r0,r4
+ 806bc84:	24 d1       	mov.l	0x806bd18,r1	! 0x806b9fc   ; text? 0x806b9fc
+ 806bc86:	c3 65       	mov	r12,r5
+ 806bc88:	0b 41       	jsr	@r1
+ 806bc8a:	ef 54       	mov.l	@(60,r14),r4
+ 806bc8c:	03 64       	mov	r0,r4
+ 806bc8e:	24 d0       	mov.l	0x806bd20,r0	! 0x807822c   ; text? 0x807822c
+ 806bc90:	fc 7f       	add	#-4,r15
+ 806bc92:	00 e1       	mov	#0,r1
+ 806bc94:	83 65       	mov	r8,r5
+ 806bc96:	12 2f       	mov.l	r1,@r15
+ 806bc98:	0c e6       	mov	#12,r6
+ 806bc9a:	0b 40       	jsr	@r0
+ 806bc9c:	00 e7       	mov	#0,r7
+ 806bc9e:	21 d1       	mov.l	0x806bd24,r1	! 0x8079610   ; text? 0x8079610
+ 806bca0:	03 68       	mov	r0,r8
+ 806bca2:	04 7f       	add	#4,r15
+ 806bca4:	0b 41       	jsr	@r1
+ 806bca6:	ec 54       	mov.l	@(48,r14),r4
+ 806bca8:	88 28       	tst	r8,r8
+ 806bcaa:	1c 8f       	bf.s	0x806bce6
+ 806bcac:	83 60       	mov	r8,r0
+ 806bcae:	1a d2       	mov.l	0x806bd18,r2	! 0x806b9fc   ; text? 0x806b9fc
+ 806bcb0:	c3 65       	mov	r12,r5
+ 806bcb2:	ef 54       	mov.l	@(60,r14),r4
+ 806bcb4:	e3 68       	mov	r14,r8
+ 806bcb6:	0b 42       	jsr	@r2
+ 806bcb8:	14 78       	add	#20,r8
+ 806bcba:	ec 51       	mov.l	@(48,r14),r1
+ 806bcbc:	83 64       	mov	r8,r4
+ 806bcbe:	03 67       	mov	r0,r7
+ 806bcc0:	19 56       	mov.l	@(36,r1),r6
+ 806bcc2:	18 55       	mov.l	@(32,r1),r5
+ 806bcc4:	18 d1       	mov.l	0x806bd28,r1   ; text? 0x808abc4
+ 806bcc6:	0b 41       	jsr	@r1
+ 806bcc8:	04 77       	add	#4,r7
+ 806bcca:	40 e0       	mov	#64,r0
+ 806bccc:	ee 02       	mov.l	@(r0,r14),r2
+ 806bcce:	83 64       	mov	r8,r4
+ 806bcd0:	21 51       	mov.l	@(4,r2),r1
+ 806bcd2:	0b 41       	jsr	@r1
+ 806bcd4:	ed 55       	mov.l	@(52,r14),r5
+ 806bcd6:	15 d1       	mov.l	0x806bd2c,r1   ; text? 0x808ac1c
+ 806bcd8:	0b 41       	jsr	@r1
+ 806bcda:	83 64       	mov	r8,r4
+ 806bcdc:	14 d1       	mov.l	0x806bd30,r1   ; text? 0x806b5ec
+ 806bcde:	0b 41       	jsr	@r1
+ 806bce0:	83 64       	mov	r8,r4
+ 806bce2:	0b a0       	bra	0x806bcfc
+ 806bce4:	09 00       	nop	
+ 806bce6:	01 88       	cmp/eq	#1,r0
+ 806bce8:	12 d1       	mov.l	0x806bd34,r1   ; text? 0x80705b8
+ 806bcea:	04 8b       	bf	0x806bcf6
+ 806bcec:	12 d5       	mov.l	0x806bd38,r5   ; "CHBSenderThread: transfer denied"
+ 806bcee:	0b 41       	jsr	@r1
+ 806bcf0:	e3 64       	mov	r14,r4
+ 806bcf2:	03 a0       	bra	0x806bcfc
+ 806bcf4:	09 00       	nop	
+ 806bcf6:	11 d5       	mov.l	0x806bd3c,r5   ; "CHBSenderThread: unknown response to transfer request"
+ 806bcf8:	0b 41       	jsr	@r1
+ 806bcfa:	e3 64       	mov	r14,r4
+ 806bcfc:	10 d1       	mov.l	0x806bd40,r1   ; text? 0x80700fc
+ 806bcfe:	0b 41       	jsr	@r1
+ 806bd00:	e3 64       	mov	r14,r4
+ 806bd02:	48 7e       	add	#72,r14
+ 806bd04:	e3 6f       	mov	r14,r15
+ 806bd06:	26 4f       	lds.l	@r15+,pr
+ 806bd08:	f6 6e       	mov.l	@r15+,r14
+ 806bd0a:	f6 6d       	mov.l	@r15+,r13
+ 806bd0c:	f6 6c       	mov.l	@r15+,r12
+ 806bd0e:	f6 6b       	mov.l	@r15+,r11
+ 806bd10:	f6 6a       	mov.l	@r15+,r10
+ 806bd12:	f6 69       	mov.l	@r15+,r9
+ 806bd14:	0b 00       	rts	
+ 806bd16:	f6 68       	mov.l	@r15+,r8
+ 806bd18:	fc b9       	bsr	0x806b114
+ 806bd1a:	06 08       	mov.l	r0,@(r0,r8)
+ 806bd1c:	f6 95       	mov.w	0x806bf0c,r5
+ 806bd1e:	07 08       	mul.l	r0,r8
+ 806bd20:	2c 82       	.word 0x822c
+ 806bd22:	07 08       	mul.l	r0,r8
+ 806bd24:	10 96       	mov.w	0x806bd48,r6
+ 806bd26:	07 08       	mul.l	r0,r8
+ 806bd28:	c4 ab       	bra	0x806b4b4

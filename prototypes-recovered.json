@@ -1,0 +1,192 @@
+{
+  "gf_dev_attach": {
+    "args": 3,
+    "proto": "int gf_dev_attach(void **out, unsigned max_devs, CfGfDeviceInfo *info)",
+    "confidence": "HIGH"
+  },
+  "gf_dev_detach": {
+    "args": 1,
+    "proto": "void gf_dev_detach(void *dev)",
+    "confidence": "HIGH"
+  },
+  "gf_display_attach": {
+    "args": 4,
+    "proto": "int gf_display_attach(void **out, void *dev, unsigned index, CfGfDisplayInfo *info)",
+    "confidence": "HIGH"
+  },
+  "gf_display_detach": {
+    "args": 1,
+    "proto": "void gf_display_detach(void *disp)",
+    "confidence": "HIGH"
+  },
+  "gf_surface_attach_by_sid": {
+    "args": 3,
+    "proto": "int gf_surface_attach_by_sid(void **out, void *dev, unsigned sid)",
+    "confidence": "HIGH"
+  },
+  "gf_surface_get_info": {
+    "args": 2,
+    "proto": "CfGfSurfaceInfo *gf_surface_get_info(void *surf, CfGfSurfaceInfo *out)",
+    "confidence": "HIGH"
+  },
+  "gf_surface_free": {
+    "args": 1,
+    "proto": "void gf_surface_free(void *surf)",
+    "confidence": "HIGH"
+  },
+  "gf_surface_attach": {
+    "args": 9,
+    "proto": "int gf_surface_attach(void **out, void *dev, int w, int h, int stride, unsigned format, const void *hdr, unsigned char *data, unsigned flags)",
+    "confidence": "HIGH"
+  },
+  "gf_context_create": {
+    "args": 1,
+    "proto": "int gf_context_create(void **out)",
+    "confidence": "HIGH"
+  },
+  "gf_context_free": {
+    "args": 1,
+    "proto": "void gf_context_free(void *ctx)",
+    "confidence": "HIGH"
+  },
+  "gf_context_set_surface": {
+    "args": 2,
+    "proto": "int gf_context_set_surface(void *ctx, void *surf)",
+    "confidence": "HIGH"
+  },
+  "gf_draw_begin": {
+    "args": 1,
+    "proto": "int gf_draw_begin(void *ctx)",
+    "confidence": "HIGH"
+  },
+  "gf_draw_end": {
+    "args": 1,
+    "proto": "void gf_draw_end(void *ctx)",
+    "confidence": "HIGH"
+  },
+  "gf_draw_flush": {
+    "args": 1,
+    "proto": "int gf_draw_flush(void *ctx)",
+    "confidence": "HIGH"
+  },
+  "gf_draw_blit2": {
+    "args": 9,
+    "proto": "int gf_draw_blit2(void *ctx, void *src, void *dst, int x, int y, int w, int h, int dx, int dy)",
+    "confidence": "HIGH"
+  },
+  "gf_context_set_fgcolor": {
+    "args": 2,
+    "proto": "unsigned gf_context_set_fgcolor(void *ctx, unsigned color)",
+    "confidence": "HIGH"
+  },
+  "gf_draw_rect": {
+    "args": 5,
+    "proto": "int gf_draw_rect(void *ctx, int x0, int y0, int x1, int y1)",
+    "confidence": "HIGH"
+  },
+  "lmgrComponentConnect": {
+    "args": 0,
+    "proto": "int lmgrComponentConnect(void)",
+    "confidence": "HIGH"
+  },
+  "lmgrComponentDisconnect": {
+    "args": 0,
+    "proto": "int lmgrComponentDisconnect(void)",
+    "confidence": "HIGH"
+  },
+  "lmgrRegisterDisplayable": {
+    "args": 4,
+    "proto": "int lmgrRegisterDisplayable(int id, int a, int b, int c)",
+    "confidence": "HIGH"
+  },
+  "lmgrUnregisterDisplayable": {
+    "args": 1,
+    "proto": "int lmgrUnregisterDisplayable(int id)",
+    "confidence": "HIGH"
+  },
+  "lmgrGetVfb": {
+    "args": 2,
+    "proto": "int lmgrGetVfb(int cid, int out[3])",
+    "confidence": "HIGH"
+  },
+  "lmgrUpdateVfb": {
+    "args": 1,
+    "proto": "int lmgrUpdateVfb(int cid)",
+    "confidence": "HIGH"
+  },
+  "lmgrShowDisplayables": {
+    "args": 3,
+    "proto": "int lmgrShowDisplayables(int *ids, int count, int filter)",
+    "confidence": "HIGH"
+  },
+  "lmgrSetOpacity": {
+    "args": 3,
+    "proto": "int lmgrSetOpacity(int cid, int opacity, int reserved)",
+    "confidence": "HIGH (argument count, arg1 = displayable cid, arg2 = opacity clamped to 0..255); arg3 meaning UNKNOWN, passed as 0"
+  },
+  "gf_vcap_bind_to_layer": {
+    "args": 2,
+    "proto": "void gf_vcap_bind_to_layer(gf_vcap_t *vcap, gf_layer_t *layer)",
+    "confidence": "HIGH (2 args; layer must never be NULL, the load precedes the NULL test)"
+  },
+  "gf_layer_enable": {
+    "args": 1,
+    "proto": "void gf_layer_enable(gf_layer_t *layer)",
+    "confidence": "HIGH"
+  },
+  "gf_layer_disable": {
+    "args": 1,
+    "proto": "void gf_layer_disable(gf_layer_t *layer)",
+    "confidence": "HIGH"
+  },
+  "lmgrScreenshot": {
+    "args": 2,
+    "proto": "int lmgrScreenshot(int id, const char *path)",
+    "confidence": "HIGH (arity/types/rc from 0x2790: devctl(fd,0x8008050d,{u32 id;char path[]},strlen(path)+8,NULL) on /dev/layermanager; rc 0 ok / 3 devctl failed / 4 not connected / 6 bad path or malloc. Needs a prior lmgrComponentConnect on the same thread. Image is produced by the server at `path`; nothing returns to the caller, so it cannot record the video plane - see docs/SCREENSHOT-FEASIBILITY.md)"
+  },
+  "gf_surface_create": {
+    "args": 7,
+    "proto": "int gf_surface_create(void **out, void *dev, int w, int h, unsigned format, const void *palette, unsigned flags)",
+    "confidence": "HIGH (libgf @0x12440: r4-r7 + stack @60/@64/@68, nothing at @72; HmiMain passes 7, palette 0, flags 0/2/8/64)"
+  },
+  "gf_draw_blitscaled": {
+    "args": 11,
+    "proto": "int gf_draw_blitscaled(void *ctx, void *src, void *dst, int sx1, int sy1, int sx2, int sy2, int dx1, int dy1, int dx2, int dy2)",
+    "confidence": "HIGH (libgf @0x96c0: r4-r7 + stack @56..@80; inclusive corners, rc 7 if x1>x2/y1>y2; NULL src/dst = ctx surface; HmiMain @0x8aef542 passes 11, dst=NULL)"
+  },
+  "gf_draw_finish": {
+    "args": 1,
+    "proto": "int gf_draw_finish(void *ctx)",
+    "confidence": "HIGH (libgf @0x9a40: only r4 read, no stack args)"
+  },
+  "lmgrLockDisplay": {
+    "args": 1,
+    "proto": "int lmgrLockDisplay(int display)",
+    "confidence": "HIGH (client 0x20d4: only r4 read, devctl 0x80040507 payload {display} 4 B; rc 0 ok/3 send-receive/4 not connected; no special-cid refusal. Server CGraphicsManager::lockDisplays ignores the value and sets one global locked flag; Nav calls lmgrUnlockDisplay(0))"
+  },
+  "lmgrUnlockDisplay": {
+    "args": 1,
+    "proto": "int lmgrUnlockDisplay(int display)",
+    "confidence": "HIGH (client 0x2174: devctl 0x80040508 {display} 4 B; Nav CPMapLayerManagerImpl::requestComitUpdate calls it with 0; server replays queued UPDATE_VFB(_RECT) and replies to blocked clients)"
+  },
+  "lmgrSetSourceViewport": {
+    "args": 5,
+    "proto": "int lmgrSetSourceViewport(int cid, int x, int y, int w, int h)",
+    "confidence": "HIGH (client 0x24e0: r4-r7 + one stack arg @(68,r14); devctl 0x8014050b {cid,x,y,w,h} 20 B; server log 'DEVCTL_SET_SOURCE_VIEWPORT(cid,x,y,w,h)'; Nav source string 'lmgrSetSourceViewport(window->cid(), 0, 0, w, h)')"
+  },
+  "lmgrSetDestinationViewport": {
+    "args": 6,
+    "proto": "int lmgrSetDestinationViewport(int cid, int x, int y, int w, int h, int display)",
+    "confidence": "HIGH (client 0x22bc: r4-r7 + stack @(68)/@(72); devctl 0x8018050a {cid,x,y,w,h,display} 24 B; server log '(cid,x,y,w,h,display)'; Nav source string '...viewport.getHeight(),0)')"
+  },
+  "lmgrResizeDisplayable": {
+    "args": 3,
+    "proto": "int lmgrResizeDisplayable(int cid, int w, int h)",
+    "confidence": "HIGH (client 0x1e8c: devctl 0x800c0502 {cid,w,h} 12 B; rc 5 for special cids when LMGR_ASN=1; Nav source string 'lmgrResizeDisplayable(window->cid(),w,h)')"
+  },
+  "lmgrGetDimension": {
+    "args": 2,
+    "proto": "int lmgrGetDimension(int cid, int *wh)",
+    "confidence": "HIGH (client 0x26e8: devctl 0xc00c050c {cid,-1,-1} 12 B in/out, writes wh[0]=w wh[1]=h on success; rc 6 if wh==NULL, 5 special cid, 4 not connected, 3 send/receive)"
+  }
+}

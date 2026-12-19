@@ -1,0 +1,50 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+08066eb8 <.data>:
+ 8066eb8:	86 2f       	mov.l	r8,@-r15
+ 8066eba:	43 68       	mov	r4,r8
+ 8066ebc:	96 2f       	mov.l	r9,@-r15
+ 8066ebe:	a6 2f       	mov.l	r10,@-r15
+ 8066ec0:	b6 2f       	mov.l	r11,@-r15
+ 8066ec2:	c6 2f       	mov.l	r12,@-r15
+ 8066ec4:	d6 2f       	mov.l	r13,@-r15
+ 8066ec6:	63 6d       	mov	r6,r13
+ 8066ec8:	e6 2f       	mov.l	r14,@-r15
+ 8066eca:	73 66       	mov	r7,r6
+ 8066ecc:	22 4f       	sts.l	pr,@-r15
+ 8066ece:	2e d0       	mov.l	0x8066f88,r0   ; text? 0x807bac4
+ 8066ed0:	f8 7f       	add	#-8,r15
+ 8066ed2:	f3 6e       	mov	r15,r14
+ 8066ed4:	72 2e       	mov.l	r7,@r14
+ 8066ed6:	55 97       	mov.w	0x8066f84,r7
+ 8066ed8:	0b 40       	jsr	@r0
+ 8066eda:	53 6a       	mov	r5,r10
+ 8066edc:	08 20       	tst	r0,r0
+ 8066ede:	46 89       	bt	0x8066f6e
+ 8066ee0:	82 69       	mov.l	@r8,r9
+ 8066ee2:	00 e1       	mov	#0,r1
+ 8066ee4:	11 1e       	mov.l	r1,@(4,r14)
+ 8066ee6:	81 51       	mov.l	@(4,r8),r1
+ 8066ee8:	dc 39       	add	r13,r9
+ 8066eea:	93 31       	cmp/ge	r9,r1
+ 8066eec:	16 8d       	bt.s	0x8066f1c
+ 8066eee:	83 64       	mov	r8,r4
+ 8066ef0:	26 d0       	mov.l	0x8066f8c,r0   ; text? 0x807bbcc
+ 8066ef2:	82 51       	mov.l	@(8,r8),r1
+ 8066ef4:	93 65       	mov	r9,r5
+ 8066ef6:	0b 40       	jsr	@r0
+ 8066ef8:	11 1e       	mov.l	r1,@(4,r14)
+ 8066efa:	03 64       	mov	r0,r4
+ 8066efc:	03 6c       	mov	r0,r12
+ 8066efe:	24 d0       	mov.l	0x8066f90,r0   ; text? 0x8074510
+ 8066f00:	0b 40       	jsr	@r0
+ 8066f02:	08 44       	shll2	r4
+ 8066f04:	82 66       	mov.l	@r8,r6
+ 8066f06:	15 46       	cmp/pl	r6
+ 8066f08:	06 8f       	bf.s	0x8066f18
+ 8066f0a:	03 6b       	mov	r0,r11
+ 8066f0c:	82 55       	mov.l	@(8,r8),r5
+ 8066f0e:	58 25       	tst	r5,r5

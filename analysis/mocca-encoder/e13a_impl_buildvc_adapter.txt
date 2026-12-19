@@ -1,0 +1,62 @@
+
+/work/mocca_enc_060s4iob.bin:     file format binary
+
+Disassembly of section .data:
+
+081bf7f8 <.data>:
+ 81bf7f8:	86 2f       	mov.l	r8,@-r15
+ 81bf7fa:	e6 2f       	mov.l	r14,@-r15
+ 81bf7fc:	22 4f       	sts.l	pr,@-r15
+ 81bf7fe:	1a d1       	mov.l	0x81bf868,r1   ; text? 0x8070150
+ 81bf800:	f4 7f       	add	#-12,r15
+ 81bf802:	f3 6e       	mov	r15,r14
+ 81bf804:	19 d5       	mov.l	0x81bf86c,r5   ; data
+ 81bf806:	1a d8       	mov.l	0x81bf870,r8   ; text? 0x8072b14
+ 81bf808:	0b 41       	jsr	@r1
+ 81bf80a:	e3 64       	mov	r14,r4
+ 81bf80c:	00 e1       	mov	#0,r1
+ 81bf80e:	19 d4       	mov.l	0x81bf874,r4   ; data
+ 81bf810:	11 1e       	mov.l	r1,@(4,r14)
+ 81bf812:	e3 66       	mov	r14,r6
+ 81bf814:	12 1e       	mov.l	r1,@(8,r14)
+ 81bf816:	18 d5       	mov.l	0x81bf878,r5   ; data
+ 81bf818:	0b 48       	jsr	@r8
+ 81bf81a:	04 76       	add	#4,r6
+ 81bf81c:	15 d4       	mov.l	0x81bf874,r4   ; data
+ 81bf81e:	e3 66       	mov	r14,r6
+ 81bf820:	16 d5       	mov.l	0x81bf87c,r5   ; data
+ 81bf822:	0b 48       	jsr	@r8
+ 81bf824:	08 76       	add	#8,r6
+ 81bf826:	16 d1       	mov.l	0x81bf880,r1   ; text? 0x8070740
+ 81bf828:	e3 64       	mov	r14,r4
+ 81bf82a:	16 d5       	mov.l	0x81bf884,r5   ; "project_mostdev_collect_videoconnectionmaster_buildVideoConnection(source = %i, sink = %i"
+ 81bf82c:	e1 56       	mov.l	@(4,r14),r6
+ 81bf82e:	0b 41       	jsr	@r1
+ 81bf830:	e2 57       	mov.l	@(8,r14),r7
+ 81bf832:	15 d1       	mov.l	0x81bf888,r1   ; data
+ 81bf834:	12 64       	mov.l	@r1,r4
+ 81bf836:	48 24       	tst	r4,r4
+ 81bf838:	0b 89       	bt	0x81bf852
+ 81bf83a:	f8 7f       	add	#-8,r15
+ 81bf83c:	ff e1       	mov	#-1,r1
+ 81bf83e:	12 2f       	mov.l	r1,@r15
+ 81bf840:	ff e2       	mov	#-1,r2
+ 81bf842:	12 d1       	mov.l	0x81bf88c,r1   ; text? 0x81bf710
+ 81bf844:	e1 55       	mov.l	@(4,r14),r5
+ 81bf846:	e2 56       	mov.l	@(8,r14),r6
+ 81bf848:	21 1f       	mov.l	r2,@(4,r15)
+ 81bf84a:	5c 65       	extu.b	r5,r5
+ 81bf84c:	0b 41       	jsr	@r1
+ 81bf84e:	6c 66       	extu.b	r6,r6
+ 81bf850:	08 7f       	add	#8,r15
+ 81bf852:	0f d1       	mov.l	0x81bf890,r1   ; text? 0x80700fc
+ 81bf854:	0b 41       	jsr	@r1
+ 81bf856:	e3 64       	mov	r14,r4
+ 81bf858:	0c 7e       	add	#12,r14
+ 81bf85a:	00 e0       	mov	#0,r0
+ 81bf85c:	e3 6f       	mov	r14,r15
+ 81bf85e:	26 4f       	lds.l	@r15+,pr
+ 81bf860:	f6 6e       	mov.l	@r15+,r14
+ 81bf862:	0b 00       	rts	
+ 81bf864:	f6 68       	mov.l	@r15+,r8
+ 81bf866:	09 00       	nop	

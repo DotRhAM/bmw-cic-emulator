@@ -1,0 +1,468 @@
+diff -ru a/hw/sh4/sh7750.c b/hw/sh4/sh7750.c
+--- a/hw/sh4/sh7750.c	2026-12-18 20:56:29
++++ b/hw/sh4/sh7750.c	2026-12-18 20:56:29
+@@ -387,13 +387,15 @@
+     case SH7750_MMUCR_A7:
+         if (mem_value & MMUCR_TI) {
+             cpu_sh4_invalidate_tlb(&s->cpu->env);
++        } else if ((s->cpu->env.mmucr ^ mem_value) & (MMUCR_AT | MMUCR_SV)) {
++            /* translation on/off or ASID matching rule changed */
++            tlb_flush(CPU(s->cpu));
+         }
+         s->cpu->env.mmucr = mem_value & ~MMUCR_TI;
+         return;
+     case SH7750_PTEH_A7:
+-        /* If asid changes, clear all registered tlb entries. */
+         if ((s->cpu->env.pteh & 0xff) != (mem_value & 0xff)) {
+-            tlb_flush(CPU(s->cpu));
++            cpu_sh4_set_asid(&s->cpu->env, mem_value & 0xff);
+         }
+         s->cpu->env.pteh = mem_value;
+         return;
+diff -ru a/target/sh4/cpu.c b/target/sh4/cpu.c
+--- a/target/sh4/cpu.c	2026-12-18 20:56:29
++++ b/target/sh4/cpu.c	2026-12-18 20:56:29
+@@ -51,7 +51,8 @@
+     flags = env->flags
+             | (env->fpscr & TB_FLAG_FPSCR_MASK)
+             | (env->sr & TB_FLAG_SR_MASK)
+-            | (env->movcal_backup ? TB_FLAG_PENDING_MOVCA : 0); /* Bit 3 */
++            | (env->movcal_backup ? TB_FLAG_PENDING_MOVCA : 0) /* Bit 3 */
++            | (env->asid_slot << TB_FLAG_ASID_SLOT_SHIFT);
+ #ifdef CONFIG_USER_ONLY
+     flags |= TB_FLAG_UNALIGN * !cs->prctl_unalign_sigbus;
+ #endif
+@@ -120,10 +121,12 @@
+      * The instruction in a RTE delay slot is fetched in privileged mode,
+      * but executed in user mode.
+      */
++    int priv = 2 * env->asid_slot;
++
+     if (ifetch && (env->flags & TB_FLAG_DELAY_SLOT_RTE)) {
+-        return 0;
++        return priv;
+     } else {
+-        return (env->sr & (1u << SR_MD)) == 0 ? 1 : 0;
++        return (env->sr & (1u << SR_MD)) == 0 ? priv + 1 : priv;
+     }
+ }
+ 
+diff -ru a/target/sh4/cpu.h b/target/sh4/cpu.h
+--- a/target/sh4/cpu.h	2026-12-18 20:56:29
++++ b/target/sh4/cpu.h	2026-12-18 20:56:29
+@@ -91,6 +91,8 @@
+ #define TB_FLAG_FPSCR_FR         FPSCR_FR               /* 21 */
+ #define TB_FLAG_SR_RB            (1 << SR_RB)           /* 29 */
+ #define TB_FLAG_SR_MD            (1 << SR_MD)           /* 30 */
++#define TB_FLAG_ASID_SLOT_SHIFT  22                     /* [24:22] */
++#define TB_FLAG_ASID_SLOT_MASK   (7 << TB_FLAG_ASID_SLOT_SHIFT)
+ 
+ #define TB_FLAG_DELAY_SLOT_MASK  (TB_FLAG_DELAY_SLOT |       \
+                                   TB_FLAG_DELAY_SLOT_COND |  \
+@@ -124,6 +126,17 @@
+ #define UTLB_SIZE 64
+ #define ITLB_SIZE 4
+ 
++/*
++ * ASID-tagged softmmu: each of SH4_ASID_SLOTS recently used ASIDs owns two
++ * softmmu indexes, 2 * slot (privileged) and 2 * slot + 1 (user), so an
++ * ASID switch selects other indexes instead of flushing the softmmu TLB.
++ * The current slot is part of the TB flags (it fixes the TB's mmu_idx).
++ */
++#define SH4_ASID_SLOTS   8
++#define SH4_MMU_IDX_MASK ((1u << (2 * SH4_ASID_SLOTS)) - 1)
++#define SH4_MMU_IDX_SLOT(idx) ((idx) >> 1)
++#define SH4_MMU_IDX_IS_USER(idx) ((idx) & 1)
++
+ enum sh_features {
+     SH_FEATURE_SH4A = 1,
+     SH_FEATURE_BCR3_AND_BCR4 = 2,
+@@ -185,6 +198,12 @@
+     tlb_t itlb[ITLB_SIZE];      /* instruction translation table */
+     tlb_t utlb[UTLB_SIZE];      /* unified translation table */
+ 
++    /* ASID slots (softmmu index pairs), see SH4_ASID_SLOTS */
++    uint32_t asid_slot;                     /* slot of the current ASID */
++    uint16_t slot_asid[SH4_ASID_SLOTS];     /* ASID + 1, 0 = unassigned */
++    uint32_t slot_used[SH4_ASID_SLOTS];     /* LRU stamp */
++    uint32_t slot_clock;
++
+     /* LDST = LOCK_ADDR != -1.  */
+     uint32_t lock_addr;
+     uint32_t lock_value;
+@@ -256,6 +275,8 @@
+ void superh_cpu_do_interrupt(CPUState *cpu);
+ bool superh_cpu_exec_interrupt(CPUState *cpu, int int_req);
+ void cpu_sh4_invalidate_tlb(CPUSH4State *s);
++void cpu_sh4_set_asid(CPUSH4State *env, uint8_t asid);
++void cpu_sh4_flush_tlb_entry(CPUSH4State *env, const tlb_t *e);
+ uint32_t cpu_sh4_read_mmaped_itlb_addr(CPUSH4State *s,
+                                        hwaddr addr);
+ void cpu_sh4_write_mmaped_itlb_addr(CPUSH4State *s, hwaddr addr,
+diff -ru a/target/sh4/helper.c b/target/sh4/helper.c
+--- a/target/sh4/helper.c	2026-12-18 20:56:29
++++ b/target/sh4/helper.c	2026-12-18 20:56:29
+@@ -272,6 +272,52 @@
+     return match;
+ }
+ 
++static uint32_t tlb_sz_bytes(uint8_t sz)
++{
++    static const uint32_t bytes[4] = { 1024, 4096, 64 * 1024, 1024 * 1024 };
++    return bytes[sz & 3];
++}
++
++/*
++ * Drop every softmmu page an ITLB/UTLB entry may have produced.  The range
++ * covers the whole entry (64K/1M pages span many 4K softmmu pages; the old
++ * code flushed only the first one).  e->size is not set by memory-mapped
++ * data-array writes, so use the larger of it and the size from SZ.
++ */
++void cpu_sh4_flush_tlb_entry(CPUSH4State *env, const tlb_t *e)
++{
++    CPUState *cs = env_cpu(env);
++    vaddr len = MAX(tlb_sz_bytes(e->sz), e->size);
++    vaddr start = ((vaddr)e->vpn << 10) & ~(len - 1);
++
++    if (len <= TARGET_PAGE_SIZE) {
++        tlb_flush_page_by_mmuidx(cs, start & TARGET_PAGE_MASK,
++                                 SH4_MMU_IDX_MASK);
++    } else {
++        tlb_flush_range_by_mmuidx(cs, start, len, SH4_MMU_IDX_MASK, 32);
++    }
++}
++
++static bool tlb_same_translation(const tlb_t *a, const tlb_t *b)
++{
++    return a->v && b->v && a->vpn == b->vpn && a->asid == b->asid &&
++           a->ppn == b->ppn && a->size == b->size && a->sz == b->sz &&
++           a->sh == b->sh && a->pr == b->pr && a->d == b->d;
++}
++
++/* An entry identical to the evicted ITLB entry is still in the UTLB. */
++static bool itlb_entry_backed_by_utlb(CPUSH4State *env, const tlb_t *ie)
++{
++    int i;
++
++    for (i = 0; i < UTLB_SIZE; i++) {
++        if (tlb_same_translation(ie, &env->utlb[i])) {
++            return true;
++        }
++    }
++    return false;
++}
++
+ static void increment_urc(CPUSH4State * env)
+ {
+     uint8_t urb, urc;
+@@ -298,8 +344,16 @@
+     tlb_t * ientry;
+     itlb = itlb_replacement(env);
+     ientry = &env->itlb[itlb];
+-    if (ientry->v) {
+-        tlb_flush_page(env_cpu(env), ientry->vpn << 10);
++    /*
++     * Replacing an ITLB entry only needs the softmmu pages dropped if the
++     * translation is gone: while the same entry is still in the UTLB, a
++     * fetch on silicon would miss the ITLB, hit the UTLB and get the same
++     * translation without an exception.  Flushing here unconditionally made
++     * every process that runs code in more than 4 pages thrash the softmmu
++     * TLB (one page flush + refill per ITLB replacement).
++     */
++    if (ientry->v && !itlb_entry_backed_by_utlb(env, ientry)) {
++        cpu_sh4_flush_tlb_entry(env, ientry);
+     }
+     *ientry = env->utlb[utlb];
+     update_itlb_use(env, itlb);
+@@ -336,6 +390,70 @@
+     return find_tlb_entry(env, address, env->utlb, UTLB_SIZE, use_asid);
+ }
+ 
++static hwaddr tlb_entry_phys(const tlb_t *e, vaddr address)
++{
++    return ((e->ppn << 10) & ~(e->size - 1)) | (address & (e->size - 1));
++}
++
++/*
++ * Extra softmmu permissions for a page, so that one softmmu entry carries
++ * everything silicon would allow without an exception.  Without this a code
++ * page that is also read as data (PC-relative literal pools) ping-ponged:
++ * an ITLB fill installed it execute-only, the next literal load replaced it
++ * read-only, the next TB lookup refilled it execute-only...
++ * Both lookups below are side-effect free (no URC / ITLB LRU update).
++ */
++static bool tlb_exec_allowed(CPUSH4State *env, const tlb_t *e)
++{
++    return (env->sr & (1u << SR_MD)) || (e->pr & 2);
++}
++
++/* data permissions of UTLB entry e, as get_mmu_address grants them */
++static int tlb_data_prot(CPUSH4State *env, const tlb_t *e)
++{
++    int prot;
++
++    if (!(env->sr & (1u << SR_MD)) && !(e->pr & 2)) {
++        return 0;
++    }
++    prot = PAGE_READ;
++    if ((e->pr & 1) && e->d) {
++        prot |= PAGE_WRITE;
++    }
++    return prot;
++}
++
++/* instruction fetch hit ITLB entry ie: add what a data access would get */
++static int extra_prot_for_itlb_hit(CPUSH4State *env, const tlb_t *ie,
++                                   vaddr address, int use_asid)
++{
++    int u = find_tlb_entry(env, address, env->utlb, UTLB_SIZE, use_asid);
++
++    if (u >= 0 && tlb_entry_phys(&env->utlb[u], address)
++                  == tlb_entry_phys(ie, address)) {
++        return tlb_data_prot(env, &env->utlb[u]);
++    }
++    return 0;
++}
++
++/* data access hit UTLB entry ue: add PAGE_EXEC if a fetch would succeed */
++static int extra_prot_for_utlb_hit(CPUSH4State *env, const tlb_t *ue,
++                                   vaddr address, int use_asid)
++{
++    int i = find_tlb_entry(env, address, env->itlb, ITLB_SIZE, use_asid);
++
++    if (i == MMU_DTLB_MISS) {
++        /* silicon: ITLB miss, UTLB hit, copy, no exception */
++        return tlb_exec_allowed(env, ue) ? PAGE_EXEC : 0;
++    }
++    if (i >= 0 && tlb_exec_allowed(env, &env->itlb[i])
++        && tlb_entry_phys(&env->itlb[i], address)
++           == tlb_entry_phys(ue, address)) {
++        return PAGE_EXEC;
++    }
++    return 0;
++}
++
+ /* Match address against MMU
+    Return MMU_OK, MMU_DTLB_MISS_READ, MMU_DTLB_MISS_WRITE,
+    MMU_DTLB_INITIAL_WRITE, MMU_DTLB_VIOLATION_READ,
+@@ -359,7 +477,9 @@
+             if (!(env->sr & (1u << SR_MD)) && !(matching->pr & 2)) {
+                 n = MMU_ITLB_VIOLATION;
+             } else {
+-                *prot = PAGE_EXEC;
++                *prot = PAGE_EXEC
++                        | extra_prot_for_itlb_hit(env, matching, address,
++                                                  use_asid);
+             }
+         } else {
+             n = find_utlb_entry(env, address, use_asid);
+@@ -396,6 +516,8 @@
+                 if ((matching->pr & 1) && matching->d) {
+                     *prot |= PAGE_WRITE;
+                 }
++                *prot |= extra_prot_for_utlb_hit(env, matching, address,
++                                                 use_asid);
+             }
+         } else if (n == MMU_DTLB_MISS) {
+             n = (access_type == MMU_DATA_STORE)
+@@ -470,8 +592,7 @@
+ 
+     if (entry->v) {
+         /* Overwriting valid entry in utlb. */
+-        vaddr address = entry->vpn << 10;
+-        tlb_flush_page(cs, address);
++        cpu_sh4_flush_tlb_entry(env, entry);
+     }
+ 
+     /* Take values into cpu status from registers. */
+@@ -506,6 +627,57 @@
+     entry->tc   = (uint8_t)cpu_ptea_tc(env->ptea);
+ }
+ 
++/*
++ * PTEH.ASID write.  Silicon tags TLB entries with the ASID; the old code
++ * flushed the whole softmmu TLB (and jump cache) on every switch instead,
++ * i.e. on most QNX context switches.  Now each recently used ASID keeps its
++ * own pair of softmmu indexes (SH4_ASID_SLOTS); only a slot that is handed
++ * to a new ASID is flushed.  Every TLB/ITLB/UTLB change flushes the page in
++ * all slots (cpu_sh4_flush_tlb_entry), MMUCR.TI/AT/SV flush everything, so a
++ * slot only ever holds translations its ASID would get on silicon.
++ */
++void cpu_sh4_set_asid(CPUSH4State *env, uint8_t asid)
++{
++    CPUState *cs = env_cpu(env);
++    uint32_t cur = env->asid_slot, s, victim = 0;
++
++    /* the current slot holds the outgoing ASID (untagged after reset) */
++    if (env->slot_asid[cur] == 0) {
++        env->slot_asid[cur] = (env->pteh & PTEH_ASID_MASK) + 1;
++    }
++    for (s = 0; s < SH4_ASID_SLOTS; s++) {
++        if (env->slot_asid[s] == asid + 1) {
++            break;
++        }
++    }
++    if (s == SH4_ASID_SLOTS) {
++        /* least recently used slot (never the current one) */
++        uint32_t best = UINT32_MAX;
++        for (s = 0; s < SH4_ASID_SLOTS; s++) {
++            if (s != cur && env->slot_used[s] <= best) {
++                best = env->slot_used[s];
++                victim = s;
++            }
++        }
++        tlb_flush_by_mmuidx(cs, 3u << (2 * victim));
++        env->slot_asid[victim] = asid + 1;
++        s = victim;
++    }
++    env->slot_used[s] = ++env->slot_clock;
++    if (s != cur) {
++        env->asid_slot = s;
++        /*
++         * The slot is part of the TB flags.  A PTEH store is MMIO, which TCG
++         * always runs as the last instruction of its TB (cpu_io_recompile), so
++         * no instruction after it uses the old mmu_idx; cpu_exit makes the
++         * next TB, even a directly chained one, return to the main loop and
++         * be looked up with the new flags.  That matches silicon, which uses
++         * the new ASID from the next instruction (SH7785 HM, PTEH, IRMCR.R2=0).
++         */
++        cpu_exit(cs);
++    }
++}
++
+  void cpu_sh4_invalidate_tlb(CPUSH4State *s)
+ {
+     int i;
+@@ -546,8 +718,7 @@
+     tlb_t * entry = &s->itlb[index];
+     if (entry->v) {
+         /* Overwriting valid entry in itlb. */
+-        vaddr address = entry->vpn << 10;
+-        tlb_flush_page(env_cpu(s), address);
++        cpu_sh4_flush_tlb_entry(s, entry);
+     }
+     entry->asid = asid;
+     entry->vpn = vpn;
+@@ -588,8 +759,7 @@
+         /* ITLB Data Array 1 */
+         if (entry->v) {
+             /* Overwriting valid entry in utlb. */
+-            vaddr address = entry->vpn << 10;
+-            tlb_flush_page(env_cpu(s), address);
++            cpu_sh4_flush_tlb_entry(s, entry);
+         }
+         entry->ppn = (mem_value & 0x1ffffc00) >> 10;
+         entry->v   = (mem_value & 0x00000100) >> 8;
+@@ -631,7 +801,6 @@
+     if (associate) {
+         int i;
+         tlb_t * utlb_match_entry = NULL;
+-        int needs_tlb_flush = 0;
+ 
+         /* search UTLB */
+         for (i = 0; i < UTLB_SIZE; i++) {
+@@ -649,8 +818,10 @@
+                     s->tea = addr;
+                     break;
+                 }
+-                if (entry->v && !v)
+-                    needs_tlb_flush = 1;
++                if (entry->v != v || entry->d != d) {
++                    /* also D 1->0: drop a cached PAGE_WRITE */
++                    cpu_sh4_flush_tlb_entry(s, entry);
++                }
+                 entry->v = v;
+                 entry->d = d;
+                 utlb_match_entry = entry;
+@@ -663,8 +834,9 @@
+             tlb_t * entry = &s->itlb[i];
+             if (entry->vpn == vpn
+                 && (!use_asid || entry->asid == asid || entry->sh)) {
+-                if (entry->v && !v)
+-                    needs_tlb_flush = 1;
++                if (entry->v) {
++                    cpu_sh4_flush_tlb_entry(s, entry);
++                }
+                 if (utlb_match_entry)
+                     *entry = *utlb_match_entry;
+                 else
+@@ -673,18 +845,12 @@
+             }
+         }
+ 
+-        if (needs_tlb_flush) {
+-            tlb_flush_page(env_cpu(s), vpn << 10);
+-        }
+     } else {
+         int index = (addr & 0x00003f00) >> 8;
+         tlb_t * entry = &s->utlb[index];
+         if (entry->v) {
+-            CPUState *cs = env_cpu(s);
+-
+             /* Overwriting valid entry in utlb. */
+-            vaddr address = entry->vpn << 10;
+-            tlb_flush_page(cs, address);
++            cpu_sh4_flush_tlb_entry(s, entry);
+         }
+         entry->asid = asid;
+         entry->vpn = vpn;
+@@ -734,8 +900,7 @@
+         /* UTLB Data Array 1 */
+         if (entry->v) {
+             /* Overwriting valid entry in utlb. */
+-            vaddr address = entry->vpn << 10;
+-            tlb_flush_page(env_cpu(s), address);
++            cpu_sh4_flush_tlb_entry(s, entry);
+         }
+         entry->ppn = (mem_value & 0x1ffffc00) >> 10;
+         entry->v   = (mem_value & 0x00000100) >> 8;
+@@ -821,15 +986,32 @@
+     hwaddr physical;
+     int prot;
+ 
++    if (SH4_MMU_IDX_SLOT(mmu_idx) != env->asid_slot
++        && (env->mmucr & MMUCR_AT)
++        && (address < 0x80000000
++            || (address >= 0xc0000000 && address < 0xe0000000))) {
++        /*
++         * A translated access through the mmu_idx of a slot that is not
++         * current.  Not expected (see cpu_sh4_set_asid); should it happen,
++         * never fill a slot with another ASID's translation: restart the
++         * instruction in a TB with the current slot.
++         */
++        if (probe) {
++            return false;
++        }
++        cs->exception_index = -1;
++        cpu_loop_exit_restore(cs, retaddr);
++    }
++
+     /*
+      * get_physical_address() decides privilege from SR.MD, but the fetch of
+-     * an RTE delay slot runs privileged (mmu_idx 0, see sh4_cpu_mmu_index)
++     * an RTE delay slot runs privileged (even mmu_idx, see sh4_cpu_mmu_index)
+      * while RTE has already loaded SSR (MD=0) into SR.  Without this the
+      * slot fetch of a user-bound RTE (procnto 0x88048e9c) took an
+      * instruction address error whenever the kernel page was not in the
+      * softmmu TLB, killing the user process with SIGSEGV.
+      */
+-    if (mmu_idx == 0 && !(env->sr & (1u << SR_MD))) {
++    if (!SH4_MMU_IDX_IS_USER(mmu_idx) && !(env->sr & (1u << SR_MD))) {
+         env->sr |= (1u << SR_MD);
+         ret = get_physical_address(env, &physical, &prot, address, access_type);
+         env->sr &= ~(1u << SR_MD);
+diff -ru a/target/sh4/translate.c b/target/sh4/translate.c
+--- a/target/sh4/translate.c	2026-12-18 20:56:29
++++ b/target/sh4/translate.c	2026-12-18 20:56:29
+@@ -2203,7 +2203,10 @@
+ 
+     ctx->tbflags = tbflags = ctx->base.tb->flags;
+     ctx->envflags = tbflags & TB_FLAG_ENVFLAGS_MASK;
+-    ctx->memidx = (tbflags & (1u << SR_MD)) == 0 ? 1 : 0;
++    /* same rule as sh4_cpu_mmu_index(), from the TB flags */
++    ctx->memidx = 2 * ((tbflags & TB_FLAG_ASID_SLOT_MASK)
++                       >> TB_FLAG_ASID_SLOT_SHIFT)
++                  + ((tbflags & (1u << SR_MD)) == 0 ? 1 : 0);
+     /* We don't know if the delayed pc came from a dynamic or static branch,
+        so assume it is a dynamic branch.  */
+     ctx->delayed_pc = -1; /* use delayed pc from env pointer */

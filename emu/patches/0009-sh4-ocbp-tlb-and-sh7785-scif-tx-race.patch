@@ -1,0 +1,148 @@
+Subject: [PATCH 9/9] sh4: ocbp/ocbwb translate the operand (UTLB miss); sh7785 SCIF TX flag race
+
+Two nondeterministic failures of the m1 boot (see emu/m1-notes/stability.md):
+
+1. target/sh4/translate.c, op_helper.c, helper.h: ocbp / ocbwb were plain
+   no-ops. On SH-4/SH-4A they still translate the operand address and raise
+   a data TLB miss (read) / protection violation. procnto's general
+   exception entry (VBR+0x100 fast path, used for the emulated privileged
+   instructions of devc-sersci) executes "stc spc,r1; ocbp @r1; ..." purely to
+   pull the user page of the faulting instruction into the UTLB, then does
+   "mov.w @r1,r0" to read the instruction. Without the TLB side effect the
+   mov.w took the TLB miss itself; the miss handler (VBR+0x400) uses banked
+   r0/r1/r2/r6 as scratch, so the retried mov.w ran with r1 = 0xff000000
+   (PTEH) -> 16-bit reads of PTEH/PTEL, garbage opcode -> kernel state
+   corruption -> exception with SR.BL=1 -> guest reset. Now helper_ocbp()
+   probes the address as a read (probe_read: no data access, no MMIO side
+   effects) with the faulting PC restored.
+2. hw/char/sh_serial.c (SH7785 SCIF only): the TX drain timer (20 us of
+   virtual time) could fire between the guest's "write SCFTDR" and its
+   following "clear TDFE/TEND" when the vCPU thread was descheduled; the
+   clear then erased the flag for good and the polled putc loop of the
+   startup (or an ISR-driven TX) stalled forever. A clear that arrives
+   while the timer has set the flags since the guest's last SCFSR read
+   is now treated as having happened first: the flags are kept, once.
+
+---
+--- a/hw/char/sh_serial.c
++++ b/hw/char/sh_serial.c
+@@ -69,6 +69,7 @@
+ 
+     CharFrontend chr;
+     QEMUTimer fifo_timeout_timer;
++    bool tx_unseen;     /* drain timer set TDFE/TEND since the last SCFSR read */
+     QEMUTimer tx_timer; /* SH7785 SCIF: transmit FIFO drain */
+     uint64_t etu; /* Elementary Time Unit (ns) */
+ 
+@@ -116,6 +117,7 @@
+     SHSerialState *s = opaque;
+ 
+     s->flags |= SH_SERIAL_FLAG_TDE | SH_SERIAL_FLAG_TEND;
++    s->tx_unseen = true;
+     sh_serial_update_txi(s);
+ }
+ 
+@@ -162,6 +164,7 @@
+         s->flags &= ~SH_SERIAL_FLAG_TDE;
+         if (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) {
+             s->flags &= ~SH_SERIAL_FLAG_TEND;
++            s->tx_unseen = false;
+             sh_serial_update_txi(s);
+             timer_mod(&s->tx_timer,
+                       qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 20 * 1000);
+@@ -176,6 +179,21 @@
+     if (s->feat & SH_SERIAL_FEAT_SCIF) {
+         switch (offs) {
+         case 0x10: /* FSR */
++            if ((s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) && s->tx_unseen &&
++                (!(val & (1 << 5)) || !(val & (1 << 6)))) {
++                /*
++                 * The drain timer fired after the guest's last SCFSR read and
++                 * before this clear.  On silicon a byte takes ~87 us to shift
++                 * out, so the clear that follows "write SCFTDR" always lands
++                 * before the flag is set again; with a 20 us virtual-time
++                 * timer a descheduled vCPU thread loses that race and the
++                 * clear would erase the flag for good (polled putc then spins
++                 * forever, ISR-driven TX stalls).  Treat the clear as having
++                 * come first: keep the flags, once.
++                 */
++                s->tx_unseen = false;
++                val |= (1 << 5) | (1 << 6);
++            }
+             if (!(val & (1 << 6))) {
+                 s->flags &= ~SH_SERIAL_FLAG_TEND;
+             }
+@@ -287,6 +305,7 @@
+             ret = s->scr;
+             break;
+         case 0x10: /* FSR */
++            s->tx_unseen = false;
+             ret = 0;
+             if (s->flags & SH_SERIAL_FLAG_TEND) {
+                 ret |= (1 << 6);
+@@ -446,6 +465,7 @@
+ 
+     s->flags = SH_SERIAL_FLAG_TEND | SH_SERIAL_FLAG_TDE;
+     timer_del(&s->tx_timer);
++    s->tx_unseen = false;
+     s->rtrg = 1;
+ 
+     s->smr = 0;
+--- a/target/sh4/translate.c
++++ b/target/sh4/translate.c
+@@ -1575,9 +1575,10 @@
+         return;
+     case 0x00a3: /* ocbp @Rn */
+     case 0x00b3: /* ocbwb @Rn */
+-        /* These instructions are supposed to do nothing in case of
+-           a cache miss. Given that we only partially emulate caches
+-           it is safe to simply ignore them. */
++        /* Nothing to do for the (unmodelled) cache, but the operand
++           address is still translated: UTLB miss / protection exceptions
++           are architecturally visible and relied upon by procnto. */
++        gen_helper_ocbp(tcg_env, REG(B11_8));
+         return;
+     case 0x0083: /* pref @Rn */
+         return;
+--- a/target/sh4/op_helper.c
++++ b/target/sh4/op_helper.c
+@@ -21,6 +21,7 @@
+ #include "exec/helper-proto.h"
+ #include "accel/tcg/cpu-ldst.h"
+ #include "accel/tcg/cpu-loop.h"
++#include "accel/tcg/probe.h"
+ #include "fpu/softfloat.h"
+ 
+ #ifndef CONFIG_USER_ONLY
+@@ -133,6 +134,21 @@
+         if (current == NULL)
+             env->movcal_backup_tail = &(env->movcal_backup);
+     }
++}
++
++/*
++ * ocbp/ocbwb: no cache is modelled, but the address is still translated by
++ * the MMU, so a UTLB miss / read protection violation is raised like on
++ * silicon (the operand is treated as a read access).  procnto's general
++ * exception entry depends on it: it does "ocbp @spc" to pull the user page
++ * of the faulting instruction into the UTLB, then reads the instruction with
++ * the TLB-miss handler's scratch banked registers live.  Nothing is accessed
++ * (probe only), so MMIO addresses have no side effects.
++ */
++void helper_ocbp(CPUSH4State *env, uint32_t address)
++{
++    unsigned mmu_idx = cpu_mmu_index(env_cpu(env), false);
++    probe_read(env, address, 1, mmu_idx, GETPC());
+ }
+ 
+ void helper_ocbi(CPUSH4State *env, uint32_t address)
+--- a/target/sh4/helper.h
++++ b/target/sh4/helper.h
+@@ -10,6 +10,7 @@
+ DEF_HELPER_3(movcal, void, env, i32, i32)
+ DEF_HELPER_1(discard_movcal_backup, void, env)
+ DEF_HELPER_2(ocbi, void, env, i32)
++DEF_HELPER_2(ocbp, void, env, i32)
+ 
+ DEF_HELPER_3(macl, void, env, s32, s32)
+ DEF_HELPER_3(macw, void, env, s32, s32)

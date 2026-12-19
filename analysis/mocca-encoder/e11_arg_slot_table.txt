@@ -1,0 +1,182 @@
+
+/work/mocca_enc_zkxmdfe6.bin:     file format binary
+
+Disassembly of section .data:
+
+08053f10 <.data>:
+ 8053f10:	86 2f       	mov.l	r8,@-r15
+ 8053f12:	43 68       	mov	r4,r8
+ 8053f14:	e6 2f       	mov.l	r14,@-r15
+ 8053f16:	07 d0       	mov.l	0x8053f34,r0	! 0x8055710   ; text? 0x8055710
+ 8053f18:	22 4f       	sts.l	pr,@-r15
+ 8053f1a:	0a 91       	mov.w	0x8053f32,r1	! 0x128
+ 8053f1c:	f3 6e       	mov	r15,r14
+ 8053f1e:	0b 40       	jsr	@r0
+ 8053f20:	1c 34       	add	r1,r4
+ 8053f22:	05 d5       	mov.l	0x8053f38,r5	! 0xc0000007
+ 8053f24:	83 64       	mov	r8,r4
+ 8053f26:	05 d1       	mov.l	0x8053f3c,r1	! 0x8053bd0   ; text? 0x8053bd0
+ 8053f28:	e3 6f       	mov	r14,r15
+ 8053f2a:	26 4f       	lds.l	@r15+,pr
+ 8053f2c:	f6 6e       	mov.l	@r15+,r14
+ 8053f2e:	2b 41       	jmp	@r1
+ 8053f30:	f6 68       	mov.l	@r15+,r8
+ 8053f32:	28 01       	.word 0x0128
+ 8053f34:	10 57       	mov.l	@(0,r1),r7
+ 8053f36:	05 08       	mov.w	r0,@(r0,r8)
+ 8053f38:	07 00       	mul.l	r0,r0
+ 8053f3a:	00 c0       	mov.b	r0,@(0,gbr)
+ 8053f3c:	d0 3b       	cmp/eq	r13,r11
+ 8053f3e:	05 08       	mov.w	r0,@(r0,r8)
+ 8053f40:	86 2f       	mov.l	r8,@-r15
+ 8053f42:	43 68       	mov	r4,r8
+ 8053f44:	e6 2f       	mov.l	r14,@-r15
+ 8053f46:	07 d0       	mov.l	0x8053f64,r0	! 0x805649c   ; text? 0x805649c
+ 8053f48:	22 4f       	sts.l	pr,@-r15
+ 8053f4a:	0a 91       	mov.w	0x8053f62,r1	! 0x114
+ 8053f4c:	f3 6e       	mov	r15,r14
+ 8053f4e:	0b 40       	jsr	@r0
+ 8053f50:	1c 34       	add	r1,r4
+ 8053f52:	05 d5       	mov.l	0x8053f68,r5	! 0xc0000006
+ 8053f54:	83 64       	mov	r8,r4
+ 8053f56:	05 d1       	mov.l	0x8053f6c,r1	! 0x8053bd0   ; text? 0x8053bd0
+ 8053f58:	e3 6f       	mov	r14,r15
+ 8053f5a:	26 4f       	lds.l	@r15+,pr
+ 8053f5c:	f6 6e       	mov.l	@r15+,r14
+ 8053f5e:	2b 41       	jmp	@r1
+ 8053f60:	f6 68       	mov.l	@r15+,r8
+ 8053f62:	14 01       	mov.b	r1,@(r0,r1)
+ 8053f64:	9c 64       	extu.b	r9,r4
+ 8053f66:	05 08       	mov.w	r0,@(r0,r8)
+ 8053f68:	06 00       	mov.l	r0,@(r0,r0)
+ 8053f6a:	00 c0       	mov.b	r0,@(0,gbr)
+ 8053f6c:	d0 3b       	cmp/eq	r13,r11
+ 8053f6e:	05 08       	mov.w	r0,@(r0,r8)
+ 8053f70:	86 2f       	mov.l	r8,@-r15
+ 8053f72:	43 68       	mov	r4,r8
+ 8053f74:	e6 2f       	mov.l	r14,@-r15
+ 8053f76:	07 d0       	mov.l	0x8053f94,r0	! 0x8055f58   ; text? 0x8055f58
+ 8053f78:	22 4f       	sts.l	pr,@-r15
+ 8053f7a:	0a 91       	mov.w	0x8053f92,r1	! 0x100
+ 8053f7c:	f3 6e       	mov	r15,r14
+ 8053f7e:	0b 40       	jsr	@r0
+ 8053f80:	1c 34       	add	r1,r4
+ 8053f82:	05 d5       	mov.l	0x8053f98,r5	! 0xc0000005
+ 8053f84:	83 64       	mov	r8,r4
+ 8053f86:	05 d1       	mov.l	0x8053f9c,r1	! 0x8053bd0   ; text? 0x8053bd0
+ 8053f88:	e3 6f       	mov	r14,r15
+ 8053f8a:	26 4f       	lds.l	@r15+,pr
+ 8053f8c:	f6 6e       	mov.l	@r15+,r14
+ 8053f8e:	2b 41       	jmp	@r1
+ 8053f90:	f6 68       	mov.l	@r15+,r8
+ 8053f92:	00 01       	.word 0x0100
+ 8053f94:	58 5f       	mov.l	@(32,r5),r15
+ 8053f96:	05 08       	mov.w	r0,@(r0,r8)
+ 8053f98:	05 00       	mov.w	r0,@(r0,r0)
+ 8053f9a:	00 c0       	mov.b	r0,@(0,gbr)
+ 8053f9c:	d0 3b       	cmp/eq	r13,r11
+ 8053f9e:	05 08       	mov.w	r0,@(r0,r8)
+ 8053fa0:	86 2f       	mov.l	r8,@-r15
+ 8053fa2:	43 68       	mov	r4,r8
+ 8053fa4:	e6 2f       	mov.l	r14,@-r15
+ 8053fa6:	07 d0       	mov.l	0x8053fc4,r0	! 0x8055f58   ; text? 0x8055f58
+ 8053fa8:	22 4f       	sts.l	pr,@-r15
+ 8053faa:	0a 91       	mov.w	0x8053fc2,r1	! 0xec
+ 8053fac:	f3 6e       	mov	r15,r14
+ 8053fae:	0b 40       	jsr	@r0
+ 8053fb0:	1c 34       	add	r1,r4
+ 8053fb2:	05 d5       	mov.l	0x8053fc8,r5	! 0xc0000004
+ 8053fb4:	83 64       	mov	r8,r4
+ 8053fb6:	05 d1       	mov.l	0x8053fcc,r1	! 0x8053bd0   ; text? 0x8053bd0
+ 8053fb8:	e3 6f       	mov	r14,r15
+ 8053fba:	26 4f       	lds.l	@r15+,pr
+ 8053fbc:	f6 6e       	mov.l	@r15+,r14
+ 8053fbe:	2b 41       	jmp	@r1
+ 8053fc0:	f6 68       	mov.l	@r15+,r8
+ 8053fc2:	ec 00       	mov.b	@(r0,r14),r0
+ 8053fc4:	58 5f       	mov.l	@(32,r5),r15
+ 8053fc6:	05 08       	mov.w	r0,@(r0,r8)
+ 8053fc8:	04 00       	mov.b	r0,@(r0,r0)
+ 8053fca:	00 c0       	mov.b	r0,@(0,gbr)
+ 8053fcc:	d0 3b       	cmp/eq	r13,r11
+ 8053fce:	05 08       	mov.w	r0,@(r0,r8)
+ 8053fd0:	86 2f       	mov.l	r8,@-r15
+ 8053fd2:	43 68       	mov	r4,r8
+ 8053fd4:	e6 2f       	mov.l	r14,@-r15
+ 8053fd6:	07 d0       	mov.l	0x8053ff4,r0	! 0x8052a24   ; text? 0x8052a24
+ 8053fd8:	22 4f       	sts.l	pr,@-r15
+ 8053fda:	0a 91       	mov.w	0x8053ff2,r1	! 0xac
+ 8053fdc:	f3 6e       	mov	r15,r14
+ 8053fde:	0b 40       	jsr	@r0
+ 8053fe0:	1c 34       	add	r1,r4
+ 8053fe2:	05 d5       	mov.l	0x8053ff8,r5	! 0xc0000003
+ 8053fe4:	83 64       	mov	r8,r4
+ 8053fe6:	05 d1       	mov.l	0x8053ffc,r1	! 0x8053bd0   ; text? 0x8053bd0
+ 8053fe8:	e3 6f       	mov	r14,r15
+ 8053fea:	26 4f       	lds.l	@r15+,pr
+ 8053fec:	f6 6e       	mov.l	@r15+,r14
+ 8053fee:	2b 41       	jmp	@r1
+ 8053ff0:	f6 68       	mov.l	@r15+,r8
+ 8053ff2:	ac 00       	mov.b	@(r0,r10),r0
+ 8053ff4:	24 2a       	mov.b	r2,@-r10
+ 8053ff6:	05 08       	mov.w	r0,@(r0,r8)
+ 8053ff8:	03 00       	bsrf	r0
+ 8053ffa:	00 c0       	mov.b	r0,@(0,gbr)
+ 8053ffc:	d0 3b       	cmp/eq	r13,r11
+ 8053ffe:	05 08       	mov.w	r0,@(r0,r8)
+ 8054000:	86 2f       	mov.l	r8,@-r15
+ 8054002:	43 68       	mov	r4,r8
+ 8054004:	e6 2f       	mov.l	r14,@-r15
+ 8054006:	6c 74       	add	#108,r4
+ 8054008:	05 d0       	mov.l	0x8054020,r0	! 0x8052a24   ; text? 0x8052a24
+ 805400a:	22 4f       	sts.l	pr,@-r15
+ 805400c:	0b 40       	jsr	@r0
+ 805400e:	f3 6e       	mov	r15,r14
+ 8054010:	04 d5       	mov.l	0x8054024,r5	! 0xc0000002
+ 8054012:	83 64       	mov	r8,r4
+ 8054014:	04 d1       	mov.l	0x8054028,r1	! 0x8053bd0   ; text? 0x8053bd0
+ 8054016:	e3 6f       	mov	r14,r15
+ 8054018:	26 4f       	lds.l	@r15+,pr
+ 805401a:	f6 6e       	mov.l	@r15+,r14
+ 805401c:	2b 41       	jmp	@r1
+ 805401e:	f6 68       	mov.l	@r15+,r8
+ 8054020:	24 2a       	mov.b	r2,@-r10
+ 8054022:	05 08       	mov.w	r0,@(r0,r8)
+ 8054024:	02 00       	stc	sr,r0
+ 8054026:	00 c0       	mov.b	r0,@(0,gbr)
+ 8054028:	d0 3b       	cmp/eq	r13,r11
+ 805402a:	05 08       	mov.w	r0,@(r0,r8)
+ 805402c:	86 2f       	mov.l	r8,@-r15
+ 805402e:	43 68       	mov	r4,r8
+ 8054030:	e6 2f       	mov.l	r14,@-r15
+ 8054032:	5c 74       	add	#92,r4
+ 8054034:	05 d0       	mov.l	0x805404c,r0	! 0x8052980   ; text? 0x8052980
+ 8054036:	22 4f       	sts.l	pr,@-r15
+ 8054038:	0b 40       	jsr	@r0
+ 805403a:	f3 6e       	mov	r15,r14
+ 805403c:	04 d5       	mov.l	0x8054050,r5	! 0xc0000001
+ 805403e:	83 64       	mov	r8,r4
+ 8054040:	04 d1       	mov.l	0x8054054,r1	! 0x8053bd0   ; text? 0x8053bd0
+ 8054042:	e3 6f       	mov	r14,r15
+ 8054044:	26 4f       	lds.l	@r15+,pr
+ 8054046:	f6 6e       	mov.l	@r15+,r14
+ 8054048:	2b 41       	jmp	@r1
+ 805404a:	f6 68       	mov.l	@r15+,r8
+ 805404c:	80 29       	mov.b	r8,@r9
+ 805404e:	05 08       	mov.w	r0,@(r0,r8)
+ 8054050:	01 00       	.word 0x0001
+ 8054052:	00 c0       	mov.b	r0,@(0,gbr)
+ 8054054:	d0 3b       	cmp/eq	r13,r11
+ 8054056:	05 08       	mov.w	r0,@(r0,r8)
+ 8054058:	86 2f       	mov.l	r8,@-r15
+ 805405a:	43 68       	mov	r4,r8
+ 805405c:	e6 2f       	mov.l	r14,@-r15
+ 805405e:	48 74       	add	#72,r4
+ 8054060:	05 d0       	mov.l	0x8054078,r0   ; text? 0x8055f58
+ 8054062:	22 4f       	sts.l	pr,@-r15
+ 8054064:	0b 40       	jsr	@r0
+ 8054066:	f3 6e       	mov	r15,r14
+ 8054068:	04 d5       	mov.l	0x805407c,r5
+ 805406a:	83 64       	mov	r8,r4
+ 805406c:	04 d1       	mov.l	0x8054080,r1   ; text? 0x8053bd0
+ 805406e:	e3 6f       	mov	r14,r15

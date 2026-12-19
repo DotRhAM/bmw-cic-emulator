@@ -1,0 +1,233 @@
+Subject: [PATCH 15] sh_intc / sh7785: INT2PRI level 0/1 masks, clear registers read 0, reserved bits, USERIMASK
+
+SH7785 Hardware Manual (REJ09B0261), INTC, section 10:
+- INT2PRI0-9 (PDF p. 332-333): 5-bit priority fields in bits 28-24/20-16/
+  12-8/4-0, "H'00 and H'01 mask the interrupt request". The model enabled a
+  source for any non-zero field. New intc_prio_reg.mask_level (1 for
+  INT2PRI, 0 for the SH7750 family and INTPRI) and .wmask (reserved bits
+  read 0).
+- INTMSKCLR0-2, INT2MSKCR (p. 323-325, 344): read as 0 / undefined; the
+  model returned the current mask. Clear registers of a set/clear pair now
+  read 0 (SH7750/51 INTMSKCLR00 likewise).
+- INTMSK1 bits 29-24 and INT2MSKR bits 31-29 "are always read as 1"
+  (p. 318, 342): new intc_mask_reg.ones.
+- ICR0 writable bits MAI/NMIB/NMIE/IRLM0/IRLM1/LVLMODE only, ICR1 bits 31-16
+  only, NMIFCR.NMIFL clears by writing 0 only, USERIMASK is writable only
+  when bits 31-24 are written as H'A5 and keeps UIMASK (bits 7-4) only.
+Plain diff -u against the tree after 0014; apply with patch -p1.
+
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -180,7 +180,8 @@
+       { IRQ0, IRQ1, IRQ2, IRQ3, IRQ4, IRQ5, IRQ6, IRQ7 } },
+ 
+     { 0xffd00048, 0xffd00068, 32, /* INTMSK1 / INTMSKCLR1 (IRL pin groups) */
+-      { IRL3_0, IRL7_4 } },
++      { IRL3_0, IRL7_4 },
++      .ones = 0x3f000000 },     /* bits 29-24 always read 1 */
+ 
+     { 0xffd40080, 0xffd40084, 32, /* INTMSK2 / INTMSKCLR2 */
+       { IRL0_LLLL, IRL0_LLLH, IRL0_LLHL, IRL0_LLHH,
+@@ -197,24 +198,42 @@
+       { 0, 0, 0, GDTA, DU, SSI1, SSI0, GPIO,
+         FLCTL, MMCIF, HSPI, SIOF, PCIC5, PCIINTD, PCIINTC, PCIINTB,
+         PCIINTA, PCISERR, HAC1, HAC0, DMAC1, DMAC0, HUDI, WDT,
+-        SCIF5, SCIF4, SCIF3, SCIF2, SCIF1, SCIF0, TMU345, TMU012 } },
++        SCIF5, SCIF4, SCIF3, SCIF2, SCIF1, SCIF0, TMU345, TMU012 },
++      .ones = 0xe0000000 },     /* bits 31-29 always read 1 */
+ };
+ 
+-/* A source is enabled while its priority field is non-zero. */
++/*
++ * INTPRI: 4-bit fields, a source is enabled while its field is non-zero.
++ * INT2PRI0-9: 5-bit priority fields in bits 28-24/20-16/12-8/4-0 (the other
++ * bits read 0); a field value of H'00 or H'01 masks the source (manual
++ * section 10.3.3, PDF p. 332).
++ */
++#define PRI5  0x1f1f1f1f
++#define PRI5_3 0x1f1f1f00       /* last field reserved */
+ static struct intc_prio_reg prio_registers[] = {
+     { 0xffd00010, 0, 32, 4, /* INTPRI */   { IRQ0, IRQ1, IRQ2, IRQ3,
+                                              IRQ4, IRQ5, IRQ6, IRQ7 } },
+-    { 0xffd40000, 0, 32, 8, /* INT2PRI0 */ { TMU0, TMU1, TMU2, TMU2_TICPI } },
+-    { 0xffd40004, 0, 32, 8, /* INT2PRI1 */ { TMU3, TMU4, TMU5, } },
+-    { 0xffd40008, 0, 32, 8, /* INT2PRI2 */ { SCIF0, SCIF1, SCIF2, SCIF3 } },
+-    { 0xffd4000c, 0, 32, 8, /* INT2PRI3 */ { SCIF4, SCIF5, WDT, } },
+-    { 0xffd40010, 0, 32, 8, /* INT2PRI4 */ { HUDI, DMAC0, DMAC1, } },
+-    { 0xffd40014, 0, 32, 8, /* INT2PRI5 */ { HAC0, HAC1, PCISERR, PCIINTA } },
++    { 0xffd40000, 0, 32, 8, /* INT2PRI0 */ { TMU0, TMU1, TMU2, TMU2_TICPI },
++      .wmask = PRI5, .mask_level = 1 },
++    { 0xffd40004, 0, 32, 8, /* INT2PRI1 */ { TMU3, TMU4, TMU5, },
++      .wmask = PRI5_3, .mask_level = 1 },
++    { 0xffd40008, 0, 32, 8, /* INT2PRI2 */ { SCIF0, SCIF1, SCIF2, SCIF3 },
++      .wmask = PRI5, .mask_level = 1 },
++    { 0xffd4000c, 0, 32, 8, /* INT2PRI3 */ { SCIF4, SCIF5, WDT, },
++      .wmask = PRI5_3, .mask_level = 1 },
++    { 0xffd40010, 0, 32, 8, /* INT2PRI4 */ { HUDI, DMAC0, DMAC1, },
++      .wmask = PRI5_3, .mask_level = 1 },
++    { 0xffd40014, 0, 32, 8, /* INT2PRI5 */ { HAC0, HAC1, PCISERR, PCIINTA },
++      .wmask = PRI5, .mask_level = 1 },
+     { 0xffd40018, 0, 32, 8, /* INT2PRI6 */ { PCIINTB, PCIINTC, PCIINTD,
+-                                             PCIC5 } },
+-    { 0xffd4001c, 0, 32, 8, /* INT2PRI7 */ { SIOF, HSPI, MMCIF, } },
+-    { 0xffd40020, 0, 32, 8, /* INT2PRI8 */ { FLCTL, GPIO, SSI0, SSI1, } },
+-    { 0xffd40024, 0, 32, 8, /* INT2PRI9 */ { DU, GDTA, } },
++                                             PCIC5 },
++      .wmask = PRI5, .mask_level = 1 },
++    { 0xffd4001c, 0, 32, 8, /* INT2PRI7 */ { SIOF, HSPI, MMCIF, },
++      .wmask = PRI5_3, .mask_level = 1 },
++    { 0xffd40020, 0, 32, 8, /* INT2PRI8 */ { FLCTL, GPIO, SSI0, SSI1, },
++      .wmask = PRI5, .mask_level = 1 },
++    { 0xffd40024, 0, 32, 8, /* INT2PRI9 */ { DU, GDTA, },
++      .wmask = 0x1f1f0000, .mask_level = 1 },
+ };
+ 
+ /*
+@@ -308,18 +327,21 @@
+ 
+     switch (offs) {
+     case INTC_ICR0:
+-        s->icr0 = val;
++        /* writable: MAI, NMIB, NMIE, IRLM0, IRLM1, LVLMODE (p. 309-311) */
++        s->icr0 = val & 0x43e00000;
+         return;
+     case INTC_ICR1:
+-        s->icr1 = val;
++        s->icr1 = val & 0xffff0000;     /* IRQ0S-IRQ7S (p. 312) */
+         return;
+     case INTC_INTREQ:
+         return;         /* write 0 to clear request flags: none are set */
+     case INTC_NMIFCR:
+-        s->nmifcr = val;
++        s->nmifcr &= val | ~0x00010000; /* NMIFL: only 0 can be written */
+         return;
+     case INTC_USERIMASK:
+-        s->userimask = val;
++        if ((val >> 24) == 0xa5) {      /* write code H'A5, UIMASK 7-4 */
++            s->userimask = val & 0xf0;
++        }
+         return;
+     case INTC_INT2GPIC:
+         s->int2gpic = val;
+--- a/hw/intc/sh_intc.c
++++ b/hw/intc/sh_intc.c
+@@ -127,7 +127,9 @@
+                            intc_enum **enums,
+                            unsigned int *first,
+                            unsigned int *width,
+-                           unsigned int *modep)
++                           unsigned int *modep,
++                           unsigned long *extrap,
++                           unsigned int *levelp)
+ {
+     SHIntCMode mode;
+     unsigned int i;
+@@ -145,6 +147,8 @@
+                 *enums = mr->enum_ids;
+                 *first = mr->reg_width - 1;
+                 *width = 1;
++                *extrap = mr->ones;
++                *levelp = 0;
+                 return;
+             }
+         }
+@@ -161,6 +165,8 @@
+                 *enums = pr->enum_ids;
+                 *first = pr->reg_width / pr->field_width - 1;
+                 *width = pr->field_width;
++                *extrap = pr->wmask ? pr->wmask : ~0UL;
++                *levelp = pr->mask_level;
+                 return;
+             }
+         }
+@@ -203,10 +209,15 @@
+     unsigned int width;
+     unsigned int mode;
+     unsigned long *valuep;
++    unsigned long extra;
++    unsigned int level;
+ 
+     sh_intc_locate(desc, (unsigned long)offset, &valuep,
+-                   &enum_ids, &first, &width, &mode);
++                   &enum_ids, &first, &width, &mode, &extra, &level);
+     trace_sh_intc_read(size, (uint64_t)offset, *valuep);
++    if (mode == INTC_MODE_DUAL_CLR) {
++        return 0;       /* the clear register of a set/clear pair reads 0 */
++    }
+     return *valuep;
+ }
+ 
+@@ -222,12 +233,17 @@
+     unsigned int k;
+     unsigned long mask;
+     unsigned long defined = 0;
++    unsigned long extra;
++    unsigned int level;
+     bool is_prio;
+ 
+     trace_sh_intc_write(size, (uint64_t)offset, value);
+     sh_intc_locate(desc, (unsigned long)offset, &valuep,
+-                   &enum_ids, &first, &width, &mode);
++                   &enum_ids, &first, &width, &mode, &extra, &level);
+     is_prio = mode & INTC_MODE_IS_PRIO;
++    if (is_prio) {
++        value &= extra;     /* unimplemented bits read 0 */
++    }
+     switch (mode) {
+     case INTC_MODE_ENABLE_REG | INTC_MODE_IS_PRIO:
+         break;
+@@ -252,11 +268,16 @@
+ 
+         /*
+          * Priority registers: a source is enabled while its priority field
+-         * is non-zero (the level itself is not modelled).  Mask registers:
+-         * a set bit masks the source.
++         * is above the register's mask level (0, or 1 on the SH7785 INT2PRI:
++         * "H'00 and H'01 mask the interrupt request"); the level itself is
++         * not modelled.  Mask registers: a set bit masks the source.
+          */
+-        old_on = is_prio ? (*valuep & mask) != 0 : (*valuep & mask) == 0;
+-        new_on = is_prio ? (value & mask) != 0 : (value & mask) == 0;
++        old_on = is_prio ?
++            ((*valuep & mask) >> ((first - k) * width)) > level :
++            (*valuep & mask) == 0;
++        new_on = is_prio ?
++            ((value & mask) >> ((first - k) * width)) > level :
++            (value & mask) == 0;
+         if (old_on != new_on) {
+             sh_intc_toggle_mask(desc, enum_ids[k], new_on, 0);
+         }
+@@ -264,6 +285,7 @@
+ 
+     if (!is_prio) {
+         value &= defined; /* bits without a source read as 0 */
++        value |= extra;   /* except reserved-as-1 bits */
+     }
+     *valuep = value;
+ }
+@@ -449,6 +471,7 @@
+                     mr->value |= 1UL << (mr->reg_width - 1 - k);
+                 }
+             }
++            mr->value |= mr->ones;
+ 
+             j += sh_intc_register(sysmem, desc, mr->set_reg, "mask", "set", j);
+             j += sh_intc_register(sysmem, desc, mr->clr_reg, "mask", "clr", j);
+--- a/include/hw/sh4/sh_intc.h
++++ b/include/hw/sh4/sh_intc.h
+@@ -23,12 +23,15 @@
+     unsigned long set_reg, clr_reg, reg_width;
+     intc_enum enum_ids[32];
+     unsigned long value;
++    unsigned long ones;     /* bits that always read 1 (reserved-as-1) */
+ };
+ 
+ struct intc_prio_reg {
+     unsigned long set_reg, clr_reg, reg_width, field_width;
+     intc_enum enum_ids[16];
+     unsigned long value;
++    unsigned long wmask;    /* implemented bits, 0 = all */
++    unsigned int mask_level; /* a field <= this level masks the source */
+ };
+ 
+ #define _INTC_ARRAY(a) a, ARRAY_SIZE(a)

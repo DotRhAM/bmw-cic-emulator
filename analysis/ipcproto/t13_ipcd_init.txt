@@ -1,0 +1,126 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+08380608 <.data>:
+ 8380608:	86 2f       	mov.l	r8,@-r15
+ 838060a:	68 e0       	mov	#104,r0
+ 838060c:	96 2f       	mov.l	r9,@-r15
+ 838060e:	a6 2f       	mov.l	r10,@-r15
+ 8380610:	43 6a       	mov	r4,r10
+ 8380612:	b6 2f       	mov.l	r11,@-r15
+ 8380614:	00 eb       	mov	#0,r11
+ 8380616:	c6 2f       	mov.l	r12,@-r15
+ 8380618:	53 6c       	mov	r5,r12
+ 838061a:	d6 2f       	mov.l	r13,@-r15
+ 838061c:	63 6d       	mov	r6,r13
+ 838061e:	e6 2f       	mov.l	r14,@-r15
+ 8380620:	22 4f       	sts.l	pr,@-r15
+ 8380622:	35 d1       	mov.l	0x83806f8,r1   ; text? 0x8070150
+ 8380624:	94 7f       	add	#-108,r15
+ 8380626:	f3 6e       	mov	r15,r14
+ 8380628:	34 d5       	mov.l	0x83806fc,r5   ; data
+ 838062a:	76 0e       	mov.l	r7,@(r0,r14)
+ 838062c:	0b 41       	jsr	@r1
+ 838062e:	e3 64       	mov	r14,r4
+ 8380630:	33 d0       	mov.l	0x8380700,r0   ; text? 0x82306d0
+ 8380632:	e3 69       	mov	r14,r9
+ 8380634:	5b 98       	mov.w	0x83806ee,r8	! 0xffc
+ 8380636:	0b 40       	jsr	@r0
+ 8380638:	04 79       	add	#4,r9
+ 838063a:	03 66       	mov	r0,r6
+ 838063c:	31 d0       	mov.l	0x8380704,r0   ; IMPORT sprintf
+ 838063e:	03 e7       	mov	#3,r7
+ 8380640:	93 64       	mov	r9,r4
+ 8380642:	31 d5       	mov.l	0x8380708,r5   ; "%s%u"
+ 8380644:	0b 40       	jsr	@r0
+ 8380646:	ac 38       	add	r10,r8
+ 8380648:	30 d1       	mov.l	0x838070c,r1   ; text? 0x8070740
+ 838064a:	e3 64       	mov	r14,r4
+ 838064c:	30 d5       	mov.l	0x8380710,r5   ; "IPCD::init() - open %s"
+ 838064e:	0b 41       	jsr	@r1
+ 8380650:	93 66       	mov	r9,r6
+ 8380652:	30 d0       	mov.l	0x8380714,r0   ; text? 0x8395870
+ 8380654:	4c 95       	mov.w	0x83806f0,r5	! 0x2082
+ 8380656:	0b 40       	jsr	@r0
+ 8380658:	93 64       	mov	r9,r4
+ 838065a:	ff 88       	cmp/eq	#-1,r0
+ 838065c:	0e 8d       	bt.s	0x838067c
+ 838065e:	06 18       	mov.l	r0,@(24,r8)
+ 8380660:	03 64       	mov	r0,r4
+ 8380662:	2d d0       	mov.l	0x8380718,r0   ; text? 0x8395c78
+ 8380664:	45 95       	mov.w	0x83806f2,r5	! 0x1388
+ 8380666:	0b 40       	jsr	@r0
+ 8380668:	09 00       	nop	
+ 838066a:	15 40       	cmp/pl	r0
+ 838066c:	0b 89       	bt	0x8380686
+ 838066e:	e3 64       	mov	r14,r4
+ 8380670:	2a d1       	mov.l	0x838071c,r1   ; text? 0x80705b8
+ 8380672:	2b d5       	mov.l	0x8380720,r5   ; text? 0x849c5fc
+ 8380674:	0b 41       	jsr	@r1
+ 8380676:	02 eb       	mov	#2,r11
+ 8380678:	06 a0       	bra	0x8380688
+ 838067a:	7c e2       	mov	#124,r2
+ 838067c:	27 d1       	mov.l	0x838071c,r1   ; text? 0x80705b8
+ 838067e:	e3 64       	mov	r14,r4
+ 8380680:	28 d5       	mov.l	0x8380724,r5   ; text? 0x849c630
+ 8380682:	0b 41       	jsr	@r1
+ 8380684:	02 eb       	mov	#2,r11
+ 8380686:	7c e2       	mov	#124,r2
+ 8380688:	ec 32       	add	r14,r2
+ 838068a:	24 51       	mov.l	@(16,r2),r1
+ 838068c:	f8 7f       	add	#-8,r15
+ 838068e:	26 d0       	mov.l	0x8380728,r0   ; text? 0x839603c
+ 8380690:	a3 64       	mov	r10,r4
+ 8380692:	12 2f       	mov.l	r1,@r15
+ 8380694:	04 e5       	mov	#4,r5
+ 8380696:	25 51       	mov.l	@(20,r2),r1
+ 8380698:	a3 67       	mov	r10,r7
+ 838069a:	2b 96       	mov.w	0x83806f4,r6	! 0xfe
+ 838069c:	11 1f       	mov.l	r1,@(4,r15)
+ 838069e:	2a 91       	mov.w	0x83806f6,r1	! 0x1018
+ 83806a0:	0b 40       	jsr	@r0
+ 83806a2:	1c 34       	add	r1,r4
+ 83806a4:	08 20       	tst	r0,r0
+ 83806a6:	05 8d       	bt.s	0x83806b4
+ 83806a8:	08 7f       	add	#8,r15
+ 83806aa:	1c d1       	mov.l	0x838071c,r1   ; text? 0x80705b8
+ 83806ac:	e3 64       	mov	r14,r4
+ 83806ae:	1f d5       	mov.l	0x838072c,r5   ; text? 0x849c660
+ 83806b0:	0b 41       	jsr	@r1
+ 83806b2:	02 eb       	mov	#2,r11
+ 83806b4:	68 e0       	mov	#104,r0
+ 83806b6:	ee 01       	mov.l	@(r0,r14),r1
+ 83806b8:	1d d0       	mov.l	0x8380730,r0   ; text? 0x8380544
+ 83806ba:	a3 64       	mov	r10,r4
+ 83806bc:	c1 1a       	mov.l	r12,@(4,r10)
+ 83806be:	d2 1a       	mov.l	r13,@(8,r10)
+ 83806c0:	0b 40       	jsr	@r0
+ 83806c2:	13 1a       	mov.l	r1,@(12,r10)
+ 83806c4:	08 20       	tst	r0,r0
+ 83806c6:	03 89       	bt	0x83806d0
+ 83806c8:	1a d1       	mov.l	0x8380734,r1   ; text? 0x807067c
+ 83806ca:	1b d5       	mov.l	0x8380738,r5   ; "IPCD::init - writeIpcStartUpInfo failed."
+ 83806cc:	0b 41       	jsr	@r1
+ 83806ce:	e3 64       	mov	r14,r4
+ 83806d0:	1a d1       	mov.l	0x838073c,r1   ; text? 0x80700fc
+ 83806d2:	0b 41       	jsr	@r1
+ 83806d4:	e3 64       	mov	r14,r4
+ 83806d6:	6c 7e       	add	#108,r14
+ 83806d8:	b3 60       	mov	r11,r0
+ 83806da:	e3 6f       	mov	r14,r15
+ 83806dc:	26 4f       	lds.l	@r15+,pr
+ 83806de:	f6 6e       	mov.l	@r15+,r14
+ 83806e0:	f6 6d       	mov.l	@r15+,r13
+ 83806e2:	f6 6c       	mov.l	@r15+,r12
+ 83806e4:	f6 6b       	mov.l	@r15+,r11
+ 83806e6:	f6 6a       	mov.l	@r15+,r10
+ 83806e8:	f6 69       	mov.l	@r15+,r9
+ 83806ea:	0b 00       	rts	
+ 83806ec:	f6 68       	mov.l	@r15+,r8
+ 83806ee:	fc 0f       	mov.b	@(r0,r15),r15
+ 83806f0:	82 20       	mov.l	r8,@r0
+ 83806f2:	88 13       	mov.l	r8,@(32,r3)
+ 83806f4:	fe 00       	mov.l	@(r0,r15),r0
+ 83806f6:	18 10       	mov.l	r1,@(32,r0)

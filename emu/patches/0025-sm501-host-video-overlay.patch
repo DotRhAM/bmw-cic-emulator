@@ -1,0 +1,367 @@
+--- a/hw/display/sm501.c	2026-12-18 22:22:00
++++ b/hw/display/sm501.c	2026-12-18 22:22:00
+@@ -434,6 +434,37 @@
+  *          (mx, my) at the rectangle's top-left corner; every lane L = min(255, (FG_L*m + D_L*(255-m) + 255) >> 8), then KEEP.
+  */
+ #define SM501_QLAYERS                   0x0F0000
++
++/*
++ * Host video overlay (QEMU extension in the same window, emu/patches/0025): a picture that is NOT in guest memory but in a
++ * host file (property "host-overlay" = path, e.g. -global sysbus-sm501.host-overlay=/tmp/x), written by a host decoder
++ * (the CIC emulator's Android Auto sink emu/aa/vidsink.py).  It is composed like one more layer, at a guest-chosen depth
++ * (the Carmine video layer's place), with bilinear scaling of a source rectangle to a destination rectangle.
++ * File: 4 KiB header of little-endian u32 {magic 'QOVL', version 1, seq, cur, width, height, stride, nbuf}, then nbuf frames
++ * of stride*height bytes, 32-bit words 0x00RRGGBB (ffmpeg bgra).  The writer fills frame (cur+1)%nbuf, then sets cur, then
++ * increments seq.  Registers:
++ *   0x040 QO_CTRL  RW bit 0 enable.  On 0->1 the host frame counter is sampled: the overlay shows only frames newer than that
++ *                     (never a stale picture of an earlier session)
++ *   0x044 QO_SRC   RW sx | sy << 16 (host frame pixels)      0x048 QO_SSIZE RW sw | sh << 16
++ *   0x04c QO_DST   RW dx | dy << 16 (panel pixels)           0x050 QO_DSIZE RW dw | dh << 16
++ *   0x054 QO_DEPTH RW composed directly above layer n's place in QL_ORDER (whether or not layer n is enabled); n >= 8: on top
++ *   0x058 QO_STAT  RO bit 0 host file mapped, bit 1 overlay shown (enabled, kicked, a new frame arrived)
++ *   0x05c QO_SEQ   RO host frame counter
++ *   0x060 QO_KICK  WO guest heartbeat: the overlay hides itself when no kick arrived for 3 s (its guest owner died)
++ * Registers are live (not latched by QL_COMMIT) and only used while QL_CTRL.EN is set.
++ */
++#define QO_CTRL                         0x040
++#define QO_SRC                          0x044
++#define QO_SSIZE                        0x048
++#define QO_DST                          0x04c
++#define QO_DSIZE                        0x050
++#define QO_DEPTH                        0x054
++#define QO_STAT                         0x058
++#define QO_SEQ                          0x05c
++#define QO_KICK                         0x060
++#define QO_MAGIC                        0x4c564f51  /* "QOVL" */
++#define QO_HDR                          4096
++#define QO_KICK_MS                      3000
+ #define SM501_QL_SIZE                   0x400       /* layer registers (shadow/active copies) */
+ #define SM501_QL_WINDOW                 0x4000      /* layer registers + 2D banks */
+ #define QL_ID                           0x000
+@@ -649,6 +680,15 @@
+     bool ql_bad_logged;
+     uint32_t q2_bank[64][16];
+     uint64_t q2_busy;
++    /* host video overlay (QO_*) */
++    char *ovl_path;
++    uint8_t *ovl_map;
++    size_t ovl_len;
++    int64_t ovl_try_ms, ovl_kick_ms;
++    uint32_t qo_ctrl, qo_src, qo_ssize, qo_dst, qo_dsize, qo_depth;
++    uint32_t ovl_seq_on, ovl_seq_shown;
++    bool ovl_shown;
++    uint64_t ovl_sig;
+ } SM501State;
+ 
+ static uint32_t get_local_mem_size_index(uint32_t size)
+@@ -1778,6 +1818,44 @@
+                                 int width, const uint8_t *palette,
+                                 int c_x, int c_y);
+ 
++/* ---- host video overlay (QO_*) */
++static bool sm501_ovl_map(SM501State *s)
++{
++    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
++    struct stat st;
++    void *m;
++    int fd;
++
++    if (s->ovl_map || !s->ovl_path || !*s->ovl_path || now - s->ovl_try_ms < 1000) {
++        return s->ovl_map != NULL;
++    }
++    s->ovl_try_ms = now;
++    fd = open(s->ovl_path, O_RDONLY);
++    if (fd < 0) {
++        return false;
++    }
++    if (fstat(fd, &st) == 0 && st.st_size > QO_HDR) {
++        m = mmap(NULL, st.st_size, PROT_READ, MAP_SHARED, fd, 0);
++        if (m != MAP_FAILED) {
++            s->ovl_map = m;
++            s->ovl_len = st.st_size;
++        }
++    }
++    close(fd);
++    return s->ovl_map != NULL;
++}
++
++static uint32_t sm501_ovl_hdr(SM501State *s, int i)
++{
++    return s->ovl_map ? le32_to_cpu(qatomic_read(&((uint32_t *)s->ovl_map)[i])) : 0;
++}
++
++static uint32_t sm501_ovl_seq(SM501State *s)
++{
++    sm501_ovl_map(s);
++    return sm501_ovl_hdr(s, 0) == QO_MAGIC ? sm501_ovl_hdr(s, 2) : 0;
++}
++
+ /* ---- QEMU layer compositor (SM501_QLAYERS) */
+ static uint64_t sm501_qlayers_read(void *opaque, hwaddr addr, unsigned size)
+ {
+@@ -1794,6 +1872,24 @@
+         return s->ql_ctrl;
+     case QL_COMMIT:
+         return 0;
++    case QO_CTRL:
++        return s->qo_ctrl;
++    case QO_SRC:
++        return s->qo_src;
++    case QO_SSIZE:
++        return s->qo_ssize;
++    case QO_DST:
++        return s->qo_dst;
++    case QO_DSIZE:
++        return s->qo_dsize;
++    case QO_DEPTH:
++        return s->qo_depth;
++    case QO_STAT:
++        return (s->ovl_map ? 1 : 0) | (s->ovl_shown ? 2 : 0);
++    case QO_SEQ:
++        return sm501_ovl_seq(s);
++    case QO_KICK:
++        return 0;
+     case Q2_ALLOC:
+         if (~s->q2_busy) {
+             int n = ctz64(~s->q2_busy);
+@@ -1992,7 +2088,35 @@
+     case QL_COMMIT:
+         memcpy(s->ql_active, s->ql_shadow, sizeof(s->ql_active));
+         s->do_full_update = true;
++        break;
++    case QO_CTRL:
++        if ((value & 1) && !(s->qo_ctrl & 1)) {
++            s->ovl_seq_on = sm501_ovl_seq(s);
++            s->ovl_kick_ms = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
++        }
++        s->qo_ctrl = value & 1;
+         break;
++    case QO_SRC:
++        s->qo_src = value;
++        break;
++    case QO_SSIZE:
++        s->qo_ssize = value;
++        break;
++    case QO_DST:
++        s->qo_dst = value;
++        break;
++    case QO_DSIZE:
++        s->qo_dsize = value;
++        break;
++    case QO_DEPTH:
++        s->qo_depth = value;
++        break;
++    case QO_KICK:
++        s->ovl_kick_ms = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
++        break;
++    case QO_STAT:
++    case QO_SEQ:
++        break;
+     default:
+         if (addr < SM501_QL_SIZE) {
+             s->ql_shadow[addr / 4] = value;
+@@ -2155,18 +2279,70 @@
+     return true;
+ }
+ 
++/* host video overlay as composed by one display update (QO_*) */
++typedef struct QOvl {
++    int pos;                    /* drawn after this many entries of the layer list; -1 = not shown */
++    int x0, y0, w, h;           /* panel rectangle (clipped) */
++    int sx, sy, sw, sh;         /* source rectangle in the host frame */
++    int dw, dh;                 /* unclipped destination size (scale) */
++    uint32_t stride;
++    const uint8_t *frame;
++} QOvl;
++
++static inline uint32_t qo_lerp(uint32_t a, uint32_t b, uint32_t w)    /* w 0..256 */
++{
++    uint32_t rb = ((((a & 0xff00ffu) * (256 - w) + (b & 0xff00ffu) * w) >> 8) & 0xff00ffu);
++    uint32_t g = ((((a & 0xff00u) * (256 - w) + (b & 0xff00u) * w) >> 8) & 0xff00u);
++    return rb | g;
++}
++
++/* one panel row of the overlay, bilinear from the source rectangle, opaque */
++static void qo_row(const QOvl *O, uint32_t *row, int y)
++{
++    int64_t fy = ((int64_t)(2 * (y - O->y0) + 1) * O->sh * 65536) / (2 * O->dh) - 32768;
++    int r0, r1, x;
++    uint32_t wy;
++    const uint32_t *a, *b;
++
++    if (fy < 0) {
++        fy = 0;
++    }
++    r0 = fy >> 16;
++    wy = (fy >> 8) & 255;
++    r0 = MIN(r0, O->sh - 1);
++    r1 = MIN(r0 + 1, O->sh - 1);
++    a = (const uint32_t *)(O->frame + (size_t)(O->sy + r0) * O->stride) + O->sx;
++    b = (const uint32_t *)(O->frame + (size_t)(O->sy + r1) * O->stride) + O->sx;
++    for (x = 0; x < O->w; x++) {
++        int64_t fx = ((int64_t)(2 * x + 1) * O->sw * 65536) / (2 * O->dw) - 32768;
++        int c0, c1;
++        uint32_t wx;
++        if (fx < 0) {
++            fx = 0;
++        }
++        c0 = MIN((int)(fx >> 16), O->sw - 1);
++        c1 = MIN(c0 + 1, O->sw - 1);
++        wx = (fx >> 8) & 255;
++        row[O->x0 + x] = 0xff000000u | qo_lerp(qo_lerp(le32_to_cpu(a[c0]), le32_to_cpu(a[c1]), wx),
++                                               qo_lerp(le32_to_cpu(b[c0]), le32_to_cpu(b[c1]), wx), wy);
++    }
++}
++
+ static void ql_compose_row(SM501State *s, uint32_t *row, int y, int pw,
+-                           const QLayer *lay, int nl)
++                           const QLayer *lay, int nl, const QOvl *O)
+ {
+     int i, x;
+ 
+     memset(row, 0, pw * 4);
+-    for (i = 0; i < nl; i++) {
++    for (i = 0; i <= nl; i++) {
+         const QLayer *L = &lay[i];
+         const uint8_t *sp;
+         uint32_t *dp;
+ 
+-        if (y < L->y0 || y >= L->y0 + L->h) {
++        if (i == O->pos && y >= O->y0 && y < O->y0 + O->h) {
++            qo_row(O, row, y);
++        }
++        if (i == nl || y < L->y0 || y >= L->y0 + L->h) {
+             continue;
+         }
+         sp = s->local_mem + L->addr + (y - L->y0) * L->stride;
+@@ -2197,11 +2373,56 @@
+     }
+ }
+ 
++/* the overlay as this display update shows it; false = not shown */
++static bool sm501_ovl_prepare(SM501State *s, int pw, int ph, QOvl *O)
++{
++    uint32_t fw, fh, stride, nbuf, cur, seq;
++    int64_t now = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
++
++    s->ovl_shown = false;
++    if (!(s->qo_ctrl & 1) || !sm501_ovl_map(s) || sm501_ovl_hdr(s, 0) != QO_MAGIC ||
++        now - s->ovl_kick_ms > QO_KICK_MS) {
++        return false;
++    }
++    seq = sm501_ovl_hdr(s, 2);
++    cur = sm501_ovl_hdr(s, 3);
++    fw = sm501_ovl_hdr(s, 4);
++    fh = sm501_ovl_hdr(s, 5);
++    stride = sm501_ovl_hdr(s, 6);
++    nbuf = sm501_ovl_hdr(s, 7);
++    if (seq == s->ovl_seq_on || !fw || !fh || fw > 4096 || fh > 4096 || stride < fw * 4 || !nbuf || cur >= nbuf ||
++        QO_HDR + (uint64_t)nbuf * stride * fh > s->ovl_len) {
++        return false;
++    }
++    O->sx = s->qo_src & 0xffff;
++    O->sy = s->qo_src >> 16;
++    O->sw = s->qo_ssize & 0xffff;
++    O->sh = s->qo_ssize >> 16;
++    O->x0 = s->qo_dst & 0xffff;
++    O->y0 = s->qo_dst >> 16;
++    O->dw = O->w = s->qo_dsize & 0xffff;
++    O->dh = O->h = s->qo_dsize >> 16;
++    if (!O->sw || !O->sh || O->sx + O->sw > (int)fw || O->sy + O->sh > (int)fh || !O->w || !O->h ||
++        O->x0 >= pw || O->y0 >= ph) {
++        return false;
++    }
++    O->w = MIN(O->w, pw - O->x0);
++    O->h = MIN(O->h, ph - O->y0);
++    O->stride = stride;
++    O->frame = s->ovl_map + QO_HDR + (size_t)cur * stride * fh;
++    s->ovl_shown = true;
++    return true;
++}
++
+ /* display update while QL_CTRL.EN: compose the active layers into the console surface */
+ static void sm501_ql_update(SM501State *s)
+ {
+     int pw = get_width(s, 0), ph = get_height(s, 0), nl = 0, i, y, y_start = -1;
+-    QLayer lay[QL_NLAYERS];
++    QLayer lay[QL_NLAYERS + 1];
++    QOvl ovl;
++    bool ovl_on;
++    uint64_t sig;
++    uint32_t seq = 0;
+     uint32_t order = s->ql_active[QL_ORDER / 4], lo = UINT32_MAX, hi = 0;
+     bool full = false, *dirty;
+     DisplaySurface *surface;
+@@ -2222,6 +2443,9 @@
+         s->do_full_update = false;
+         full = true;
+     }
++    ovl_on = sm501_ovl_prepare(s, pw, ph, &ovl);
++    seq = ovl_on ? sm501_ovl_hdr(s, 2) : 0;
++    ovl.pos = -1;
+     for (i = 0; i < QL_NLAYERS; i++) {
+         int n = (order >> (4 * i)) & 7;
+         if (ql_layer(s, n, pw, ph, &lay[nl])) {
+@@ -2230,7 +2454,20 @@
+             hi = MAX(hi, e);
+             nl++;
+         }
++        if (ovl_on && n == (int)s->qo_depth) {
++            ovl.pos = nl;
++        }
+     }
++    if (ovl_on && ovl.pos < 0) {
++        ovl.pos = nl;
++    }
++    /* overlay switched on/off or moved: everything; a new host frame: its rows */
++    sig = ovl_on ? ((uint64_t)ovl.pos << 56) ^ ((uint64_t)s->qo_dst << 24) ^ ((uint64_t)s->qo_dsize << 1) ^
++                   ((uint64_t)s->qo_src << 17) ^ s->qo_ssize ^ 1 : 0;
++    if (sig != s->ovl_sig) {
++        s->ovl_sig = sig;
++        full = true;
++    }
+     if (nl) {
+         snap = memory_region_snapshot_and_clear_dirty(&s->local_mem_region, lo, hi - lo,
+                                                       DIRTY_MEMORY_VGA);
+@@ -2239,6 +2476,12 @@
+     for (y = 0; y < ph; y++) {
+         dirty[y] = full;
+     }
++    if (ovl_on && seq != s->ovl_seq_shown) {
++        for (y = ovl.y0; y < ovl.y0 + ovl.h; y++) {
++            dirty[y] = true;
++        }
++    }
++    s->ovl_seq_shown = seq;
+     for (i = 0; i < nl && !full; i++) {
+         for (y = 0; y < lay[i].h; y++) {
+             if (!dirty[lay[i].y0 + y] &&
+@@ -2254,7 +2497,7 @@
+         if (y < ph && dirty[y]) {
+             uint32_t *d = (uint32_t *)(surface_data(surface) + y * surface_stride(surface));
+             int x;
+-            ql_compose_row(s, row, y, pw, lay, nl);
++            ql_compose_row(s, row, y, pw, lay, nl, &ovl);
+             for (x = 0; x < pw; x++) {
+                 d[x] = row[x] & 0xffffff;
+             }
+@@ -2544,6 +2787,10 @@
+     memset(s->ql_active, 0, sizeof(s->ql_active));
+     s->ql_shadow[QL_ORDER / 4] = s->ql_active[QL_ORDER / 4] = 0x76543210;
+     s->q2_busy = 0;
++    s->qo_ctrl = s->qo_src = s->qo_ssize = s->qo_dst = s->qo_dsize = 0;
++    s->qo_depth = 8;
++    s->ovl_shown = false;
++    s->ovl_sig = 0;
+ }
+ 
+ static void sm501_init(SM501State *s, DeviceState *dev,
+@@ -2721,6 +2968,8 @@
+     DEFINE_PROP_UINT32("vram-size", SM501SysBusState, vram_size, 0),
+     /* this a debug option, prefer PROP_UINT over PROP_BIT for simplicity */
+     DEFINE_PROP_UINT8("x-pixman", SM501SysBusState, state.use_pixman, DEFAULT_X_PIXMAN),
++    /* QEMU extension: host video overlay file (QO_*, emu/patches/0025); empty = none */
++    DEFINE_PROP_STRING("host-overlay", SM501SysBusState, state.ovl_path),
+ };
+ 
+ static void sm501_reset_sysbus(DeviceState *dev)

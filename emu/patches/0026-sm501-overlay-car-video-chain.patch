@@ -1,0 +1,280 @@
+--- a/hw/display/sm501.c	2026-12-18 23:46:23
++++ b/hw/display/sm501.c	2026-12-18 23:46:23
+@@ -439,17 +439,23 @@
+ #define SM501_QLAYERS                   0x0F0000
+ 
+ /*
+- * Host video overlay (QEMU extension in the same window, emu/patches/0025): a picture that is NOT in guest memory but in a
+- * host file (property "host-overlay" = path, e.g. -global sysbus-sm501.host-overlay=/tmp/x), written by a host decoder
++ * Host video overlay (QEMU extension in the same window, emu/patches/0025 + 0026): a picture that is NOT in guest memory but in
++ * a host file (property "host-overlay" = path, e.g. -global sysbus-sm501.host-overlay=/tmp/x), written by a host decoder
+  * (the CIC emulator's Android Auto sink emu/aa/vidsink.py).  It is composed like one more layer, at a guest-chosen depth
+- * (the Carmine video layer's place), with bilinear scaling of a source rectangle to a destination rectangle.
+- * File: 4 KiB header of little-endian u32 {magic 'QOVL', version 1, seq, cur, width, height, stride, nbuf}, then nbuf frames
+- * of stride*height bytes, 32-bit words 0x00RRGGBB (ffmpeg bgra).  The writer fills frame (cur+1)%nbuf, then sets cur, then
+- * increments seq.  Registers:
++ * (the Carmine video layer's place).
++ * File: 4 KiB header of little-endian u32 {magic 'QOVL', version 2, seq, cur, width, height, stride, nbuf, fourcc 'I420',
++ * frame_bytes}, then nbuf frame slots of frame_bytes each: the decoded H.264 picture as 8-bit YCbCr 4:2:0 planar (Y stride =
++ * stride, Cb/Cr stride = stride/2), i.e. what the car's DM642 decoder produces.  The writer fills slot (cur+1)%nbuf, then sets
++ * cur, then increments seq.  Everything after decode is done here, as the car does it (0026, emu/aa-notes/aa-video-fidelity.md):
++ * DM642 PAL video port (720-pixel raster, 4:2:0 -> 4:2:2 by chroma line repetition, interlaced fields) -> Carmine video capture
++ * (input viewport = QO_SRC/QO_SSIZE, weave or one field, upscaling with the devg-carmine 11-bit step factors, horizontal 2-tap
++ * linear, vertical line repeat) -> Carmine L1 layer (YCbCr 4:2:2 -> RGB with devg-carmine's BT.601 matrix) at QO_DST.
++ * Registers:
+  *   0x040 QO_CTRL  RW bit 0 enable.  On 0->1 the host frame counter is sampled: the overlay shows only frames newer than that
+- *                     (never a stale picture of an earlier session)
+- *   0x044 QO_SRC   RW sx | sy << 16 (host frame pixels)      0x048 QO_SSIZE RW sw | sh << 16
+- *   0x04c QO_DST   RW dx | dy << 16 (panel pixels)           0x050 QO_DSIZE RW dw | dh << 16
++ *                     (never a stale picture of an earlier session).  bit 1: capture one field only (videoctrl "ODD ONLY")
++ *                     instead of weaving both (default)
++ *   0x044 QO_SRC   RW sx | sy << 16 (capture input viewport, DSP raster pixels)  0x048 QO_SSIZE RW sw | sh << 16
++ *   0x04c QO_DST   RW dx | dy << 16 (panel pixels)           0x050 QO_DSIZE RW dw | dh << 16 (capture output size)
+  *   0x054 QO_DEPTH RW composed directly above layer n's place in QL_ORDER (whether or not layer n is enabled); n >= 8: on top
+  *   0x058 QO_STAT  RO bit 0 host file mapped, bit 1 overlay shown (enabled, kicked, a new frame arrived)
+  *   0x05c QO_SEQ   RO host frame counter
+@@ -468,6 +474,8 @@
+ #define QO_MAGIC                        0x4c564f51  /* "QOVL" */
+ #define QO_HDR                          4096
+ #define QO_KICK_MS                      3000
++#define QO_CTRL_FIELD                   2
++#define QO_I420                         0x30323449  /* "I420" */
+ #define SM501_QL_SIZE                   0x400       /* layer registers (shadow/active copies) */
+ #define SM501_QL_WINDOW                 0x4000      /* layer registers + 2D banks */
+ #define QL_ID                           0x000
+@@ -692,6 +700,8 @@
+     uint32_t ovl_seq_on, ovl_seq_shown;
+     bool ovl_shown;
+     uint64_t ovl_sig;
++    uint32_t *ovl_rgb;                      /* the car-processed picture (dw x dh, 0x00RRGGBB), rebuilt per frame/geometry */
++    uint64_t ovl_rgb_key;
+ } SM501State;
+ 
+ static uint32_t get_local_mem_size_index(uint32_t size)
+@@ -2109,7 +2119,7 @@
+             s->ovl_seq_on = sm501_ovl_seq(s);
+             s->ovl_kick_ms = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
+         }
+-        s->qo_ctrl = value & 1;
++        s->qo_ctrl = value & (1 | QO_CTRL_FIELD);
+         break;
+     case QO_SRC:
+         s->qo_src = value;
+@@ -2298,48 +2308,109 @@
+ typedef struct QOvl {
+     int pos;                    /* drawn after this many entries of the layer list; -1 = not shown */
+     int x0, y0, w, h;           /* panel rectangle (clipped) */
+-    int sx, sy, sw, sh;         /* source rectangle in the host frame */
+-    int dw, dh;                 /* unclipped destination size (scale) */
+-    uint32_t stride;
+-    const uint8_t *frame;
++    int dw;                     /* unclipped destination width (row pitch of the processed picture) */
++    const uint32_t *rgb;        /* the processed picture, dw x dh */
+ } QOvl;
+ 
+-static inline uint32_t qo_lerp(uint32_t a, uint32_t b, uint32_t w)    /* w 0..256 */
++/*
++ * The car's video chain after the H.264 decoder, modelled from the car's own binaries (emu/aa-notes/aa-video-fidelity.md):
++ *  - DM642 (dvd_dm642.bin, EFS_RO): frame pool / video port raster 720 pixels wide (mvk 0x2d0 stride constant), PAL 576 lines
++ *    (dev-videoctrl default capture input 720x576); the picture sits at the raster origin, columns >= 720 and lines below the
++ *    picture are not shown/black (inferred).  4:2:0 -> 4:2:2 for the BT.656 port by chroma line repetition (inferred).
++ *  - Carmine video capture (devg-carmine.so carmine_vcap_set_props): input viewport in raster pixels; WEAVE captures both
++ *    fields interleaved (start line halved = field coordinates, proven), "ODD ONLY" one field.  Scale factors written to the
++ *    capture scale register: h = (sw - 2) * 2048 / dw, v = sh * 2048 / dh, truncated, 0x800 = 1:1 nudged to 0x7ff/0x801 when
++ *    only the other axis scales (proven).  Horizontal 2-tap linear (inferred from the sw - 2 margin), vertical line repeat
++ *    (inferred: no margin line), chroma kept 4:2:2 (one Cb/Cr per output pixel pair).
++ *  - Carmine L1 layer (carmine_update_l1_matrix, neutral brightness/contrast/saturation/hue): R = 299 Y' + 408 Cr',
++ *    G = 299 Y' - 100 Cb' - 209 Cr', B = 299 Y' + 516 Cb' (/256), i.e. BT.601 limited range (proven coefficients; the
++ *    Y' = Y - 16, C' = C - 128 offsets are inferred), 4:2:2 chroma repeated to both pixels of a pair (inferred).
++ */
++#define QO_RASTER_W 720
++#define QO_RASTER_H 576
++
++static inline int qo_clamp8(int v)
+ {
+-    uint32_t rb = ((((a & 0xff00ffu) * (256 - w) + (b & 0xff00ffu) * w) >> 8) & 0xff00ffu);
+-    uint32_t g = ((((a & 0xff00u) * (256 - w) + (b & 0xff00u) * w) >> 8) & 0xff00u);
+-    return rb | g;
++    return v < 0 ? 0 : v > 255 ? 255 : v;
+ }
+ 
+-/* one panel row of the overlay, bilinear from the source rectangle, opaque */
+-static void qo_row(const QOvl *O, uint32_t *row, int y)
++/* one capture-scale factor as carmine_vcap_set_props writes it (11-bit fraction, 0x800 = 1:1) */
++static void qo_scale_factors(int sw, int sh, int dw, int dh, uint32_t *hf, uint32_t *vf)
+ {
+-    int64_t fy = ((int64_t)(2 * (y - O->y0) + 1) * O->sh * 65536) / (2 * O->dh) - 32768;
+-    int r0, r1, x;
+-    uint32_t wy;
+-    const uint32_t *a, *b;
++    uint32_t h = (uint32_t)((int64_t)(sw - 2) * 0x800 / dw), v = (uint32_t)((int64_t)sh * 0x800 / dh);
+ 
+-    if (fy < 0) {
+-        fy = 0;
++    if (v == 0x800 && h != v) {
++        v = h > 0x7ff ? 0x801 : 0x7ff;
+     }
+-    r0 = fy >> 16;
+-    wy = (fy >> 8) & 255;
+-    r0 = MIN(r0, O->sh - 1);
+-    r1 = MIN(r0 + 1, O->sh - 1);
+-    a = (const uint32_t *)(O->frame + (size_t)(O->sy + r0) * O->stride) + O->sx;
+-    b = (const uint32_t *)(O->frame + (size_t)(O->sy + r1) * O->stride) + O->sx;
+-    for (x = 0; x < O->w; x++) {
+-        int64_t fx = ((int64_t)(2 * x + 1) * O->sw * 65536) / (2 * O->dw) - 32768;
+-        int c0, c1;
+-        uint32_t wx;
+-        if (fx < 0) {
+-            fx = 0;
++    if (h == 0x800 && h != v) {
++        h = v > 0x7ff ? 0x801 : 0x7ff;
++    }
++    *hf = h;
++    *vf = v;
++}
++
++/* the decoded frame (I420, fw x fh) through DM642 port -> Carmine capture -> L1 matrix, into s->ovl_rgb (dw x dh) */
++static void qo_car_render(SM501State *s, const uint8_t *yp, uint32_t stride, int fw, int fh,
++                          int sx, int sy, int sw, int sh, int dw, int dh, bool field)
++{
++    const uint8_t *up = yp + (size_t)stride * fh, *vp = up + (size_t)(stride / 2) * ((fh + 1) / 2);
++    int vis_w = MIN(fw, QO_RASTER_W), vis_h = MIN(fh, QO_RASTER_H);
++    uint32_t hf, vf;
++    int X, Y;
++
++    qo_scale_factors(sw, sh, dw, dh, &hf, &vf);
++    for (Y = 0; Y < dh; Y++) {
++        uint32_t *out = s->ovl_rgb + (size_t)Y * dw;
++        const uint8_t *yr, *ur, *vr;
++        int line, cb = 0, cr = 0;                       /* line: the raster (frame) line this output line repeats */
++        bool in;
++        if (field) {                                    /* one field: field line = Y * v / 2, always the first field */
++            line = 2 * (sy / 2 + (int)(((uint64_t)Y * vf / 2) >> 11));
++        } else {                                        /* weave: each field scaled on its own, lines interleaved */
++            line = 2 * (sy / 2 + (int)(((uint64_t)(Y >> 1) * vf) >> 11)) + (Y & 1);
+         }
+-        c0 = MIN((int)(fx >> 16), O->sw - 1);
+-        c1 = MIN(c0 + 1, O->sw - 1);
+-        wx = (fx >> 8) & 255;
+-        row[O->x0 + x] = 0xff000000u | qo_lerp(qo_lerp(le32_to_cpu(a[c0]), le32_to_cpu(a[c1]), wx),
+-                                               qo_lerp(le32_to_cpu(b[c0]), le32_to_cpu(b[c1]), wx), wy);
++        in = line < vis_h;
++        yr = yp + (size_t)line * stride;
++        ur = up + (size_t)(line >> 1) * (stride / 2);
++        vr = vp + (size_t)(line >> 1) * (stride / 2);
++        for (X = 0; X < dw; X++) {
++            uint32_t p = (uint32_t)X * hf;              /* source position, 1/2048 pixel, from the viewport origin */
++            int i = sx + (int)(p >> 11), f = p & 0x7ff, y0, y1, yv, r, g, b, yy;
++            y0 = in && i < vis_w ? yr[i] : 16;
++            y1 = in && i + 1 < vis_w ? yr[i + 1] : 16;
++            yv = (y0 * (0x800 - f) + y1 * f + 0x400) >> 11;
++            if (!(X & 1)) {                             /* 4:2:2: one Cb/Cr per output pair, at the even pixel's position */
++                uint32_t cp = ((uint32_t)(sx & ~1) * 0x800 + p) >> 1;
++                int c = (int)(cp >> 11), cf = cp & 0x7ff;
++                int u0 = 128, u1 = 128, v0 = 128, v1 = 128;
++                if (in && 2 * c < vis_w) {
++                    u0 = ur[c];
++                    v0 = vr[c];
++                }
++                if (in && 2 * (c + 1) < vis_w) {
++                    u1 = ur[c + 1];
++                    v1 = vr[c + 1];
++                }
++                cb = ((u0 * (0x800 - cf) + u1 * cf + 0x400) >> 11) - 128;
++                cr = ((v0 * (0x800 - cf) + v1 * cf + 0x400) >> 11) - 128;
++            }
++            yy = 299 * (yv - 16);
++            r = qo_clamp8((yy + 408 * cr + 128) >> 8);
++            g = qo_clamp8((yy - 100 * cb - 209 * cr + 128) >> 8);
++            b = qo_clamp8((yy + 516 * cb + 128) >> 8);
++            out[X] = (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
++        }
++    }
++}
++
++/* one panel row of the overlay (opaque) */
++static void qo_row(const QOvl *O, uint32_t *row, int y)
++{
++    const uint32_t *src = O->rgb + (size_t)(y - O->y0) * O->dw;
++    int x;
++
++    for (x = 0; x < O->w; x++) {
++        row[O->x0 + x] = 0xff000000u | src[x];
+     }
+ }
+ 
+@@ -2391,12 +2462,15 @@
+ /* the overlay as this display update shows it; false = not shown */
+ static bool sm501_ovl_prepare(SM501State *s, int pw, int ph, QOvl *O)
+ {
+-    uint32_t fw, fh, stride, nbuf, cur, seq;
++    uint32_t fw, fh, stride, nbuf, cur, seq, fbytes;
+     int64_t now = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
++    int sx, sy, sw, sh, dw, dh;
++    bool field = s->qo_ctrl & QO_CTRL_FIELD;
++    uint64_t key;
+ 
+     s->ovl_shown = false;
+-    if (!(s->qo_ctrl & 1) || !sm501_ovl_map(s) || sm501_ovl_hdr(s, 0) != QO_MAGIC ||
+-        now - s->ovl_kick_ms > QO_KICK_MS) {
++    if (!(s->qo_ctrl & 1) || !sm501_ovl_map(s) || sm501_ovl_hdr(s, 0) != QO_MAGIC || sm501_ovl_hdr(s, 1) != 2 ||
++        sm501_ovl_hdr(s, 8) != QO_I420 || now - s->ovl_kick_ms > QO_KICK_MS) {
+         return false;
+     }
+     seq = sm501_ovl_hdr(s, 2);
+@@ -2405,26 +2479,35 @@
+     fh = sm501_ovl_hdr(s, 5);
+     stride = sm501_ovl_hdr(s, 6);
+     nbuf = sm501_ovl_hdr(s, 7);
+-    if (seq == s->ovl_seq_on || !fw || !fh || fw > 4096 || fh > 4096 || stride < fw * 4 || !nbuf || cur >= nbuf ||
+-        QO_HDR + (uint64_t)nbuf * stride * fh > s->ovl_len) {
++    fbytes = sm501_ovl_hdr(s, 9);
++    if (seq == s->ovl_seq_on || !fw || !fh || fw > 4096 || fh > 4096 || stride < fw || (stride & 1) || !nbuf ||
++        cur >= nbuf || fbytes < stride * fh + (stride / 2) * ((fh + 1) / 2) * 2 ||
++        QO_HDR + (uint64_t)nbuf * fbytes > s->ovl_len) {
+         return false;
+     }
+-    O->sx = s->qo_src & 0xffff;
+-    O->sy = s->qo_src >> 16;
+-    O->sw = s->qo_ssize & 0xffff;
+-    O->sh = s->qo_ssize >> 16;
++    sx = s->qo_src & 0xffff;
++    sy = s->qo_src >> 16;
++    sw = s->qo_ssize & 0xffff;
++    sh = s->qo_ssize >> 16;
+     O->x0 = s->qo_dst & 0xffff;
+     O->y0 = s->qo_dst >> 16;
+-    O->dw = O->w = s->qo_dsize & 0xffff;
+-    O->dh = O->h = s->qo_dsize >> 16;
+-    if (!O->sw || !O->sh || O->sx + O->sw > (int)fw || O->sy + O->sh > (int)fh || !O->w || !O->h ||
++    dw = O->dw = O->w = s->qo_dsize & 0xffff;
++    dh = O->h = s->qo_dsize >> 16;
++    if (sw < 3 || !sh || sx + sw > QO_RASTER_W || sy + sh > QO_RASTER_H || !dw || !dh || dw > 4096 || dh > 4096 ||
+         O->x0 >= pw || O->y0 >= ph) {
+         return false;
+     }
+     O->w = MIN(O->w, pw - O->x0);
+     O->h = MIN(O->h, ph - O->y0);
+-    O->stride = stride;
+-    O->frame = s->ovl_map + QO_HDR + (size_t)cur * stride * fh;
++    /* the processed picture changes only with a new frame, the geometry or the capture mode */
++    key = ((uint64_t)seq << 32) ^ ((uint64_t)s->qo_src << 7) ^ ((uint64_t)s->qo_ssize << 19) ^ s->qo_dsize ^
++          ((uint64_t)field << 63) ^ ((uint64_t)cur << 61);
++    if (!s->ovl_rgb || key != s->ovl_rgb_key) {
++        s->ovl_rgb = g_renew(uint32_t, s->ovl_rgb, (size_t)dw * dh);
++        qo_car_render(s, s->ovl_map + QO_HDR + (size_t)cur * fbytes, stride, fw, fh, sx, sy, sw, sh, dw, dh, field);
++        s->ovl_rgb_key = key;
++    }
++    O->rgb = s->ovl_rgb;
+     s->ovl_shown = true;
+     return true;
+ }
+@@ -2478,7 +2561,7 @@
+     }
+     /* overlay switched on/off or moved: everything; a new host frame: its rows */
+     sig = ovl_on ? ((uint64_t)ovl.pos << 56) ^ ((uint64_t)s->qo_dst << 24) ^ ((uint64_t)s->qo_dsize << 1) ^
+-                   ((uint64_t)s->qo_src << 17) ^ s->qo_ssize ^ 1 : 0;
++                   ((uint64_t)s->qo_src << 17) ^ s->qo_ssize ^ ((uint64_t)s->qo_ctrl << 40) ^ 1 : 0;
+     if (sig != s->ovl_sig) {
+         s->ovl_sig = sig;
+         full = true;

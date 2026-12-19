@@ -1,0 +1,306 @@
+{
+  "_comment": "M3b: m3 + the car's layermanager (+libimg, libecpp-ne) and a single-layer layermanager.cfg. python3 -I mkifs.py m3b.json out/m3b.ifs",
+  "image_vaddr": "0x88010000",
+  "paddr_bias": "-0x80000000",
+  "machine": 42,
+  "flags1": 1,
+  "startup": {
+    "elf": "../startup/build/startup-qemu-r2d.elf"
+  },
+  "bootargs": {
+    "argv": [
+      "startup-qemu-r2d",
+      "-v",
+      "-Nl6target"
+    ],
+    "env": []
+  },
+  "dirs": [],
+  "links": [
+    {
+      "path": "usr/lib/ldqnx.so.2",
+      "target": "/proc/boot/libc.so.2"
+    },
+    {
+      "path": "bin/sh",
+      "target": "/bin/ksh"
+    }
+  ],
+  "bootstrap": [
+    {
+      "path": "proc/boot/procnto-instr",
+      "src": "../carfs/ifs/procnto-instr",
+      "env": [
+        "PATH=/proc/boot:/bin:/usr/bin",
+        "LD_LIBRARY_PATH=/proc/boot"
+      ]
+    }
+  ],
+  "script": [
+    {
+      "type": "display_msg",
+      "msg": "CIC-EMU: procnto is up"
+    },
+    {
+      "type": "external",
+      "path": "/proc/boot/devc-sersci",
+      "argv": [
+        "devc-sersci",
+        "-e",
+        "-F",
+        "-H",
+        "-t0,48",
+        "-r60",
+        "-b57600",
+        "-c49500000/16",
+        "scif1",
+        "-e",
+        "-F",
+        "-H",
+        "-t0,48",
+        "-r60",
+        "-b57600",
+        "-c49500000/16",
+        "scif0"
+      ],
+      "env": [
+        "PATH=/proc/boot:/bin:/usr/bin",
+        "LD_LIBRARY_PATH=/proc/boot"
+      ]
+    },
+    {
+      "type": "waitfor",
+      "path": "/dev/ser1",
+      "checks": 50
+    },
+    {
+      "type": "reopen",
+      "path": "/dev/ser1",
+      "checks": 50
+    },
+    {
+      "type": "display_msg",
+      "msg": "CIC-EMU: /dev/ser1 up, starting ksh"
+    },
+    {
+      "type": "external",
+      "path": "/bin/ksh",
+      "argv": [
+        "ksh"
+      ],
+      "flags": [
+        "session"
+      ],
+      "env": [
+        "PATH=/proc/boot:/bin:/usr/bin",
+        "LD_LIBRARY_PATH=/proc/boot",
+        "TERM=vt100",
+        "HOME=/"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "proc/boot/libc.so.2",
+      "src": "../carfs/ifs/libc.so.2",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/devc-sersci",
+      "src": "../carfs/ifs/devc-sersci",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "bin/ksh",
+      "src": "../carfs/ifs/ksh",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "bin/echo",
+      "src": "../carfs/ifs/echo",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/pidin",
+      "src": "../carfs/ifs/pidin",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/uname",
+      "src": "../carfs/sdk-uname",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/hello",
+      "src": "../m2/build/hello",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/fake-ch4",
+      "src": "../fakes/ch4/build/fake-ch4",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/p_ch4",
+      "src": "../../out/p_ch4",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/libsocket.so.2",
+      "src": "../m2/build/libsocket.so.2",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/libm.so.2",
+      "src": "../m2/build/libm.so.2",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/waitfor",
+      "src": "../carfs/ifs/waitfor",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "etc/ch4.replay",
+      "src": "../../tests/ch4/hex-knob-20261216.out",
+      "mode": "0o444"
+    },
+    {
+      "path": "etc/ch4-two.replay",
+      "src": "../../tests/ch4/hex-two-in-one-read.out",
+      "mode": "0o444"
+    },
+    {
+      "path": "etc/ch4-pad.replay",
+      "src": "../../tests/ch4/hex-pad-synthetic.out",
+      "mode": "0o444"
+    },
+    {
+      "path": "usr/bin/ch4rd",
+      "src": "../m2/build/ch4rd",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/io-display",
+      "src": "../carfs/ifs/io-display",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/libffb.so.2",
+      "src": "../carfs/ifs/libffb.so.2",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/devg-qsm501.so",
+      "src": "../m3/build/devg-qsm501.so",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/libgf.so.1",
+      "src": "../carfs/ifs/libgf.so.1",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/m3gf",
+      "src": "../m3/build/m3gf",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "etc/system/config/display.conf",
+      "src": "../m3/etc/display.conf",
+      "mode": "0o444"
+    },
+    {
+      "path": "etc/system/config/qsm501.conf",
+      "src": "../m3/etc/qsm501.conf",
+      "mode": "0o444"
+    },
+    {
+      "path": "etc/m3.sh",
+      "src": "../m3/etc/m3.sh",
+      "mode": "0o555"
+    },
+    {
+      "path": "proc/boot/slogger",
+      "src": "../carfs/ifs/slogger",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/sloginfo",
+      "src": "../carfs/ifs/sloginfo",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/smfb",
+      "src": "../m3/build/smfb",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/layermanager",
+      "src": "../carfs/ifs/layermanager",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/libimg.so.1",
+      "src": "../carfs/ifs/libimg.so.1",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/libecpp-ne.so.4",
+      "src": "../carfs/ifs/libecpp-ne.so.4",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "etc/layermanager.cfg",
+      "src": "../m3b/etc/layermanager.cfg",
+      "mode": "0o444"
+    },
+    {
+      "path": "etc/m3b.sh",
+      "src": "../m3b/etc/m3b.sh",
+      "mode": "0o555"
+    },
+    {
+      "path": "proc/boot/libproject_qnxapp_collect_srvlayermanager_client.so",
+      "src": "../carfs/ifs/libproject_qnxapp_collect_srvlayermanager_client.so",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/m3bc",
+      "src": "../m3b/build/m3bc",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/m3bd",
+      "src": "../m3b/build/m3bd",
+      "mode": "0o555",
+      "align": 4096
+    }
+  ]
+}

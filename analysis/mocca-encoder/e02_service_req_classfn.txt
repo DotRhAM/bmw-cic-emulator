@@ -1,0 +1,46 @@
+
+/work/mocca_enc_da_sg72k.bin:     file format binary
+
+Disassembly of section .data:
+
+08061bd0 <.data>:
+ 8061bd0:	86 2f       	mov.l	r8,@-r15
+ 8061bd2:	58 25       	tst	r5,r5
+ 8061bd4:	96 2f       	mov.l	r9,@-r15
+ 8061bd6:	53 68       	mov	r5,r8
+ 8061bd8:	e6 2f       	mov.l	r14,@-r15
+ 8061bda:	43 69       	mov	r4,r9
+ 8061bdc:	22 4f       	sts.l	pr,@-r15
+ 8061bde:	07 8d       	bt.s	0x8061bf0
+ 8061be0:	f3 6e       	mov	r15,r14
+ 8061be2:	0a d0       	mov.l	0x8061c0c,r0	! 0x8050df4   ; text? 0x8050df4
+ 8061be4:	53 64       	mov	r5,r4
+ 8061be6:	0a d5       	mov.l	0x8061c10,r5	! 0x84b70dc   ; data
+ 8061be8:	0b 40       	jsr	@r0
+ 8061bea:	09 00       	nop	
+ 8061bec:	08 20       	tst	r0,r0
+ 8061bee:	03 8b       	bf	0x8061bf8
+ 8061bf0:	08 d1       	mov.l	0x8061c14,r1	! 0x807c050   ; text? 0x807c050
+ 8061bf2:	09 d5       	mov.l	0x8061c18,r5	! 0x83adb68   ; "HBComponentEvents.cpp"
+ 8061bf4:	0b 41       	jsr	@r1
+ 8061bf6:	37 e4       	mov	#55,r4
+ 8061bf8:	08 d1       	mov.l	0x8061c1c,r1	! 0x8064040   ; text? 0x8064040
+ 8061bfa:	83 64       	mov	r8,r4
+ 8061bfc:	93 65       	mov	r9,r5
+ 8061bfe:	01 e6       	mov	#1,r6
+ 8061c00:	e3 6f       	mov	r14,r15
+ 8061c02:	26 4f       	lds.l	@r15+,pr
+ 8061c04:	f6 6e       	mov.l	@r15+,r14
+ 8061c06:	f6 69       	mov.l	@r15+,r9
+ 8061c08:	2b 41       	jmp	@r1
+ 8061c0a:	f6 68       	mov.l	@r15+,r8
+ 8061c0c:	f4 0d       	mov.b	r15,@(r0,r13)
+ 8061c0e:	05 08       	mov.w	r0,@(r0,r8)
+ 8061c10:	dc 70       	add	#-36,r0
+ 8061c12:	4b 08       	.word 0x084b
+ 8061c14:	50 c0       	mov.b	r0,@(80,gbr)
+ 8061c16:	07 08       	mul.l	r0,r8
+ 8061c18:	68 db       	mov.l	0x8061dbc,r11
+ 8061c1a:	3a 08       	stc	sgr,r8
+ 8061c1c:	40 40       	.word 0x4040
+ 8061c1e:	06 08       	mov.l	r0,@(r0,r8)

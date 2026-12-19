@@ -1,0 +1,41 @@
+Subject: [PATCH 13] sh7785: SIOF INTEVT is H'CE0; PCIC(5) has three vectors
+
+SH7785 Hardware Manual (REJ09B0261) INTC interrupt source table, PDF pp.
+301-302: SIOF is H'CE0 (the model had H'C00, which is also IRL[7:4]=HLLL),
+and PCIC(5) occupies H'AA0 (PCIERR), H'AC0 (PCIPWD3-1) and H'AE0 (PCIPWD0)
+only; the Linux-derived PCIC5_3/PCIC5_4 at H'B00/H'B20 are not PCIC vectors
+there (H'B00/H'B20 are IRL[7:4]=LLLL/LLLH). Removed those two sources.
+Plain diff -u against the tree after 0012; apply with patch -p1.
+
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -51,7 +51,7 @@
+     HSPI,
+     SCIF2, SCIF3, SCIF4, SCIF5,
+     PCISERR, PCIINTA, PCIINTB, PCIINTC, PCIINTD,
+-    PCIC5_0, PCIC5_1, PCIC5_2, PCIC5_3, PCIC5_4,
++    PCIC5_0, PCIC5_1, PCIC5_2,
+     SIOF,
+     MMCIF_0, MMCIF_1, MMCIF_2, MMCIF_3,
+     DU,
+@@ -103,9 +103,8 @@
+     INTC_VECT(PCIINTB, 0xa40), INTC_VECT(PCIINTC, 0xa60),
+     INTC_VECT(PCIINTD, 0xa80),
+     INTC_VECT(PCIC5_0, 0xaa0), INTC_VECT(PCIC5_1, 0xac0),
+-    INTC_VECT(PCIC5_2, 0xae0), INTC_VECT(PCIC5_3, 0xb00),
+-    INTC_VECT(PCIC5_4, 0xb20),
+-    INTC_VECT(SIOF, 0xc00),
++    INTC_VECT(PCIC5_2, 0xae0),
++    INTC_VECT(SIOF, 0xce0),
+     INTC_VECT(MMCIF_0, 0xd00), INTC_VECT(MMCIF_1, 0xd20),
+     INTC_VECT(MMCIF_2, 0xd40), INTC_VECT(MMCIF_3, 0xd60),
+     INTC_VECT(DU, 0xd80),
+@@ -160,7 +159,7 @@
+                DMAC1_DMINT9, DMAC1_DMINT10, DMAC1_DMINT11, DMAC1_DMAE),
+     INTC_GROUP(SCIF0, SCIF0_ERI, SCIF0_BRI, SCIF0_RXI, SCIF0_TXI),
+     INTC_GROUP(SCIF1, SCIF1_ERI, SCIF1_BRI, SCIF1_RXI, SCIF1_TXI),
+-    INTC_GROUP(PCIC5, PCIC5_0, PCIC5_1, PCIC5_2, PCIC5_3, PCIC5_4),
++    INTC_GROUP(PCIC5, PCIC5_0, PCIC5_1, PCIC5_2),
+     INTC_GROUP(MMCIF, MMCIF_0, MMCIF_1, MMCIF_2, MMCIF_3),
+     INTC_GROUP(GDTA, GDTA_0, GDTA_1, GDTA_2),
+     INTC_GROUP(FLCTL, FLCTL_0, FLCTL_1, FLCTL_2, FLCTL_3),

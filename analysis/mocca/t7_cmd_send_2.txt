@@ -1,0 +1,78 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807b460 <.data>:
+ 807b460:	e6 2f       	mov.l	r14,@-r15
+ 807b462:	22 4f       	sts.l	pr,@-r15
+ 807b464:	1d d1       	mov.l	0x807b4dc,r1	! 0x8070150   ; text? 0x8070150
+ 807b466:	f0 7f       	add	#-16,r15
+ 807b468:	f3 6e       	mov	r15,r14
+ 807b46a:	1d d5       	mov.l	0x807b4e0,r5	! 0x84b7930   ; data
+ 807b46c:	0b 41       	jsr	@r1
+ 807b46e:	e3 64       	mov	r14,r4
+ 807b470:	82 51       	mov.l	@(8,r8),r1
+ 807b472:	18 21       	tst	r1,r1
+ 807b474:	01 8d       	bt.s	0x807b47a
+ 807b476:	fe e5       	mov	#-2,r5
+ 807b478:	14 55       	mov.l	@(16,r1),r5
+ 807b47a:	1a d0       	mov.l	0x807b4e4,r0	! 0x807af28   ; text? 0x807af28
+ 807b47c:	0b 40       	jsr	@r0
+ 807b47e:	83 64       	mov	r8,r4
+ 807b480:	08 20       	tst	r0,r0
+ 807b482:	21 89       	bt	0x807b4c8
+ 807b484:	fc 7f       	add	#-4,r15
+ 807b486:	02 65       	mov.l	@r0,r5
+ 807b488:	01 e1       	mov	#1,r1
+ 807b48a:	12 2f       	mov.l	r1,@r15
+ 807b48c:	01 56       	mov.l	@(4,r0),r6
+ 807b48e:	16 d0       	mov.l	0x807b4e8,r0	! 0x8046b90   ; IMPORT ConnectAttach
+ 807b490:	16 d7       	mov.l	0x807b4ec,r7	! 0x40000000
+ 807b492:	0b 40       	jsr	@r0
+ 807b494:	00 e4       	mov	#0,r4
+ 807b496:	ff 88       	cmp/eq	#-1,r0
+ 807b498:	ff e1       	mov	#-1,r1
+ 807b49a:	1a 61       	negc	r1,r1
+ 807b49c:	01 1e       	mov.l	r0,@(4,r14)
+ 807b49e:	18 21       	tst	r1,r1
+ 807b4a0:	12 8d       	bt.s	0x807b4c8
+ 807b4a2:	04 7f       	add	#4,r15
+ 807b4a4:	12 d0       	mov.l	0x807b4f0,r0   ; text? 0x807822c
+ 807b4a6:	02 e1       	mov	#2,r1
+ 807b4a8:	fc 7f       	add	#-4,r15
+ 807b4aa:	12 1e       	mov.l	r1,@(8,r14)
+ 807b4ac:	00 e1       	mov	#0,r1
+ 807b4ae:	93 1e       	mov.l	r9,@(12,r14)
+ 807b4b0:	12 2f       	mov.l	r1,@r15
+ 807b4b2:	e3 64       	mov	r14,r4
+ 807b4b4:	e3 65       	mov	r14,r5
+ 807b4b6:	04 74       	add	#4,r4
+ 807b4b8:	08 75       	add	#8,r5
+ 807b4ba:	08 e6       	mov	#8,r6
+ 807b4bc:	0b 40       	jsr	@r0
+ 807b4be:	00 e7       	mov	#0,r7
+ 807b4c0:	0c d0       	mov.l	0x807b4f4,r0   ; IMPORT ConnectDetach
+ 807b4c2:	04 7f       	add	#4,r15
+ 807b4c4:	0b 40       	jsr	@r0
+ 807b4c6:	e1 54       	mov.l	@(4,r14),r4
+ 807b4c8:	0b d1       	mov.l	0x807b4f8,r1   ; text? 0x80700fc
+ 807b4ca:	0b 41       	jsr	@r1
+ 807b4cc:	e3 64       	mov	r14,r4
+ 807b4ce:	10 7e       	add	#16,r14
+ 807b4d0:	e3 6f       	mov	r14,r15
+ 807b4d2:	26 4f       	lds.l	@r15+,pr
+ 807b4d4:	f6 6e       	mov.l	@r15+,r14
+ 807b4d6:	f6 69       	mov.l	@r15+,r9
+ 807b4d8:	0b 00       	rts	
+ 807b4da:	f6 68       	mov.l	@r15+,r8
+ 807b4dc:	50 01       	.word 0x0150
+ 807b4de:	07 08       	mul.l	r0,r8
+ 807b4e0:	30 79       	add	#48,r9
+ 807b4e2:	4b 08       	.word 0x084b
+ 807b4e4:	28 af       	bra	0x807b338
+ 807b4e6:	07 08       	mul.l	r0,r8
+ 807b4e8:	90 6b       	mov.b	@r9,r11
+ 807b4ea:	04 08       	mov.b	r0,@(r0,r8)
+ 807b4ec:	00 00       	.word 0x0000
+ 807b4ee:	00 40       	shll	r0

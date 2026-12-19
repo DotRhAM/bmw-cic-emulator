@@ -1,0 +1,7 @@
+unit negtest-N2 (profile f13-us, state /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N2-43598-69976, EPHEMERAL)
+  ftp 127.0.0.1:52121  ssh 127.0.0.1:52122  telnet 127.0.0.1:52123  trace(7331) 127.0.0.1:52131  -> 169.254.199.99
+  car tools: CIC_TARGET=emu:negtest-N2 <tool>   (target file /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N2-43598-69976/target.env)
+booting the CIC ... console: nc localhost 52144 ; control: python3 emu/run/cic-ctl.py --unit negtest-N2 ...  (socket /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N2-43598-69976/ctl.sock)
+HMI ready (iDrive keys now drive the menu). F1/D starts Doom.
+[guard] unit negtest-N2: flash units changed 7 (allowed 0, forbidden 7, devf noise 0), EFS_RO windows 5 ['FORBIDDEN 101 ms', 'ALLOWED 166 ms', 'FORBIDDEN 67 ms', 'FORBIDDEN 55 ms', 'FORBIDDEN None ms'], coding-store writes 1 -> FORBIDDEN total 12   (/var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N2-43598-69976/guard/guard-20261219T123344.json)
+[guard] ephemeral unit: report kept at /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/guard-negtest-N2-43598-69976-guard-20261219T123344.json

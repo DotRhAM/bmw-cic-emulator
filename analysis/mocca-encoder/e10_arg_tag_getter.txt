@@ -1,0 +1,54 @@
+
+/work/mocca_enc_aghbl_km.bin:     file format binary
+
+Disassembly of section .data:
+
+08053bd0 <.data>:
+ 8053bd0:	86 2f       	mov.l	r8,@-r15
+ 8053bd2:	53 62       	mov	r5,r2
+ 8053bd4:	96 2f       	mov.l	r9,@-r15
+ 8053bd6:	43 69       	mov	r4,r9
+ 8053bd8:	a6 2f       	mov.l	r10,@-r15
+ 8053bda:	b6 2f       	mov.l	r11,@-r15
+ 8053bdc:	07 d1       	mov.l	0x8053bfc,r1	! 0xc0000000
+ 8053bde:	e6 2f       	mov.l	r14,@-r15
+ 8053be0:	18 32       	sub	r1,r2
+ 8053be2:	22 4f       	sts.l	pr,@-r15
+ 8053be4:	08 e1       	mov	#8,r1
+ 8053be6:	16 32       	cmp/hi	r1,r2
+ 8053be8:	62 8d       	bt.s	0x8053cb0
+ 8053bea:	f3 6e       	mov	r15,r14
+ 8053bec:	23 61       	mov	r2,r1
+ 8053bee:	04 d2       	mov.l	0x8053c00,r2	! 0x8062f98   ; text? 0x8062f98
+ 8053bf0:	04 c7       	mova	0x8053c04,r0
+ 8053bf2:	1c 31       	add	r1,r1
+ 8053bf4:	1d 01       	mov.w	@(r0,r1),r1
+ 8053bf6:	23 01       	braf	r1
+ 8053bf8:	09 00       	nop	
+ 8053bfa:	09 00       	nop	
+ 8053bfc:	00 00       	.word 0x0000
+ 8053bfe:	00 c0       	mov.b	r0,@(0,gbr)
+ 8053c00:	98 2f       	tst	r9,r15
+ 8053c02:	06 08       	mov.l	r0,@(r0,r8)
+ 8053c04:	1c 00       	mov.b	@(r0,r1),r0
+ 8053c06:	62 00       	stc	r6_bank,r0
+ 8053c08:	a8 00       	.word 0x00a8
+ 8053c0a:	f2 00       	stc	r7_bank,r0
+ 8053c0c:	3c 01       	mov.b	@(r0,r3),r1
+ 8053c0e:	ae 01       	mov.l	@(r0,r10),r1
+ 8053c10:	fc 01       	mov.b	@(r0,r15),r1
+ 8053c12:	46 02       	mov.l	r4,@(r0,r2)
+ 8053c14:	90 02       	.word 0x0290
+ 8053c16:	b3 90       	mov.w	0x8053d80,r0
+ 8053c18:	02 e1       	mov	#2,r1
+ 8053c1a:	0b 42       	jsr	@r2
+ 8053c1c:	16 04       	mov.l	r1,@(r0,r4)
+ 8053c1e:	11 40       	cmp/pz	r0
+ 8053c20:	46 8f       	bf.s	0x8053cb0
+ 8053c22:	03 6a       	mov	r0,r10
+ 8053c24:	03 65       	mov	r0,r5
+ 8053c26:	5a d0       	mov.l	0x8053d90,r0   ; text? 0x8053728
+ 8053c28:	93 64       	mov	r9,r4
+ 8053c2a:	0b 40       	jsr	@r0
+ 8053c2c:	10 74       	add	#16,r4
+ 8053c2e:	03 65       	mov	r0,r5

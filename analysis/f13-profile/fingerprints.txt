@@ -1,0 +1,61 @@
+# fingerprint addr | table     | hits in image | chosen  | delta  | bytes verbatim | only literal words differ
+0x08201c58 | anchor  |    1 | 0x08201cf8 |    160 | False | True
+0x0820cbe0 | anchor  |    1 | 0x0820cc80 |    160 | False | True
+0x082bcc2c | anchor  |    1 | 0x082bcce8 |    188 | True  | False
+0x082bcc5c | anchor  |    1 | 0x082bcd18 |    188 | True  | False
+0x082c2148 | anchor  | 1722 | 0x082c2204 |    188 | True  | False
+0x082c2268 | anchor  | 1754 | 0x082c2324 |    188 | True  | False
+0x08938a00 | anchor  |    8 | 0x08938dfc |   1020 | True  | False
+0x08938b60 | anchor  |    4 | 0x08938f5c |   1020 | True  | False
+0x08add9d4 | anchor  |    1 | 0x08addddc |   1032 | True  | False
+0x08ae34e4 | anchor  |   37 | 0x08ae38ec |   1032 | True  | False
+0x08aec82c | anchor  |    1 | 0x08aecc34 |   1032 | True  | False
+0x08aecd98 | anchor  |    1 | 0x08aed1a0 |   1032 | True  | False
+0x08aecdf4 | anchor  |    1 | 0x08aed1fc |   1032 | True  | False
+0x08af0210 | anchor  |    1 | 0x08af0618 |   1032 | True  | False
+0x08af0278 | anchor  |    1 | 0x08af0680 |   1032 | True  | False
+0x08b64d18 | anchor  |    3 | 0x08b65120 |   1032 | True  | False
+0x08b65790 | anchor  |  894 | 0x08b65b98 |   1032 | True  | False
+0x08b6964c | anchor  |    4 | 0x08b69a54 |   1032 | True  | False
+0x08b9d1b0 | anchor  |    1 | 0x08b9d5b8 |   1032 | True  | False
+0x08b9d308 | anchor  |   58 | 0x08b9d710 |   1032 | True  | False
+0x08b9d460 | anchor  |   58 | 0x08b9d868 |   1032 | True  | False
+0x08ce0fc4 | anchor  |   48 | 0x08ce13cc |   1032 | True  | False
+0x08ce111c | anchor  |    5 | 0x08ce1524 |   1032 | True  | False
+0x08ce135c | anchor  |    5 | 0x08ce1764 |   1032 | True  | False
+0x08ce160c | anchor  |   71 | 0x08ce1a14 |   1032 | True  | False
+0x08ce328c | anchor  |   48 | 0x08ce3694 |   1032 | True  | False
+0x08ce354c | anchor  |  894 | 0x08ce3954 |   1032 | True  | False
+0x08ce3704 | anchor  |  894 | 0x08ce3b0c |   1032 | True  | False
+0x08ce40e4 | anchor  |   24 | 0x08ce44ec |   1032 | True  | False
+0x08ce42c0 | anchor  |   24 | 0x08ce46c8 |   1032 | True  | False
+0x08ce4408 | anchor  |    2 | 0x08ce4810 |   1032 | True  | False
+0x08ce464c | anchor  |    2 | 0x08ce4a54 |   1032 | True  | False
+0x08ce4890 | anchor  |  894 | 0x08ce4c98 |   1032 | True  | False
+0x08ce48e0 | anchor  |    3 | 0x08ce4ce8 |   1032 | True  | False
+0x08d1a2fc | anchor  |    1 | 0x08d1a704 |   1032 | True  | False
+0x08d1ae64 | anchor  |    1 | 0x08d1b26c |   1032 | True  | False
+0x08d1b368 | anchor  |    1 | 0x08d1b770 |   1032 | True  | False
+0x08d1b450 | anchor  |    1 | 0x08d1b858 |   1032 | True  | False
+0x08d1ef70 | anchor  |    3 | 0x08d1f378 |   1032 | True  | False
+0x08d1f164 | anchor  |    1 | 0x08d1f56c |   1032 | True  | False
+0x08d1f8c4 | anchor  |    1 | 0x08d1fccc |   1032 | True  | False
+0x08d5c528 | marshal |    2 | 0x08d5c930 |   1032 | True  | False
+0x08d5f9a4 | marshal |    1 | 0x08d5fdac |   1032 | True  | False
+0x08d5fce4 | marshal |    1 | 0x08d600ec |   1032 | True  | False
+0x08d60098 | marshal |    1 | 0x08d604a0 |   1032 | True  | False
+0x08d6ebbc | anchor  |    1 | 0x08d6efc4 |   1032 | True  | False
+0x08d6ed6c | anchor  |    2 | 0x08d6f174 |   1032 | True  | False
+
+# delta histogram (47 fingerprints): {'0xa0': 2, '0xbc': 4, '0x3fc': 2, '0x408': 39}
+# unique-string fingerprints (hits==1): 21 ; disambiguated by region shift: 26
+# resolved at all: 47/47 ; SigFix needed: 2
+
+# delta by address band:
+  0x08000000..0x08900000 : ['0xa0', '0xbc']
+  0x08900000..0x08a00000 : ['0x3fc']
+  0x08a00000..0x08b00000 : ['0x408']
+  0x08b00000..0x08c00000 : ['0x408']
+  0x08c00000..0x08d00000 : ['0x408']
+  0x08d00000..0x08e00000 : ['0x408']
+  0x09000000..0x0a000000 : []

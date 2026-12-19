@@ -1,0 +1,166 @@
+{
+ "_note": "ASSUMPTION rules transcribed from emu/m4-notes/coding-review.md 3.2. NOT decoded from a CAFD. SA codes: 609, 6FL, 6AK are real BMW option numbers from memory (untested here); X-* are placeholders for options whose real SA numbers are unknown.",
+ "rules": [
+  {
+   "feature": "COUNTRY",
+   "value": "us",
+   "when": "market == \"US\"",
+   "confidence": "medium-high",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "RADIO_COUNTRY",
+   "value": "us",
+   "when": "market == \"US\"",
+   "confidence": "medium-high",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "NAVI_VARIANTE",
+   "value": "us",
+   "when": "market == \"US\" and sa(\"609\")",
+   "confidence": "medium-high",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "LANGUAGE_1",
+   "value": "english_us",
+   "when": "market == \"US\"",
+   "confidence": "medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "LANGUAGE_2",
+   "value": "spanisch_us",
+   "when": "market == \"US\"",
+   "confidence": "low",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "LANGUAGE_3",
+   "value": "franzoesisch_can",
+   "when": "market == \"US\"",
+   "confidence": "low",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "RADIO_SDARS",
+   "value": "-",
+   "when": "sa(\"X-SDARS\")",
+   "confidence": "medium-high",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "SDARS_IN_EXBOX",
+   "value": "inbox",
+   "when": "sa(\"X-SDARS\")",
+   "confidence": "medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "PHONE_TYPE",
+   "value": "combox",
+   "when": "sa(\"X-COMBOX\")",
+   "confidence": "medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "DISPLAY_VARIANTE",
+   "value": "breites_display",
+   "when": "sa(\"X-WIDE-DISPLAY\")",
+   "confidence": "medium-high",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "CDMM_DVD_SINGLE",
+   "value": "-",
+   "when": "sa(\"X-DVD-DRIVE\")",
+   "confidence": "medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "ENT_HUDRIVE_INSTALLED",
+   "value": "-",
+   "when": "sa(\"X-DVD-DRIVE\")",
+   "confidence": "medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "CDMM_ES",
+   "value": "-",
+   "when": "sa(\"X-DVD-DRIVE\")",
+   "confidence": "medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "CDMM_AUX_HU",
+   "value": "-",
+   "when": "sa(\"X-DVD-DRIVE\")",
+   "confidence": "medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "CDMM_USB",
+   "value": "-",
+   "when": "sa(\"6FL\")",
+   "confidence": "low-medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "USB_AVAILABLE",
+   "value": "-",
+   "when": "sa(\"6FL\")",
+   "confidence": "low-medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "CDMM_USB_AUDIO_SINGLE",
+   "value": "-",
+   "when": "sa(\"X-COMBOX\")",
+   "confidence": "low",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "CDMM_BLUETOOTH_AUDIO",
+   "value": "-",
+   "when": "sa(\"X-COMBOX\")",
+   "confidence": "low",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "ENT_ONLINE",
+   "value": "-",
+   "when": "sa(\"X-ONLINE\")",
+   "confidence": "low-medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "CONNECTED_DRIVE",
+   "value": "-",
+   "when": "sa(\"X-ONLINE\")",
+   "confidence": "low-medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "SL11_BMW_ONLINE",
+   "value": "-",
+   "when": "sa(\"X-ONLINE\")",
+   "confidence": "low-medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "ONLINE_SERVICES",
+   "value": "-",
+   "when": "sa(\"X-ONLINE\")",
+   "confidence": "low-medium",
+   "source": "coding-review.md 3.2"
+  },
+  {
+   "feature": "A4A",
+   "value": "-",
+   "when": "sa(\"6AK\")",
+   "confidence": "low-medium",
+   "source": "coding-review.md 3.2"
+  }
+ ]
+}

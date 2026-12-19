@@ -1,0 +1,173 @@
+From 786c08c4b462068b0fcc545b2989a9f39b2c84ee Mon Sep 17 00:00:00 2001
+From: cic-emu <cic-emu@localhost>
+Date: Thu, 17 Dec 2026 22:07:45 -0600
+Subject: [PATCH 1/7] sh7750: log unimplemented registers instead of aborting
+
+---
+ hw/sh4/sh7750.c     | 46 +++++++++++++++++++++++++++++++--------------
+ target/sh4/helper.c |  5 ++++-
+ 2 files changed, 36 insertions(+), 15 deletions(-)
+
+diff --git a/hw/sh4/sh7750.c b/hw/sh4/sh7750.c
+index 6aa7f63..6d42d31 100644
+--- a/hw/sh4/sh7750.c
++++ b/hw/sh4/sh7750.c
+@@ -25,6 +25,7 @@
+ 
+ #include "qemu/osdep.h"
+ #include "qapi/error.h"
++#include "qemu/log.h"
+ #include "hw/core/sysbus.h"
+ #include "hw/core/irq.h"
+ #include "hw/sh4/sh.h"
+@@ -165,12 +166,25 @@ static void ignore_access(const char *kind, hwaddr addr)
+             kind, regname(addr), addr);
+ }
+ 
++static void unimp_access(const char *kind, unsigned size, hwaddr addr,
++                         uint64_t value)
++{
++    if (kind[0] == 'w') {
++        qemu_log_mask(LOG_UNIMP, "sh7750: unimplemented %s%u @0x%" HWADDR_PRIx
++                      " = 0x%" PRIx64 "\n", kind, size * 8, addr, value);
++    } else {
++        qemu_log_mask(LOG_UNIMP, "sh7750: unimplemented %s%u @0x%" HWADDR_PRIx
++                      "\n", kind, size * 8, addr);
++    }
++}
++
+ static uint32_t sh7750_mem_readb(void *opaque, hwaddr addr)
+ {
+     switch (addr) {
+     default:
+         error_access("byte read", addr);
+-        abort();
++        unimp_access("read", 1, addr, 0);
++        return 0;
+     }
+ }
+ 
+@@ -205,7 +219,8 @@ static uint32_t sh7750_mem_readw(void *opaque, hwaddr addr)
+         return 0;
+     default:
+         error_access("word read", addr);
+-        abort();
++        unimp_access("read", 2, addr, 0);
++        return 0;
+     }
+ }
+ 
+@@ -257,7 +272,8 @@ static uint32_t sh7750_mem_readl(void *opaque, hwaddr addr)
+         return scc->prr;
+     default:
+         error_access("long read", addr);
+-        abort();
++        unimp_access("read", 4, addr, 0);
++        return 0;
+     }
+ }
+ 
+@@ -273,7 +289,7 @@ static void sh7750_mem_writeb(void *opaque, hwaddr addr,
+     }
+ 
+     error_access("byte write", addr);
+-    abort();
++    unimp_access("write", 1, addr, mem_value);
+ }
+ 
+ static void sh7750_mem_writew(void *opaque, hwaddr addr,
+@@ -320,12 +336,13 @@ static void sh7750_mem_writew(void *opaque, hwaddr addr,
+         s->gpioic = mem_value;
+         if (mem_value != 0) {
+             fprintf(stderr, "I/O interrupts not implemented\n");
+-            abort();
++            unimp_access("write", 2, addr, mem_value);
+         }
+         return;
+     default:
+         error_access("word write", addr);
+-        abort();
++        unimp_access("write", 2, addr, mem_value);
++        return;
+     }
+ }
+ 
+@@ -406,7 +423,8 @@ static void sh7750_mem_writel(void *opaque, hwaddr addr,
+         return;
+     default:
+         error_access("long write", addr);
+-        abort();
++        unimp_access("write", 4, addr, mem_value);
++        return;
+     }
+ }
+ 
+@@ -617,10 +635,9 @@ static struct intc_group groups_irl[] = {
+ #define MM_UTLB_DATA     (7)
+ #define MM_REGION_TYPE(addr)  ((addr & MM_REGION_MASK) >> 24)
+ 
+-static uint64_t invalid_read(void *opaque, hwaddr addr)
++static uint64_t invalid_read(void *opaque, hwaddr addr, unsigned size)
+ {
+-    abort();
+-
++    unimp_access("read", size, addr, 0);
+     return 0;
+ }
+ 
+@@ -631,7 +648,7 @@ static uint64_t sh7750_mmct_read(void *opaque, hwaddr addr,
+     uint32_t ret = 0;
+ 
+     if (size != 4) {
+-        return invalid_read(opaque, addr);
++        return invalid_read(opaque, addr, size);
+     }
+ 
+     switch (MM_REGION_TYPE(addr)) {
+@@ -663,9 +680,9 @@ static uint64_t sh7750_mmct_read(void *opaque, hwaddr addr,
+ }
+ 
+ static void invalid_write(void *opaque, hwaddr addr,
+-                          uint64_t mem_value)
++                          uint64_t mem_value, unsigned size)
+ {
+-    abort();
++    unimp_access("write", size, addr, mem_value);
+ }
+ 
+ static void sh7750_mmct_write(void *opaque, hwaddr addr,
+@@ -674,7 +691,8 @@ static void sh7750_mmct_write(void *opaque, hwaddr addr,
+     SH7750State *s = opaque;
+ 
+     if (size != 4) {
+-        invalid_write(opaque, addr, mem_value);
++        invalid_write(opaque, addr, mem_value, size);
++        return;
+     }
+ 
+     switch (MM_REGION_TYPE(addr)) {
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+index b6b057f..6cd4d1f 100644
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -24,6 +24,7 @@
+ #include "exec/page-protection.h"
+ #include "exec/target_page.h"
+ #include "exec/log.h"
++#include "qemu/log.h"
+ #include "accel/tcg/cpu-loop.h"
+ #include "qemu/plugin.h"
+ 
+@@ -230,7 +231,9 @@ static int itlb_replacement(CPUSH4State * env)
+     if ((env->mmucr & 0x2c000000) == 0x00000000) {
+         return 3;
+     }
+-    cpu_abort(env_cpu(env), "Unhandled itlb_replacement");
++    qemu_log_mask(LOG_UNIMP, "sh4: unhandled itlb_replacement, MMUCR=0x%08x\n",
++                  env->mmucr);
++    return 0;
+ }
+ 
+ /* Find the corresponding entry in the right TLB
+
+base-commit: d82d183997549b1c62836a19621dad1cb48fbaf5

@@ -1,0 +1,25 @@
+--- a/target/sh4/helper.c	2026-12-18 13:53:13
++++ b/target/sh4/helper.c	2026-12-18 13:53:21
+@@ -821,7 +821,21 @@
+     hwaddr physical;
+     int prot;
+ 
+-    ret = get_physical_address(env, &physical, &prot, address, access_type);
++    /*
++     * get_physical_address() decides privilege from SR.MD, but the fetch of
++     * an RTE delay slot runs privileged (mmu_idx 0, see sh4_cpu_mmu_index)
++     * while RTE has already loaded SSR (MD=0) into SR.  Without this the
++     * slot fetch of a user-bound RTE (procnto 0x88048e9c) took an
++     * instruction address error whenever the kernel page was not in the
++     * softmmu TLB, killing the user process with SIGSEGV.
++     */
++    if (mmu_idx == 0 && !(env->sr & (1u << SR_MD))) {
++        env->sr |= (1u << SR_MD);
++        ret = get_physical_address(env, &physical, &prot, address, access_type);
++        env->sr &= ~(1u << SR_MD);
++    } else {
++        ret = get_physical_address(env, &physical, &prot, address, access_type);
++    }
+ 
+     if (ret == MMU_OK) {
+         address &= TARGET_PAGE_MASK;

@@ -1,0 +1,702 @@
+
+			Dump QNX IFS, ImageFS, and HBCIFS
+
+ ********** Process IFS at: 0
+
+ Image startup_size: 53512 (0xd108)
+ Image stored_size: 4864260 (0x4a3904)
+ Compressed size: 4810744 (0x4967f8)
+LZO Decompress @0xd108
+LZO Decompress rd=34195, wr=65536 @ 0xd108
+LZO Decompress rd=37089, wr=65536 @ 0x1569d
+LZO Decompress rd=39443, wr=65536 @ 0x1e780
+LZO Decompress rd=38684, wr=65536 @ 0x28195
+LZO Decompress rd=34541, wr=65536 @ 0x318b3
+LZO Decompress rd=39730, wr=65536 @ 0x39fa2
+LZO Decompress rd=21063, wr=65536 @ 0x43ad6
+LZO Decompress rd=26579, wr=65536 @ 0x48d1f
+LZO Decompress rd=29654, wr=65536 @ 0x4f4f4
+LZO Decompress rd=34866, wr=65536 @ 0x568cc
+LZO Decompress rd=37119, wr=65536 @ 0x5f100
+LZO Decompress rd=38623, wr=65536 @ 0x68201
+LZO Decompress rd=38436, wr=65536 @ 0x718e2
+LZO Decompress rd=30973, wr=65536 @ 0x7af08
+LZO Decompress rd=33402, wr=65536 @ 0x82807
+LZO Decompress rd=29078, wr=65536 @ 0x8aa83
+LZO Decompress rd=25008, wr=65536 @ 0x91c1b
+LZO Decompress rd=35614, wr=65536 @ 0x97dcd
+LZO Decompress rd=33787, wr=65536 @ 0xa08ed
+LZO Decompress rd=27895, wr=65536 @ 0xa8cea
+LZO Decompress rd=31540, wr=65536 @ 0xaf9e3
+LZO Decompress rd=34098, wr=65536 @ 0xb7519
+LZO Decompress rd=34609, wr=65536 @ 0xbfa4d
+LZO Decompress rd=34948, wr=65536 @ 0xc8180
+LZO Decompress rd=36940, wr=65536 @ 0xd0a06
+LZO Decompress rd=30603, wr=65536 @ 0xd9a54
+LZO Decompress rd=34517, wr=65536 @ 0xe11e1
+LZO Decompress rd=27313, wr=65536 @ 0xe98b8
+LZO Decompress rd=28285, wr=65536 @ 0xf036b
+LZO Decompress rd=27961, wr=65536 @ 0xf71ea
+LZO Decompress rd=24180, wr=65536 @ 0xfdf25
+LZO Decompress rd=22755, wr=65536 @ 0x103d9b
+LZO Decompress rd=31473, wr=65536 @ 0x109680
+LZO Decompress rd=26112, wr=65536 @ 0x111173
+LZO Decompress rd=28857, wr=65536 @ 0x117775
+LZO Decompress rd=25705, wr=65536 @ 0x11e830
+LZO Decompress rd=31936, wr=65536 @ 0x124c9b
+LZO Decompress rd=36687, wr=65536 @ 0x12c95d
+LZO Decompress rd=30143, wr=65536 @ 0x1358ae
+LZO Decompress rd=35861, wr=65536 @ 0x13ce6f
+LZO Decompress rd=32562, wr=65536 @ 0x145a86
+LZO Decompress rd=33941, wr=65536 @ 0x14d9ba
+LZO Decompress rd=36375, wr=65536 @ 0x155e51
+LZO Decompress rd=30788, wr=65536 @ 0x15ec6a
+LZO Decompress rd=31452, wr=65536 @ 0x1664b0
+LZO Decompress rd=24186, wr=65536 @ 0x16df8e
+LZO Decompress rd=27349, wr=65536 @ 0x173e0a
+LZO Decompress rd=34657, wr=65536 @ 0x17a8e1
+LZO Decompress rd=32476, wr=65536 @ 0x183044
+LZO Decompress rd=23773, wr=65536 @ 0x18af22
+LZO Decompress rd=24554, wr=65536 @ 0x190c01
+LZO Decompress rd=32214, wr=65536 @ 0x196bed
+LZO Decompress rd=22826, wr=65536 @ 0x19e9c5
+LZO Decompress rd=26569, wr=65536 @ 0x1a42f1
+LZO Decompress rd=36524, wr=65536 @ 0x1aaabc
+LZO Decompress rd=30371, wr=65536 @ 0x1b396a
+LZO Decompress rd=30032, wr=65536 @ 0x1bb00f
+LZO Decompress rd=31653, wr=65536 @ 0x1c2561
+LZO Decompress rd=31053, wr=65536 @ 0x1ca108
+LZO Decompress rd=26868, wr=65536 @ 0x1d1a57
+LZO Decompress rd=26690, wr=65536 @ 0x1d834d
+LZO Decompress rd=29253, wr=65536 @ 0x1deb91
+LZO Decompress rd=31816, wr=65536 @ 0x1e5dd8
+LZO Decompress rd=30482, wr=65536 @ 0x1eda22
+LZO Decompress rd=29586, wr=65536 @ 0x1f5136
+LZO Decompress rd=30184, wr=65536 @ 0x1fc4ca
+LZO Decompress rd=24316, wr=65536 @ 0x203ab4
+LZO Decompress rd=7963, wr=65536 @ 0x2099b2
+LZO Decompress rd=23019, wr=65536 @ 0x20b8cf
+LZO Decompress rd=33355, wr=65536 @ 0x2112bc
+LZO Decompress rd=32615, wr=65536 @ 0x219509
+LZO Decompress rd=14152, wr=65536 @ 0x221472
+LZO Decompress rd=26607, wr=65536 @ 0x224bbc
+LZO Decompress rd=22020, wr=65536 @ 0x22b3ad
+LZO Decompress rd=41331, wr=65536 @ 0x2309b3
+LZO Decompress rd=41988, wr=65536 @ 0x23ab28
+LZO Decompress rd=22903, wr=65536 @ 0x244f2e
+LZO Decompress rd=27517, wr=65536 @ 0x24a8a7
+LZO Decompress rd=29932, wr=65536 @ 0x251426
+LZO Decompress rd=32480, wr=65536 @ 0x258914
+LZO Decompress rd=34225, wr=65536 @ 0x2607f6
+LZO Decompress rd=32954, wr=65536 @ 0x268da9
+LZO Decompress rd=30897, wr=65536 @ 0x270e65
+LZO Decompress rd=37396, wr=65536 @ 0x278718
+LZO Decompress rd=30729, wr=65536 @ 0x28192e
+LZO Decompress rd=31388, wr=65536 @ 0x289139
+LZO Decompress rd=30934, wr=65536 @ 0x290bd7
+LZO Decompress rd=28978, wr=65536 @ 0x2984af
+LZO Decompress rd=30966, wr=65536 @ 0x29f5e3
+LZO Decompress rd=23914, wr=65536 @ 0x2a6edb
+LZO Decompress rd=37134, wr=65536 @ 0x2acc47
+LZO Decompress rd=25428, wr=65536 @ 0x2b5d57
+LZO Decompress rd=37053, wr=65536 @ 0x2bc0ad
+LZO Decompress rd=33070, wr=65536 @ 0x2c516c
+LZO Decompress rd=21643, wr=65536 @ 0x2cd29c
+LZO Decompress rd=27954, wr=65536 @ 0x2d2729
+LZO Decompress rd=28021, wr=65536 @ 0x2d945d
+LZO Decompress rd=22641, wr=65536 @ 0x2e01d4
+LZO Decompress rd=27462, wr=65536 @ 0x2e5a47
+LZO Decompress rd=29469, wr=65536 @ 0x2ec58f
+LZO Decompress rd=27651, wr=65536 @ 0x2f38ae
+LZO Decompress rd=26859, wr=65536 @ 0x2fa4b3
+LZO Decompress rd=30545, wr=65536 @ 0x300da0
+LZO Decompress rd=29041, wr=65536 @ 0x3084f3
+LZO Decompress rd=30542, wr=65536 @ 0x30f666
+LZO Decompress rd=28783, wr=65536 @ 0x316db6
+LZO Decompress rd=31359, wr=65536 @ 0x31de27
+LZO Decompress rd=28219, wr=65536 @ 0x3258a8
+LZO Decompress rd=30689, wr=65536 @ 0x32c6e5
+LZO Decompress rd=30158, wr=65536 @ 0x333ec8
+LZO Decompress rd=33865, wr=65536 @ 0x33b498
+LZO Decompress rd=32648, wr=65536 @ 0x3438e3
+LZO Decompress rd=26015, wr=65536 @ 0x34b86d
+LZO Decompress rd=27864, wr=65536 @ 0x351e0e
+LZO Decompress rd=26141, wr=65536 @ 0x358ae8
+LZO Decompress rd=25621, wr=65536 @ 0x35f107
+LZO Decompress rd=37664, wr=65536 @ 0x36551e
+LZO Decompress rd=23011, wr=65536 @ 0x36e840
+LZO Decompress rd=19708, wr=65536 @ 0x374225
+LZO Decompress rd=33710, wr=65536 @ 0x378f23
+LZO Decompress rd=24857, wr=65536 @ 0x3812d3
+LZO Decompress rd=19029, wr=65536 @ 0x3873ee
+LZO Decompress rd=19794, wr=65536 @ 0x38be45
+LZO Decompress rd=18378, wr=65536 @ 0x390b99
+LZO Decompress rd=31275, wr=65536 @ 0x395365
+LZO Decompress rd=26078, wr=65536 @ 0x39cd92
+LZO Decompress rd=30685, wr=65536 @ 0x3a3372
+LZO Decompress rd=23955, wr=65536 @ 0x3aab51
+LZO Decompress rd=27589, wr=65536 @ 0x3b08e6
+LZO Decompress rd=20924, wr=65536 @ 0x3b74ad
+LZO Decompress rd=35018, wr=65536 @ 0x3bc66b
+LZO Decompress rd=21374, wr=65536 @ 0x3c4f37
+LZO Decompress rd=15774, wr=65536 @ 0x3ca2b7
+LZO Decompress rd=11995, wr=65536 @ 0x3ce057
+LZO Decompress rd=16882, wr=65536 @ 0x3d0f34
+LZO Decompress rd=21508, wr=65536 @ 0x3d5128
+LZO Decompress rd=23076, wr=65536 @ 0x3da52e
+LZO Decompress rd=11448, wr=65536 @ 0x3dff54
+LZO Decompress rd=20308, wr=65536 @ 0x3e2c0e
+LZO Decompress rd=17719, wr=65536 @ 0x3e7b64
+LZO Decompress rd=20020, wr=65536 @ 0x3ec09d
+LZO Decompress rd=19814, wr=65536 @ 0x3f0ed3
+LZO Decompress rd=24385, wr=65536 @ 0x3f5c3b
+LZO Decompress rd=23460, wr=65536 @ 0x3fbb7e
+LZO Decompress rd=18135, wr=65536 @ 0x401724
+LZO Decompress rd=19025, wr=65536 @ 0x405dfd
+LZO Decompress rd=18082, wr=65536 @ 0x40a850
+LZO Decompress rd=24259, wr=65536 @ 0x40eef4
+LZO Decompress rd=357, wr=65536 @ 0x414db9
+LZO Decompress rd=357, wr=65536 @ 0x414f20
+LZO Decompress rd=357, wr=65536 @ 0x415087
+LZO Decompress rd=357, wr=65536 @ 0x4151ee
+LZO Decompress rd=25894, wr=65536 @ 0x415355
+LZO Decompress rd=35084, wr=65536 @ 0x41b87d
+LZO Decompress rd=30792, wr=65536 @ 0x42418b
+LZO Decompress rd=33087, wr=65536 @ 0x42b9d5
+LZO Decompress rd=51457, wr=65536 @ 0x433b16
+LZO Decompress rd=61676, wr=61440 @ 0x440419
+LZO Decompress rd=4118, wr=4096 @ 0x44f507
+LZO Decompress rd=61674, wr=61440 @ 0x45051f
+LZO Decompress rd=4116, wr=4096 @ 0x45f60b
+LZO Decompress rd=61678, wr=61440 @ 0x460621
+LZO Decompress rd=4118, wr=4096 @ 0x46f711
+LZO Decompress rd=61700, wr=61440 @ 0x470729
+LZO Decompress rd=4117, wr=4096 @ 0x47f82f
+LZO Decompress rd=61669, wr=61440 @ 0x480846
+LZO Decompress rd=4117, wr=4096 @ 0x48f92d
+LZO Decompress rd=56414, wr=65536 @ 0x490944
+LZO Decompress rd=2198, wr=65536 @ 0x49e5a4
+LZO Decompress rd=2510, wr=65536 @ 0x49ee3c
+LZO Decompress rd=6844, wr=65536 @ 0x49f80c
+LZO Decompress rd=9777, wr=44632 @ 0x4a12ca
+Decompressed 4810397 bytes-> 10923608 bytes
+   Offset     Size  Name
+        0      100  Startup-header flags1=0x9 flags2=0 paddr_bias=0x80000000
+      100     d008  startup.*
+     d108       5c  Image-header mountpoint=/
+     d164     1d84  Image-directory
+     ----     ----  Root-dirent
+     ----       1c  usr/bin/icudt35l.dat -> /mnt/EFS_RO/icu/icudt35l.dat
+     ----       1c  usr/HBproject/trails -> /mnt/hbuser/navigation/trace
+     ----       22  usr/HBproject/nobss -> /mnt/hbuser/navigation/persistence
+     ----       1c  usr/HBproject/icudt35l.dat -> /mnt/EFS_RO/icu/icudt35l.dat
+     ----       16  usr/HBproject/grammar -> /mnt/hbdata/speech/tts
+     ----       12  usr/HBproject/flash -> /mnt/HBpersistence
+     ----       1e  usr/Hmi/data/rw -> /mnt/HBpersistence/Hmi/data/rw
+     ----       17  usr/Hmi/data/ro -> /mnt/EFS_RO/Hmi/data/ro
+     ----        f  opt -> /mnt/EFS_RO/opt
+     ----       10  home -> /mnt/EFS_RO/home
+     ----     ----  usr/share/wave
+     ----       12  mnt/persistency -> /mnt/HBpersistence
+     ----       16  lib/libbacktrace.so -> /lib/libbacktrace.so.1
+     ----       10  usr/wave -> /mnt/EFS_RO/wave
+     ----        b  HBdata -> /mnt/hbdata
+     ----       12  bin/ls -> /mnt/EFS_RO/bin/ls
+     ----        b  EFS_RO -> /mnt/EFS_RO
+     ----       14  lib/libc.so.2 -> /proc/boot/libc.so.2
+     ----       14  usr/lib/ldqnx.so.2 -> /proc/boot/libc.so.2
+     ----       12  HBpersistence -> /mnt/HBpersistence
+     ----        a  tmp -> /dev/shmem
+     ----        9  dev/console -> /dev/ser1
+     ----        9  bin/esh -> /bin/fesh
+     ----        8  bin/sh -> /bin/ksh
+     eee8      104  etc/system/config/display_wide.conf
+     efec        a  etc/L6Version.txt
+     f000    65000  proc/boot/procnto-instr
+    74000     e2cc  usr/bin/pidin
+    822cc      b64  proc/boot/.script
+    82e30      160  usr/share/wave/PDCBeepRearStart.wav
+    82f90       52  bin/checkpersistency.sh
+    82fe2       1a  etc/shells
+    83000     271b  bin/sloginfo
+    8571b      7cb  etc/videoctrl-L6.cfg
+    85ee6      104  etc/system/config/display_special.conf
+    86000    67000  proc/boot/libc.so.2
+     ----        9  proc/boot/libc.so -> libc.so.2
+    ed000     f41c  proc/boot/devc-sersci
+    fc41c      aa6  etc/inetd.conf
+    fcec2      138  etc/passwd
+    fd000    1c000  lib/libecpp-ne.so.4
+     ----        f  lib/libecpp-ne.so -> libecpp-ne.so.4
+   119000    2aeac  lib/dll/devg-carmine.so
+   143eac      102  etc/system/config/display_narrow.conf
+   143fae       45  etc/shadow
+   144000    1feb3  lib/dll/libGLES_CM.so.1
+   163eb3       f3  etc/system/config/img.conf
+   163fa6       43  etc/ftpusers
+     ----        f  lib/dll/libGLES_CM.so -> libGLES_CM.so.1
+   164000    2263b  lib/dll/img_codec_png.so
+   18663b      710  usr/share/wave/PDCBeepLoop.wav
+   186d4b      260  bin/createHBpersistence.sh
+   187000    22000  lib/libsocket.so.2
+     ----        e  lib/libsocket.so -> libsocket.so.2
+   1a9000    194fd  usr/lib/libgf.so.1
+   1c24fd      710  usr/share/wave/PDCBeepRearLoop.wav
+   1c2c0d      3b2  usr/share/wave/PDCBeepEnd.wav
+     ----        a  usr/lib/libgf.so -> libgf.so.1
+   1c3000    11c4c  usr/lib/libimg.so.1
+   1d4c4c      3ae  usr/share/wave/PDCBeepRearEnd.wav
+     ----        b  usr/lib/libimg.so -> libimg.so.1
+   1d5000    1763d  lib/libasound.so.2
+   1ec63d      4e1  etc/system/config/carmine-l6-7534-1280x480.conf
+   1ecb1e      4de  etc/system/config/carmine-l6-7534-800x480hb.conf
+     ----        e  lib/libasound.so -> libasound.so.2
+   1ed000    205bf  lib/libm.so.2
+   20d5bf      4dc  etc/system/config/carmine-l6-7534-800x480.conf
+   20da9b      253  etc/profile
+   20dcee      224  proc/boot/server.cfg
+   20df12       b4  etc/videowatchdog-L6.cfg
+     ----        9  lib/libm.so -> libm.so.2
+   20e000    12c3e  usr/lib/libffb.so.2
+   220c3e      15d  proc/boot/pci-l6_B001.cfg
+   220d9b      156  usr/share/wave/PDCBeepStart.wav
+   220ef1       a6  etc/layermanager.cfg
+     ----        b  usr/lib/libffb.so -> libffb.so.2
+   221000     3000  usr/lib/libmhpfilter.so.1
+     ----       11  usr/lib/libmhpfilter.so -> libmhpfilter.so.1
+   224000     b666  lib/dll/deva-ctrl-hb_fpga.so
+   22f666       76  etc/hosts
+   230000    130fe  lib/libcam.so.2
+   2430fe      e14  usr/share/wave/PDCBeep.wav
+     ----        b  lib/libcam.so -> libcam.so.2
+   244000     57a9  usr/lib/cam-cdrom.so
+   24a000     33a7  usr/lib/cam-disk.so
+   24e000     de97  usr/lib/fs-qnx4.so
+   25c000    118f3  usr/lib/fs-qnx6.so
+   26e000     c578  usr/lib/fs-cd.so
+   27b000    13db8  usr/lib/fs-dos.so
+   28f000    11fda  usr/lib/fs-udf.so
+   2a1000    269bd  usr/lib/io-blk.so
+   2c8000    15000  lib/dll/dspipc-dra300.so
+   2dd000     58f9  lib/libbacktrace.so.1
+   2e3000     579e  bin/waitfor
+   2e9000     28a3  bin/mkdir
+   2ec000     8ae4  bin/cp
+   2f5000     43e8  bin/slay
+   2fa000    30da8  sbin/devf-generic
+   32b000     483f  usr/sbin/tracelogger
+   330000     579e  usr/bin/on
+   336000     3db2  usr/bin/flashctl
+   33a000    13e61  bin/dev-dspipc
+   34e000     56bd  bin/fesh
+   354000     1d8e  usr/bin/nice
+   356000     48e6  bin/if-test
+   35b000     b000  usr/bin/memifs2
+   366000     4000  usr/bin/slogger
+   36a000    14000  usr/bin/pci-sh7785
+   37e000    10000  usr/bin/dev-sysregs
+   38e000     b434  sbin/io-display
+   39a000    21490  sbin/io-audio
+   3bc000    11000  usr/bin/dev-ipc
+   3cd000     c000  usr/bin/dev-videoctrl
+   3d9000    12000  usr/bin/dev-mlb
+   3eb000     a000  usr/bin/dev-ssi-hbfpga
+   3f5000     a000  usr/bin/dev-videowatchdog
+   3ff000    11000  usr/bin/dev-spi-hbfpga
+   410000    1db97  usr/bin/devb-eide-hbfpga
+   42e000    22000  usr/bin/vdev-eeprom
+   450000     8000  usr/bin/vdev-tunnelipc
+   458000    3a000  usr/bin/layermanager
+   492000    1a000  usr/bin/dev-mv2trace
+   4ac000    2c000  usr/bin/srv-starter-QNX
+   4d8000   4b9000  usr/HBproject/CicHighEceUsaRoot
+   991000    2b883  bin/ksh
+   9bd000     1cff  bin/echo
+   9bf000    14391  usr/bin/devc-ser8250hb
+   9d3391    3bf71  etc/splash_wide.png
+   a0f302    2b491  etc/splash_narrow.png
+   a3a793    24e66  etc/sysregs-l6-7534.cfg
+   a5f5f9    151b8  etc/starter.cfg
+   a747b1     1a5d  etc/termcap
+   a7620e      f44  etc/lbt
+   a77152      e08  usr/share/wave/PDCBeepRear.wav
+ Image startup_size: 53512 (0xd108)
+ Image stored_size: 4864260 (0x4a3904)
+ Compressed size: 4810744 (0x4967f8)
+
+ ********** Continue search at: 4a3904
+ ********** Process ImageFS at: 4c0000
+
+   4c0000       5c  Image-header
+   4c005c     5610  Image-directory
+     ----     ----  Root-dirent
+     ----     ----  etc/IFS2Ready
+     ----       13  usr/abk -> /mnt/EFS_RO/usr/abk
+     ----       13  etc/ppp -> /mnt/EFS_RO/etc/ppp
+     ----       11  usr/fonts -> /mnt/EFS_RO/fonts
+     ----        b  database -> /mnt/hbnavi
+     ----     ----  usr/lib/terminfo/x
+     ----     ----  usr/lib/terminfo/v
+     ----     ----  usr/lib/terminfo/t
+     ----     ----  usr/lib/terminfo/q
+     ----     ----  usr/lib/terminfo/a
+     ----     ----  usr/lib/terminfo
+     ----     ----  usr/Hmi/otf
+   4c566c      950  usr/lib/terminfo/v/vs100
+   4c5fbc       44  usr/Hmi/otf/start_otf.sh
+   4c6000     b000  usr/bin/inetd
+   4d1000     d000  sbin/devc-pty
+   4de000    1e02b  sbin/io-usb
+   4fc02b      eb7  etc/config/umass-enum-en5-in-car.cfg
+   4fcee2      106  usr/bin/check_metrics.sh
+   4fd000    19000  usr/bin/vdev-medialaunch
+   516000     4000  usr/bin/proc_scriptlauncher
+   51a000     e000  usr/bin/mme-update
+   528000     8000  usr/bin/dev-nvram
+   530000    19dea  lib/dll/img_codec_jpg.so
+   549dea      211  etc/fstab
+   54a000     4000  usr/lib/mme-imgprc-gf.so
+   54e000    12f8e  sbin/io-net
+   560f8e       6d  usr/bin/cleanEntertainment.sh
+   561000     6000  sbin/pipe
+   567000     5033  lib/dll/nfm-autoip.so
+   56c033      e7f  etc/config/umass-enum-en5-private.cfg
+   56ceb2      14b  usr/bin/HUShutdown.sh
+   56d000  20f4000  usr/HBproject/CicHighEceUsaSecond
+  2661000    44000  usr/bin/vdev-flexgps
+  26a5000    91000  usr/bin/ndr
+  2736000    3b000  usr/bin/vdev-logvolmgr
+  2771000     8000  usr/bin/usbPowerMonitor
+  2779000    35000  usr/bin/multicored
+  27ae000    52000  usr/bin/srv_drivehandler
+  2800000     b000  sbin/mcd
+  280b000    42000  usr/sbin/io-media-margi
+  284d000    a4000  usr/sbin/srv-dvdplayer
+  28f1000    5e000  usr/sbin/gracenote_srvr
+  294f000     5000  lib/dll/mdp-gracenote_client.so
+  2954000     b000  usr/sbin/srv-mmelauncher
+  295f000     8000  usr/Hmi/otf/BMWOTFagent
+  2967000     8000  usr/Hmi/otf/libBMWOTFapi.so.1
+     ----       11  usr/Hmi/otf/libBMWOTFapi.so -> libBMWOTFapi.so.1
+  296f000     7000  usr/Hmi/otf/libBMWOTFapi.so.2
+  2976000     7000  usr/Hmi/otf/libBMWOTFapi.so.3
+  297d000     4000  usr/Hmi/otf/libBMWOTFdrvMCD.so.1
+     ----       14  usr/Hmi/otf/libBMWOTFdrvMCD.so -> libBMWOTFdrvMCD.so.1
+  2981000     5000  usr/Hmi/otf/libBMWOTFdrvSerial.so.1
+     ----       17  usr/Hmi/otf/libBMWOTFdrvSerial.so -> libBMWOTFdrvSerial.so.1
+  2986000     3000  usr/Hmi/otf/libBMWOTFdrvSocket.so.1
+     ----       17  usr/Hmi/otf/libBMWOTFdrvSocket.so -> libBMWOTFdrvSocket.so.1
+  2989000  12b4000  usr/Hmi/bin/HmiMain
+  3c3d000     5e27  usr/bin/dumper
+  3c42e27      19e  etc/fstab_qnx4
+  3c42fc5       32  etc/qkcp_export.cfg
+  3c43000     d232  usr/bin/pidinbt
+  3c50232      dbd  etc/pre_starting_qdb.sh
+  3c51000     be01  usr/sbin/sqlite_console
+  3c5ce01      1ea  usr/bin/createQDBPaths.sh
+  3c5d000   134001  usr/sbin/mme
+  3d91001      e1c  etc/mcd.conf
+  3d91e1d      100  etc/ecddb.ka
+  3d91f1d       7e  usr/Hmi/otf/socket.cfg
+  3d91f9b       32  etc/qkcp_import.cfg
+  3d91fcd       25  etc/mme.label
+  3d92000    1f5a9  usr/sbin/qdb
+  3db15a9      a25  etc/mmelauncher.cfg
+  3db1fce       24  etc/ftpd.conf
+  3db2000     fca4  usr/bin/dhcp.client
+  3dc1ca4      358  usr/mme/db/mme_connect.sql
+  3dc2000    13f22  usr/bin/fs-nfs3
+  3dd5f22       66  etc/post_starting_qdb.sh
+  3dd6000     e396  usr/bin/gunzip
+  3de4396      b4e  usr/bin/runDumper.sh
+  3de5000     358b  bin/flashit
+  3de858b      9d9  etc/hddmgr_qnx4.conf
+  3de9000     1ab0  bin/hostname
+  3deaab0      50d  etc/ipnat.conf
+  3deb000    1fc05  bin/qconn
+  3e0ac05      3ee  etc/hfs.cfg
+  3e0b000     2248  bin/uue
+  3e0d248      d71  etc/ipod.cfg
+  3e0e000     1f13  bin/cat
+  3e10000     2ad0  bin/mv
+  3e12ad0      4d9  etc/mmelauncher_upgrade_mme_10.sh
+  3e13000     9223  sbin/ifconfig
+  3e1c223      aed  etc/hddmgr.conf
+  3e1cd10      27f  usr/bin/runPidin.sh
+  3e1d000     8d9d  lib/dll/devu-ehci.so
+  3e25d9d      229  etc/ipf.conf
+  3e26000     7369  lib/dll/devu-ohci.so
+  3e2d369      ac7  usr/mme/db/qdb.cfg
+  3e2e000     77fc  sbin/devb-umass
+  3e357fc      7c3  usr/lib/terminfo/v/vt102-plus
+  3e36000    134c4  sbin/devc-serusb_prolific
+  3e494c4      950  usr/lib/terminfo/x/xterm
+  3e4a000    11d56  lib/dll/devn-asix.so
+  3e5c000     e2a2  lib/dll/devn-micrel8841.so
+  3e6a2a2      935  usr/lib/terminfo/q/qansi-m
+  3e6abd7      418  usr/lib/terminfo/q/qvt101
+  3e6b000    2e000  lib/dll/npm-qnet-l4_lite.so
+  3e99000    12000  lib/dll/devn-mlb.so
+  3eab000    11c20  usr/bin/HBSerDev
+  3ebcc20      3cc  usr/lib/terminfo/v/viewpoint
+  3ebd000     3e5d  bin/mount
+  3ec1000     1a33  bin/umount
+  3ec2a33      5b4  usr/lib/terminfo/q/qnx2
+  3ec3000     50b1  bin/login
+  3ec80b1      935  usr/lib/terminfo/q/qansi-w
+  3ec89e6      5d3  usr/lib/terminfo/q/qnx
+  3ec9000     288c  usr/bin/rm
+  3ecb88c      746  etc/mmelauncher_upgrade_mme_29.sh
+  3ecc000     e396  bin/gzip
+  3eda396      8fd  usr/lib/terminfo/q/qansi-t
+  3edac93      34d  etc/mmelauncher_upgrade_mme_28.sh
+  3edb000    1ebf4  usr/sbin/telnetd
+  3ef9bf4      40b  usr/lib/terminfo/v/vi200-f
+  3efa000    1714e  usr/sbin/ftpd
+  3f1114e      8f7  usr/lib/terminfo/q/qansi
+  3f11a45      5b4  usr/lib/terminfo/q/qnxs2
+  3f12000     1f2d  usr/sbin/if_up
+  3f14000    12d10  usr/lib/libexpat.so.2
+     ----        d  usr/lib/libexpat.so -> libexpat.so.2
+  3f27000    2d4e0  usr/sbin/pppd
+  3f544e0      8f6  usr/lib/terminfo/x/xterm-q
+  3f55000     4c94  sbin/sysctl
+  3f59c94      32d  etc/dotMmeDotDelete.sh
+  3f5a000     72e2  sbin/route
+  3f612e2      82c  usr/lib/terminfo/q/qansi-g
+  3f61b0e      4d9  etc/mmelauncher_upgrade_mme_11.sh
+  3f62000    56b71  lib/dll/npm-tcpip-v4.so
+  3fb8b71      418  usr/lib/terminfo/q/qvt108
+  3fb9000    16f82  lib/dll/npm-pppmgr.so
+  3fd0000     2000  usr/lib/libsac.so
+  3fd2000     e000  usr/lib/libpal_core.so
+  3fe0000     8000  usr/lib/libparsercreator.so
+  3fe8000    1d000  usr/lib/libpdiparser.so
+  4005000    18000  lib/dll/lsm-ipfilter-v4.so
+  401d000     9889  usr/sbin/ipf
+  4026889      6de  usr/lib/terminfo/q/qnxm
+  4027000     82ce  usr/sbin/ipnat
+  402f2ce      7c0  usr/lib/terminfo/t/test
+  402fa8e      56c  usr/lib/terminfo/v/vt100
+  4030000     733e  usr/bin/vdev-fsys-dbc
+  403733e      78a  usr/lib/terminfo/x/xterm-m
+  4037ac8      4d9  etc/mmelauncher_upgrade_mme_12.sh
+  4038000    215b7  usr/sbin/io-fs
+  40595b7      779  usr/lib/terminfo/v/vs100s
+  405a000     7eba  sbin/chkqnx6fs
+  4062000     9478  sbin/chkfsys
+  406b478      779  usr/lib/terminfo/x/xterms
+  406bbf1      40b  usr/lib/terminfo/v/visual
+  406c000     23e6  usr/bin/touch
+  406e3e6      6d4  usr/lib/terminfo/q/qnxw
+  406eaba      4d9  etc/mmelauncher_upgrade_mme_13.sh
+  406f000     1795  bin/sync
+  4070795      6ab  usr/lib/terminfo/q/qnxtmono
+  4071000    15000  lib/libecpp-ne.so.3
+     ----        f  lib/libecpp-ne.so -> libecpp-ne.so.3
+  4086000    6a000  lib/libcpp.so.3
+     ----        b  lib/libcpp.so -> libcpp.so.3
+  40f0000     6000  usr/lib/libproject_qnxapp_collect_srvlayermanager_client.so
+  40f6000     bbcf  lib/libusbdi.so.2
+  4101bcf      40a  etc/mmelauncher_upgrade_mme_custom_16.sh
+     ----        d  lib/libusbdi.so -> libusbdi.so.2
+  4102000     d000  lib/dll/libfont.so.1
+     ----        c  lib/dll/libfont.so -> libfont.so.1
+  410f000     25dd  usr/lib/libFF-T2K-cache.so.2
+  41115dd      6a7  usr/lib/terminfo/v/vt102
+  4111c84      31e  etc/mmelauncher_upgrade_mme_library_8.sh
+     ----       14  usr/lib/libFF-T2K-cache.so -> libFF-T2K-cache.so.2
+  4112000     3707  usr/lib/libFF-T2K-fm.so.1
+  4115707      6a7  usr/lib/terminfo/v/vt102-am
+     ----       11  usr/lib/libFF-T2K-fm.so -> libFF-T2K-fm.so.1
+  4116000    40277  usr/lib/libFF-T2K.so.2
+  4156277      696  usr/lib/terminfo/q/qnxt
+  415690d      696  usr/lib/terminfo/q/qnxt4
+     ----        e  usr/lib/libFF-T2K.so -> libFF-T2K.so.2
+  4157000    1111b  usr/lib/libz.so.2
+  416811b      67d  usr/mme/db/mme_custom.sql
+  4168798      63e  etc/mmelauncher_upgrade_mme_custom_27.sh
+     ----        9  usr/lib/libz.so -> libz.so.2
+  4169000     a000  lib/dll/libhiddi.so.1
+     ----        d  lib/dll/libhiddi.so -> libhiddi.so.1
+  4173000     5000  usr/lib/libpal_audio.so
+  4178000     7000  usr/lib/libpal_bt.so
+  417f000    2b000  usr/lib/libscp_core.so
+  41aa000    44000  usr/lib/libsse.so
+  41ee000    b5000  usr/lib/libsvox.so
+  42a3000    99000  usr/lib/libtools.so
+  433c000     4000  usr/lib/libaliveservice.so
+  4340000     4000  usr/lib/libaudiocoder.so
+  4344000     5000  usr/lib/libaudiocoder_ans.so
+  4349000     f000  usr/lib/libaudiocoder_tts.so
+  4358000    14000  usr/lib/libaudiomatrixservice.so
+  436c000    63000  usr/lib/libdsr.so
+  43cf000     5000  usr/lib/libhostagent.so
+  43d4000    12000  usr/lib/libmonitorservice.so
+  43e6000    37000  usr/lib/libprompterservice.so
+  441d000    41000  usr/lib/librecognitionservice.so
+  445e000     a000  usr/lib/librmssservice.so
+  4468000    16000  usr/lib/libsaipservice.so
+  447e000     d000  usr/lib/libsaopservice.so
+  448b000    16000  usr/lib/libscfservice.so
+  44a1000    38000  usr/lib/libspellmatcherservice.so
+  44d9000     2000  usr/lib/libsss_config.so
+  44db000    25000  usr/lib/libtnservice.so
+  4500000     6000  usr/lib/libunidb_sqlite3so.so
+  4506000     2000  usr/lib/libhbsystime_posix_1_0.so
+  4508000    11000  lib/dll/dspipc-dm642.so
+  4519000     6000  lib/libdspipc.so
+  451f000     c000  usr/lib/libmldr.so
+  452b000    10bc8  usr/bin/srv-hddmgr
+  453bbc8      40a  etc/mmelauncher_upgrade_mme_custom_17.sh
+  453c000     5546  bin/inflator
+  4541546      5d3  usr/lib/terminfo/q/qnx4
+  4541b19      4d9  etc/mmelauncher_upgrade_mme_14.sh
+  4542000     9d31  usr/lib/fs-nt.so
+  454c000    73000  usr/lib/libsqlite3.so.1
+     ----        f  usr/lib/libsqlite3.so -> libsqlite3.so.1
+  45bf000     6000  usr/lib/libthirdparty_qdb_icu_3_5_bmw.so
+     ----       20  usr/lib/libthirdparty_qdb_icu_3_5.so -> libthirdparty_qdb_icu_3_5_bmw.so
+  45c5000   123000  usr/lib/libthirdparty_icu_3_5_bmw.so
+     ----       1c  usr/lib/libthirdparty_icu_3_5.so -> libthirdparty_icu_3_5_bmw.so
+  46e8000     d000  usr/lib/libasiacollation.so
+  46f5000     47fc  usr/bin/qdblauncher
+  46f97fc      576  etc/mmelauncher_upgrade_mme_custom_3.sh
+  46fa000     4000  usr/lib/libmmfilter.so.1
+     ----       10  usr/lib/libmmfilter.so -> libmmfilter.so.1
+  46fe000     b000  usr/lib/libmmedia.so.1
+     ----        e  usr/lib/libmmedia.so -> libmmedia.so.1
+  4709000     4000  usr/lib/libaoi.so.1
+     ----        b  usr/lib/libaoi.so -> libaoi.so.1
+  470d000     b000  usr/lib/libmme.so.1
+     ----        b  usr/lib/libmme.so -> libmme.so.1
+  4718000     8000  usr/lib/libqdb.so.1
+     ----        b  usr/lib/libqdb.so -> libqdb.so.1
+  4720000    93000  usr/lib/libxml2.so.1
+     ----        c  usr/lib/libxml2.so -> libxml2.so.1
+  47b3000     e000  lib/dll/mmedia/aac_parser.so
+  47c1000     5000  lib/dll/mmedia/cdda_parser.so
+  47c6000     5000  lib/dll/mmedia/cdda_streamer.so
+  47cb000     4000  lib/dll/mmedia/fildes_streamer.so
+  47cf000     5000  lib/dll/mmedia/media_streamer.so
+  47d4000     f000  lib/dll/mmedia/mmipc_writer.so
+  47e3000     f000  lib/dll/mmedia/mpega_parser.so
+  47f2000    17000  lib/dll/mmedia/mp4_parser.so
+  4809000     4000  lib/dll/mmedia/queue_filter.so
+  480d000     5000  lib/dll/mmedia/stream_reader.so
+  4812000    43000  lib/dll/mmedia/wma9_parser.so
+  4855000    2f2a5  usr/sbin/mmecli
+  48842a5      56c  usr/lib/terminfo/v/vt100-am
+  4884811      569  etc/mmelauncher_upgrade_mme_custom_2.sh
+  4885000     850e  usr/sbin/qdbc
+  488d50e      55b  usr/lib/terminfo/q/qnxt2
+  488da69      4d9  etc/mmelauncher_upgrade_mme_15.sh
+  488e000     5976  usr/sbin/fileset
+  4893976      4d9  etc/mmelauncher_upgrade_mme_16.sh
+  4894000     9000  lib/dll/mmedia/dvd_eventer.so
+  489d000    14000  lib/dll/mmedia/mmipc_encoder.so
+  48b1000     e000  lib/dll/mmedia/muxer.so
+  48bf000     7000  lib/dll/mmedia/parser_dvd.so
+  48c6000     b000  lib/dll/mmedia/parser_mpgvfile.so
+  48d1000     8000  lib/dll/mmedia/parser_vcd.so
+  48d9000     5000  lib/dll/mmedia/rawfile_writer.so
+  48de000     8000  lib/dll/mmedia/reader_dvd.so
+  48e6000     a000  lib/dll/mmedia/streamer_dvd.so
+  48f0000     4000  lib/dll/mmedia/tmpfile_streamer.so
+  48f4000     5000  lib/dll/mmedia/wms_control.so
+  48f9000     3000  lib/dll/mmedia/wms_streamer.so
+  48fc000     aa3d  lib/dll/mmedia/writer_dm642.so
+  4906a3d      4d9  etc/mmelauncher_upgrade_mme_17.sh
+  4907000     9000  lib/dll/mmedia/dvd_eventer.so
+  4910000    1363f  lib/dll/mmedia/dmb_parser.so
+  492363f      4d9  etc/mmelauncher_upgrade_mme_18.sh
+  4923b18      4d9  etc/mmelauncher_upgrade_mme_19.sh
+  4924000     3000  lib/dll/mmedia/dmb_streamer.so
+  4927000    11000  lib/dll/libAppFramework.A.so
+  4938000    1e000  lib/dll/libCoreFramework.A.so
+  4956000    13000  lib/dll/libhmibidi.so
+  4969000    72000  lib/dll/libcpp.so.4
+     ----        b  lib/dll/libcpp.so -> libcpp.so.4
+  49db000     2000  lib/dll/libbmwqkcp.so.1
+     ----        f  lib/dll/libbmwqkcp.so -> libbmwqkcp.so.1
+  49dd000     a000  usr/bin/scp
+  49e7000     8e0e  etc/mmelauncher_upgrade_mme_22.sh
+  49efe0e     889c  etc/mme.conf
+  49f86aa     8683  etc/mmelauncher_upgrade_mme_library_6.sh
+  4a00d2d     8460  etc/sss/ar_XA/default.cfg
+  4a0918d     8460  etc/sss/de_DE/default.cfg
+  4a115ed     8460  etc/sss/el_GR/default.cfg
+  4a19a4d     8460  etc/sss/en_GB/default.cfg
+  4a21ead     8460  etc/sss/en_US/default.cfg
+  4a2a30d     8460  etc/sss/fr_FR/default.cfg
+  4a3276d     8460  etc/sss/es_ES/default.cfg
+  4a3abcd     8460  etc/sss/hu_HU/default.cfg
+  4a4302d     8460  etc/sss/it_IT/default.cfg
+  4a4b48d     8460  etc/sss/nl_NL/default.cfg
+  4a538ed     8460  etc/sss/pl_PL/default.cfg
+  4a5bd4d     8460  etc/sss/pt_PT/default.cfg
+  4a641ad     8460  etc/sss/ru_RU/default.cfg
+  4a6c60d     8460  etc/sss/sv_SE/default.cfg
+  4a74a6d     8460  etc/sss/tr_TR/default.cfg
+  4a7cecd     8460  etc/sss/ja_JP/default.cfg
+  4a8532d     8460  etc/sss/ko_KR/default.cfg
+  4a8d78d     8053  etc/sss/en_RR/default.cfg
+  4a957e0     7d86  usr/mme/db/mme.sql
+  4a9d566     2f34  usr/mme/db/mme_library.sql
+  4aa049a     232e  etc/io-media-margi.cfg
+  4aa27c8     1ef8  usr/mme/db/mme_data.sql
+  4aa46c0     1a80  etc/mmelauncher_upgrade_mme_custom_26.sh
+  4aa6140     198c  usr/mme/db/mme_mp3_speech.sql
+  4aa7acc     10f1  usr/mme/db/mme_temp.sql
+  4aa8bbd      4d9  etc/mmelauncher_upgrade_mme_20.sh
+  4aa9096      4d9  etc/mmelauncher_upgrade_mme_21.sh
+  4aa956f      4d9  etc/mmelauncher_upgrade_mme_23.sh
+  4aa9a48      4d9  etc/mmelauncher_upgrade_mme_24.sh
+  4aa9f21      4d9  etc/mmelauncher_upgrade_mme_25.sh
+  4aaa3fa      4d9  etc/mmelauncher_upgrade_mme_26.sh
+  4aaa8d3      4d9  etc/mmelauncher_upgrade_mme_27.sh
+  4aaadac      4d6  etc/mmelauncher_upgrade_mme_0.sh
+  4aab282      4d6  etc/mmelauncher_upgrade_mme_1.sh
+  4aab758      4d6  etc/mmelauncher_upgrade_mme_2.sh
+  4aabc2e      4d6  etc/mmelauncher_upgrade_mme_3.sh
+  4aac104      4d6  etc/mmelauncher_upgrade_mme_4.sh
+  4aac5da      4d6  etc/mmelauncher_upgrade_mme_5.sh
+  4aacab0      4d6  etc/mmelauncher_upgrade_mme_6.sh
+  4aacf86      4d6  etc/mmelauncher_upgrade_mme_7.sh
+  4aad45c      4d6  etc/mmelauncher_upgrade_mme_8.sh
+  4aad932      4d6  etc/mmelauncher_upgrade_mme_9.sh
+  4aade08      49b  usr/lib/terminfo/a/ansi
+  4aae2a3      409  usr/lib/terminfo/q/qvt102
+  4aae6ac      406  etc/mmelauncher_upgrade_mme_custom_10.sh
+  4aaeab2      406  etc/mmelauncher_upgrade_mme_custom_11.sh
+  4aaeeb8      406  etc/mmelauncher_upgrade_mme_custom_12.sh
+  4aaf2be      406  etc/mmelauncher_upgrade_mme_custom_13.sh
+  4aaf6c4      406  etc/mmelauncher_upgrade_mme_custom_14.sh
+  4aafaca      406  etc/mmelauncher_upgrade_mme_custom_15.sh
+  4aafed0      406  etc/mmelauncher_upgrade_mme_custom_19.sh
+  4ab02d6      406  etc/mmelauncher_upgrade_mme_custom_20.sh
+  4ab06dc      406  etc/mmelauncher_upgrade_mme_custom_21.sh
+  4ab0ae2      406  etc/mmelauncher_upgrade_mme_custom_22.sh
+  4ab0ee8      406  etc/mmelauncher_upgrade_mme_custom_23.sh
+  4ab12ee      406  etc/mmelauncher_upgrade_mme_custom_24.sh
+  4ab16f4      406  etc/mmelauncher_upgrade_mme_custom_25.sh
+  4ab1afa      403  etc/mmelauncher_upgrade_mme_custom_18.sh
+  4ab1efd      401  etc/mmelauncher_upgrade_mme_custom_4.sh
+  4ab22fe      401  etc/mmelauncher_upgrade_mme_custom_5.sh
+  4ab26ff      401  etc/mmelauncher_upgrade_mme_custom_6.sh
+  4ab2b00      401  etc/mmelauncher_upgrade_mme_custom_7.sh
+  4ab2f01      401  etc/mmelauncher_upgrade_mme_custom_8.sh
+  4ab3302      401  etc/mmelauncher_upgrade_mme_custom_9.sh
+  4ab3703      3bc  etc/mmelauncher_upgrade_mme_library_0.sh
+  4ab3abf      3bc  etc/mmelauncher_upgrade_mme_library_1.sh
+  4ab3e7b      3bc  etc/mmelauncher_upgrade_mme_library_2.sh
+  4ab4237      3bc  etc/mmelauncher_upgrade_mme_library_3.sh
+  4ab45f3      3bc  etc/mmelauncher_upgrade_mme_library_4.sh
+  4ab49af      3bc  etc/mmelauncher_upgrade_mme_library_5.sh
+  4ab4d6b      3bc  etc/mmelauncher_upgrade_mme_library_7.sh
+  4ab5127      3b6  etc/mmelauncher_upgrade_mme_custom_0.sh
+  4ab54dd      3b6  etc/mmelauncher_upgrade_mme_custom_1.sh
+  4ab5893      389  usr/lib/terminfo/v/vt52
+
+ ********** Continue search at: 4ab5c20
+Nothing left to extract from /Users/isaacrivas10/Personal/bmw/dumps/flash-20261215/fs0p2.img

@@ -1,0 +1,3986 @@
+==== chan table + device naming (usr/bin/dev-ipc)  [0x08047600..0x080477b0]
+08047600:  mov.l	0x80477dc,r14
+08047602:  mov.l	r0,@(16,r9)
+08047604:  mov.l	0x80477e0,r0  ; =calloc
+08047606:  mov.l	@(8,r14),r4
+08047608:  mov.w	0x80477ac,r5	! 0x100
+0804760a:  add	#2,r4
+0804760c:  mov.l	0x80477e4,r10
+0804760e:  jsr	@r0  => CALL calloc
+08047610:  nop
+08047612:  tst	r0,r0
+08047614:  mov.l	r0,@r10
+08047616:  bt	0x80476f2
+08047618:  mov.l	@(8,r14),r1
+0804761a:  mov	#0,r11
+0804761c:  add	#2,r1
+0804761e:  cmp/hi	r13,r1
+08047620:  bf	0x80476e2
+08047622:  mov	#0,r12
+08047624:  tst	r11,r11
+08047626:  bt	0x8047720
+08047628:  mov	r11,r0
+0804762a:  cmp/eq	#1,r0
+0804762c:  bf	0x8047632
+0804762e:  bra	0x8047760
+08047630:  nop
+08047632:  mov.l	@r10,r4
+08047634:  mov	r11,r9
+08047636:  mov.l	0x80477b8,r1  ; =sprintf
+08047638:  shll8	r9
+0804763a:  mov.w	0x80477ae,r2	! 0x93
+0804763c:  add	r9,r4
+0804763e:  mov.l	0x80477e8,r5  ; str='/dev/%s/ch%d'
+08047640:  mov	r11,r7
+08047642:  add	r2,r4
+08047644:  mov.l	0x80477c4,r6
+08047646:  jsr	@r1
+08047648:  nop
+0804764a:  mov.l	0x80477c8,r2  ; =iofunc_attr_init
+0804764c:  mov	#0,r6
+0804764e:  mov.l	@r10,r1
+08047650:  mov	#0,r7
+08047652:  mov.w	0x80477b0,r5
+08047654:  mov	r9,r4
+08047656:  add	r1,r4
+08047658:  jsr	@r2
+0804765a:  nop
+0804765c:  mov.l	@r10,r1
+0804765e:  mov	#100,r2
+08047660:  mov	#20,r4
+08047662:  mov.w	0x80477ac,r5	! 0x100
+08047664:  add	r9,r1
+08047666:  mov	#16,r6
+08047668:  add	#112,r1
+0804766a:  mov.b	r2,@r1
+0804766c:  mov.l	0x80477ec,r1
+0804766e:  mov.l	@r10,r8
+08047670:  jsr	@r1  => CALL 0x08046d00
+08047672:  nop
+08047674:  add	r9,r8
+08047676:  mov.l	0x80477ec,r2
+08047678:  add	#124,r8
+0804767a:  mov	#20,r4
+0804767c:  mov.l	r0,@(4,r8)
+0804767e:  mov	#16,r6
+08047680:  mov.l	@r10,r8
+08047682:  mov.w	0x80477b2,r5
+08047684:  add	r9,r8
+08047686:  add	#124,r8
+08047688:  jsr	@r2
+0804768a:  nop
+0804768c:  mov.l	r0,@(8,r8)
+0804768e:  mov.l	@r10,r1
+08047690:  mov	#4,r4
+08047692:  mov.l	0x80477d4,r0
+08047694:  mov	#10,r5
+08047696:  add	r9,r1
+08047698:  mov	r1,r2
+0804769a:  add	#64,r2
+0804769c:  mov.l	r11,@(52,r2)
+0804769e:  add	#1,r11
+080476a0:  mov.w	0x80477b4,r2
+080476a2:  mov.l	r0,@r1
+080476a4:  add	r2,r1
+080476a6:  mov.b	r12,@r1
+080476a8:  mov.l	0x80477d8,r1
+080476aa:  mov.l	@r10,r8
+080476ac:  jsr	@r1  => CALL 0x08041900
+080476ae:  nop
+080476b0:  add	r9,r8
+080476b2:  mov.l	0x80477f0,r2
+080476b4:  add	#124,r8
+080476b6:  mov.l	r0,@(16,r8)
+080476b8:  mov.l	@r10,r8
+080476ba:  add	r9,r8
+080476bc:  add	#124,r8
+080476be:  mov.l	@(8,r8),r4
+080476c0:  jsr	@r2
+080476c2:  nop
+080476c4:  mov.l	@r10,r1
+080476c6:  mov.l	0x80477d0,r2
+080476c8:  add	r9,r1
+080476ca:  mov.l	r0,@(12,r8)
+080476cc:  add	#64,r1
+080476ce:  mov.l	r2,@(40,r1)
+080476d0:  mov.l	r2,@(32,r1)
+080476d2:  mov.l	r2,@(24,r1)
+080476d4:  mov.l	r12,@(44,r1)
+080476d6:  mov.l	r12,@(36,r1)
+080476d8:  mov.l	r12,@(28,r1)
+080476da:  mov.l	@(8,r14),r1
+080476dc:  add	#2,r1
+080476de:  cmp/hi	r11,r1
+080476e0:  bt	0x8047624
+080476e2:  mov.l	0x80477f4,r0
+080476e4:  jsr	@r0  => CALL 0x08045ae0
+080476e6:  nop
+080476e8:  mov.l	0x80477f8,r1
+080476ea:  tst	r0,r0
+080476ec:  mov.l	r0,@r1
+080476ee:  bt	0x80476f2
+080476f0:  mov	#1,r13
+080476f2:  lds.l	@r15+,pr
+080476f4:  mov	r13,r0
+080476f6:  mov.l	@r15+,r14
+080476f8:  mov.l	@r15+,r13
+080476fa:  mov.l	@r15+,r12
+080476fc:  mov.l	@r15+,r11
+080476fe:  mov.l	@r15+,r10
+08047700:  mov.l	@r15+,r9
+08047702:  mov.l	@r15+,r8
+08047704:  rts
+08047706:  nop
+08047708:  nop
+0804770a:  nop
+0804770c:  nop
+0804770e:  nop
+08047710:  nop
+08047712:  nop
+08047714:  nop
+08047716:  nop
+08047718:  nop
+0804771a:  nop
+0804771c:  nop
+0804771e:  nop
+08047720:  mov.l	0x80477b8,r1  ; =sprintf
+08047722:  mov	#0,r9
+08047724:  mov.w	0x80477ae,r2	! 0x93
+08047726:  mov.l	@r10,r4
+08047728:  mov.l	0x80477fc,r5  ; str='/dev/%s/onoff'
+0804772a:  add	r2,r4
+0804772c:  mov.l	0x80477c4,r6
+0804772e:  jsr	@r1
+08047730:  nop
+08047732:  mov.l	0x80477c8,r2  ; =iofunc_attr_init
+08047734:  mov	#0,r6
+08047736:  mov.l	@r10,r4
+08047738:  mov	#0,r7
+0804773a:  mov.w	0x80477a8,r5	! 0x5124
+0804773c:  jsr	@r2  => CALL iofunc_attr_init
+0804773e:  nop
+08047740:  mov.l	@r10,r1
+08047742:  add	#112,r1
+08047744:  mov.b	r11,@r1
+08047746:  mov.l	@r10,r1
+08047748:  add	#124,r1
+0804774a:  mov.l	r11,@(4,r1)
+0804774c:  mov.l	r11,@(8,r1)
+0804774e:  bra	0x804768e
+08047750:  nop
+08047752:  nop
+08047754:  nop
+08047756:  nop
+08047758:  nop
+0804775a:  nop
+0804775c:  nop
+0804775e:  nop
+08047760:  mov.l	@r10,r4
+08047762:  mov	r11,r9
+08047764:  mov.l	0x80477b8,r2  ; =sprintf
+08047766:  shll8	r9
+08047768:  mov.w	0x80477ae,r1	! 0x93
+0804776a:  add	r9,r4
+0804776c:  mov.l	0x8047800,r5  ; str='/dev/%s/watchdog'
+0804776e:  add	r1,r4
+08047770:  mov.l	0x80477c4,r6
+08047772:  jsr	@r2
+08047774:  nop
+08047776:  mov.l	0x80477c8,r0  ; =iofunc_attr_init
+08047778:  mov	#0,r6
+0804777a:  mov.l	@r10,r4
+0804777c:  mov	#0,r7
+0804777e:  mov.w	0x80477a8,r5	! 0x5124
+08047780:  add	r9,r4
+08047782:  jsr	@r0  => CALL iofunc_attr_init
+08047784:  nop
+08047786:  mov.l	@r10,r1
+08047788:  mov	#-1,r2
+0804778a:  mov	#20,r4
+0804778c:  mov.w	0x80477b2,r5
+0804778e:  add	r9,r1
+08047790:  mov	#1,r6
+08047792:  add	#112,r1
+08047794:  mov.b	r2,@r1
+08047796:  mov.l	@r10,r8
+08047798:  mov.l	0x80477ec,r1
+0804779a:  add	r9,r8
+0804779c:  add	#124,r8
+0804779e:  mov.l	r12,@(4,r8)
+080477a0:  jsr	@r1  => CALL 0x08046d00
+080477a2:  nop
+080477a4:  bra	0x804768c
+080477a6:  nop
+080477a8:  mov.l	@(16,r2),r1
+080477aa:  mac.l	@r15+,@r0+
+080477ac:  .word 0x0100
+080477ae:  ocbi	@r0
+
+==== channel lookup 0x8047c00 + client-count change 0x8047c80  [0x08047c00..0x08047d40]
+08047c00:  mov.l	0x8047c20,r1	! 0x804ffac
+08047c02:  mov.l	@r1,r2
+08047c04:  tst	r2,r2
+08047c06:  bt	0x8047c18
+08047c08:  mov.l	0x8047c24,r1	! 0x8050170
+08047c0a:  mov	r4,r0
+08047c0c:  shll8	r0
+08047c0e:  mov.l	@(8,r1),r1
+08047c10:  add	r2,r0
+08047c12:  add	#2,r1
+08047c14:  cmp/hi	r4,r1
+08047c16:  bt	0x8047c1a
+08047c18:  mov	#0,r0
+08047c1a:  rts
+08047c1c:  nop
+08047c1e:  nop
+08047c20:  fmov	fr10,fr15
+08047c22:  mov.b	r0,@(r0,r8)
+08047c24:  .word 0x0170
+08047c26:  mov.w	r0,@(r0,r8)
+08047c28:  nop
+08047c2a:  nop
+08047c2c:  nop
+08047c2e:  nop
+08047c30:  nop
+08047c32:  nop
+08047c34:  nop
+08047c36:  nop
+08047c38:  nop
+08047c3a:  nop
+08047c3c:  nop
+08047c3e:  nop
+08047c40:  tst	r4,r4
+08047c42:  mov	r4,r2
+08047c44:  bt	0x8047c60
+08047c46:  mov.l	0x8047c68,r1	! 0x8050148
+08047c48:  add	#64,r2
+08047c4a:  mov	#-1,r5
+08047c4c:  mov.l	@(56,r2),r6
+08047c4e:  mov.l	@r1,r4
+08047c50:  mov	#0,r7
+08047c52:  mov.l	0x8047c6c,r1	! 0x804159c  ; =MsgSendPulse
+08047c54:  jmp	@r1
+08047c56:  nop
+08047c58:  nop
+08047c5a:  nop
+08047c5c:  nop
+08047c5e:  nop
+08047c60:  mov	#-1,r0
+08047c62:  rts
+08047c64:  nop
+08047c66:  nop
+08047c68:  .word 0x0148
+08047c6a:  mov.w	r0,@(r0,r8)
+08047c6c:  mov.l	r9,@(48,r5)
+08047c6e:  mov.b	r0,@(r0,r8)
+08047c70:  nop
+08047c72:  nop
+08047c74:  nop
+08047c76:  nop
+08047c78:  nop
+08047c7a:  nop
+08047c7c:  nop
+08047c7e:  nop
+08047c80:  mov.l	r8,@-r15
+08047c82:  mov.l	r9,@-r15
+08047c84:  mov.l	r10,@-r15
+08047c86:  mov	r4,r10
+08047c88:  mov.l	r11,@-r15
+08047c8a:  extu.b	r5,r11
+08047c8c:  mov.l	r12,@-r15
+08047c8e:  mov.l	r13,@-r15
+08047c90:  mov.l	0x8047e48,r1
+08047c92:  sts.l	pr,@-r15
+08047c94:  mov.b	@r1,r0
+08047c96:  mov	#-1,r1
+08047c98:  cmp/eq	#1,r0
+08047c9a:  movt	r2
+08047c9c:  tst	r4,r4
+08047c9e:  negc	r1,r1
+08047ca0:  and	r2,r1
+08047ca2:  tst	r1,r1
+08047ca4:  bf	0x8047cc0
+08047ca6:  lds.l	@r15+,pr
+08047ca8:  mov.l	@r15+,r13
+08047caa:  mov.l	@r15+,r12
+08047cac:  mov.l	@r15+,r11
+08047cae:  mov.l	@r15+,r10
+08047cb0:  mov.l	@r15+,r9
+08047cb2:  mov.l	@r15+,r8
+08047cb4:  rts
+08047cb6:  nop
+08047cb8:  nop
+08047cba:  nop
+08047cbc:  nop
+08047cbe:  nop
+08047cc0:  mov.l	0x8047e4c,r1
+08047cc2:  mov.w	0x8047e46,r12
+08047cc4:  jsr	@r1  => CALL 0x08047bc0
+08047cc6:  nop
+08047cc8:  add	r10,r12
+08047cca:  mov.b	@r12,r1
+08047ccc:  extu.b	r1,r3
+08047cce:  cmp/eq	r11,r3
+08047cd0:  bt	0x8047d2e
+08047cd2:  mov.l	0x8047e50,r13
+08047cd4:  mov	#5,r1
+08047cd6:  mov	r10,r8
+08047cd8:  add	#64,r8
+08047cda:  mov.l	@r13,r4
+08047cdc:  mov.l	@(8,r4),r2
+08047cde:  cmp/hi	r1,r2
+08047ce0:  bf	0x8047d16
+08047ce2:  mov	r4,r1
+08047ce4:  add	#20,r1
+08047ce6:  mov.b	@r1,r1
+08047ce8:  tst	r1,r1
+08047cea:  bf	0x8047d60
+08047cec:  mov.l	@(16,r4),r1
+08047cee:  add	#-8,r15
+08047cf0:  mov.l	0x8047e54,r0
+08047cf2:  mov	#20,r2
+08047cf4:  mov.l	@(12,r4),r4
+08047cf6:  shld	r2,r1
+08047cf8:  mov.l	@(52,r8),r7
+08047cfa:  mov	#6,r5
+08047cfc:  mov.l	r3,@r15
+08047cfe:  or	r1,r4
+08047d00:  mov.l	r11,@(4,r15)
+08047d02:  mov.l	0x8047e58,r6  ; str='dev-ipc: Client count changed (ch:%u, old:%u, new:%u)'
+08047d04:  jsr	@r0
+08047d06:  nop
+08047d08:  cmp/eq	#-1,r0
+08047d0a:  add	#8,r15
+08047d0c:  bf	0x8047d16
+08047d0e:  mov.l	0x8047e5c,r1  ; =perror
+08047d10:  mov.l	0x8047e60,r4  ; str='trace: could not write slog event'
+08047d12:  jsr	@r1  => CALL perror
+08047d14:  nop
+08047d16:  mov.w	0x8047e46,r0
+08047d18:  mov	#-1,r5
+08047d1a:  mov.l	0x8047e64,r1
+08047d1c:  mov	#0,r7
+08047d1e:  mov.b	r11,@(r0,r10)
+08047d20:  mov.l	0x8047e68,r0  ; =MsgSendPulse
+08047d22:  mov.l	@r1,r4
+08047d24:  mov.l	@(60,r8),r6
+08047d26:  jsr	@r0  => CALL MsgSendPulse
+08047d28:  nop
+08047d2a:  cmp/eq	#-1,r0
+08047d2c:  bt	0x8047da0
+08047d2e:  lds.l	@r15+,pr
+08047d30:  mov.l	0x8047e6c,r1
+08047d32:  mov.l	@r15+,r13
+08047d34:  mov.l	@r15+,r12
+08047d36:  mov.l	@r15+,r11
+08047d38:  mov.l	@r15+,r10
+08047d3a:  mov.l	@r15+,r9
+08047d3c:  mov.l	@r15+,r8
+08047d3e:  jmp	@r1
+
+==== COMM ON (0x8047ac0) / comm switch (0x80451a0)  [0x08047ac0..0x08047bc0]
+08047ac0:  mov.l	0x8047b70,r1	! 0x8041de0
+08047ac2:  mov.l	r8,@-r15
+08047ac4:  mov.l	r9,@-r15
+08047ac6:  sts.l	pr,@-r15
+08047ac8:  jsr	@r1  => CALL 0x08041de0
+08047aca:  nop
+08047acc:  mov.l	0x8047b74,r1	! 0x804c3c0
+08047ace:  jsr	@r1  => CALL 0x0804c3c0
+08047ad0:  nop
+08047ad2:  mov.l	0x8047b78,r1	! 0x804ffa8
+08047ad4:  mov	#1,r2
+08047ad6:  mov.b	r2,@r1
+08047ad8:  mov.l	0x8047b7c,r1	! 0x805016c
+08047ada:  mov.l	@r1,r4
+08047adc:  mov	#5,r1
+08047ade:  mov.l	@(8,r4),r2
+08047ae0:  cmp/hi	r1,r2
+08047ae2:  bf	0x8047b38
+08047ae4:  mov	r4,r1
+08047ae6:  add	#20,r1
+08047ae8:  mov.b	@r1,r1
+08047aea:  tst	r1,r1
+08047aec:  bt	0x8047b20
+08047aee:  mov.l	0x8047b80,r0	! 0x804bd80
+08047af0:  mov.l	@(16,r4),r9
+08047af2:  mov.l	0x8047b84,r8	! 0x8041494  ; =printf
+08047af4:  jsr	@r0  => CALL 0x0804bd80
+08047af6:  nop
+08047af8:  mov	r9,r5
+08047afa:  mov	r0,r6
+08047afc:  mov.l	0x8047b88,r4	! 0x804d598  ; str='%u - %08u: '
+08047afe:  jsr	@r8  => CALL printf
+08047b00:  nop
+08047b02:  mov.l	0x8047b8c,r4	! 0x804e114  ; str='dev-ipc: Communication switched on'
+08047b04:  jsr	@r8
+08047b06:  nop
+08047b08:  lds.l	@r15+,pr
+08047b0a:  mov.l	0x8047b90,r1	! 0x8041470  ; =putchar
+08047b0c:  mov	#10,r4
+08047b0e:  mov.l	@r15+,r9
+08047b10:  mov.l	@r15+,r8
+08047b12:  jmp	@r1
+08047b14:  nop
+08047b16:  nop
+08047b18:  nop
+08047b1a:  nop
+08047b1c:  nop
+08047b1e:  nop
+08047b20:  mov.l	@(16,r4),r1
+08047b22:  mov	#20,r2
+08047b24:  mov.l	0x8047b94,r0	! 0x804d4a0
+08047b26:  mov	#6,r5
+08047b28:  mov.l	@(12,r4),r4
+08047b2a:  shld	r2,r1
+08047b2c:  mov.l	0x8047b8c,r6	! 0x804e114  ; str='dev-ipc: Communication switched on'
+08047b2e:  or	r1,r4
+08047b30:  jsr	@r0  => CALL 0x0804d4a0
+08047b32:  nop
+08047b34:  cmp/eq	#-1,r0
+08047b36:  bt	0x8047b60
+08047b38:  lds.l	@r15+,pr
+08047b3a:  mov.l	@r15+,r9
+08047b3c:  mov.l	@r15+,r8
+08047b3e:  rts
+08047b40:  nop
+08047b42:  nop
+08047b44:  nop
+08047b46:  nop
+08047b48:  nop
+08047b4a:  nop
+08047b4c:  nop
+08047b4e:  nop
+08047b50:  nop
+08047b52:  nop
+08047b54:  nop
+08047b56:  nop
+08047b58:  nop
+08047b5a:  nop
+08047b5c:  nop
+08047b5e:  nop
+08047b60:  lds.l	@r15+,pr
+08047b62:  mov.l	0x8047b98,r1	! 0x8041518  ; =perror
+08047b64:  mov.l	@r15+,r9
+08047b66:  mov.l	0x8047b9c,r4	! 0x804d5a4  ; str='trace: could not write slog event'
+08047b68:  mov.l	@r15+,r8
+08047b6a:  jmp	@r1
+08047b6c:  nop
+08047b6e:  nop
+08047b70:  mov.l	r14,@(0,r13)
+08047b72:  mov.b	r0,@(r0,r8)
+08047b74:  trapa	#-64
+08047b76:  mov.b	r0,@(r0,r8)
+08047b78:  fmov	@r10,fr15
+08047b7a:  mov.b	r0,@(r0,r8)
+08047b7c:  mov.b	@(r0,r6),r1
+08047b7e:  mov.w	r0,@(r0,r8)
+08047b80:  bsr	0x8047684
+08047b82:  mov.b	r0,@(r0,r8)
+08047b84:  mov.l	r9,@(16,r4)
+08047b86:  mov.b	r0,@(r0,r8)
+08047b88:  mov.l	0x8047dec,r5
+08047b8a:  mov.b	r0,@(r0,r8)
+08047b8c:  mov	#20,r1
+08047b8e:  mov.b	r0,@(r0,r8)
+08047b90:  mov.l	r7,@(0,r4)
+08047b92:  mov.b	r0,@(r0,r8)
+08047b94:  mov.l	0x8047e18,r4
+08047b96:  mov.b	r0,@(r0,r8)
+08047b98:  mov.l	r1,@(32,r5)
+08047b9a:  mov.b	r0,@(r0,r8)
+08047b9c:  mov.l	0x8047e30,r5
+08047b9e:  mov.b	r0,@(r0,r8)
+08047ba0:  mov.l	0x8047bac,r1	! 0x804ffa8
+08047ba2:  mov.b	@r1,r0
+08047ba4:  extu.b	r0,r0
+08047ba6:  rts
+08047ba8:  nop
+08047baa:  nop
+08047bac:  fmov	@r10,fr15
+08047bae:  mov.b	r0,@(r0,r8)
+08047bb0:  nop
+08047bb2:  nop
+08047bb4:  nop
+08047bb6:  nop
+08047bb8:  nop
+08047bba:  nop
+08047bbc:  nop
+08047bbe:  nop
+
+==== comm switch 0x80451a0  [0x080451a0..0x08045290]
+080451a0:  mov.l	r8,@-r15
+080451a2:  extu.b	r4,r4
+080451a4:  mov.l	r9,@-r15
+080451a6:  tst	r4,r4
+080451a8:  sts.l	pr,@-r15
+080451aa:  bf	0x8045200
+080451ac:  mov.l	0x804524c,r4	! 0x804ff84
+080451ae:  mov.l	@r4,r0
+080451b0:  xor	#1,r0
+080451b2:  and	#1,r0
+080451b4:  tst	r0,r0
+080451b6:  bf	0x80451e0
+080451b8:  lds.l	@r15+,pr
+080451ba:  mov.l	@r15+,r9
+080451bc:  mov.l	@r15+,r8
+080451be:  rts
+080451c0:  nop
+080451c2:  nop
+080451c4:  nop
+080451c6:  nop
+080451c8:  nop
+080451ca:  nop
+080451cc:  nop
+080451ce:  nop
+080451d0:  nop
+080451d2:  nop
+080451d4:  nop
+080451d6:  nop
+080451d8:  nop
+080451da:  nop
+080451dc:  nop
+080451de:  nop
+080451e0:  mov.l	0x8045250,r1	! 0x8041830  ; =atomic_set
+080451e2:  mov	#1,r5
+080451e4:  jsr	@r1  => CALL atomic_set
+080451e6:  nop
+080451e8:  mov.l	0x8045254,r1	! 0x804ff80
+080451ea:  mov	#0,r6
+080451ec:  lds.l	@r15+,pr
+080451ee:  mov.l	@r1,r4
+080451f0:  mov.l	0x8045258,r1	! 0x804ff7c
+080451f2:  mov.l	@r15+,r9
+080451f4:  mov.l	@r1,r5
+080451f6:  mov.l	0x804525c,r1	! 0x804b100
+080451f8:  mov.l	@r15+,r8
+080451fa:  jmp	@r1
+080451fc:  nop
+080451fe:  nop
+08045200:  mov.l	0x8045260,r1	! 0x8045d60
+08045202:  mov	#0,r9
+08045204:  mov.l	0x8045264,r8	! 0x804ff78
+08045206:  mov.l	@r8,r4
+08045208:  jsr	@r1  => CALL 0x08045d60
+0804520a:  nop
+0804520c:  mov.l	0x8045268,r2	! 0x804ff74
+0804520e:  mov.l	0x804526c,r3	! 0x804ff70
+08045210:  mov.l	@r2,r1
+08045212:  tst	r1,r1
+08045214:  bf	0x8045240
+08045216:  mov	#0,r1
+08045218:  mov.b	r1,@r3
+0804521a:  mov	#1,r9
+0804521c:  mov.l	@r2,r1
+0804521e:  mov.l	@r8,r4
+08045220:  add	#1,r1
+08045222:  mov.l	r1,@r2
+08045224:  mov.l	0x8045270,r1	! 0x8045e60
+08045226:  jsr	@r1  => CALL 0x08045e60
+08045228:  nop
+0804522a:  mov	r9,r0
+0804522c:  cmp/eq	#1,r0
+0804522e:  bt	0x80451e8
+08045230:  lds.l	@r15+,pr
+08045232:  mov.l	@r15+,r9
+08045234:  mov.l	@r15+,r8
+08045236:  rts
+08045238:  nop
+0804523a:  nop
+0804523c:  nop
+0804523e:  nop
+08045240:  mov.b	@r3,r0
+08045242:  cmp/eq	#1,r0
+08045244:  bf	0x804521c
+08045246:  bra	0x8045216
+08045248:  nop
+0804524a:  nop
+0804524c:  fcmp/eq	fr8,fr15
+0804524e:  mov.b	r0,@(r0,r8)
+08045250:  mov.l	r3,@(0,r8)
+08045252:  mov.b	r0,@(r0,r8)
+08045254:  fadd	fr8,fr15
+08045256:  mov.b	r0,@(r0,r8)
+08045258:  fmov	fr7,fr15
+0804525a:  mov.b	r0,@(r0,r8)
+0804525c:  bsr	0x8045460
+0804525e:  mov.b	r0,@(r0,r8)
+08045260:  mov.l	@(0,r6),r13
+08045262:  mov.b	r0,@(r0,r8)
+08045264:  fmov	@r7,fr15
+08045266:  mov.b	r0,@(r0,r8)
+08045268:  fcmp/eq	fr7,fr15
+0804526a:  mov.b	r0,@(r0,r8)
+0804526c:  fadd	fr7,fr15
+0804526e:  mov.b	r0,@(r0,r8)
+08045270:  mov.l	@(0,r6),r14
+08045272:  mov.b	r0,@(r0,r8)
+08045274:  nop
+08045276:  nop
+08045278:  nop
+0804527a:  nop
+0804527c:  nop
+0804527e:  nop
+08045280:  mov.l	r8,@-r15
+08045282:  mov.l	r9,@-r15
+08045284:  mov	r4,r9
+08045286:  mov.l	0x804535c,r1
+08045288:  mov.l	r10,@-r15
+0804528a:  mov.l	r11,@-r15
+0804528c:  sts.l	pr,@-r15
+0804528e:  jsr	@r1  => CALL 0x080450a0
+
+==== queue create 0x8046d00 / reserve slot 0x8046f80  [0x08046d00..0x08047010]
+08046d00:  mov.l	r8,@-r15
+08046d02:  mov.l	r9,@-r15
+08046d04:  mov.l	r10,@-r15
+08046d06:  mov.l	r11,@-r15
+08046d08:  mov.l	r12,@-r15
+08046d0a:  mov	r5,r12
+08046d0c:  mov.l	r13,@-r15
+08046d0e:  mov	#32,r5
+08046d10:  mov.l	r14,@-r15
+08046d12:  mov	r6,r13
+08046d14:  sts.l	pr,@-r15
+08046d16:  mov.l	0x8046e68,r1	! 0x80415a8  ; =calloc
+08046d18:  add	#-8,r15
+08046d1a:  mov.l	r4,@r15
+08046d1c:  mov	#1,r4
+08046d1e:  jsr	@r1  => CALL calloc
+08046d20:  nop
+08046d22:  tst	r0,r0
+08046d24:  mov	r0,r11
+08046d26:  bt	0x8046dd4
+08046d28:  mov	#0,r1
+08046d2a:  mov.l	r1,@(4,r15)
+08046d2c:  mov.l	0x8046e68,r1	! 0x80415a8  ; =calloc
+08046d2e:  mov	r13,r4
+08046d30:  mov	#8,r5
+08046d32:  jsr	@r1  => CALL calloc
+08046d34:  nop
+08046d36:  tst	r0,r0
+08046d38:  mov.l	r0,@(8,r11)
+08046d3a:  bf	0x8046d40
+08046d3c:  bra	0x8046e60
+08046d3e:  nop
+08046d40:  mov.l	@(4,r15),r1
+08046d42:  cmp/hs	r13,r1
+08046d44:  bt	0x8046d6c
+08046d46:  mov.l	0x8046e6c,r14	! 0x804153c  ; =malloc
+08046d48:  mov	#0,r10
+08046d4a:  mov	r13,r9
+08046d4c:  mov	r10,r8
+08046d4e:  add	r0,r8
+08046d50:  mov.l	r12,@(4,r8)
+08046d52:  mov	r12,r4
+08046d54:  jsr	@r14
+08046d56:  nop
+08046d58:  mov.l	r0,@r8
+08046d5a:  mov.l	@(8,r11),r0
+08046d5c:  mov.l	@(r0,r10),r1
+08046d5e:  tst	r1,r1
+08046d60:  bf	0x8046d66
+08046d62:  mov	#1,r1
+08046d64:  mov.l	r1,@(4,r15)
+08046d66:  dt	r9
+08046d68:  add	#8,r10
+08046d6a:  bf	0x8046d4c
+08046d6c:  mov.l	0x8046e68,r1	! 0x80415a8  ; =calloc
+08046d6e:  mov	#12,r5
+08046d70:  mov.l	@r15,r4
+08046d72:  jsr	@r1  => CALL calloc
+08046d74:  nop
+08046d76:  tst	r0,r0
+08046d78:  mov.l	r0,@(24,r11)
+08046d7a:  bt	0x8046d82
+08046d7c:  mov.l	@(4,r15),r1
+08046d7e:  tst	r1,r1
+08046d80:  bt	0x8046e20
+08046d82:  mov.l	@(8,r11),r0
+08046d84:  tst	r0,r0
+08046d86:  bt	0x8046e60
+08046d88:  mov	#0,r9
+08046d8a:  cmp/hs	r13,r9
+08046d8c:  mov.l	0x8046e70,r10	! 0x8041848  ; =free
+08046d8e:  bt	0x8046dbc
+08046d90:  mov	#0,r8
+08046d92:  bra	0x8046da8
+08046d94:  nop
+08046d96:  nop
+08046d98:  nop
+08046d9a:  nop
+08046d9c:  nop
+08046d9e:  nop
+08046da0:  add	#1,r9
+08046da2:  cmp/hs	r13,r9
+08046da4:  add	#8,r8
+08046da6:  bt	0x8046dbc
+08046da8:  mov.l	@(r0,r8),r4
+08046daa:  tst	r4,r4
+08046dac:  bt	0x8046da0
+08046dae:  jsr	@r10
+08046db0:  nop
+08046db2:  add	#1,r9
+08046db4:  mov.l	@(8,r11),r0
+08046db6:  cmp/hs	r13,r9
+08046db8:  add	#8,r8
+08046dba:  bf	0x8046da8
+08046dbc:  tst	r0,r0
+08046dbe:  bt	0x8046dc6
+08046dc0:  mov	r0,r4
+08046dc2:  jsr	@r10
+08046dc4:  nop
+08046dc6:  mov.l	@(24,r11),r4
+08046dc8:  tst	r4,r4
+08046dca:  bf	0x8046e00
+08046dcc:  mov	r11,r4
+08046dce:  mov	#0,r11
+08046dd0:  jsr	@r10
+08046dd2:  nop
+08046dd4:  mov	r11,r0
+08046dd6:  add	#8,r15
+08046dd8:  lds.l	@r15+,pr
+08046dda:  mov.l	@r15+,r14
+08046ddc:  mov.l	@r15+,r13
+08046dde:  mov.l	@r15+,r12
+08046de0:  mov.l	@r15+,r11
+08046de2:  mov.l	@r15+,r10
+08046de4:  mov.l	@r15+,r9
+08046de6:  mov.l	@r15+,r8
+08046de8:  rts
+08046dea:  nop
+08046dec:  nop
+08046dee:  nop
+08046df0:  nop
+08046df2:  nop
+08046df4:  nop
+08046df6:  nop
+08046df8:  nop
+08046dfa:  nop
+08046dfc:  nop
+08046dfe:  nop
+08046e00:  jsr	@r10
+08046e02:  nop
+08046e04:  mov	r11,r4
+08046e06:  mov	#0,r11
+08046e08:  jsr	@r10
+08046e0a:  nop
+08046e0c:  bra	0x8046dd4
+08046e0e:  nop
+08046e10:  nop
+08046e12:  nop
+08046e14:  nop
+08046e16:  nop
+08046e18:  nop
+08046e1a:  nop
+08046e1c:  nop
+08046e1e:  nop
+08046e20:  mov.l	0x8046e74,r0	! 0x8045ae0
+08046e22:  mov.l	r1,@(16,r11)
+08046e24:  mov.l	@r15,r1
+08046e26:  mov.l	r13,@(4,r11)
+08046e28:  mov.l	r1,@(20,r11)
+08046e2a:  mov.l	r12,@r11
+08046e2c:  jsr	@r0  => CALL 0x08045ae0
+08046e2e:  nop
+08046e30:  mov.l	0x8046e78,r1	! 0x8046ca0
+08046e32:  mov	r11,r4
+08046e34:  mov.l	r0,@(28,r11)
+08046e36:  jsr	@r1  => CALL 0x08046ca0
+08046e38:  nop
+08046e3a:  mov	r11,r0
+08046e3c:  add	#8,r15
+08046e3e:  lds.l	@r15+,pr
+08046e40:  mov.l	@r15+,r14
+08046e42:  mov.l	@r15+,r13
+08046e44:  mov.l	@r15+,r12
+08046e46:  mov.l	@r15+,r11
+08046e48:  mov.l	@r15+,r10
+08046e4a:  mov.l	@r15+,r9
+08046e4c:  mov.l	@r15+,r8
+08046e4e:  rts
+08046e50:  nop
+08046e52:  nop
+08046e54:  nop
+08046e56:  nop
+08046e58:  nop
+08046e5a:  nop
+08046e5c:  nop
+08046e5e:  nop
+08046e60:  mov.l	0x8046e70,r10	! 0x8041848  ; =free
+08046e62:  bra	0x8046dc6
+08046e64:  nop
+08046e66:  nop
+08046e68:  mov.l	r10,@(32,r5)
+08046e6a:  mov.b	r0,@(r0,r8)
+08046e6c:  mov.l	r3,@(48,r5)
+08046e6e:  mov.b	r0,@(r0,r8)
+08046e70:  mov.l	r4,@(32,r8)
+08046e72:  mov.b	r0,@(r0,r8)
+08046e74:  mov.l	@(0,r14),r10
+08046e76:  mov.b	r0,@(r0,r8)
+08046e78:  mov.b	@r10,r12
+08046e7a:  mov.b	r0,@(r0,r8)
+08046e7c:  nop
+08046e7e:  nop
+08046e80:  mov.l	r8,@-r15
+08046e82:  tst	r4,r4
+08046e84:  mov.l	r9,@-r15
+08046e86:  mov	r4,r9
+08046e88:  mov.l	r10,@-r15
+08046e8a:  mov.l	r11,@-r15
+08046e8c:  sts.l	pr,@-r15
+08046e8e:  bt	0x8046f60
+08046e90:  mov.l	@(8,r4),r0
+08046e92:  mov.l	0x8046f70,r11	! 0x8041848  ; =free
+08046e94:  tst	r0,r0
+08046e96:  bt	0x8046ee8
+08046e98:  mov.l	@(4,r4),r1
+08046e9a:  mov	#0,r10
+08046e9c:  cmp/hi	r10,r1
+08046e9e:  bf	0x8046ede
+08046ea0:  mov	#0,r8
+08046ea2:  bra	0x8046ec8
+08046ea4:  nop
+08046ea6:  nop
+08046ea8:  nop
+08046eaa:  nop
+08046eac:  nop
+08046eae:  nop
+08046eb0:  nop
+08046eb2:  nop
+08046eb4:  nop
+08046eb6:  nop
+08046eb8:  nop
+08046eba:  nop
+08046ebc:  nop
+08046ebe:  nop
+08046ec0:  add	#1,r10
+08046ec2:  cmp/hi	r10,r1
+08046ec4:  add	#8,r8
+08046ec6:  bf	0x8046ede
+08046ec8:  mov.l	@(r0,r8),r4
+08046eca:  tst	r4,r4
+08046ecc:  bt	0x8046ec0
+08046ece:  jsr	@r11
+08046ed0:  nop
+08046ed2:  mov.l	@(4,r9),r1
+08046ed4:  add	#1,r10
+08046ed6:  mov.l	@(8,r9),r0
+08046ed8:  add	#8,r8
+08046eda:  cmp/hi	r10,r1
+08046edc:  bt	0x8046ec8
+08046ede:  tst	r0,r0
+08046ee0:  bt	0x8046ee8
+08046ee2:  mov	r0,r4
+08046ee4:  jsr	@r11
+08046ee6:  nop
+08046ee8:  mov.l	@(24,r9),r4
+08046eea:  tst	r4,r4
+08046eec:  bf	0x8046f20
+08046eee:  mov.l	@(28,r9),r4
+08046ef0:  tst	r4,r4
+08046ef2:  bf	0x8046f2a
+08046ef4:  lds.l	@r15+,pr
+08046ef6:  mov	r11,r1
+08046ef8:  mov	r9,r4
+08046efa:  mov.l	@r15+,r11
+08046efc:  mov.l	@r15+,r10
+08046efe:  mov.l	@r15+,r9
+08046f00:  mov.l	@r15+,r8
+08046f02:  jmp	@r1
+08046f04:  nop
+08046f06:  nop
+08046f08:  nop
+08046f0a:  nop
+08046f0c:  nop
+08046f0e:  nop
+08046f10:  nop
+08046f12:  nop
+08046f14:  nop
+08046f16:  nop
+08046f18:  nop
+08046f1a:  nop
+08046f1c:  nop
+08046f1e:  nop
+08046f20:  jsr	@r11
+08046f22:  nop
+08046f24:  mov.l	@(28,r9),r4
+08046f26:  tst	r4,r4
+08046f28:  bt	0x8046ef4
+08046f2a:  mov.l	0x8046f74,r1	! 0x8045c20
+08046f2c:  jsr	@r1  => CALL 0x08045c20
+08046f2e:  nop
+08046f30:  lds.l	@r15+,pr
+08046f32:  mov	r11,r1
+08046f34:  mov	r9,r4
+08046f36:  mov.l	@r15+,r11
+08046f38:  mov.l	@r15+,r10
+08046f3a:  mov.l	@r15+,r9
+08046f3c:  mov.l	@r15+,r8
+08046f3e:  jmp	@r1
+08046f40:  nop
+08046f42:  nop
+08046f44:  nop
+08046f46:  nop
+08046f48:  nop
+08046f4a:  nop
+08046f4c:  nop
+08046f4e:  nop
+08046f50:  nop
+08046f52:  nop
+08046f54:  nop
+08046f56:  nop
+08046f58:  nop
+08046f5a:  nop
+08046f5c:  nop
+08046f5e:  nop
+08046f60:  lds.l	@r15+,pr
+08046f62:  mov.l	@r15+,r11
+08046f64:  mov.l	@r15+,r10
+08046f66:  mov.l	@r15+,r9
+08046f68:  mov.l	@r15+,r8
+08046f6a:  rts
+08046f6c:  nop
+08046f6e:  nop
+08046f70:  mov.l	r4,@(32,r8)
+08046f72:  mov.b	r0,@(r0,r8)
+08046f74:  mov.l	@(0,r2),r12
+08046f76:  mov.b	r0,@(r0,r8)
+08046f78:  nop
+08046f7a:  nop
+08046f7c:  nop
+08046f7e:  nop
+08046f80:  mov.l	r8,@-r15
+08046f82:  tst	r4,r4
+08046f84:  mov.l	r9,@-r15
+08046f86:  mov	r4,r8
+08046f88:  sts.l	pr,@-r15
+08046f8a:  mov	#-1,r9
+08046f8c:  bt	0x8046fe8
+08046f8e:  mov.l	0x804700c,r1	! 0x8045d60
+08046f90:  mov.l	@(28,r4),r4
+08046f92:  jsr	@r1  => CALL 0x08045d60
+08046f94:  nop
+08046f96:  mov.l	@(16,r8),r3
+08046f98:  mov	#0,r0
+08046f9a:  cmp/hi	r0,r3
+08046f9c:  bf	0x8046fb0
+08046f9e:  mov.l	@(24,r8),r2
+08046fa0:  add	#8,r2
+08046fa2:  mov.b	@r2,r1
+08046fa4:  add	#12,r2
+08046fa6:  tst	r1,r1
+08046fa8:  bt	0x8047000
+08046faa:  add	#1,r0
+08046fac:  cmp/hi	r0,r3
+08046fae:  bt	0x8046fa2
+08046fb0:  mov.l	@(20,r8),r1
+08046fb2:  cmp/hi	r3,r1
+08046fb4:  bf	0x8046fe0
+08046fb6:  mov	r3,r1
+08046fb8:  mov	r3,r0
+08046fba:  add	#1,r1
+08046fbc:  cmp/eq	#-1,r0
+08046fbe:  mov	r3,r9
+08046fc0:  mov.l	r1,@(16,r8)
+08046fc2:  bt	0x8046fe0
+08046fc4:  mov	#12,r1
+08046fc6:  mov.l	@(24,r8),r2
+08046fc8:  mul.l	r1,r9
+08046fca:  mov	#1,r1
+08046fcc:  sts	macl,r3
+08046fce:  add	r3,r2
+08046fd0:  add	#8,r2
+08046fd2:  mov.b	r1,@r2
+08046fd4:  mov.l	@(24,r8),r1
+08046fd6:  mov.l	@(12,r8),r2
+08046fd8:  add	r3,r1
+08046fda:  mov.l	r2,@r1
+08046fdc:  mov.l	@(4,r8),r2
+08046fde:  mov.l	r2,@(4,r1)
+08046fe0:  mov.l	0x8047010,r1
+08046fe2:  mov.l	@(28,r8),r4
+08046fe4:  jsr	@r1  => CALL 0x08045e60
+08046fe6:  nop
+08046fe8:  lds.l	@r15+,pr
+08046fea:  mov	r9,r0
+08046fec:  mov.l	@r15+,r9
+08046fee:  mov.l	@r15+,r8
+08046ff0:  rts
+08046ff2:  nop
+08046ff4:  nop
+08046ff6:  nop
+08046ff8:  nop
+08046ffa:  nop
+08046ffc:  nop
+08046ffe:  nop
+08047000:  cmp/eq	#-1,r0
+08047002:  mov	r0,r9
+08047004:  bf	0x8046fc4
+08047006:  bra	0x8046fb0
+08047008:  nop
+0804700a:  nop
+0804700c:  mov.l	@(0,r6),r13
+0804700e:  mov.b	r0,@(r0,r8)
+
+==== queue primitives: is-empty 0x8047100, get 0x8047180, consume 0x8047220  [0x08047100..0x080472f0]
+08047100:  tst	r4,r4
+08047102:  mov	#-1,r1
+08047104:  negc	r1,r2
+08047106:  mov.l	r8,@-r15
+08047108:  mov	r5,r0
+0804710a:  cmp/eq	#-1,r0
+0804710c:  mov.l	r9,@-r15
+0804710e:  negc	r1,r1
+08047110:  mov.l	r10,@-r15
+08047112:  tst	r1,r2
+08047114:  sts.l	pr,@-r15
+08047116:  mov	r4,r8
+08047118:  mov	r5,r9
+0804711a:  mov	#1,r10
+0804711c:  bf	0x8047140
+0804711e:  lds.l	@r15+,pr
+08047120:  mov	r10,r0
+08047122:  mov.l	@r15+,r10
+08047124:  mov.l	@r15+,r9
+08047126:  mov.l	@r15+,r8
+08047128:  rts
+0804712a:  nop
+0804712c:  nop
+0804712e:  nop
+08047130:  nop
+08047132:  nop
+08047134:  nop
+08047136:  nop
+08047138:  nop
+0804713a:  nop
+0804713c:  nop
+0804713e:  nop
+08047140:  mov.l	0x8047170,r1	! 0x8045d60
+08047142:  mov.l	@(28,r4),r4
+08047144:  jsr	@r1  => CALL 0x08045d60
+08047146:  nop
+08047148:  mov	#12,r1
+0804714a:  mov.l	@(24,r8),r2
+0804714c:  mul.l	r1,r9
+0804714e:  mov.l	@(4,r8),r3
+08047150:  mov.l	@(28,r8),r4
+08047152:  sts	macl,r1
+08047154:  add	r1,r2
+08047156:  mov.l	@(4,r2),r1
+08047158:  cmp/eq	r1,r3
+0804715a:  mov.l	0x8047174,r1	! 0x8045e60
+0804715c:  movt	r10
+0804715e:  jsr	@r1  => CALL 0x08045e60
+08047160:  nop
+08047162:  lds.l	@r15+,pr
+08047164:  mov	r10,r0
+08047166:  mov.l	@r15+,r10
+08047168:  mov.l	@r15+,r9
+0804716a:  mov.l	@r15+,r8
+0804716c:  rts
+0804716e:  nop
+08047170:  mov.l	@(0,r6),r13
+08047172:  mov.b	r0,@(r0,r8)
+08047174:  mov.l	@(0,r6),r14
+08047176:  mov.b	r0,@(r0,r8)
+08047178:  nop
+0804717a:  nop
+0804717c:  nop
+0804717e:  nop
+08047180:  tst	r4,r4
+08047182:  mov	#-1,r1
+08047184:  negc	r1,r2
+08047186:  mov.l	r8,@-r15
+08047188:  mov	r5,r0
+0804718a:  cmp/eq	#-1,r0
+0804718c:  mov.l	r9,@-r15
+0804718e:  negc	r1,r1
+08047190:  mov.l	r10,@-r15
+08047192:  tst	r1,r2
+08047194:  sts.l	pr,@-r15
+08047196:  mov	r4,r8
+08047198:  mov	r5,r9
+0804719a:  mov	#0,r10
+0804719c:  bf	0x80471c0
+0804719e:  lds.l	@r15+,pr
+080471a0:  mov	r10,r0
+080471a2:  mov.l	@r15+,r10
+080471a4:  mov.l	@r15+,r9
+080471a6:  mov.l	@r15+,r8
+080471a8:  rts
+080471aa:  nop
+080471ac:  nop
+080471ae:  nop
+080471b0:  nop
+080471b2:  nop
+080471b4:  nop
+080471b6:  nop
+080471b8:  nop
+080471ba:  nop
+080471bc:  nop
+080471be:  nop
+080471c0:  mov.l	0x80471fc,r1	! 0x8045d60
+080471c2:  mov.l	@(28,r4),r4
+080471c4:  jsr	@r1  => CALL 0x08045d60
+080471c6:  nop
+080471c8:  mov	#12,r1
+080471ca:  mov.l	@(24,r8),r2
+080471cc:  mul.l	r1,r9
+080471ce:  sts	macl,r0
+080471d0:  add	r2,r0
+080471d2:  mov.l	@(4,r8),r2
+080471d4:  mov.l	@(4,r0),r1
+080471d6:  cmp/eq	r1,r2
+080471d8:  bt	0x80471e4
+080471da:  mov.l	@r0,r0
+080471dc:  mov	#3,r2
+080471de:  mov.l	@(8,r8),r1
+080471e0:  shld	r2,r0
+080471e2:  mov.l	@(r0,r1),r10
+080471e4:  mov.l	0x8047200,r1	! 0x8045e60
+080471e6:  mov.l	@(28,r8),r4
+080471e8:  jsr	@r1  => CALL 0x08045e60
+080471ea:  nop
+080471ec:  lds.l	@r15+,pr
+080471ee:  mov	r10,r0
+080471f0:  mov.l	@r15+,r10
+080471f2:  mov.l	@r15+,r9
+080471f4:  mov.l	@r15+,r8
+080471f6:  rts
+080471f8:  nop
+080471fa:  nop
+080471fc:  mov.l	@(0,r6),r13
+080471fe:  mov.b	r0,@(r0,r8)
+08047200:  mov.l	@(0,r6),r14
+08047202:  mov.b	r0,@(r0,r8)
+08047204:  nop
+08047206:  nop
+08047208:  nop
+0804720a:  nop
+0804720c:  nop
+0804720e:  nop
+08047210:  nop
+08047212:  nop
+08047214:  nop
+08047216:  nop
+08047218:  nop
+0804721a:  nop
+0804721c:  nop
+0804721e:  nop
+08047220:  tst	r4,r4
+08047222:  mov	#-1,r1
+08047224:  negc	r1,r2
+08047226:  mov	r5,r0
+08047228:  cmp/eq	#-1,r0
+0804722a:  mov.l	r8,@-r15
+0804722c:  negc	r1,r1
+0804722e:  mov.l	r9,@-r15
+08047230:  tst	r1,r2
+08047232:  mov	r4,r8
+08047234:  sts.l	pr,@-r15
+08047236:  mov	r5,r9
+08047238:  bf	0x8047260
+0804723a:  lds.l	@r15+,pr
+0804723c:  mov.l	@r15+,r9
+0804723e:  mov.l	@r15+,r8
+08047240:  rts
+08047242:  nop
+08047244:  nop
+08047246:  nop
+08047248:  nop
+0804724a:  nop
+0804724c:  nop
+0804724e:  nop
+08047250:  nop
+08047252:  nop
+08047254:  nop
+08047256:  nop
+08047258:  nop
+0804725a:  nop
+0804725c:  nop
+0804725e:  nop
+08047260:  mov.l	0x804729c,r1	! 0x8045d60
+08047262:  mov.l	@(28,r4),r4
+08047264:  jsr	@r1  => CALL 0x08045d60
+08047266:  nop
+08047268:  mov	#12,r1
+0804726a:  mov.l	@(24,r8),r2
+0804726c:  mul.l	r1,r9
+0804726e:  mov.l	@(4,r8),r1
+08047270:  sts	macl,r3
+08047272:  add	r2,r3
+08047274:  mov.l	@(4,r3),r7
+08047276:  cmp/eq	r7,r1
+08047278:  bt	0x804728c
+0804727a:  mov.l	@r3,r2
+0804727c:  add	#1,r7
+0804727e:  mov.l	r7,@(4,r3)
+08047280:  add	#1,r2
+08047282:  cmp/hi	r2,r1
+08047284:  movt	r1
+08047286:  neg	r1,r1
+08047288:  and	r1,r2
+0804728a:  mov.l	r2,@r3
+0804728c:  lds.l	@r15+,pr
+0804728e:  mov.l	0x80472a0,r1	! 0x8045e60
+08047290:  mov.l	@r15+,r9
+08047292:  mov.l	@(28,r8),r4
+08047294:  mov.l	@r15+,r8
+08047296:  jmp	@r1
+08047298:  nop
+0804729a:  nop
+0804729c:  mov.l	@(0,r6),r13
+0804729e:  mov.b	r0,@(r0,r8)
+080472a0:  mov.l	@(0,r6),r14
+080472a2:  mov.b	r0,@(r0,r8)
+080472a4:  nop
+080472a6:  nop
+080472a8:  nop
+080472aa:  nop
+080472ac:  nop
+080472ae:  nop
+080472b0:  nop
+080472b2:  nop
+080472b4:  nop
+080472b6:  nop
+080472b8:  nop
+080472ba:  nop
+080472bc:  nop
+080472be:  nop
+080472c0:  tst	r4,r4
+080472c2:  mov	#0,r5
+080472c4:  bt	0x8047306
+080472c6:  mov.l	@(16,r4),r6
+080472c8:  mov	#0,r7
+080472ca:  mov.l	@(4,r4),r5
+080472cc:  cmp/hi	r7,r6
+080472ce:  bf	0x8047306
+080472d0:  mov.l	@(24,r4),r4
+080472d2:  mov	#0,r3
+080472d4:  bra	0x80472e8
+080472d6:  nop
+080472d8:  nop
+080472da:  nop
+080472dc:  nop
+080472de:  nop
+080472e0:  add	#1,r7
+080472e2:  cmp/hi	r7,r6
+080472e4:  add	#12,r3
+080472e6:  bf	0x8047306
+080472e8:  mov	r3,r2
+080472ea:  add	r4,r2
+080472ec:  mov	r2,r1
+080472ee:  add	#8,r1
+
+==== queue add 0x8047320 / tx-get 0x8047400 / tx-put 0x8047440  [0x08047320..0x08047500]
+08047320:  mov.l	r8,@-r15
+08047322:  tst	r4,r4
+08047324:  mov.l	r9,@-r15
+08047326:  mov	r4,r8
+08047328:  mov.l	r10,@-r15
+0804732a:  mov	r5,r9
+0804732c:  sts.l	pr,@-r15
+0804732e:  mov	#0,r10
+08047330:  bt	0x8047360
+08047332:  mov.l	0x80473d0,r1	! 0x8045d60
+08047334:  mov.l	@(28,r4),r4
+08047336:  jsr	@r1  => CALL 0x08045d60
+08047338:  nop
+0804733a:  mov.l	0x80473d4,r0	! 0x80472c0
+0804733c:  mov	r8,r4
+0804733e:  jsr	@r0  => CALL 0x080472c0
+08047340:  nop
+08047342:  tst	r0,r0
+08047344:  bt	0x8047358
+08047346:  mov.l	@(12,r8),r0
+08047348:  mov	#3,r2
+0804734a:  mov.l	@(8,r8),r1
+0804734c:  shld	r2,r0
+0804734e:  add	r1,r0
+08047350:  mov.l	@(4,r0),r1
+08047352:  cmp/hs	r9,r1
+08047354:  bf	0x8047380
+08047356:  mov.l	@r0,r10
+08047358:  mov.l	0x80473d8,r1	! 0x8045e60
+0804735a:  mov.l	@(28,r8),r4
+0804735c:  jsr	@r1  => CALL 0x08045e60
+0804735e:  nop
+08047360:  lds.l	@r15+,pr
+08047362:  mov	r10,r0
+08047364:  mov.l	@r15+,r10
+08047366:  mov.l	@r15+,r9
+08047368:  mov.l	@r15+,r8
+0804736a:  rts
+0804736c:  nop
+0804736e:  nop
+08047370:  nop
+08047372:  nop
+08047374:  nop
+08047376:  nop
+08047378:  nop
+0804737a:  nop
+0804737c:  nop
+0804737e:  nop
+08047380:  mov.l	0x80473dc,r0	! 0x804153c  ; =malloc
+08047382:  mov	r9,r4
+08047384:  jsr	@r0  => CALL malloc
+08047386:  nop
+08047388:  tst	r0,r0
+0804738a:  mov	r0,r10
+0804738c:  bt	0x8047358
+0804738e:  mov.l	@(12,r8),r1
+08047390:  mov	r0,r4
+08047392:  mov.l	@(8,r8),r2
+08047394:  mov	#3,r3
+08047396:  mov.l	0x80473e0,r0	! 0x8041500  ; =memcpy
+08047398:  shld	r3,r1
+0804739a:  add	r2,r1
+0804739c:  mov.l	@r1,r5
+0804739e:  mov.l	@(4,r1),r6
+080473a0:  jsr	@r0  => CALL memcpy
+080473a2:  nop
+080473a4:  mov.l	@(12,r8),r0
+080473a6:  mov	#3,r2
+080473a8:  mov.l	@(8,r8),r1
+080473aa:  shld	r2,r0
+080473ac:  mov.l	@(r0,r1),r4
+080473ae:  mov.l	0x80473e4,r1	! 0x8041848  ; =free
+080473b0:  jsr	@r1  => CALL free
+080473b2:  nop
+080473b4:  mov.l	@(12,r8),r1
+080473b6:  mov	#3,r3
+080473b8:  mov.l	@(8,r8),r2
+080473ba:  shld	r3,r1
+080473bc:  add	r2,r1
+080473be:  mov.l	r10,@r1
+080473c0:  mov.l	r9,@(4,r1)
+080473c2:  mov.l	0x80473d8,r1	! 0x8045e60
+080473c4:  mov.l	@(28,r8),r4
+080473c6:  jsr	@r1  => CALL 0x08045e60
+080473c8:  nop
+080473ca:  bra	0x8047360
+080473cc:  nop
+080473ce:  nop
+080473d0:  mov.l	@(0,r6),r13
+080473d2:  mov.b	r0,@(r0,r8)
+080473d4:  add	#-64,r2
+080473d6:  mov.b	r0,@(r0,r8)
+080473d8:  mov.l	@(0,r6),r14
+080473da:  mov.b	r0,@(r0,r8)
+080473dc:  mov.l	r3,@(48,r5)
+080473de:  mov.b	r0,@(r0,r8)
+080473e0:  mov.l	r0,@(0,r5)
+080473e2:  mov.b	r0,@(r0,r8)
+080473e4:  mov.l	r4,@(32,r8)
+080473e6:  mov.b	r0,@(r0,r8)
+080473e8:  nop
+080473ea:  nop
+080473ec:  nop
+080473ee:  nop
+080473f0:  nop
+080473f2:  nop
+080473f4:  nop
+080473f6:  nop
+080473f8:  nop
+080473fa:  nop
+080473fc:  nop
+080473fe:  nop
+08047400:  tst	r4,r4
+08047402:  mov	r4,r5
+08047404:  bt	0x8047420
+08047406:  mov.l	0x8047428,r1	! 0x8047320
+08047408:  mov.l	@r5,r5
+0804740a:  jmp	@r1
+0804740c:  nop
+0804740e:  nop
+08047410:  nop
+08047412:  nop
+08047414:  nop
+08047416:  nop
+08047418:  nop
+0804741a:  nop
+0804741c:  nop
+0804741e:  nop
+08047420:  mov	#0,r0
+08047422:  rts
+08047424:  nop
+08047426:  nop
+08047428:  add	#32,r3
+0804742a:  mov.b	r0,@(r0,r8)
+0804742c:  nop
+0804742e:  nop
+08047430:  nop
+08047432:  nop
+08047434:  nop
+08047436:  nop
+08047438:  nop
+0804743a:  nop
+0804743c:  nop
+0804743e:  nop
+08047440:  mov.l	r8,@-r15
+08047442:  tst	r4,r4
+08047444:  sts.l	pr,@-r15
+08047446:  mov	r4,r8
+08047448:  bt	0x80474e0
+0804744a:  mov.l	0x80474e8,r1	! 0x8045d60
+0804744c:  mov.l	@(28,r4),r4
+0804744e:  jsr	@r1  => CALL 0x08045d60
+08047450:  nop
+08047452:  mov.l	@(12,r8),r2
+08047454:  mov	#0,r6
+08047456:  mov.l	@(4,r8),r1
+08047458:  add	#1,r2
+0804745a:  mov.l	@(16,r8),r3
+0804745c:  cmp/hi	r2,r1
+0804745e:  movt	r1
+08047460:  cmp/hi	r6,r3
+08047462:  neg	r1,r1
+08047464:  and	r1,r2
+08047466:  mov.l	r2,@(12,r8)
+08047468:  bt	0x8047480
+0804746a:  lds.l	@r15+,pr
+0804746c:  mov.l	0x80474ec,r1	! 0x8045e60
+0804746e:  mov.l	@(28,r8),r4
+08047470:  mov.l	@r15+,r8
+08047472:  jmp	@r1
+08047474:  nop
+08047476:  nop
+08047478:  nop
+0804747a:  nop
+0804747c:  nop
+0804747e:  nop
+08047480:  mov.l	@(24,r8),r5
+08047482:  mov	#0,r7
+08047484:  bra	0x80474a8
+08047486:  nop
+08047488:  nop
+0804748a:  nop
+0804748c:  nop
+0804748e:  nop
+08047490:  nop
+08047492:  nop
+08047494:  nop
+08047496:  nop
+08047498:  nop
+0804749a:  nop
+0804749c:  nop
+0804749e:  nop
+080474a0:  add	#1,r6
+080474a2:  cmp/hi	r6,r3
+080474a4:  add	#12,r7
+080474a6:  bf	0x804746a
+080474a8:  mov	r7,r2
+080474aa:  add	r5,r2
+080474ac:  mov	r2,r1
+080474ae:  add	#8,r1
+080474b0:  mov.b	@r1,r0
+080474b2:  cmp/eq	#1,r0
+080474b4:  bf	0x80474a0
+080474b6:  mov.l	@(4,r2),r1
+080474b8:  add	#-1,r1
+080474ba:  mov.l	r1,@(4,r2)
+080474bc:  mov.l	@(16,r8),r3
+080474be:  bra	0x80474a0
+080474c0:  nop
+080474c2:  nop
+080474c4:  nop
+080474c6:  nop
+080474c8:  nop
+080474ca:  nop
+080474cc:  nop
+080474ce:  nop
+080474d0:  nop
+080474d2:  nop
+080474d4:  nop
+080474d6:  nop
+080474d8:  nop
+080474da:  nop
+080474dc:  nop
+080474de:  nop
+080474e0:  lds.l	@r15+,pr
+080474e2:  mov.l	@r15+,r8
+080474e4:  rts
+080474e6:  nop
+080474e8:  mov.l	@(0,r6),r13
+080474ea:  mov.b	r0,@(r0,r8)
+080474ec:  mov.l	@(0,r6),r14
+080474ee:  mov.b	r0,@(r0,r8)
+080474f0:  nop
+080474f2:  nop
+080474f4:  nop
+080474f6:  nop
+080474f8:  nop
+080474fa:  nop
+080474fc:  nop
+080474fe:  nop
+
+==== resmgr_attach + connect/io funcs tables + pulse_attach of 0x8048b80  [0x08048440..0x080485a0]
+08048440:  mov	#0,r1
+08048442:  mov.l	r1,@r15
+08048444:  mov.l	r1,@(16,r15)
+08048446:  mov	#0,r2
+08048448:  mov.l	r1,@(24,r15)
+0804844a:  mov	#8,r4
+0804844c:  mov.w	0x804862e,r1
+0804844e:  mov	#26,r6
+08048450:  mov.l	0x8048638,r11
+08048452:  mov	#1,r8
+08048454:  mov.l	r1,@(8,r15)
+08048456:  mov.l	0x804863c,r1  ; =iofunc_func_init
+08048458:  mov	r11,r7
+0804845a:  mov.l	r2,@(12,r15)
+0804845c:  mov.l	r2,@(20,r15)
+0804845e:  mov.l	r2,@(28,r15)
+08048460:  mov.l	r8,@(4,r15)
+08048462:  mov.l	0x8048640,r5
+08048464:  jsr	@r1
+08048466:  nop
+08048468:  mov.l	0x8048640,r0
+0804846a:  add	#-16,r15
+0804846c:  mov.l	0x8048644,r1
+0804846e:  mov	#16,r5
+08048470:  mov.l	0x8048648,r6
+08048472:  add	r15,r5
+08048474:  mov.l	r1,@(4,r0)
+08048476:  mov	#0,r7
+08048478:  mov.l	0x804864c,r1
+0804847a:  mov.l	r1,@(4,r11)
+0804847c:  mov.l	0x8048650,r1
+0804847e:  mov.l	r1,@(8,r11)
+08048480:  mov.l	0x8048654,r1
+08048482:  mov.l	r1,@(20,r11)
+08048484:  mov.l	0x8048658,r1
+08048486:  mov.l	r1,@(24,r11)
+08048488:  mov.l	0x804865c,r1
+0804848a:  mov.l	r1,@(12,r11)
+0804848c:  mov.l	0x8048660,r1
+0804848e:  mov.l	r1,@(28,r11)
+08048490:  mov	#0,r1
+08048492:  mov.l	r1,@r15
+08048494:  mov.l	0x8048664,r1
+08048496:  mov.l	r0,@(4,r15)
+08048498:  mov.l	r1,@(12,r15)
+0804849a:  mov.l	0x8048668,r1  ; =resmgr_attach
+0804849c:  mov.l	r11,@(8,r15)
+0804849e:  mov.l	@r14,r4
+080484a0:  jsr	@r1  => CALL resmgr_attach
+080484a2:  nop
+080484a4:  mov.l	0x804866c,r1
+080484a6:  cmp/eq	#-1,r0
+080484a8:  add	#16,r15
+080484aa:  mov.l	r0,@(60,r1)
+080484ac:  bf	0x80484b2
+080484ae:  bra	0x8048720
+080484b0:  nop
+080484b2:  mov.l	0x8048670,r0
+080484b4:  mov	#0,r9
+080484b6:  mov.l	@(8,r0),r1
+080484b8:  add	#2,r1
+080484ba:  cmp/hi	r9,r1
+080484bc:  bf	0x8048512
+080484be:  mov.w	0x8048630,r12
+080484c0:  mov.w	0x8048632,r13
+080484c2:  mov.l	0x8048674,r1
+080484c4:  add	#-16,r15
+080484c6:  mov.l	0x8048640,r2
+080484c8:  mov	r9,r10
+080484ca:  mov.l	@r1,r6
+080484cc:  shll8	r10
+080484ce:  mov	#0,r1
+080484d0:  mov.l	r1,@r15
+080484d2:  mov.l	0x8048668,r1  ; =resmgr_attach
+080484d4:  add	r10,r6
+080484d6:  mov.l	r2,@(4,r15)
+080484d8:  mov	r6,r8
+080484da:  mov.l	r6,@(12,r15)
+080484dc:  mov	#0,r7
+080484de:  mov.l	r11,@(8,r15)
+080484e0:  mov	#16,r5
+080484e2:  mov.l	@r14,r4
+080484e4:  add	r15,r5
+080484e6:  add	r13,r6
+080484e8:  jsr	@r1
+080484ea:  nop
+080484ec:  mov.l	0x8048674,r2
+080484ee:  add	r12,r8
+080484f0:  mov.l	r0,@(60,r8)
+080484f2:  add	#16,r15
+080484f4:  mov.l	@r2,r7
+080484f6:  add	r10,r7
+080484f8:  mov	r7,r1
+080484fa:  add	r12,r1
+080484fc:  mov.l	@(60,r1),r0
+080484fe:  cmp/eq	#-1,r0
+08048500:  bf	0x8048506
+08048502:  bra	0x8048780
+08048504:  nop
+08048506:  mov.l	0x8048670,r2
+08048508:  add	#1,r9
+0804850a:  mov.l	@(8,r2),r1
+0804850c:  add	#2,r1
+0804850e:  cmp/hi	r9,r1
+08048510:  bt	0x80484c2
+08048512:  mov.l	0x8048678,r13
+08048514:  nop
+08048516:  mov.l	0x804867c,r2
+08048518:  mov.l	0x8048680,r1
+0804851a:  mov.l	@r2,r7
+0804851c:  mov.l	@r1,r3
+0804851e:  sub	r3,r7
+08048520:  mov.l	@r13,r3
+08048522:  mov	r7,r1
+08048524:  mov.l	@(32,r15),r0
+08048526:  sub	r3,r1
+08048528:  cmp/eq	#1,r0
+0804852a:  mov.l	r1,@(8,r13)
+0804852c:  bf	0x8048624
+0804852e:  mov.l	0x8048684,r0  ; =dispatch_context_alloc
+08048530:  mov	#2,r11
+08048532:  mov.l	@r14,r4
+08048534:  mov.l	0x8048688,r12  ; =pulse_attach
+08048536:  jsr	@r0  => CALL dispatch_context_alloc
+08048538:  nop
+0804853a:  mov.l	0x8048674,r2
+0804853c:  add	#-4,r15
+0804853e:  mov.l	0x804868c,r7
+08048540:  mov	r0,r10
+08048542:  mov.l	@r2,r1
+08048544:  mov	#2,r5
+08048546:  mov.w	0x8048634,r2
+08048548:  mov	#0,r6
+0804854a:  add	r2,r1
+0804854c:  mov.l	r1,@r15
+0804854e:  mov	r1,r8
+08048550:  mov.l	@r14,r4
+08048552:  add	#64,r8
+08048554:  jsr	@r12
+08048556:  nop
+08048558:  mov.l	0x8048670,r7
+0804855a:  add	#4,r15
+0804855c:  mov.l	r0,@(56,r8)
+0804855e:  mov.l	@(8,r7),r1
+08048560:  add	#2,r1
+08048562:  cmp/hi	r11,r1
+08048564:  bf	0x80485ae
+08048566:  mov.l	0x8048674,r0
+08048568:  mov	r11,r8
+0804856a:  shll8	r8
+0804856c:  mov	#2,r5
+0804856e:  mov.l	@r0,r1
+08048570:  add	#-4,r15
+08048572:  mov	#0,r6
+08048574:  mov.l	0x8048690,r7
+08048576:  add	r8,r1
+08048578:  mov.l	r1,@r15
+0804857a:  mov	r1,r9
+0804857c:  mov.l	@r14,r4
+0804857e:  add	#64,r9
+08048580:  jsr	@r12
+08048582:  nop
+08048584:  mov.l	0x8048674,r2
+08048586:  mov	#2,r5
+08048588:  mov.l	r0,@(56,r9)
+0804858a:  mov	#0,r6
+0804858c:  mov.l	@r2,r1
+0804858e:  add	#1,r11
+08048590:  mov.l	0x8048694,r7
+08048592:  add	r8,r1
+08048594:  mov.l	r1,@r15
+08048596:  mov	r1,r8
+08048598:  mov.l	@r14,r4
+0804859a:  add	#64,r8
+0804859c:  jsr	@r12
+0804859e:  nop
+
+==== OCB allocation, per-open slot and client-list insert  [0x08048c00..0x08048e20]
+08048c00:  mov.l	@r15+,r9
+08048c02:  mov.l	@r15+,r8
+08048c04:  rts
+08048c06:  nop
+08048c08:  nop
+08048c0a:  nop
+08048c0c:  nop
+08048c0e:  nop
+08048c10:  nop
+08048c12:  nop
+08048c14:  nop
+08048c16:  nop
+08048c18:  nop
+08048c1a:  nop
+08048c1c:  nop
+08048c1e:  nop
+08048c20:  add	#1,r9
+08048c22:  mov	#-1,r1
+08048c24:  mov.l	r1,@(28,r8)
+08048c26:  bra	0x8048be2
+08048c28:  nop
+08048c2a:  nop
+08048c2c:  mov.l	r4,@(32,r5)
+08048c2e:  mov.b	r0,@(r0,r8)
+08048c30:  add	#-64,r11
+08048c32:  mov.b	r0,@(r0,r8)
+08048c34:  mov.l	r12,@(0,r10)
+08048c36:  mov.b	r0,@(r0,r8)
+08048c38:  mov.l	r6,@(0,r11)
+08048c3a:  mov.b	r0,@(r0,r8)
+08048c3c:  bt	0x8048b40
+08048c3e:  mov.b	r0,@(r0,r8)
+08048c40:  add	#-32,r11
+08048c42:  mov.b	r0,@(r0,r8)
+08048c44:  nop
+08048c46:  nop
+08048c48:  nop
+08048c4a:  nop
+08048c4c:  nop
+08048c4e:  nop
+08048c50:  nop
+08048c52:  nop
+08048c54:  nop
+08048c56:  nop
+08048c58:  nop
+08048c5a:  nop
+08048c5c:  nop
+08048c5e:  nop
+08048c60:  mov.l	r8,@-r15
+08048c62:  tst	r5,r5
+08048c64:  mov.l	r9,@-r15
+08048c66:  mov	#-1,r8
+08048c68:  negc	r8,r2
+08048c6a:  mov.l	r10,@-r15
+08048c6c:  tst	r4,r4
+08048c6e:  mov.l	r11,@-r15
+08048c70:  negc	r8,r1
+08048c72:  mov.l	r12,@-r15
+08048c74:  tst	r1,r2
+08048c76:  mov	r4,r10
+08048c78:  sts.l	pr,@-r15
+08048c7a:  mov	r5,r9
+08048c7c:  mov	#0,r11
+08048c7e:  bf	0x8048ca0
+08048c80:  lds.l	@r15+,pr
+08048c82:  mov	r11,r0
+08048c84:  mov.l	@r15+,r12
+08048c86:  mov.l	@r15+,r11
+08048c88:  mov.l	@r15+,r10
+08048c8a:  mov.l	@r15+,r9
+08048c8c:  mov.l	@r15+,r8
+08048c8e:  rts
+08048c90:  nop
+08048c92:  nop
+08048c94:  nop
+08048c96:  nop
+08048c98:  nop
+08048c9a:  nop
+08048c9c:  nop
+08048c9e:  nop
+08048ca0:  mov.l	0x8048dd8,r0	! 0x80415a8  ; =calloc
+08048ca2:  mov	#1,r4
+08048ca4:  mov	#56,r5
+08048ca6:  jsr	@r0  => CALL calloc
+08048ca8:  nop
+08048caa:  tst	r0,r0
+08048cac:  mov	r0,r11
+08048cae:  bt	0x8048d20
+08048cb0:  mov	r0,r2
+08048cb2:  add	#48,r2
+08048cb4:  mov	#2,r1
+08048cb6:  mov	r9,r12
+08048cb8:  mov.b	r1,@r2
+08048cba:  add	#124,r12
+08048cbc:  mov.l	@(4,r12),r4
+08048cbe:  add	#-12,r2
+08048cc0:  mov.l	r8,@(28,r0)
+08048cc2:  mov	#0,r1
+08048cc4:  tst	r4,r4
+08048cc6:  mov.l	r1,@(36,r0)
+08048cc8:  mov.l	r1,@(4,r2)
+08048cca:  mov.l	r1,@(8,r2)
+08048ccc:  bt	0x8048cda
+08048cce:  mov.l	@(52,r10),r1
+08048cd0:  mov.l	@(20,r1),r0
+08048cd2:  and	#1,r0
+08048cd4:  tst	r0,r0
+08048cd6:  bf	0x8048d80
+08048cd8:  mov.l	r8,@(24,r11)
+08048cda:  mov.l	0x8048ddc,r1	! 0x8047bc0
+08048cdc:  add	#64,r9
+08048cde:  jsr	@r1  => CALL 0x08047bc0
+08048ce0:  nop
+08048ce2:  mov.l	0x8048de0,r0	! 0x8041ae0
+08048ce4:  mov.l	@(16,r12),r4
+08048ce6:  jsr	@r0  => CALL 0x08041ae0
+08048ce8:  nop
+08048cea:  mov.l	0x8048de4,r1	! 0x8047be0
+08048cec:  mov.l	r11,@r0
+08048cee:  jsr	@r1  => CALL 0x08047be0
+08048cf0:  nop
+08048cf2:  mov.l	@(52,r9),r1
+08048cf4:  mov.w	0x8048dd4,r2	! 0xfc
+08048cf6:  add	#-2,r1
+08048cf8:  cmp/hi	r2,r1
+08048cfa:  bt	0x8048c80
+08048cfc:  mov.l	0x8048de8,r0	! 0x8047ba0
+08048cfe:  jsr	@r0  => CALL 0x08047ba0
+08048d00:  nop
+08048d02:  cmp/eq	#1,r0
+08048d04:  bf	0x8048c80
+08048d06:  mov.l	0x8048dec,r1	! 0x80451a0
+08048d08:  mov	#0,r4
+08048d0a:  jsr	@r1  => CALL 0x080451a0
+08048d0c:  nop
+08048d0e:  lds.l	@r15+,pr
+08048d10:  mov	r11,r0
+08048d12:  mov.l	@r15+,r12
+08048d14:  mov.l	@r15+,r11
+08048d16:  mov.l	@r15+,r10
+08048d18:  mov.l	@r15+,r9
+08048d1a:  mov.l	@r15+,r8
+08048d1c:  rts
+08048d1e:  nop
+08048d20:  mov.l	0x8048df0,r1	! 0x805016c
+08048d22:  mov.l	@r1,r4
+08048d24:  mov	#1,r1
+08048d26:  mov.l	@(8,r4),r2
+08048d28:  cmp/hi	r1,r2
+08048d2a:  bf	0x8048c80
+08048d2c:  mov	r4,r1
+08048d2e:  add	#20,r1
+08048d30:  mov.b	@r1,r1
+08048d32:  tst	r1,r1
+08048d34:  bf	0x8048da0
+08048d36:  mov.l	@(16,r4),r1
+08048d38:  mov	#20,r2
+08048d3a:  mov.l	0x8048df4,r0	! 0x804d4a0
+08048d3c:  mov	#2,r5
+08048d3e:  mov.l	@(12,r4),r4
+08048d40:  shld	r2,r1
+08048d42:  mov.l	0x8048df8,r6	! 0x804e338  ; str="dev-ipc: Can't allocate OCB structure"
+08048d44:  or	r1,r4
+08048d46:  jsr	@r0  => CALL 0x0804d4a0
+08048d48:  nop
+08048d4a:  cmp/eq	#-1,r0
+08048d4c:  mov.l	0x8048dfc,r4	! 0x804d5a4  ; str='trace: could not write slog event'
+08048d4e:  mov.l	0x8048e00,r1	! 0x8041518  ; =perror
+08048d50:  bt	0x8048d0a
+08048d52:  lds.l	@r15+,pr
+08048d54:  mov	r11,r0
+08048d56:  mov.l	@r15+,r12
+08048d58:  mov.l	@r15+,r11
+08048d5a:  mov.l	@r15+,r10
+08048d5c:  mov.l	@r15+,r9
+08048d5e:  mov.l	@r15+,r8
+08048d60:  rts
+08048d62:  nop
+08048d64:  nop
+08048d66:  nop
+08048d68:  nop
+08048d6a:  nop
+08048d6c:  nop
+08048d6e:  nop
+08048d70:  nop
+08048d72:  nop
+08048d74:  nop
+08048d76:  nop
+08048d78:  nop
+08048d7a:  nop
+08048d7c:  nop
+08048d7e:  nop
+08048d80:  mov.l	0x8048e04,r0	! 0x8046f80
+08048d82:  jsr	@r0  => CALL 0x08046f80
+08048d84:  nop
+08048d86:  mov.l	r0,@(24,r11)
+08048d88:  bra	0x8048cda
+08048d8a:  nop
+08048d8c:  nop
+08048d8e:  nop
+08048d90:  nop
+08048d92:  nop
+08048d94:  nop
+08048d96:  nop
+08048d98:  nop
+08048d9a:  nop
+08048d9c:  nop
+08048d9e:  nop
+08048da0:  mov.l	0x8048e08,r0	! 0x804bd80
+08048da2:  mov.l	@(16,r4),r9
+08048da4:  mov.l	0x8048e0c,r8	! 0x8041494  ; =printf
+08048da6:  jsr	@r0  => CALL 0x0804bd80
+08048da8:  nop
+08048daa:  mov	r9,r5
+08048dac:  mov	r0,r6
+08048dae:  mov.l	0x8048e10,r4	! 0x804d598  ; str='%u - %08u: '
+08048db0:  jsr	@r8  => CALL printf
+08048db2:  nop
+08048db4:  mov.l	0x8048df8,r4	! 0x804e338  ; str="dev-ipc: Can't allocate OCB structure"
+08048db6:  jsr	@r8
+08048db8:  nop
+08048dba:  mov.l	0x8048e14,r0	! 0x8041470  ; =putchar
+08048dbc:  mov	#10,r4
+08048dbe:  jsr	@r0  => CALL putchar
+08048dc0:  nop
+08048dc2:  lds.l	@r15+,pr
+08048dc4:  mov	r11,r0
+08048dc6:  mov.l	@r15+,r12
+08048dc8:  mov.l	@r15+,r11
+08048dca:  mov.l	@r15+,r10
+08048dcc:  mov.l	@r15+,r9
+08048dce:  mov.l	@r15+,r8
+08048dd0:  rts
+08048dd2:  nop
+08048dd4:  mov.b	@(r0,r15),r0
+08048dd6:  nop
+08048dd8:  mov.l	r10,@(32,r5)
+08048dda:  mov.b	r0,@(r0,r8)
+08048ddc:  add	#-64,r11
+08048dde:  mov.b	r0,@(r0,r8)
+08048de0:  mov.l	r14,@(0,r10)
+08048de2:  mov.b	r0,@(r0,r8)
+08048de4:  add	#-32,r11
+08048de6:  mov.b	r0,@(r0,r8)
+08048de8:  add	#-96,r11
+08048dea:  mov.b	r0,@(r0,r8)
+08048dec:  mov.l	@(0,r10),r1
+08048dee:  mov.b	r0,@(r0,r8)
+08048df0:  mov.b	@(r0,r6),r1
+08048df2:  mov.w	r0,@(r0,r8)
+08048df4:  mov.l	0x8049078,r4
+08048df6:  mov.b	r0,@(r0,r8)
+08048df8:  mov	#56,r3
+08048dfa:  mov.b	r0,@(r0,r8)
+08048dfc:  mov.l	0x8049090,r5  ; =strerror
+08048dfe:  mov.b	r0,@(r0,r8)
+08048e00:  mov.l	r1,@(32,r5)
+08048e02:  mov.b	r0,@(r0,r8)
+08048e04:  mov.b	@r8,r15
+08048e06:  mov.b	r0,@(r0,r8)
+08048e08:  bsr	0x804890c
+08048e0a:  mov.b	r0,@(r0,r8)
+08048e0c:  mov.l	r9,@(16,r4)
+08048e0e:  mov.b	r0,@(r0,r8)
+08048e10:  mov.l	0x8049074,r5
+08048e12:  mov.b	r0,@(r0,r8)
+08048e14:  mov.l	r7,@(0,r4)
+08048e16:  mov.b	r0,@(r0,r8)
+08048e18:  nop
+08048e1a:  nop
+08048e1c:  nop
+08048e1e:  nop
+
+==== OCB allocator 0x8048c60 (56 B, mode=2, rcvid=-1)  [0x08048c60..0x08048d40]
+08048c60:  mov.l	r8,@-r15
+08048c62:  tst	r5,r5
+08048c64:  mov.l	r9,@-r15
+08048c66:  mov	#-1,r8
+08048c68:  negc	r8,r2
+08048c6a:  mov.l	r10,@-r15
+08048c6c:  tst	r4,r4
+08048c6e:  mov.l	r11,@-r15
+08048c70:  negc	r8,r1
+08048c72:  mov.l	r12,@-r15
+08048c74:  tst	r1,r2
+08048c76:  mov	r4,r10
+08048c78:  sts.l	pr,@-r15
+08048c7a:  mov	r5,r9
+08048c7c:  mov	#0,r11
+08048c7e:  bf	0x8048ca0
+08048c80:  lds.l	@r15+,pr
+08048c82:  mov	r11,r0
+08048c84:  mov.l	@r15+,r12
+08048c86:  mov.l	@r15+,r11
+08048c88:  mov.l	@r15+,r10
+08048c8a:  mov.l	@r15+,r9
+08048c8c:  mov.l	@r15+,r8
+08048c8e:  rts
+08048c90:  nop
+08048c92:  nop
+08048c94:  nop
+08048c96:  nop
+08048c98:  nop
+08048c9a:  nop
+08048c9c:  nop
+08048c9e:  nop
+08048ca0:  mov.l	0x8048dd8,r0  ; =calloc
+08048ca2:  mov	#1,r4
+08048ca4:  mov	#56,r5
+08048ca6:  jsr	@r0  => CALL calloc
+08048ca8:  nop
+08048caa:  tst	r0,r0
+08048cac:  mov	r0,r11
+08048cae:  bt	0x8048d20
+08048cb0:  mov	r0,r2
+08048cb2:  add	#48,r2
+08048cb4:  mov	#2,r1
+08048cb6:  mov	r9,r12
+08048cb8:  mov.b	r1,@r2
+08048cba:  add	#124,r12
+08048cbc:  mov.l	@(4,r12),r4
+08048cbe:  add	#-12,r2
+08048cc0:  mov.l	r8,@(28,r0)
+08048cc2:  mov	#0,r1
+08048cc4:  tst	r4,r4
+08048cc6:  mov.l	r1,@(36,r0)
+08048cc8:  mov.l	r1,@(4,r2)
+08048cca:  mov.l	r1,@(8,r2)
+08048ccc:  bt	0x8048cda
+08048cce:  mov.l	@(52,r10),r1
+08048cd0:  mov.l	@(20,r1),r0
+08048cd2:  and	#1,r0
+08048cd4:  tst	r0,r0
+08048cd6:  bf	0x8048d80
+08048cd8:  mov.l	r8,@(24,r11)
+08048cda:  mov.l	0x8048ddc,r1
+08048cdc:  add	#64,r9
+08048cde:  jsr	@r1  => CALL 0x08047bc0
+08048ce0:  nop
+08048ce2:  mov.l	0x8048de0,r0
+08048ce4:  mov.l	@(16,r12),r4
+08048ce6:  jsr	@r0  => CALL 0x08041ae0
+08048ce8:  nop
+08048cea:  mov.l	0x8048de4,r1
+08048cec:  mov.l	r11,@r0
+08048cee:  jsr	@r1  => CALL 0x08047be0
+08048cf0:  nop
+08048cf2:  mov.l	@(52,r9),r1
+08048cf4:  mov.w	0x8048dd4,r2
+08048cf6:  add	#-2,r1
+08048cf8:  cmp/hi	r2,r1
+08048cfa:  bt	0x8048c80
+08048cfc:  mov.l	0x8048de8,r0
+08048cfe:  jsr	@r0  => CALL 0x08047ba0
+08048d00:  nop
+08048d02:  cmp/eq	#1,r0
+08048d04:  bf	0x8048c80
+08048d06:  mov.l	0x8048dec,r1
+08048d08:  mov	#0,r4
+08048d0a:  jsr	@r1  => CALL 0x080451a0
+08048d0c:  nop
+08048d0e:  lds.l	@r15+,pr
+08048d10:  mov	r11,r0
+08048d12:  mov.l	@r15+,r12
+08048d14:  mov.l	@r15+,r11
+08048d16:  mov.l	@r15+,r10
+08048d18:  mov.l	@r15+,r9
+08048d1a:  mov.l	@r15+,r8
+08048d1c:  rts
+08048d1e:  nop
+08048d20:  mov.l	0x8048df0,r1
+08048d22:  mov.l	@r1,r4
+08048d24:  mov	#1,r1
+08048d26:  mov.l	@(8,r4),r2
+08048d28:  cmp/hi	r1,r2
+08048d2a:  bf	0x8048c80
+08048d2c:  mov	r4,r1
+08048d2e:  add	#20,r1
+08048d30:  mov.b	@r1,r1
+08048d32:  tst	r1,r1
+08048d34:  bf	0x8048da0
+08048d36:  mov.l	@(16,r4),r1
+08048d38:  mov	#20,r2
+08048d3a:  mov.l	0x8048df4,r0
+08048d3c:  mov	#2,r5
+08048d3e:  mov.l	@(12,r4),r4
+
+==== fan-out pusher 0x8048b80: one MsgReply per waiting client  [0x08048b80..0x08048c50]
+08048b80:  mov.l	r8,@-r15
+08048b82:  tst	r7,r7
+08048b84:  mov.l	r9,@-r15
+08048b86:  mov.l	r10,@-r15
+08048b88:  mov.l	r11,@-r15
+08048b8a:  mov	r7,r11
+08048b8c:  mov.l	r12,@-r15
+08048b8e:  mov.l	r13,@-r15
+08048b90:  mov.l	r14,@-r15
+08048b92:  sts.l	pr,@-r15
+08048b94:  bt	0x8048bf2
+08048b96:  mov.l	0x8048c2c,r1	! 0x8041548  ; =iofunc_notify_trigger
+08048b98:  mov	r7,r4
+08048b9a:  mov	#1,r5
+08048b9c:  add	#88,r4
+08048b9e:  mov	#0,r6
+08048ba0:  mov	r11,r10
+08048ba2:  jsr	@r1  => CALL iofunc_notify_trigger
+08048ba4:  nop
+08048ba6:  mov.l	0x8048c30,r1	! 0x8047bc0
+08048ba8:  mov	#0,r9
+08048baa:  add	#124,r10
+08048bac:  mov.l	0x8048c34,r12	! 0x8041ac0
+08048bae:  mov.l	0x8048c38,r13	! 0x8041b60
+08048bb0:  jsr	@r1  => CALL 0x08047bc0
+08048bb2:  nop
+08048bb4:  mov.l	0x8048c3c,r14	! 0x8048980
+08048bb6:  mov.l	@(16,r10),r4
+08048bb8:  jsr	@r12  => CALL 0x08041ac0
+08048bba:  nop
+08048bbc:  cmp/hi	r9,r0
+08048bbe:  bf	0x8048bec
+08048bc0:  mov.l	@(16,r10),r4
+08048bc2:  mov	r9,r5
+08048bc4:  jsr	@r13
+08048bc6:  nop
+08048bc8:  mov.l	@r0,r8
+08048bca:  mov.l	@(28,r8),r0
+08048bcc:  cmp/eq	#-1,r0
+08048bce:  bt	0x8048be0
+08048bd0:  mov	r0,r4
+08048bd2:  mov.l	@(32,r8),r5
+08048bd4:  mov	r11,r6
+08048bd6:  mov.l	@(24,r8),r7
+08048bd8:  jsr	@r14
+08048bda:  nop
+08048bdc:  cmp/eq	#1,r0
+08048bde:  bt	0x8048c20
+08048be0:  add	#1,r9
+08048be2:  mov.l	@(16,r10),r4
+08048be4:  jsr	@r12
+08048be6:  nop
+08048be8:  cmp/hi	r9,r0
+08048bea:  bt	0x8048bc0
+08048bec:  mov.l	0x8048c40,r1	! 0x8047be0
+08048bee:  jsr	@r1  => CALL 0x08047be0
+08048bf0:  nop
+08048bf2:  lds.l	@r15+,pr
+08048bf4:  mov	#0,r0
+08048bf6:  mov.l	@r15+,r14
+08048bf8:  mov.l	@r15+,r13
+08048bfa:  mov.l	@r15+,r12
+08048bfc:  mov.l	@r15+,r11
+08048bfe:  mov.l	@r15+,r10
+08048c00:  mov.l	@r15+,r9
+08048c02:  mov.l	@r15+,r8
+08048c04:  rts
+08048c06:  nop
+08048c08:  nop
+08048c0a:  nop
+08048c0c:  nop
+08048c0e:  nop
+08048c10:  nop
+08048c12:  nop
+08048c14:  nop
+08048c16:  nop
+08048c18:  nop
+08048c1a:  nop
+08048c1c:  nop
+08048c1e:  nop
+08048c20:  add	#1,r9
+08048c22:  mov	#-1,r1
+08048c24:  mov.l	r1,@(28,r8)
+08048c26:  bra	0x8048be2
+08048c28:  nop
+08048c2a:  nop
+08048c2c:  mov.l	r4,@(32,r5)
+08048c2e:  mov.b	r0,@(r0,r8)
+08048c30:  add	#-64,r11
+08048c32:  mov.b	r0,@(r0,r8)
+08048c34:  mov.l	r12,@(0,r10)
+08048c36:  mov.b	r0,@(r0,r8)
+08048c38:  mov.l	r6,@(0,r11)
+08048c3a:  mov.b	r0,@(r0,r8)
+08048c3c:  bt	0x8048b40
+08048c3e:  mov.b	r0,@(r0,r8)
+08048c40:  add	#-32,r11
+08048c42:  mov.b	r0,@(r0,r8)
+08048c44:  nop
+08048c46:  nop
+08048c48:  nop
+08048c4a:  nop
+08048c4c:  nop
+08048c4e:  nop
+
+==== close_ocb 0x8048f80 / client deregister 0x8048e20  [0x08048e20..0x080490c0]
+08048e20:  mov.l	r8,@-r15
+08048e22:  tst	r4,r4
+08048e24:  mov.l	r9,@-r15
+08048e26:  mov.l	r10,@-r15
+08048e28:  mov	r4,r10
+08048e2a:  mov.l	r11,@-r15
+08048e2c:  mov.l	r12,@-r15
+08048e2e:  mov.l	r13,@-r15
+08048e30:  sts.l	pr,@-r15
+08048e32:  bt	0x8048ec0
+08048e34:  mov.l	0x8048f50,r1	! 0x8047bc0
+08048e36:  mov	#0,r8
+08048e38:  mov.l	@r4,r13
+08048e3a:  mov.l	0x8048f54,r12	! 0x8041ac0
+08048e3c:  mov	r13,r9
+08048e3e:  mov.l	0x8048f58,r11	! 0x8041b60
+08048e40:  jsr	@r1  => CALL 0x08047bc0
+08048e42:  nop
+08048e44:  add	#124,r9
+08048e46:  bra	0x8048e70
+08048e48:  nop
+08048e4a:  nop
+08048e4c:  nop
+08048e4e:  nop
+08048e50:  nop
+08048e52:  nop
+08048e54:  nop
+08048e56:  nop
+08048e58:  nop
+08048e5a:  nop
+08048e5c:  nop
+08048e5e:  nop
+08048e60:  mov.l	@(16,r9),r4
+08048e62:  mov	r8,r5
+08048e64:  jsr	@r11
+08048e66:  nop
+08048e68:  mov.l	@r0,r1
+08048e6a:  cmp/eq	r10,r1
+08048e6c:  bt	0x8048ee0
+08048e6e:  add	#1,r8
+08048e70:  mov.l	@(16,r9),r4
+08048e72:  jsr	@r12
+08048e74:  nop
+08048e76:  cmp/hi	r8,r0
+08048e78:  bt	0x8048e60
+08048e7a:  mov.l	0x8048f5c,r1	! 0x8047be0
+08048e7c:  mov	r13,r8
+08048e7e:  add	#64,r8
+08048e80:  jsr	@r1  => CALL 0x08047be0
+08048e82:  nop
+08048e84:  mov.l	@(4,r9),r4
+08048e86:  tst	r4,r4
+08048e88:  bf	0x8048efa
+08048e8a:  mov.l	@(52,r8),r1
+08048e8c:  mov.w	0x8048f4c,r2	! 0xfc
+08048e8e:  add	#-2,r1
+08048e90:  cmp/hi	r2,r1
+08048e92:  bt	0x8048e9e
+08048e94:  mov.l	0x8048f60,r0	! 0x8047ba0
+08048e96:  jsr	@r0  => CALL 0x08047ba0
+08048e98:  nop
+08048e9a:  cmp/eq	#1,r0
+08048e9c:  bt	0x8048f40
+08048e9e:  mov.l	@(36,r10),r4
+08048ea0:  mov.l	0x8048f64,r8	! 0x8041848  ; =free
+08048ea2:  tst	r4,r4
+08048ea4:  bf	0x8048f20
+08048ea6:  lds.l	@r15+,pr
+08048ea8:  mov	r10,r4
+08048eaa:  mov	r8,r1
+08048eac:  mov.l	@r15+,r13
+08048eae:  mov.l	@r15+,r12
+08048eb0:  mov.l	@r15+,r11
+08048eb2:  mov.l	@r15+,r10
+08048eb4:  mov.l	@r15+,r9
+08048eb6:  mov.l	@r15+,r8
+08048eb8:  jmp	@r1
+08048eba:  nop
+08048ebc:  nop
+08048ebe:  nop
+08048ec0:  lds.l	@r15+,pr
+08048ec2:  mov.l	@r15+,r13
+08048ec4:  mov.l	@r15+,r12
+08048ec6:  mov.l	@r15+,r11
+08048ec8:  mov.l	@r15+,r10
+08048eca:  mov.l	@r15+,r9
+08048ecc:  mov.l	@r15+,r8
+08048ece:  rts
+08048ed0:  nop
+08048ed2:  nop
+08048ed4:  nop
+08048ed6:  nop
+08048ed8:  nop
+08048eda:  nop
+08048edc:  nop
+08048ede:  nop
+08048ee0:  mov.l	0x8048f68,r1	! 0x8041b00
+08048ee2:  mov	r8,r5
+08048ee4:  mov.l	@(16,r9),r4
+08048ee6:  mov	r13,r8
+08048ee8:  add	#64,r8
+08048eea:  jsr	@r1  => CALL 0x08041b00
+08048eec:  nop
+08048eee:  mov.l	0x8048f5c,r1	! 0x8047be0
+08048ef0:  jsr	@r1  => CALL 0x08047be0
+08048ef2:  nop
+08048ef4:  mov.l	@(4,r9),r4
+08048ef6:  tst	r4,r4
+08048ef8:  bt	0x8048e8a
+08048efa:  mov.l	0x8048f6c,r1	! 0x8047020
+08048efc:  mov.l	@(24,r10),r5
+08048efe:  jsr	@r1  => CALL 0x08047020
+08048f00:  nop
+08048f02:  mov.l	0x8048f70,r1	! 0x8041ee0
+08048f04:  mov.l	@(52,r8),r4
+08048f06:  extu.b	r4,r4
+08048f08:  jsr	@r1  => CALL 0x08041ee0
+08048f0a:  nop
+08048f0c:  bra	0x8048e8a
+08048f0e:  nop
+08048f10:  nop
+08048f12:  nop
+08048f14:  nop
+08048f16:  nop
+08048f18:  nop
+08048f1a:  nop
+08048f1c:  nop
+08048f1e:  nop
+08048f20:  jsr	@r8
+08048f22:  nop
+08048f24:  lds.l	@r15+,pr
+08048f26:  mov	r10,r4
+08048f28:  mov	r8,r1
+08048f2a:  mov.l	@r15+,r13
+08048f2c:  mov.l	@r15+,r12
+08048f2e:  mov.l	@r15+,r11
+08048f30:  mov.l	@r15+,r10
+08048f32:  mov.l	@r15+,r9
+08048f34:  mov.l	@r15+,r8
+08048f36:  jmp	@r1
+08048f38:  nop
+08048f3a:  nop
+08048f3c:  nop
+08048f3e:  nop
+08048f40:  mov.l	0x8048f74,r1	! 0x80451a0
+08048f42:  mov	#0,r4
+08048f44:  jsr	@r1  => CALL 0x080451a0
+08048f46:  nop
+08048f48:  bra	0x8048e9e
+08048f4a:  nop
+08048f4c:  mov.b	@(r0,r15),r0
+08048f4e:  nop
+08048f50:  add	#-64,r11
+08048f52:  mov.b	r0,@(r0,r8)
+08048f54:  mov.l	r12,@(0,r10)
+08048f56:  mov.b	r0,@(r0,r8)
+08048f58:  mov.l	r6,@(0,r11)
+08048f5a:  mov.b	r0,@(r0,r8)
+08048f5c:  add	#-32,r11
+08048f5e:  mov.b	r0,@(r0,r8)
+08048f60:  add	#-96,r11
+08048f62:  mov.b	r0,@(r0,r8)
+08048f64:  mov.l	r4,@(32,r8)
+08048f66:  mov.b	r0,@(r0,r8)
+08048f68:  mov.l	r0,@(0,r11)
+08048f6a:  mov.b	r0,@(r0,r8)
+08048f6c:  add	#32,r0
+08048f6e:  mov.b	r0,@(r0,r8)
+08048f70:  mov.l	r14,@(0,r14)
+08048f72:  mov.b	r0,@(r0,r8)
+08048f74:  mov.l	@(0,r10),r1
+08048f76:  mov.b	r0,@(r0,r8)
+08048f78:  nop
+08048f7a:  nop
+08048f7c:  nop
+08048f7e:  nop
+08048f80:  mov.l	r8,@-r15
+08048f82:  tst	r6,r6
+08048f84:  mov.l	r9,@-r15
+08048f86:  mov.l	r10,@-r15
+08048f88:  mov	r6,r10
+08048f8a:  sts.l	pr,@-r15
+08048f8c:  bt	0x8048fbc
+08048f8e:  mov.l	0x804907c,r1	! 0x8041650  ; =iofunc_notify_remove
+08048f90:  mov.l	@r6,r5
+08048f92:  add	#88,r5
+08048f94:  jsr	@r1  => CALL iofunc_notify_remove
+08048f96:  nop
+08048f98:  mov.l	@(28,r10),r0
+08048f9a:  cmp/eq	#-1,r0
+08048f9c:  bt	0x8048fb4
+08048f9e:  mov	r0,r4
+08048fa0:  mov.l	0x8049080,r0	! 0x80417f4  ; =MsgReply
+08048fa2:  mov	#0,r5
+08048fa4:  mov	#0,r6
+08048fa6:  mov	#0,r7
+08048fa8:  jsr	@r0  => CALL MsgReply
+08048faa:  nop
+08048fac:  cmp/eq	#-1,r0
+08048fae:  bt	0x8048fe0
+08048fb0:  mov	#-1,r1
+08048fb2:  mov.l	r1,@(28,r10)
+08048fb4:  mov.l	0x8049084,r1	! 0x8048e20
+08048fb6:  mov	r10,r4
+08048fb8:  jsr	@r1  => CALL 0x08048e20
+08048fba:  nop
+08048fbc:  lds.l	@r15+,pr
+08048fbe:  mov	#0,r0
+08048fc0:  mov.l	@r15+,r10
+08048fc2:  mov.l	@r15+,r9
+08048fc4:  mov.l	@r15+,r8
+08048fc6:  rts
+08048fc8:  nop
+08048fca:  nop
+08048fcc:  nop
+08048fce:  nop
+08048fd0:  nop
+08048fd2:  nop
+08048fd4:  nop
+08048fd6:  nop
+08048fd8:  nop
+08048fda:  nop
+08048fdc:  nop
+08048fde:  nop
+08048fe0:  mov.l	0x8049088,r1	! 0x805016c
+08048fe2:  mov.l	@r1,r4
+08048fe4:  mov	#1,r1
+08048fe6:  mov.l	@(8,r4),r2
+08048fe8:  cmp/hi	r1,r2
+08048fea:  bf	0x8048fb0
+08048fec:  mov	r4,r1
+08048fee:  add	#20,r1
+08048ff0:  mov.b	@r1,r1
+08048ff2:  tst	r1,r1
+08048ff4:  bf	0x8049040
+08048ff6:  mov.l	@(16,r4),r1
+08048ff8:  mov	#20,r2
+08048ffa:  mov.l	0x804908c,r0	! 0x8041608  ; =__get_errno_ptr
+08048ffc:  mov.l	@(12,r4),r8
+08048ffe:  shld	r2,r1
+08049000:  or	r1,r8
+08049002:  jsr	@r0  => CALL __get_errno_ptr
+08049004:  nop
+08049006:  mov.l	@r0,r4
+08049008:  mov.l	0x8049090,r0	! 0x80414b8  ; =strerror
+0804900a:  jsr	@r0  => CALL strerror
+0804900c:  nop
+0804900e:  mov	r0,r7
+08049010:  mov.l	0x8049094,r0	! 0x804d4a0
+08049012:  mov	r8,r4
+08049014:  mov	#2,r5
+08049016:  mov.l	0x8049098,r6	! 0x804e360  ; str="dev-ipc: Close: Can't unblock pending client ('%s')"
+08049018:  jsr	@r0  => CALL 0x0804d4a0
+0804901a:  nop
+0804901c:  cmp/eq	#-1,r0
+0804901e:  bf	0x8048fb0
+08049020:  mov.l	0x804909c,r1	! 0x8041518  ; =perror
+08049022:  mov.l	0x80490a0,r4	! 0x804d5a4  ; str='trace: could not write slog event'
+08049024:  jsr	@r1  => CALL perror
+08049026:  nop
+08049028:  mov	#-1,r1
+0804902a:  mov.l	r1,@(28,r10)
+0804902c:  bra	0x8048fb4
+0804902e:  nop
+08049030:  nop
+08049032:  nop
+08049034:  nop
+08049036:  nop
+08049038:  nop
+0804903a:  nop
+0804903c:  nop
+0804903e:  nop
+08049040:  mov.l	0x80490a4,r0	! 0x804bd80
+08049042:  mov.l	@(16,r4),r8
+08049044:  mov.l	0x80490a8,r9	! 0x8041494  ; =printf
+08049046:  jsr	@r0  => CALL 0x0804bd80
+08049048:  nop
+0804904a:  mov	r8,r5
+0804904c:  mov	r0,r6
+0804904e:  mov.l	0x80490ac,r4	! 0x804d598  ; str='%u - %08u: '
+08049050:  jsr	@r9  => CALL printf
+08049052:  nop
+08049054:  mov.l	0x804908c,r0	! 0x8041608  ; =__get_errno_ptr
+08049056:  jsr	@r0  => CALL __get_errno_ptr
+08049058:  nop
+0804905a:  mov.l	@r0,r4
+0804905c:  mov.l	0x8049090,r0	! 0x80414b8  ; =strerror
+0804905e:  jsr	@r0  => CALL strerror
+08049060:  nop
+08049062:  mov.l	0x8049098,r4	! 0x804e360  ; str="dev-ipc: Close: Can't unblock pending client ('%s')"
+08049064:  mov	r0,r5
+08049066:  jsr	@r9
+08049068:  nop
+0804906a:  mov.l	0x80490b0,r0	! 0x8041470  ; =putchar
+0804906c:  mov	#10,r4
+0804906e:  jsr	@r0  => CALL putchar
+08049070:  nop
+08049072:  mov	#-1,r1
+08049074:  mov.l	r1,@(28,r10)
+08049076:  bra	0x8048fb4
+08049078:  nop
+0804907a:  nop
+0804907c:  mov.l	r5,@(0,r6)
+0804907e:  mov.b	r0,@(r0,r8)
+08049080:  mov.l	r15,@(16,r7)
+08049082:  mov.b	r0,@(r0,r8)
+08049084:  .word 0x8e20
+08049086:  mov.b	r0,@(r0,r8)
+08049088:  mov.b	@(r0,r6),r1
+0804908a:  mov.w	r0,@(r0,r8)
+0804908c:  mov.l	r0,@(32,r6)
+0804908e:  mov.b	r0,@(r0,r8)
+08049090:  mov.l	r11,@(32,r4)
+08049092:  mov.b	r0,@(r0,r8)
+08049094:  mov.l	0x8049318,r4
+08049096:  mov.b	r0,@(r0,r8)
+08049098:  mov	#96,r3
+0804909a:  mov.b	r0,@(r0,r8)
+0804909c:  mov.l	r1,@(32,r5)
+0804909e:  mov.b	r0,@(r0,r8)
+080490a0:  mov.l	0x8049334,r5
+080490a2:  mov.b	r0,@(r0,r8)
+080490a4:  bsr	0x8048ba8
+080490a6:  mov.b	r0,@(r0,r8)
+080490a8:  mov.l	r9,@(16,r4)
+080490aa:  mov.b	r0,@(r0,r8)
+080490ac:  mov.l	0x8049310,r5
+080490ae:  mov.b	r0,@(r0,r8)
+080490b0:  mov.l	r7,@(0,r4)
+080490b2:  mov.b	r0,@(r0,r8)
+080490b4:  nop
+080490b6:  nop
+080490b8:  nop
+080490ba:  nop
+080490bc:  nop
+080490be:  nop
+
+==== open 0x80490c0  [0x080490c0..0x08049100]
+080490c0:  tst	r6,r6
+080490c2:  bt	0x80490e0
+080490c4:  mov.l	0x80490e8,r1	! 0x80415c0  ; =iofunc_open_default
+080490c6:  jmp	@r1
+080490c8:  nop
+080490ca:  nop
+080490cc:  nop
+080490ce:  nop
+080490d0:  nop
+080490d2:  nop
+080490d4:  nop
+080490d6:  nop
+080490d8:  nop
+080490da:  nop
+080490dc:  nop
+080490de:  nop
+080490e0:  mov	#-1,r0
+080490e2:  rts
+080490e4:  nop
+080490e6:  nop
+080490e8:  mov.l	r12,@(0,r5)
+080490ea:  mov.b	r0,@(r0,r8)
+080490ec:  nop
+080490ee:  nop
+080490f0:  nop
+080490f2:  nop
+080490f4:  nop
+080490f6:  nop
+080490f8:  nop
+080490fa:  nop
+080490fc:  nop
+080490fe:  nop
+
+==== read 0x8049100 (per-OCB index at OCB+24)  [0x08049100..0x080492a0]
+08049100:  mov.l	r8,@-r15
+08049102:  tst	r4,r4
+08049104:  mov.l	r9,@-r15
+08049106:  mov	#-1,r1
+08049108:  mov.l	r10,@-r15
+0804910a:  negc	r1,r2
+0804910c:  mov.l	r11,@-r15
+0804910e:  tst	r5,r5
+08049110:  mov.l	r12,@-r15
+08049112:  negc	r1,r1
+08049114:  mov.l	r13,@-r15
+08049116:  tst	r1,r2
+08049118:  sts.l	pr,@-r15
+0804911a:  mov	r4,r10
+0804911c:  add	#-4,r15
+0804911e:  mov	r5,r11
+08049120:  mov	r6,r9
+08049122:  bt	0x8049180
+08049124:  tst	r6,r6
+08049126:  bt	0x8049180
+08049128:  mov.l	0x8049274,r0	! 0x80416e0  ; =iofunc_read_verify
+0804912a:  mov	r15,r7
+0804912c:  mov.l	@r6,r12
+0804912e:  jsr	@r0  => CALL iofunc_read_verify
+08049130:  nop
+08049132:  tst	r0,r0
+08049134:  mov	r0,r8
+08049136:  bf	0x804915e
+08049138:  mov.l	@(8,r11),r1
+0804913a:  mov	#89,r0
+0804913c:  extu.b	r1,r1
+0804913e:  tst	r1,r1
+08049140:  bf	0x804915e
+08049142:  mov	r12,r1
+08049144:  add	#64,r1
+08049146:  mov.l	@(52,r1),r0
+08049148:  tst	r0,r0
+0804914a:  bf	0x80491a0
+0804914c:  add	#64,r10
+0804914e:  mov.l	r8,@(8,r10)
+08049150:  mov.l	@(4,r11),r1
+08049152:  cmp/pl	r1
+08049154:  bf	0x804915c
+08049156:  mov.l	@(4,r12),r0
+08049158:  or	#2,r0
+0804915a:  mov.l	r0,@(4,r12)
+0804915c:  mov	r8,r0
+0804915e:  add	#4,r15
+08049160:  lds.l	@r15+,pr
+08049162:  mov.l	@r15+,r13
+08049164:  mov.l	@r15+,r12
+08049166:  mov.l	@r15+,r11
+08049168:  mov.l	@r15+,r10
+0804916a:  mov.l	@r15+,r9
+0804916c:  mov.l	@r15+,r8
+0804916e:  rts
+08049170:  nop
+08049172:  nop
+08049174:  nop
+08049176:  nop
+08049178:  nop
+0804917a:  nop
+0804917c:  nop
+0804917e:  nop
+08049180:  mov	#89,r8
+08049182:  mov	r8,r0
+08049184:  bra	0x804915e
+08049186:  nop
+08049188:  nop
+0804918a:  nop
+0804918c:  nop
+0804918e:  nop
+08049190:  nop
+08049192:  nop
+08049194:  nop
+08049196:  nop
+08049198:  nop
+0804919a:  nop
+0804919c:  nop
+0804919e:  nop
+080491a0:  cmp/eq	#1,r0
+080491a2:  bt	0x8049240
+080491a4:  mov.w	0x8049272,r1	! 0xff
+080491a6:  cmp/eq	r1,r0
+080491a8:  bt	0x80491e0
+080491aa:  mov.l	0x8049278,r0	! 0x8047100
+080491ac:  mov	r12,r1
+080491ae:  add	#124,r1
+080491b0:  mov.l	@(24,r9),r5
+080491b2:  mov.l	@(4,r1),r4
+080491b4:  jsr	@r0  => CALL 0x08047100
+080491b6:  nop
+080491b8:  tst	r0,r0
+080491ba:  bt	0x8049220
+080491bc:  mov.l	@r15,r1
+080491be:  mov	#11,r8
+080491c0:  tst	r1,r1
+080491c2:  bf	0x8049150
+080491c4:  mov.l	@r10,r1
+080491c6:  mov.l	0x804927c,r8	! 0x80000000
+080491c8:  mov.l	r1,@(28,r9)
+080491ca:  mov.l	@(4,r11),r1
+080491cc:  mov.l	r1,@(32,r9)
+080491ce:  bra	0x8049150
+080491d0:  nop
+080491d2:  nop
+080491d4:  nop
+080491d6:  nop
+080491d8:  nop
+080491da:  nop
+080491dc:  nop
+080491de:  nop
+080491e0:  mov.l	0x8049280,r0	! 0x8049b20
+080491e2:  mov	r9,r4
+080491e4:  jsr	@r0  => CALL 0x08049b20
+080491e6:  nop
+080491e8:  mov.l	@(4,r11),r1
+080491ea:  cmp/hi	r1,r0
+080491ec:  bf	0x80491f0
+080491ee:  mov	r1,r0
+080491f0:  mov	r10,r4
+080491f2:  tst	r0,r0
+080491f4:  add	#64,r4
+080491f6:  mov.l	r0,@(8,r4)
+080491f8:  bt	0x8049150
+080491fa:  mov.l	@(8,r9),r2
+080491fc:  clrt
+080491fe:  mov.l	@(36,r9),r1
+08049200:  mov	#-1,r8
+08049202:  mov.l	@(8,r9),r3
+08049204:  add	r2,r1
+08049206:  mov.l	r0,@(24,r4)
+08049208:  mov.l	r1,@(20,r4)
+0804920a:  addc	r0,r3
+0804920c:  mov.l	@(12,r9),r4
+0804920e:  mov	#0,r2
+08049210:  mov.l	r3,@(8,r9)
+08049212:  addc	r2,r4
+08049214:  mov.l	r4,@(12,r9)
+08049216:  bra	0x8049150
+08049218:  nop
+0804921a:  nop
+0804921c:  nop
+0804921e:  nop
+08049220:  mov.l	0x8049284,r0	! 0x8048980
+08049222:  mov	r12,r6
+08049224:  mov.l	@r10,r4
+08049226:  mov.l	@(4,r11),r5
+08049228:  mov.l	@(24,r9),r7
+0804922a:  jsr	@r0  => CALL 0x08048980
+0804922c:  nop
+0804922e:  cmp/eq	#1,r0
+08049230:  mov.l	0x804927c,r8	! 0x80000000
+08049232:  bf	0x80491bc
+08049234:  bra	0x8049150
+08049236:  nop
+08049238:  nop
+0804923a:  nop
+0804923c:  nop
+0804923e:  nop
+08049240:  mov.l	0x8049288,r13	! 0x804c380
+08049242:  jsr	@r13  => CALL 0x0804c380
+08049244:  nop
+08049246:  tst	r0,r0
+08049248:  bf	0x8049260
+0804924a:  mov.l	@r15,r1
+0804924c:  mov	#11,r8
+0804924e:  tst	r1,r1
+08049250:  bf	0x8049234
+08049252:  mov.l	@r10,r1
+08049254:  mov.l	0x804927c,r8	! 0x80000000
+08049256:  mov.l	r1,@(28,r9)
+08049258:  bra	0x8049150
+0804925a:  nop
+0804925c:  nop
+0804925e:  nop
+08049260:  jsr	@r13
+08049262:  nop
+08049264:  mov.l	0x804928c,r1	! 0x804c3a0
+08049266:  add	#64,r10
+08049268:  mov.l	r0,@(8,r10)
+0804926a:  jsr	@r1  => CALL 0x0804c3a0
+0804926c:  nop
+0804926e:  bra	0x8049150
+08049270:  nop
+08049272:  mac.l	@r15+,@r0+
+08049274:  mov.l	r14,@(0,r6)
+08049276:  mov.b	r0,@(r0,r8)
+08049278:  add	#0,r1
+0804927a:  mov.b	r0,@(r0,r8)
+0804927c:  .word 0x0000
+0804927e:  mov.b	r0,@(0,r0)
+08049280:  mov.w	0x80492c4,r11
+08049282:  mov.b	r0,@(r0,r8)
+08049284:  bt	0x8049188
+08049286:  mov.b	r0,@(r0,r8)
+08049288:  trapa	#-128
+0804928a:  mov.b	r0,@(r0,r8)
+0804928c:  trapa	#-96
+0804928e:  mov.b	r0,@(r0,r8)
+08049290:  nop
+08049292:  nop
+08049294:  nop
+08049296:  nop
+08049298:  nop
+0804929a:  nop
+0804929c:  nop
+0804929e:  nop
+
+==== deliver-from-slot 0x8048980  [0x08048980..0x08048b80]
+08048980:  mov.l	r8,@-r15
+08048982:  tst	r6,r6
+08048984:  mov.l	r9,@-r15
+08048986:  mov	r5,r8
+08048988:  mov.l	r10,@-r15
+0804898a:  mov	#0,r9
+0804898c:  mov.l	r11,@-r15
+0804898e:  mov	r4,r10
+08048990:  mov.l	r12,@-r15
+08048992:  mov	r6,r11
+08048994:  mov.l	r13,@-r15
+08048996:  mov	r7,r12
+08048998:  sts.l	pr,@-r15
+0804899a:  bt	0x80489e0
+0804899c:  mov.l	0x8048b38,r0	! 0x8047180
+0804899e:  mov	r6,r13
+080489a0:  add	#124,r13
+080489a2:  mov	r7,r5
+080489a4:  mov.l	@(4,r13),r4
+080489a6:  jsr	@r0  => CALL 0x08047180
+080489a8:  nop
+080489aa:  tst	r0,r0
+080489ac:  bt	0x80489d4
+080489ae:  mov.b	@r0,r1
+080489b0:  extu.b	r1,r7
+080489b2:  cmp/hi	r8,r7
+080489b4:  bt	0x8048a00
+080489b6:  mov	r0,r6
+080489b8:  mov.l	0x8048b3c,r0	! 0x80417f4  ; =MsgReply
+080489ba:  mov	r10,r4
+080489bc:  mov	r7,r5
+080489be:  add	#2,r6
+080489c0:  jsr	@r0  => CALL MsgReply
+080489c2:  nop
+080489c4:  cmp/eq	#-1,r0
+080489c6:  bt	0x8048a60
+080489c8:  mov.l	0x8048b40,r1	! 0x8047220
+080489ca:  mov	r12,r5
+080489cc:  mov.l	@(4,r13),r4
+080489ce:  jsr	@r1  => CALL 0x08047220
+080489d0:  nop
+080489d2:  mov	#1,r9
+080489d4:  add	#64,r11
+080489d6:  mov.l	0x8048b44,r1	! 0x8041ee0
+080489d8:  mov.l	@(52,r11),r4
+080489da:  extu.b	r4,r4
+080489dc:  jsr	@r1  => CALL 0x08041ee0
+080489de:  nop
+080489e0:  lds.l	@r15+,pr
+080489e2:  mov	r9,r0
+080489e4:  mov.l	@r15+,r13
+080489e6:  mov.l	@r15+,r12
+080489e8:  mov.l	@r15+,r11
+080489ea:  mov.l	@r15+,r10
+080489ec:  mov.l	@r15+,r9
+080489ee:  mov.l	@r15+,r8
+080489f0:  rts
+080489f2:  nop
+080489f4:  nop
+080489f6:  nop
+080489f8:  nop
+080489fa:  nop
+080489fc:  nop
+080489fe:  nop
+08048a00:  mov.l	0x8048b48,r0	! 0x80415d8  ; =MsgError
+08048a02:  mov	r10,r4
+08048a04:  mov	#12,r5
+08048a06:  jsr	@r0  => CALL MsgError
+08048a08:  nop
+08048a0a:  cmp/eq	#-1,r0
+08048a0c:  bf	0x80489d2
+08048a0e:  mov.l	0x8048b4c,r1	! 0x805016c
+08048a10:  mov.l	@r1,r4
+08048a12:  mov	#1,r1
+08048a14:  mov.l	@(8,r4),r2
+08048a16:  cmp/hi	r1,r2
+08048a18:  bf	0x80489d2
+08048a1a:  mov	r4,r1
+08048a1c:  add	#20,r1
+08048a1e:  mov.b	@r1,r1
+08048a20:  tst	r1,r1
+08048a22:  bf	0x8048b00
+08048a24:  mov.l	@(16,r4),r1
+08048a26:  mov	#20,r2
+08048a28:  mov.l	0x8048b50,r0	! 0x8041608  ; =__get_errno_ptr
+08048a2a:  mov.l	@(12,r4),r8
+08048a2c:  shld	r2,r1
+08048a2e:  or	r1,r8
+08048a30:  jsr	@r0  => CALL __get_errno_ptr
+08048a32:  nop
+08048a34:  mov.l	@r0,r4
+08048a36:  mov.l	0x8048b54,r0	! 0x80414b8  ; =strerror
+08048a38:  jsr	@r0  => CALL strerror
+08048a3a:  nop
+08048a3c:  mov	r0,r7
+08048a3e:  mov.l	0x8048b58,r0	! 0x804d4a0
+08048a40:  mov	r8,r4
+08048a42:  mov	#2,r5
+08048a44:  mov.l	0x8048b5c,r6	! 0x804e2e8  ; str="dev-mlb: Can't send read error ('%s')"
+08048a46:  jsr	@r0  => CALL 0x0804d4a0
+08048a48:  nop
+08048a4a:  cmp/eq	#-1,r0
+08048a4c:  bf	0x80489d2
+08048a4e:  mov.l	0x8048b60,r1	! 0x8041518  ; =perror
+08048a50:  mov	#1,r9
+08048a52:  mov.l	0x8048b64,r4	! 0x804d5a4  ; str='trace: could not write slog event'
+08048a54:  jsr	@r1  => CALL perror
+08048a56:  nop
+08048a58:  bra	0x80489d4
+08048a5a:  nop
+08048a5c:  nop
+08048a5e:  nop
+08048a60:  mov.l	0x8048b4c,r1	! 0x805016c
+08048a62:  mov.l	@r1,r4
+08048a64:  mov	#1,r1
+08048a66:  mov.l	@(8,r4),r2
+08048a68:  cmp/hi	r1,r2
+08048a6a:  bf	0x80489c8
+08048a6c:  mov	r4,r1
+08048a6e:  add	#20,r1
+08048a70:  mov.b	@r1,r1
+08048a72:  tst	r1,r1
+08048a74:  bf	0x8048ac0
+08048a76:  mov.l	@(16,r4),r1
+08048a78:  mov	#20,r2
+08048a7a:  mov.l	0x8048b50,r0	! 0x8041608  ; =__get_errno_ptr
+08048a7c:  mov.l	@(12,r4),r8
+08048a7e:  shld	r2,r1
+08048a80:  or	r1,r8
+08048a82:  jsr	@r0  => CALL __get_errno_ptr
+08048a84:  nop
+08048a86:  mov.l	@r0,r4
+08048a88:  mov.l	0x8048b54,r0	! 0x80414b8  ; =strerror
+08048a8a:  jsr	@r0  => CALL strerror
+08048a8c:  nop
+08048a8e:  mov	r0,r7
+08048a90:  mov.l	0x8048b58,r0	! 0x804d4a0
+08048a92:  mov	r8,r4
+08048a94:  mov	#2,r5
+08048a96:  mov.l	0x8048b68,r6	! 0x804e310  ; str="dev-mlb: Can't send read reply ('%s')"
+08048a98:  jsr	@r0  => CALL 0x0804d4a0
+08048a9a:  nop
+08048a9c:  cmp/eq	#-1,r0
+08048a9e:  bf	0x80489c8
+08048aa0:  mov.l	0x8048b60,r1	! 0x8041518  ; =perror
+08048aa2:  mov.l	0x8048b64,r4	! 0x804d5a4  ; str='trace: could not write slog event'
+08048aa4:  jsr	@r1  => CALL perror
+08048aa6:  nop
+08048aa8:  mov.l	0x8048b40,r1	! 0x8047220
+08048aaa:  mov	r12,r5
+08048aac:  mov.l	@(4,r13),r4
+08048aae:  jsr	@r1  => CALL 0x08047220
+08048ab0:  nop
+08048ab2:  bra	0x80489d2
+08048ab4:  nop
+08048ab6:  nop
+08048ab8:  nop
+08048aba:  nop
+08048abc:  nop
+08048abe:  nop
+08048ac0:  mov.l	0x8048b6c,r0	! 0x804bd80
+08048ac2:  mov.l	@(16,r4),r8
+08048ac4:  mov.l	0x8048b70,r9	! 0x8041494  ; =printf
+08048ac6:  jsr	@r0  => CALL 0x0804bd80
+08048ac8:  nop
+08048aca:  mov	r8,r5
+08048acc:  mov	r0,r6
+08048ace:  mov.l	0x8048b74,r4	! 0x804d598  ; str='%u - %08u: '
+08048ad0:  jsr	@r9  => CALL printf
+08048ad2:  nop
+08048ad4:  mov.l	0x8048b50,r0	! 0x8041608  ; =__get_errno_ptr
+08048ad6:  jsr	@r0  => CALL __get_errno_ptr
+08048ad8:  nop
+08048ada:  mov.l	@r0,r4
+08048adc:  mov.l	0x8048b54,r0	! 0x80414b8  ; =strerror
+08048ade:  jsr	@r0  => CALL strerror
+08048ae0:  nop
+08048ae2:  mov.l	0x8048b68,r4	! 0x804e310  ; str="dev-mlb: Can't send read reply ('%s')"
+08048ae4:  mov	r0,r5
+08048ae6:  jsr	@r9
+08048ae8:  nop
+08048aea:  mov.l	0x8048b78,r0	! 0x8041470  ; =putchar
+08048aec:  mov	#10,r4
+08048aee:  jsr	@r0  => CALL putchar
+08048af0:  nop
+08048af2:  mov.l	0x8048b40,r1	! 0x8047220
+08048af4:  mov	r12,r5
+08048af6:  mov.l	@(4,r13),r4
+08048af8:  jsr	@r1  => CALL 0x08047220
+08048afa:  nop
+08048afc:  bra	0x80489d2
+08048afe:  nop
+08048b00:  mov.l	0x8048b6c,r0	! 0x804bd80
+08048b02:  mov.l	@(16,r4),r8
+08048b04:  mov.l	0x8048b70,r9	! 0x8041494  ; =printf
+08048b06:  jsr	@r0  => CALL 0x0804bd80
+08048b08:  nop
+08048b0a:  mov	r8,r5
+08048b0c:  mov	r0,r6
+08048b0e:  mov.l	0x8048b74,r4	! 0x804d598  ; str='%u - %08u: '
+08048b10:  jsr	@r9  => CALL printf
+08048b12:  nop
+08048b14:  mov.l	0x8048b50,r0	! 0x8041608  ; =__get_errno_ptr
+08048b16:  jsr	@r0  => CALL __get_errno_ptr
+08048b18:  nop
+08048b1a:  mov.l	@r0,r4
+08048b1c:  mov.l	0x8048b54,r0	! 0x80414b8  ; =strerror
+08048b1e:  jsr	@r0  => CALL strerror
+08048b20:  nop
+08048b22:  mov.l	0x8048b5c,r4	! 0x804e2e8  ; str="dev-mlb: Can't send read error ('%s')"
+08048b24:  mov	r0,r5
+08048b26:  jsr	@r9
+08048b28:  nop
+08048b2a:  mov.l	0x8048b78,r0	! 0x8041470  ; =putchar
+08048b2c:  mov	#10,r4
+08048b2e:  mov	#1,r9
+08048b30:  jsr	@r0  => CALL putchar
+08048b32:  nop
+08048b34:  bra	0x80489d4
+08048b36:  nop
+08048b38:  add	#-128,r1
+08048b3a:  mov.b	r0,@(r0,r8)
+08048b3c:  mov.l	r15,@(16,r7)
+08048b3e:  mov.b	r0,@(r0,r8)
+08048b40:  add	#32,r2
+08048b42:  mov.b	r0,@(r0,r8)
+08048b44:  mov.l	r14,@(0,r14)
+08048b46:  mov.b	r0,@(r0,r8)
+08048b48:  mov.l	r13,@(32,r5)
+08048b4a:  mov.b	r0,@(r0,r8)
+08048b4c:  mov.b	@(r0,r6),r1
+08048b4e:  mov.w	r0,@(r0,r8)
+08048b50:  mov.l	r0,@(32,r6)
+08048b52:  mov.b	r0,@(r0,r8)
+08048b54:  mov.l	r11,@(32,r4)
+08048b56:  mov.b	r0,@(r0,r8)
+08048b58:  mov.l	0x8048ddc,r4
+08048b5a:  mov.b	r0,@(r0,r8)
+08048b5c:  mov	#-24,r2
+08048b5e:  mov.b	r0,@(r0,r8)
+08048b60:  mov.l	r1,@(32,r5)
+08048b62:  mov.b	r0,@(r0,r8)
+08048b64:  mov.l	0x8048df8,r5  ; str="dev-ipc: Can't allocate OCB structure"
+08048b66:  mov.b	r0,@(r0,r8)
+08048b68:  mov	#16,r3
+08048b6a:  mov.b	r0,@(r0,r8)
+08048b6c:  bsr	0x8048670
+08048b6e:  mov.b	r0,@(r0,r8)
+08048b70:  mov.l	r9,@(16,r4)
+08048b72:  mov.b	r0,@(r0,r8)
+08048b74:  mov.l	0x8048dd8,r5  ; =calloc
+08048b76:  mov.b	r0,@(r0,r8)
+08048b78:  mov.l	r7,@(0,r4)
+08048b7a:  mov.b	r0,@(r0,r8)
+08048b7c:  nop
+08048b7e:  nop
+
+==== write 0x80492a0  [0x080492a0..0x08049420]
+080492a0:  mov.l	r8,@-r15
+080492a2:  tst	r4,r4
+080492a4:  mov.l	r9,@-r15
+080492a6:  mov	r4,r9
+080492a8:  mov.l	r10,@-r15
+080492aa:  mov	#-1,r10
+080492ac:  mov.l	r11,@-r15
+080492ae:  negc	r10,r2
+080492b0:  mov.l	r12,@-r15
+080492b2:  tst	r5,r5
+080492b4:  mov.l	r13,@-r15
+080492b6:  negc	r10,r1
+080492b8:  mov.l	r14,@-r15
+080492ba:  tst	r1,r2
+080492bc:  sts.l	pr,@-r15
+080492be:  mov	r5,r12
+080492c0:  add	#-8,r15
+080492c2:  mov	r6,r11
+080492c4:  bt	0x8049320
+080492c6:  tst	r6,r6
+080492c8:  bt	0x8049320
+080492ca:  mov.l	0x8049494,r0  ; =iofunc_write_verify
+080492cc:  mov	#0,r7
+080492ce:  mov.l	@r6,r14
+080492d0:  jsr	@r0  => CALL iofunc_write_verify
+080492d2:  nop
+080492d4:  tst	r0,r0
+080492d6:  mov	r0,r8
+080492d8:  bf	0x80492fa
+080492da:  mov.l	@(8,r12),r1
+080492dc:  mov	#89,r0
+080492de:  extu.b	r1,r1
+080492e0:  tst	r1,r1
+080492e2:  bf	0x80492fa
+080492e4:  mov.l	@(4,r12),r2
+080492e6:  mov.w	0x804948e,r1
+080492e8:  cmp/gt	r1,r2
+080492ea:  bf	0x8049340
+080492ec:  mov.w	0x8049490,r8
+080492ee:  cmp/pl	r2
+080492f0:  bf	0x80492f8
+080492f2:  mov.l	@(4,r14),r0
+080492f4:  or	#5,r0
+080492f6:  mov.l	r0,@(4,r14)
+080492f8:  mov	r8,r0
+080492fa:  add	#8,r15
+080492fc:  lds.l	@r15+,pr
+080492fe:  mov.l	@r15+,r14
+08049300:  mov.l	@r15+,r13
+08049302:  mov.l	@r15+,r12
+08049304:  mov.l	@r15+,r11
+08049306:  mov.l	@r15+,r10
+08049308:  mov.l	@r15+,r9
+0804930a:  mov.l	@r15+,r8
+0804930c:  rts
+0804930e:  nop
+08049310:  nop
+08049312:  nop
+08049314:  nop
+08049316:  nop
+08049318:  nop
+0804931a:  nop
+0804931c:  nop
+0804931e:  nop
+08049320:  mov	#89,r8
+08049322:  mov	r8,r0
+08049324:  bra	0x80492fa
+08049326:  nop
+08049328:  nop
+0804932a:  nop
+0804932c:  nop
+0804932e:  nop
+08049330:  nop
+08049332:  nop
+08049334:  nop
+08049336:  nop
+08049338:  nop
+0804933a:  nop
+0804933c:  nop
+0804933e:  nop
+08049340:  mov.l	0x8049498,r0
+08049342:  mov	r14,r1
+08049344:  add	#124,r1
+08049346:  mov.l	r1,@(4,r15)
+08049348:  mov.l	@(8,r1),r4
+0804934a:  jsr	@r0  => CALL 0x08047400
+0804934c:  nop
+0804934e:  tst	r0,r0
+08049350:  mov	r0,r13
+08049352:  bt	0x80493c0
+08049354:  mov.l	@(4,r12),r1
+08049356:  mov	r14,r3
+08049358:  add	#64,r3
+0804935a:  mov	r0,r2
+0804935c:  mov.b	r1,@r0
+0804935e:  mov	r0,r5
+08049360:  mov.l	@(52,r3),r1
+08049362:  add	#1,r2
+08049364:  mov.l	0x804949c,r0  ; =resmgr_msgread
+08049366:  mov	r9,r4
+08049368:  mov.l	r3,@r15
+0804936a:  add	#2,r5
+0804936c:  mov.b	r1,@r2
+0804936e:  mov	#16,r7
+08049370:  mov.l	@(4,r12),r6
+08049372:  jsr	@r0
+08049374:  nop
+08049376:  cmp/eq	#-1,r0
+08049378:  bt	0x8049420
+0804937a:  add	#48,r11
+0804937c:  mov.b	@r11,r1
+0804937e:  tst	r1,r1
+08049380:  bf	0x80493e0
+08049382:  mov.w	0x8049492,r1
+08049384:  mov	#2,r2
+08049386:  mov.l	@(4,r15),r3
+08049388:  add	r13,r1
+0804938a:  mov.l	0x80494a0,r8
+0804938c:  mov.l	r2,@(4,r1)
+0804938e:  mov.l	@r9,r2
+08049390:  mov.l	@(8,r3),r4
+08049392:  mov.l	r2,@(8,r1)
+08049394:  mov.l	0x80494a4,r1
+08049396:  jsr	@r1  => CALL 0x08047440
+08049398:  nop
+0804939a:  mov.l	@r15,r1
+0804939c:  mov.l	@(52,r1),r4
+0804939e:  mov.l	0x80494a8,r1
+080493a0:  extu.b	r4,r4
+080493a2:  jsr	@r1  => CALL 0x080451a0
+080493a4:  nop
+080493a6:  mov.l	@(4,r12),r2
+080493a8:  bra	0x80492ee
+080493aa:  nop
+080493ac:  nop
+080493ae:  nop
+080493b0:  nop
+080493b2:  nop
+080493b4:  nop
+080493b6:  nop
+080493b8:  nop
+080493ba:  nop
+080493bc:  nop
+080493be:  nop
+080493c0:  mov.l	@(4,r12),r2
+080493c2:  mov	#12,r8
+080493c4:  bra	0x80492ee
+080493c6:  nop
+080493c8:  nop
+080493ca:  nop
+080493cc:  nop
+080493ce:  nop
+080493d0:  nop
+080493d2:  nop
+080493d4:  nop
+080493d6:  nop
+080493d8:  nop
+080493da:  nop
+080493dc:  nop
+080493de:  nop
+080493e0:  mov.w	0x8049492,r1
+080493e2:  add	#64,r9
+080493e4:  mov.l	@(4,r15),r3
+080493e6:  add	r13,r1
+080493e8:  mov.l	r8,@(4,r1)
+080493ea:  mov.l	r10,@(8,r1)
+080493ec:  mov.l	@(4,r12),r1
+080493ee:  mov.l	@(8,r3),r4
+080493f0:  mov.l	r1,@(8,r9)
+080493f2:  mov.l	0x80494a4,r1
+080493f4:  jsr	@r1  => CALL 0x08047440
+080493f6:  nop
+080493f8:  mov.l	@r15,r1
+080493fa:  mov.l	@(52,r1),r4
+080493fc:  mov.l	0x80494a8,r1
+080493fe:  extu.b	r4,r4
+08049400:  jsr	@r1  => CALL 0x080451a0
+08049402:  nop
+08049404:  bra	0x80493a6
+08049406:  nop
+08049408:  nop
+0804940a:  nop
+0804940c:  nop
+0804940e:  nop
+08049410:  nop
+08049412:  nop
+08049414:  nop
+08049416:  nop
+08049418:  nop
+0804941a:  nop
+0804941c:  nop
+0804941e:  nop
+
+==== notify 0x8049540 (ionotify, per-subscriber)  [0x08049540..0x08049620]
+08049540:  tst	r6,r6
+08049542:  mov.l	r8,@-r15
+08049544:  mov	#-1,r1
+08049546:  negc	r1,r2
+08049548:  mov.l	r9,@-r15
+0804954a:  tst	r5,r5
+0804954c:  mov.l	r10,@-r15
+0804954e:  negc	r1,r1
+08049550:  mov.l	r11,@-r15
+08049552:  tst	r1,r2
+08049554:  sts.l	pr,@-r15
+08049556:  mov	r4,r10
+08049558:  mov	r5,r8
+0804955a:  bt	0x8049600
+0804955c:  tst	r4,r4
+0804955e:  bt	0x8049600
+08049560:  mov.l	@(8,r5),r2
+08049562:  mov	#-28,r1
+08049564:  mov.l	@r6,r9
+08049566:  mov	r2,r0
+08049568:  shld	r1,r0
+0804956a:  and	#1,r0
+0804956c:  mov.l	0x8049658,r11
+0804956e:  tst	r0,r0
+08049570:  bf	0x80495c0
+08049572:  mov	#-30,r1
+08049574:  shld	r1,r2
+08049576:  mov	#1,r1
+08049578:  and	r1,r2
+0804957a:  tst	r2,r2
+0804957c:  bf	0x8049620
+0804957e:  mov.l	0x804965c,r0  ; =iofunc_notify
+08049580:  add	#-8,r15
+08049582:  mov	#0,r1
+08049584:  mov	r10,r4
+08049586:  mov.l	r1,@r15
+08049588:  mov	r8,r5
+0804958a:  mov.l	r1,@(4,r15)
+0804958c:  mov	r9,r6
+0804958e:  mov	r11,r7
+08049590:  add	#88,r6
+08049592:  jsr	@r0
+08049594:  nop
+08049596:  add	#8,r15
+08049598:  lds.l	@r15+,pr
+0804959a:  mov.l	@r15+,r11
+0804959c:  mov.l	@r15+,r10
+0804959e:  mov.l	@r15+,r9
+080495a0:  mov.l	@r15+,r8
+080495a2:  rts
+080495a4:  nop
+080495a6:  nop
+080495a8:  nop
+080495aa:  nop
+080495ac:  nop
+080495ae:  nop
+080495b0:  nop
+080495b2:  nop
+080495b4:  nop
+080495b6:  nop
+080495b8:  nop
+080495ba:  nop
+080495bc:  nop
+080495be:  nop
+080495c0:  mov.l	0x8049660,r0
+080495c2:  mov	r9,r1
+080495c4:  add	#124,r1
+080495c6:  mov.l	@(24,r6),r5
+080495c8:  mov.l	@(4,r1),r4
+080495ca:  jsr	@r0  => CALL 0x08047100
+080495cc:  nop
+080495ce:  tst	r0,r0
+080495d0:  bf	0x804957e
+080495d2:  mov.l	0x8049664,r1
+080495d4:  add	#-8,r15
+080495d6:  mov.l	0x804965c,r0  ; =iofunc_notify
+080495d8:  mov	r10,r4
+080495da:  or	r1,r11
+080495dc:  mov	r8,r5
+080495de:  mov	#0,r1
+080495e0:  mov	r9,r6
+080495e2:  mov.l	r1,@r15
+080495e4:  add	#88,r6
+080495e6:  mov.l	r1,@(4,r15)
+080495e8:  mov	r11,r7
+080495ea:  jsr	@r0
+080495ec:  nop
+080495ee:  add	#8,r15
+080495f0:  bra	0x8049598
+080495f2:  nop
+080495f4:  nop
+080495f6:  nop
+080495f8:  nop
+080495fa:  nop
+080495fc:  nop
+080495fe:  nop
+08049600:  lds.l	@r15+,pr
+08049602:  mov	#89,r0
+08049604:  mov.l	@r15+,r11
+08049606:  mov.l	@r15+,r10
+08049608:  mov.l	@r15+,r9
+0804960a:  mov.l	@r15+,r8
+0804960c:  rts
+0804960e:  nop
+08049610:  nop
+08049612:  nop
+08049614:  nop
+08049616:  nop
+08049618:  nop
+0804961a:  nop
+0804961c:  nop
+0804961e:  nop
+
+==== devctl 0x8049680 (complete dcmd chain)  [0x08049680..0x08049940]
+08049680:  mov.l	r8,@-r15
+08049682:  tst	r6,r6
+08049684:  mov.l	r9,@-r15
+08049686:  mov	#-1,r1
+08049688:  mov.l	r10,@-r15
+0804968a:  negc	r1,r2
+0804968c:  mov.l	r11,@-r15
+0804968e:  tst	r5,r5
+08049690:  mov.l	r12,@-r15
+08049692:  negc	r1,r1
+08049694:  mov.l	r13,@-r15
+08049696:  tst	r1,r2
+08049698:  mov.l	r14,@-r15
+0804969a:  mov	r4,r11
+0804969c:  sts.l	pr,@-r15
+0804969e:  mov	r5,r9
+080496a0:  mov	r6,r8
+080496a2:  bt	0x8049702
+080496a4:  tst	r4,r4
+080496a6:  bt	0x8049702
+080496a8:  mov.l	0x804988c,r0	! 0x80414a0  ; =iofunc_devctl_default
+080496aa:  mov.l	@r6,r10
+080496ac:  jsr	@r0  => CALL iofunc_devctl_default
+080496ae:  nop
+080496b0:  mov.l	0x8049890,r1	! 0x80000001
+080496b2:  cmp/eq	r1,r0
+080496b4:  bt	0x80496e0
+080496b6:  lds.l	@r15+,pr
+080496b8:  mov.l	@r15+,r14
+080496ba:  mov.l	@r15+,r13
+080496bc:  mov.l	@r15+,r12
+080496be:  mov.l	@r15+,r11
+080496c0:  mov.l	@r15+,r10
+080496c2:  mov.l	@r15+,r9
+080496c4:  mov.l	@r15+,r8
+080496c6:  rts
+080496c8:  nop
+080496ca:  nop
+080496cc:  nop
+080496ce:  nop
+080496d0:  nop
+080496d2:  nop
+080496d4:  nop
+080496d6:  nop
+080496d8:  nop
+080496da:  nop
+080496dc:  nop
+080496de:  nop
+080496e0:  mov	r10,r1
+080496e2:  add	#64,r1
+080496e4:  mov.l	@(52,r1),r0
+080496e6:  mov	r9,r14
+080496e8:  mov	#0,r13
+080496ea:  mov	#0,r12
+080496ec:  tst	r0,r0
+080496ee:  add	#16,r14
+080496f0:  bf	0x8049720
+080496f2:  mov.l	@(4,r9),r2
+080496f4:  mov.w	0x8049884,r1	! 0x503
+080496f6:  cmp/eq	r1,r2
+080496f8:  bt	0x80497a0
+080496fa:  add	#1,r1
+080496fc:  cmp/eq	r1,r2
+080496fe:  mov.l	0x8049894,r1	! 0x8047ea0
+08049700:  bt	0x80497ac
+08049702:  lds.l	@r15+,pr
+08049704:  mov	#89,r0
+08049706:  mov.l	@r15+,r14
+08049708:  mov.l	@r15+,r13
+0804970a:  mov.l	@r15+,r12
+0804970c:  mov.l	@r15+,r11
+0804970e:  mov.l	@r15+,r10
+08049710:  mov.l	@r15+,r9
+08049712:  mov.l	@r15+,r8
+08049714:  rts
+08049716:  nop
+08049718:  nop
+0804971a:  nop
+0804971c:  nop
+0804971e:  nop
+08049720:  cmp/eq	#1,r0
+08049722:  bt	0x8049760
+08049724:  mov.w	0x8049886,r1	! 0xff
+08049726:  cmp/eq	r1,r0
+08049728:  bt	0x8049760
+0804972a:  mov.l	@(4,r9),r2
+0804972c:  mov.l	0x8049898,r1	! 0x40040506
+0804972e:  cmp/eq	r1,r2
+08049730:  bf	0x8049736
+08049732:  bra	0x8049840
+08049734:  nop
+08049736:  cmp/hi	r1,r2
+08049738:  bt	0x80497e0
+0804973a:  mov.l	0x804989c,r1	! 0x40010501
+0804973c:  cmp/eq	r1,r2
+0804973e:  bf	0x8049744
+08049740:  bra	0x8049860
+08049742:  nop
+08049744:  mov.l	0x80498a0,r1	! 0x40040505
+08049746:  cmp/eq	r1,r2
+08049748:  bf	0x8049702
+0804974a:  mov.l	0x80498a4,r1	! 0x8047bc0
+0804974c:  mov	#4,r13
+0804974e:  jsr	@r1  => CALL 0x08047bc0
+08049750:  nop
+08049752:  mov.w	0x8049888,r0	! 0x90
+08049754:  mov.b	@(r0,r10),r1
+08049756:  extu.b	r1,r1
+08049758:  mov.l	r1,@(16,r9)
+0804975a:  mov.l	0x80498a8,r1	! 0x8047be0
+0804975c:  jsr	@r1  => CALL 0x08047be0
+0804975e:  nop
+08049760:  mov	#0,r1
+08049762:  mov.l	r13,@(8,r9)
+08049764:  mov.l	r1,@r9
+08049766:  mov	#0,r2
+08049768:  mov.l	r12,@(4,r9)
+0804976a:  mov	r11,r1
+0804976c:  mov.l	r2,@(12,r9)
+0804976e:  add	#64,r1
+08049770:  add	#16,r13
+08049772:  mov.l	r9,@(20,r1)
+08049774:  mov.l	r13,@(24,r1)
+08049776:  mov	#-1,r0
+08049778:  lds.l	@r15+,pr
+0804977a:  mov.l	@r15+,r14
+0804977c:  mov.l	@r15+,r13
+0804977e:  mov.l	@r15+,r12
+08049780:  mov.l	@r15+,r11
+08049782:  mov.l	@r15+,r10
+08049784:  mov.l	@r15+,r9
+08049786:  mov.l	@r15+,r8
+08049788:  rts
+0804978a:  nop
+0804978c:  nop
+0804978e:  nop
+08049790:  nop
+08049792:  nop
+08049794:  nop
+08049796:  nop
+08049798:  nop
+0804979a:  nop
+0804979c:  nop
+0804979e:  nop
+080497a0:  mov.l	0x80498ac,r0	! 0x8047ba0
+080497a2:  jsr	@r0  => CALL 0x08047ba0
+080497a4:  nop
+080497a6:  tst	r0,r0
+080497a8:  mov.l	0x80498b0,r1	! 0x8047ac0
+080497aa:  bf	0x8049760
+080497ac:  jsr	@r1  => CALL 0x08047ac0
+080497ae:  nop
+080497b0:  mov.l	0x80498b4,r1	! 0x80451a0
+080497b2:  mov	#0,r4
+080497b4:  jsr	@r1  => CALL 0x080451a0
+080497b6:  nop
+080497b8:  mov	#0,r1
+080497ba:  mov.l	r13,@(8,r9)
+080497bc:  mov.l	r1,@r9
+080497be:  mov	#0,r2
+080497c0:  mov.l	r12,@(4,r9)
+080497c2:  mov	r11,r1
+080497c4:  mov.l	r2,@(12,r9)
+080497c6:  add	#64,r1
+080497c8:  add	#16,r13
+080497ca:  mov.l	r9,@(20,r1)
+080497cc:  mov.l	r13,@(24,r1)
+080497ce:  mov	#-1,r0
+080497d0:  bra	0x8049778
+080497d2:  nop
+080497d4:  nop
+080497d6:  nop
+080497d8:  nop
+080497da:  nop
+080497dc:  nop
+080497de:  nop
+080497e0:  mov.l	0x80498b8,r1	! 0x80010502
+080497e2:  cmp/eq	r1,r2
+080497e4:  bt	0x80498c0
+080497e6:  add	#5,r1
+080497e8:  cmp/eq	r1,r2
+080497ea:  bt	0x80497f0
+080497ec:  bra	0x8049702
+080497ee:  nop
+080497f0:  mov.b	@r14,r3
+080497f2:  extu.b	r3,r0
+080497f4:  cmp/eq	#2,r0
+080497f6:  movt	r1
+080497f8:  tst	r0,r0
+080497fa:  movt	r2
+080497fc:  or	r2,r1
+080497fe:  tst	r1,r1
+08049800:  mov	#89,r0
+08049802:  bf	0x8049808
+08049804:  bra	0x80496b6
+08049806:  nop
+08049808:  add	#48,r8
+0804980a:  mov	#0,r1
+0804980c:  mov.b	r3,@r8
+0804980e:  mov	#0,r2
+08049810:  mov.l	r1,@r9
+08049812:  mov	r11,r1
+08049814:  mov.l	r13,@(8,r9)
+08049816:  add	#64,r1
+08049818:  mov.l	r2,@(12,r9)
+0804981a:  add	#16,r13
+0804981c:  mov.l	r12,@(4,r9)
+0804981e:  mov	#-1,r0
+08049820:  mov.l	r9,@(20,r1)
+08049822:  mov.l	r13,@(24,r1)
+08049824:  bra	0x8049778
+08049826:  nop
+08049828:  nop
+0804982a:  nop
+0804982c:  nop
+0804982e:  nop
+08049830:  nop
+08049832:  nop
+08049834:  nop
+08049836:  nop
+08049838:  nop
+0804983a:  nop
+0804983c:  nop
+0804983e:  nop
+08049840:  mov.w	0x804988a,r1	! 0xfe
+08049842:  mov	#4,r13
+08049844:  mov.l	r1,@(16,r9)
+08049846:  bra	0x8049760
+08049848:  nop
+0804984a:  nop
+0804984c:  nop
+0804984e:  nop
+08049850:  nop
+08049852:  nop
+08049854:  nop
+08049856:  nop
+08049858:  nop
+0804985a:  nop
+0804985c:  nop
+0804985e:  nop
+08049860:  add	#112,r10
+08049862:  mov	#1,r13
+08049864:  mov.b	@r10,r1
+08049866:  mov	#0,r2
+08049868:  mov	#-1,r0
+0804986a:  mov.b	r1,@r14
+0804986c:  mov	#0,r1
+0804986e:  mov.l	r13,@(8,r9)
+08049870:  add	#16,r13
+08049872:  mov.l	r1,@r9
+08049874:  mov	r11,r1
+08049876:  mov.l	r2,@(12,r9)
+08049878:  add	#64,r1
+0804987a:  mov.l	r12,@(4,r9)
+0804987c:  mov.l	r9,@(20,r1)
+0804987e:  mov.l	r13,@(24,r1)
+08049880:  bra	0x8049778
+08049882:  nop
+08049884:  bsrf	r5
+08049886:  mac.l	@r15+,@r0+
+08049888:  .word 0x0090
+0804988a:  mov.l	@(r0,r15),r0
+0804988c:  mov.l	r10,@(0,r4)
+0804988e:  mov.b	r0,@(r0,r8)
+08049890:  .word 0x0001
+08049892:  mov.b	r0,@(0,r0)
+08049894:  add	#-96,r14
+08049896:  mov.b	r0,@(r0,r8)
+08049898:  mov.l	r0,@(r0,r5)
+0804989a:  rotl	r0
+0804989c:  .word 0x0501
+0804989e:  shlr	r0
+080498a0:  mov.w	r0,@(r0,r5)
+080498a2:  rotl	r0
+080498a4:  add	#-64,r11
+080498a6:  mov.b	r0,@(r0,r8)
+080498a8:  add	#-32,r11
+080498aa:  mov.b	r0,@(r0,r8)
+080498ac:  add	#-96,r11
+080498ae:  mov.b	r0,@(r0,r8)
+080498b0:  add	#-64,r10
+080498b2:  mov.b	r0,@(r0,r8)
+080498b4:  mov.l	@(0,r10),r1
+080498b6:  mov.b	r0,@(r0,r8)
+080498b8:  stc	sr,r5
+080498ba:  mov.b	r0,@(1,r0)
+080498bc:  nop
+080498be:  nop
+080498c0:  mov.l	0x80498f4,r1	! 0x8047bc0
+080498c2:  add	#112,r10
+080498c4:  jsr	@r1  => CALL 0x08047bc0
+080498c6:  nop
+080498c8:  mov.b	@r14,r1
+080498ca:  mov.b	r1,@r10
+080498cc:  mov.l	0x80498f8,r1	! 0x8047be0
+080498ce:  jsr	@r1  => CALL 0x08047be0
+080498d0:  nop
+080498d2:  mov.l	0x80498fc,r1	! 0x8044820
+080498d4:  jsr	@r1  => CALL 0x08044820
+080498d6:  nop
+080498d8:  mov	#0,r1
+080498da:  mov.l	r13,@(8,r9)
+080498dc:  mov.l	r1,@r9
+080498de:  mov	#0,r2
+080498e0:  mov.l	r12,@(4,r9)
+080498e2:  mov	r11,r1
+080498e4:  mov.l	r2,@(12,r9)
+080498e6:  add	#64,r1
+080498e8:  add	#16,r13
+080498ea:  mov.l	r9,@(20,r1)
+080498ec:  mov.l	r13,@(24,r1)
+080498ee:  mov	#-1,r0
+080498f0:  bra	0x8049778
+080498f2:  nop
+080498f4:  add	#-64,r11
+080498f6:  mov.b	r0,@(r0,r8)
+080498f8:  add	#-32,r11
+080498fa:  mov.b	r0,@(r0,r8)
+080498fc:  shal	r8
+080498fe:  mov.b	r0,@(r0,r8)
+08049900:  mov.l	r8,@-r15
+08049902:  tst	r6,r6
+08049904:  mov.l	r9,@-r15
+08049906:  mov	r6,r8
+08049908:  sts.l	pr,@-r15
+0804990a:  mov	r4,r9
+0804990c:  mov.l	0x804995c,r0
+0804990e:  bt	0x804991c
+08049910:  mov.l	0x8049960,r0  ; =iofunc_unblock_default
+08049912:  jsr	@r0  => CALL iofunc_unblock_default
+08049914:  nop
+08049916:  mov.l	0x804995c,r1
+08049918:  cmp/eq	r1,r0
+0804991a:  bt	0x8049940
+0804991c:  lds.l	@r15+,pr
+0804991e:  mov.l	@r15+,r9
+08049920:  mov.l	@r15+,r8
+08049922:  rts
+08049924:  nop
+08049926:  nop
+08049928:  nop
+0804992a:  nop
+0804992c:  nop
+0804992e:  nop
+08049930:  nop
+08049932:  nop
+08049934:  nop
+08049936:  nop
+08049938:  nop
+0804993a:  nop
+0804993c:  nop
+0804993e:  nop
+
+==== client-count reset 0x8047ea0 / count read in notify 0x8049626  [0x08047e90..0x08047ee0]
+08047e90:  nop
+08047e92:  nop
+08047e94:  nop
+08047e96:  nop
+08047e98:  nop
+08047e9a:  nop
+08047e9c:  nop
+08047e9e:  nop
+08047ea0:  mov.l	r8,@-r15
+08047ea2:  mov	#0,r8
+08047ea4:  mov.l	r9,@-r15
+08047ea6:  mov.l	0x8047f94,r1
+08047ea8:  mov.l	r10,@-r15
+08047eaa:  mov.l	r11,@-r15
+08047eac:  sts.l	pr,@-r15
+08047eae:  jsr	@r1  => CALL 0x08041e20
+08047eb0:  nop
+08047eb2:  mov.l	0x8047f98,r1
+08047eb4:  mov.l	0x8047f9c,r11
+08047eb6:  jsr	@r1  => CALL 0x0804c540
+08047eb8:  nop
+08047eba:  mov.l	@(8,r11),r1
+08047ebc:  add	#2,r1
+08047ebe:  cmp/hi	r8,r1
+08047ec0:  bf	0x8047ede
+08047ec2:  mov.l	0x8047fa0,r10
+08047ec4:  mov.l	0x8047fa4,r9
+08047ec6:  mov.l	@r10,r1
+08047ec8:  mov	r8,r4
+08047eca:  shll8	r4
+08047ecc:  mov	#0,r5
+08047ece:  add	r1,r4
+08047ed0:  jsr	@r9  => CALL 0x08047c80
+08047ed2:  nop
+08047ed4:  mov.l	@(8,r11),r1
+08047ed6:  add	#1,r8
+08047ed8:  add	#2,r1
+08047eda:  cmp/hi	r8,r1
+08047edc:  bt	0x8047ec6
+08047ede:  mov.l	0x8047fa8,r1
+
+==== notify: count->condition bit 0x8049626  [0x08049600..0x08049660]
+08049600:  lds.l	@r15+,pr
+08049602:  mov	#89,r0
+08049604:  mov.l	@r15+,r11
+08049606:  mov.l	@r15+,r10
+08049608:  mov.l	@r15+,r9
+0804960a:  mov.l	@r15+,r8
+0804960c:  rts
+0804960e:  nop
+08049610:  nop
+08049612:  nop
+08049614:  nop
+08049616:  nop
+08049618:  nop
+0804961a:  nop
+0804961c:  nop
+0804961e:  nop
+08049620:  mov.l	0x8049668,r1
+08049622:  jsr	@r1  => CALL 0x08047bc0
+08049624:  nop
+08049626:  mov.w	0x8049656,r0	! 0x90
+08049628:  mov.b	@(r0,r9),r1
+0804962a:  tst	r1,r1
+0804962c:  bt	0x8049632
+0804962e:  mov.l	0x804966c,r1
+08049630:  or	r1,r11
+08049632:  mov.l	0x8049670,r1
+08049634:  jsr	@r1  => CALL 0x08047be0
+08049636:  nop
+08049638:  mov.l	0x804965c,r0	! 0x8041614  ; =iofunc_notify
+0804963a:  add	#-8,r15
+0804963c:  mov	#0,r1
+0804963e:  mov	r10,r4
+08049640:  mov.l	r1,@r15
+08049642:  mov	r8,r5
+08049644:  mov.l	r1,@(4,r15)
+08049646:  mov	r9,r6
+08049648:  mov	r11,r7
+0804964a:  add	#88,r6
+0804964c:  jsr	@r0
+0804964e:  nop
+08049650:  add	#8,r15
+08049652:  bra	0x8049598
+08049654:  nop
+08049656:  .word 0x0090
+08049658:  .word 0x0000
+0804965a:  mov.b	r0,@r0
+0804965c:  mov.l	r1,@(16,r6)
+0804965e:  mov.b	r0,@(r0,r8)
+
+==== main 0x80453a0 (init order)  [0x080453a0..0x08045530]
+080453a0:  mov.l	r8,@-r15
+080453a2:  nop
+080453a4:  mov.l	r9,@-r15
+080453a6:  mov.l	r10,@-r15
+080453a8:  mov	r4,r10
+080453aa:  mov.l	r11,@-r15
+080453ac:  mov	r5,r11
+080453ae:  mov.l	r12,@-r15
+080453b0:  mov.l	r13,@-r15
+080453b2:  mov.l	r14,@-r15
+080453b4:  sts.l	pr,@-r15
+080453b6:  mov.l	0x8045540,r2
+080453b8:  mov.l	0x8045544,r1
+080453ba:  mov.l	@r2,r0
+080453bc:  mov.l	@r1,r3
+080453be:  sub	r3,r0
+080453c0:  mov	r0,r8
+080453c2:  mov.l	0x8045548,r0  ; =ThreadCtl
+080453c4:  mov	#1,r4
+080453c6:  mov	#0,r5
+080453c8:  jsr	@r0  => CALL ThreadCtl
+080453ca:  nop
+080453cc:  cmp/eq	#-1,r0
+080453ce:  bf	0x80453d4
+080453d0:  bra	0x80456e0
+080453d2:  nop
+080453d4:  mov.l	0x804554c,r1
+080453d6:  mov.l	0x8045550,r13
+080453d8:  jsr	@r1  => CALL 0x08046020
+080453da:  nop
+080453dc:  mov.l	0x8045554,r1
+080453de:  mov	r10,r4
+080453e0:  mov	r11,r5
+080453e2:  mov.l	0x8045558,r10
+080453e4:  jsr	@r1  => CALL 0x08046080
+080453e6:  nop
+080453e8:  mov	r10,r1
+080453ea:  add	#64,r1
+080453ec:  mov.l	@(24,r1),r2
+080453ee:  mov	#10,r1
+080453f0:  mov.l	0x804555c,r0
+080453f2:  mul.l	r1,r2
+080453f4:  mov	r10,r1
+080453f6:  add	#86,r1
+080453f8:  mov.b	@r1,r6
+080453fa:  sts	macl,r5
+080453fc:  mov.w	0x804553c,r1
+080453fe:  extu.b	r6,r6
+08045400:  mov.w	0x804553e,r4
+08045402:  add	r1,r5
+08045404:  jsr	@r0
+08045406:  nop
+08045408:  tst	r0,r0
+0804540a:  mov.l	r0,@r13
+0804540c:  mov.l	0x8045560,r4
+0804540e:  bf	0x8045414
+08045410:  bra	0x804578e
+08045412:  nop
+08045414:  mov.l	0x8045564,r1
+08045416:  mov	r0,r4
+08045418:  mov.l	@r10,r5
+0804541a:  jsr	@r1  => CALL 0x0804bd20
+0804541c:  nop
+0804541e:  mov.l	0x8045568,r1
+08045420:  jsr	@r1  => CALL 0x080469c0
+08045422:  nop
+08045424:  mov.l	0x804556c,r1
+08045426:  jsr	@r1  => CALL 0x08046360
+08045428:  nop
+0804542a:  mov.l	0x8045570,r0
+0804542c:  mov	r8,r4
+0804542e:  jsr	@r0  => CALL 0x08049980
+08045430:  nop
+08045432:  tst	r0,r0
+08045434:  bf	0x804543a
+08045436:  bra	0x8045794
+08045438:  nop
+0804543a:  mov.l	0x8045574,r11
+0804543c:  mov.l	@r11,r1
+0804543e:  mov	r11,r4
+08045440:  tst	r1,r1
+08045442:  bt	0x80454c0
+08045444:  mov.l	0x8045578,r12  ; =signal
+08045446:  mov	#0,r2
+08045448:  mov.l	0x804557c,r14  ; =printf
+0804544a:  mov	#0,r10
+0804544c:  bra	0x804546e
+0804544e:  nop
+08045450:  nop
+08045452:  nop
+08045454:  nop
+08045456:  nop
+08045458:  nop
+0804545a:  nop
+0804545c:  nop
+0804545e:  nop
+08045460:  add	#8,r10
+08045462:  mov.l	0x8045574,r4
+08045464:  mov	r10,r0
+08045466:  mov.l	@(r0,r11),r1
+08045468:  mov	r10,r2
+0804546a:  tst	r1,r1
+0804546c:  bt	0x80454c0
+0804546e:  mov	r2,r9
+08045470:  add	r4,r9
+08045472:  mov.l	@r9,r4
+08045474:  mov	#1,r5
+08045476:  jsr	@r12
+08045478:  nop
+0804547a:  cmp/eq	#-1,r0
+0804547c:  bf	0x8045460
+0804547e:  mov.l	@r13,r4
+08045480:  mov	#1,r1
+08045482:  mov.l	@(8,r4),r2
+08045484:  cmp/hi	r1,r2
+08045486:  bf	0x8045460
+08045488:  mov	r4,r1
+0804548a:  add	#20,r1
+0804548c:  mov.b	@r1,r1
+0804548e:  tst	r1,r1
+08045490:  bt	0x8045496
+08045492:  bra	0x80456a0
+08045494:  nop
+08045496:  mov.l	@(16,r4),r1
+08045498:  mov	#20,r2
+0804549a:  mov.l	@(12,r4),r4
+0804549c:  mov	#2,r5
+0804549e:  shld	r2,r1
+080454a0:  mov.l	0x8045580,r6  ; str="dev-ipc: Can't set signal handler %s"
+080454a2:  or	r1,r4
+080454a4:  mov.l	0x8045584,r1
+080454a6:  mov.l	@(4,r9),r7
+080454a8:  jsr	@r1  => CALL 0x0804d4a0
+080454aa:  nop
+080454ac:  cmp/eq	#-1,r0
+080454ae:  bf	0x8045460
+080454b0:  mov.l	0x8045588,r2  ; =perror
+080454b2:  mov.l	0x804558c,r4  ; str='trace: could not write slog event'
+080454b4:  jsr	@r2  => CALL perror
+080454b6:  nop
+080454b8:  bra	0x8045460
+080454ba:  nop
+080454bc:  nop
+080454be:  nop
+080454c0:  mov.l	0x8045574,r11
+080454c2:  mov.l	@r11,r1
+080454c4:  mov	r11,r4
+080454c6:  tst	r1,r1
+080454c8:  bt	0x80455a0
+080454ca:  mov.l	0x8045578,r12  ; =signal
+080454cc:  mov	#0,r2
+080454ce:  mov.l	0x804557c,r14  ; =printf
+080454d0:  mov	#0,r10
+080454d2:  bra	0x80454ee
+080454d4:  nop
+080454d6:  nop
+080454d8:  nop
+080454da:  nop
+080454dc:  nop
+080454de:  nop
+080454e0:  add	#8,r10
+080454e2:  mov.l	0x8045574,r4
+080454e4:  mov	r10,r0
+080454e6:  mov.l	@(r0,r11),r1
+080454e8:  mov	r10,r2
+080454ea:  tst	r1,r1
+080454ec:  bt	0x80455a0
+080454ee:  mov	r2,r9
+080454f0:  add	r4,r9
+080454f2:  mov.l	@r9,r4
+080454f4:  mov.l	0x8045590,r5
+080454f6:  jsr	@r12
+080454f8:  nop
+080454fa:  cmp/eq	#-1,r0
+080454fc:  bf	0x80454e0
+080454fe:  mov.l	@r13,r4
+08045500:  mov	#1,r1
+08045502:  mov.l	@(8,r4),r2
+08045504:  cmp/hi	r1,r2
+08045506:  bf	0x80454e0
+08045508:  mov	r4,r1
+0804550a:  add	#20,r1
+0804550c:  mov.b	@r1,r1
+0804550e:  tst	r1,r1
+08045510:  bt	0x8045516
+08045512:  bra	0x8045660
+08045514:  nop
+08045516:  mov.l	@(16,r4),r1
+08045518:  mov	#20,r2
+0804551a:  mov.l	@(12,r4),r4
+0804551c:  mov	#2,r5
+0804551e:  shld	r2,r1
+08045520:  mov.l	0x8045580,r6  ; str="dev-ipc: Can't set signal handler %s"
+08045522:  or	r1,r4
+08045524:  mov.l	0x8045584,r1
+08045526:  mov.l	@(4,r9),r7
+08045528:  jsr	@r1  => CALL 0x0804d4a0
+0804552a:  nop
+0804552c:  cmp/eq	#-1,r0
+0804552e:  bf	0x80454e0
+

@@ -1,0 +1,693 @@
+### createResourceManager 0x813b8a4 (resmgr_attach at 0x813b9d6)
+Disassembly of section .data:
+
+0813b8a4 <.data>:
+ 813b8a4:	86 2f       	mov.l	r8,@-r15
+ 813b8a6:	20 e6       	mov	#32,r6
+ 813b8a8:	96 2f       	mov.l	r9,@-r15
+ 813b8aa:	73 68       	mov	r7,r8
+ 813b8ac:	a6 2f       	mov.l	r10,@-r15
+ 813b8ae:	b6 2f       	mov.l	r11,@-r15
+ 813b8b0:	c6 2f       	mov.l	r12,@-r15
+ 813b8b2:	d6 2f       	mov.l	r13,@-r15
+ 813b8b4:	43 6d       	mov	r4,r13
+ 813b8b6:	e6 2f       	mov.l	r14,@-r15
+ 813b8b8:	d3 6b       	mov	r13,r11
+ 813b8ba:	22 4f       	sts.l	pr,@-r15
+ 813b8bc:	e8 7f       	add	#-24,r15
+ 813b8be:	63 d9       	mov.l	0x813ba4c,r9   ; IMPORT memset
+ 813b8c0:	f3 6e       	mov	r15,r14
+ 813b8c2:	ee 51       	mov.l	@(56,r14),r1
+ 813b8c4:	52 2e       	mov.l	r5,@r14
+ 813b8c6:	08 7b       	add	#8,r11
+ 813b8c8:	11 1e       	mov.l	r1,@(4,r14)
+ 813b8ca:	b1 91       	mov.w	0x813ba30,r1
+ 813b8cc:	52 24       	mov.l	r5,@r4
+ 813b8ce:	00 e5       	mov	#0,r5
+ 813b8d0:	4c 31       	add	r4,r1
+ 813b8d2:	ae 9a       	mov.w	0x813ba32,r10
+ 813b8d4:	13 64       	mov	r1,r4
+ 813b8d6:	0b 49       	jsr	@r9
+ 813b8d8:	12 1e       	mov.l	r1,@(8,r14)
+ 813b8da:	ab 91       	mov.w	0x813ba34,r1
+ 813b8dc:	00 e5       	mov	#0,r5
+ 813b8de:	24 e6       	mov	#36,r6
+ 813b8e0:	dc 3a       	add	r13,r10
+ 813b8e2:	dc 31       	add	r13,r1
+ 813b8e4:	a7 9c       	mov.w	0x813ba36,r12
+ 813b8e6:	13 64       	mov	r1,r4
+ 813b8e8:	0b 49       	jsr	@r9
+ 813b8ea:	13 1e       	mov.l	r1,@(12,r14)
+ 813b8ec:	a4 91       	mov.w	0x813ba38,r1
+ 813b8ee:	00 e5       	mov	#0,r5
+ 813b8f0:	6c e6       	mov	#108,r6
+ 813b8f2:	dc 3c       	add	r13,r12
+ 813b8f4:	dc 31       	add	r13,r1
+ 813b8f6:	13 64       	mov	r1,r4
+ 813b8f8:	0b 49       	jsr	@r9
+ 813b8fa:	14 1e       	mov.l	r1,@(16,r14)
+ 813b8fc:	a3 64       	mov	r10,r4
+ 813b8fe:	00 e5       	mov	#0,r5
+ 813b900:	0b 49       	jsr	@r9
+ 813b902:	18 e6       	mov	#24,r6
+ 813b904:	99 91       	mov.w	0x813ba3a,r1
+ 813b906:	00 e5       	mov	#0,r5
+ 813b908:	18 e6       	mov	#24,r6
+ 813b90a:	dc 31       	add	r13,r1
+ 813b90c:	13 64       	mov	r1,r4
+ 813b90e:	0b 49       	jsr	@r9
+ 813b910:	15 1e       	mov.l	r1,@(20,r14)
+ 813b912:	4f d0       	mov.l	0x813ba50,r0   ; IMPORT dispatch_create
+ 813b914:	0b 40       	jsr	@r0
+ 813b916:	09 00       	nop	
+ 813b918:	00 e1       	mov	#0,r1
+ 813b91a:	05 1c       	mov.l	r0,@(20,r12)
+ 813b91c:	16 1c       	mov.l	r1,@(24,r12)
+ 813b91e:	ff e1       	mov	#-1,r1
+ 813b920:	17 1c       	mov.l	r1,@(28,r12)
+ 813b922:	00 e5       	mov	#0,r5
+ 813b924:	e2 54       	mov.l	@(8,r14),r4
+ 813b926:	0b 49       	jsr	@r9
+ 813b928:	20 e6       	mov	#32,r6
+ 813b92a:	b3 64       	mov	r11,r4
+ 813b92c:	86 96       	mov.w	0x813ba3c,r6
+ 813b92e:	0b 49       	jsr	@r9
+ 813b930:	00 e5       	mov	#0,r5
+ 813b932:	e5 54       	mov.l	@(20,r14),r4
+ 813b934:	00 e5       	mov	#0,r5
+ 813b936:	0b 49       	jsr	@r9
+ 813b938:	18 e6       	mov	#24,r6
+ 813b93a:	a3 64       	mov	r10,r4
+ 813b93c:	00 e5       	mov	#0,r5
+ 813b93e:	0b 49       	jsr	@r9
+ 813b940:	18 e6       	mov	#24,r6
+ 813b942:	01 e1       	mov	#1,r1
+ 813b944:	d3 62       	mov	r13,r2
+ 813b946:	7c 72       	add	#124,r2
+ 813b948:	a3 1c       	mov.l	r10,@(12,r12)
+ 813b94a:	1e 12       	mov.l	r1,@(56,r2)
+ 813b94c:	08 e4       	mov	#8,r4
+ 813b94e:	76 91       	mov.w	0x813ba3e,r1
+ 813b950:	1a e6       	mov	#26,r6
+ 813b952:	1f 12       	mov.l	r1,@(60,r2)
+ 813b954:	74 92       	mov.w	0x813ba40,r2
+ 813b956:	05 e1       	mov	#5,r1
+ 813b958:	dc 32       	add	r13,r2
+ 813b95a:	19 12       	mov.l	r1,@(36,r2)
+ 813b95c:	3d d1       	mov.l	0x813ba54,r1   ; text? 0x813b264
+ 813b95e:	1a 12       	mov.l	r1,@(40,r2)
+ 813b960:	3d d1       	mov.l	0x813ba58,r1   ; text? 0x813b250
+ 813b962:	1b 12       	mov.l	r1,@(44,r2)
+ 813b964:	3d d1       	mov.l	0x813ba5c,r1   ; IMPORT iofunc_func_init
+ 813b966:	e3 55       	mov.l	@(12,r14),r5
+ 813b968:	0b 41       	jsr	@r1
+ 813b96a:	e4 57       	mov.l	@(16,r14),r7
+ 813b96c:	69 91       	mov.w	0x813ba42,r1
+ 813b96e:	f8 7f       	add	#-8,r15
+ 813b970:	82 62       	mov.l	@r8,r2
+ 813b972:	d3 64       	mov	r13,r4
+ 813b974:	dc 31       	add	r13,r1
+ 813b976:	3a d0       	mov.l	0x813ba60,r0   ; text? 0x813b5ac
+ 813b978:	26 11       	mov.l	r2,@(24,r1)
+ 813b97a:	b3 65       	mov	r11,r5
+ 813b97c:	82 52       	mov.l	@(8,r8),r2
+ 813b97e:	d3 66       	mov	r13,r6
+ 813b980:	60 97       	mov.w	0x813ba44,r7
+ 813b982:	2f 11       	mov.l	r2,@(60,r1)
+ 813b984:	5f 91       	mov.w	0x813ba46,r1
+ 813b986:	83 52       	mov.l	@(12,r8),r2
+ 813b988:	dc 31       	add	r13,r1
+ 813b98a:	20 11       	mov.l	r2,@(0,r1)
+ 813b98c:	84 52       	mov.l	@(16,r8),r2
+ 813b98e:	24 11       	mov.l	r2,@(16,r1)
+ 813b990:	85 52       	mov.l	@(20,r8),r2
+ 813b992:	25 11       	mov.l	r2,@(20,r1)
+ 813b994:	81 52       	mov.l	@(4,r8),r2
+ 813b996:	21 11       	mov.l	r2,@(4,r1)
+ 813b998:	86 52       	mov.l	@(24,r8),r2
+ 813b99a:	d3 68       	mov	r13,r8
+ 813b99c:	40 78       	add	#64,r8
+ 813b99e:	23 11       	mov.l	r2,@(12,r1)
+ 813b9a0:	00 e1       	mov	#0,r1
+ 813b9a2:	12 2f       	mov.l	r1,@r15
+ 813b9a4:	0b 40       	jsr	@r0
+ 813b9a6:	11 1f       	mov.l	r1,@(4,r15)
+ 813b9a8:	e1 51       	mov.l	@(4,r14),r1
+ 813b9aa:	08 7f       	add	#8,r15
+ 813b9ac:	d3 64       	mov	r13,r4
+ 813b9ae:	00 e5       	mov	#0,r5
+ 813b9b0:	18 18       	mov.l	r1,@(32,r8)
+ 813b9b2:	64 74       	add	#100,r4
+ 813b9b4:	0b 49       	jsr	@r9
+ 813b9b6:	18 e6       	mov	#24,r6
+ 813b9b8:	2a d1       	mov.l	0x813ba64,r1
+ 813b9ba:	1d 18       	mov.l	r1,@(52,r8)
+ 813b9bc:	1b 18       	mov.l	r1,@(44,r8)
+ 813b9be:	19 18       	mov.l	r1,@(36,r8)
+ 813b9c0:	00 e1       	mov	#0,r1
+ 813b9c2:	1e 18       	mov.l	r1,@(56,r8)
+ 813b9c4:	1c 18       	mov.l	r1,@(48,r8)
+ 813b9c6:	1a 18       	mov.l	r1,@(40,r8)
+ 813b9c8:	c5 54       	mov.l	@(20,r12),r4
+ 813b9ca:	e5 51       	mov.l	@(20,r14),r1
+ 813b9cc:	48 24       	tst	r4,r4
+ 813b9ce:	17 8d       	bt.s	0x813ba00
+ 813b9d0:	12 1d       	mov.l	r1,@(8,r13)
+ 813b9d2:	39 91       	mov.w	0x813ba48,r1
+ 813b9d4:	f0 7f       	add	#-16,r15
+ 813b9d6:	24 d0       	mov.l	0x813ba68,r0   ; IMPORT resmgr_attach
+ 813b9d8:	00 e7       	mov	#0,r7
+ 813b9da:	12 2f       	mov.l	r1,@r15
+ 813b9dc:	e3 51       	mov.l	@(12,r14),r1
+ 813b9de:	11 1f       	mov.l	r1,@(4,r15)
+ 813b9e0:	e4 51       	mov.l	@(16,r14),r1
+ 813b9e2:	d3 1f       	mov.l	r13,@(12,r15)
+ 813b9e4:	12 1f       	mov.l	r1,@(8,r15)
+ 813b9e6:	e2 55       	mov.l	@(8,r14),r5
+ 813b9e8:	0b 40       	jsr	@r0
+ 813b9ea:	e2 66       	mov.l	@r14,r6
+ 813b9ec:	ff 88       	cmp/eq	#-1,r0
+ 813b9ee:	07 1c       	mov.l	r0,@(28,r12)
+ 813b9f0:	06 8d       	bt.s	0x813ba00
+ 813b9f2:	10 7f       	add	#16,r15
+ 813b9f4:	1d d0       	mov.l	0x813ba6c,r0   ; IMPORT dispatch_context_alloc
+ 813b9f6:	0b 40       	jsr	@r0
+ 813b9f8:	c5 54       	mov.l	@(20,r12),r4
+ 813b9fa:	08 20       	tst	r0,r0
+ 813b9fc:	0d 8f       	bf.s	0x813ba1a
+ 813b9fe:	06 1c       	mov.l	r0,@(24,r12)
+ 813ba00:	1b d1       	mov.l	0x813ba70,r1   ; text? 0x813b81c
+ 813ba02:	18 7e       	add	#24,r14
+
+### CPOSIXDevice::connectOpen 0x813ad2c .. 0x813b030 (path arg, resmgr helper call 0x813b01e)
+Disassembly of section .data:
+
+0813ad20 <.data>:
+ 813ad20:	a4 9f       	mov.w	0x813ae6c,r15	! 0xd042
+ 813ad22:	13 08       	.word 0x0813
+ 813ad24:	60 f4       	fadd	fr6,fr4
+ 813ad26:	05 08       	mov.w	r0,@(r0,r8)
+ 813ad28:	e8 41       	.word 0x41e8
+ 813ad2a:	07 08       	mul.l	r0,r8
+ 813ad2c:	86 2f       	mov.l	r8,@-r15
+ 813ad2e:	58 25       	tst	r5,r5
+ 813ad30:	96 2f       	mov.l	r9,@-r15
+ 813ad32:	ff e1       	mov	#-1,r1
+ 813ad34:	a6 2f       	mov.l	r10,@-r15
+ 813ad36:	1a 62       	negc	r1,r2
+ 813ad38:	b6 2f       	mov.l	r11,@-r15
+ 813ad3a:	68 26       	tst	r6,r6
+ 813ad3c:	c6 2f       	mov.l	r12,@-r15
+ 813ad3e:	1a 61       	negc	r1,r1
+ 813ad40:	d6 2f       	mov.l	r13,@-r15
+ 813ad42:	18 22       	tst	r1,r2
+ 813ad44:	e6 2f       	mov.l	r14,@-r15
+ 813ad46:	63 6c       	mov	r6,r12
+ 813ad48:	22 4f       	sts.l	pr,@-r15
+ 813ad4a:	ec 7f       	add	#-20,r15
+ 813ad4c:	00 ed       	mov	#0,r13
+ 813ad4e:	f3 6e       	mov	r15,r14
+ 813ad50:	42 2e       	mov.l	r4,@r14
+ 813ad52:	51 1e       	mov.l	r5,@(4,r14)
+ 813ad54:	1c 8d       	bt.s	0x813ad90
+ 813ad56:	72 1e       	mov.l	r7,@(8,r14)
+ 813ad58:	53 69       	mov	r5,r9
+ 813ad5a:	22 79       	add	#34,r9
+ 813ad5c:	91 68       	mov.w	@r9,r8
+ 813ad5e:	fc e1       	mov	#-4,r1
+ 813ad60:	79 d0       	mov.l	0x813af48,r0	! 0x8046c70   ; IMPORT __stackavail
+ 813ad62:	8d 68       	extu.w	r8,r8
+ 813ad64:	04 78       	add	#4,r8
+ 813ad66:	0b 40       	jsr	@r0
+ 813ad68:	19 28       	and	r1,r8
+ 813ad6a:	02 38       	cmp/hs	r0,r8
+ 813ad6c:	07 8d       	bt.s	0x813ad7e
+ 813ad6e:	d3 1e       	mov.l	r13,@(12,r14)
+ 813ad70:	91 61       	mov.w	@r9,r1
+ 813ad72:	1d 61       	extu.w	r1,r1
+ 813ad74:	07 71       	add	#7,r1
+ 813ad76:	09 41       	shlr2	r1
+ 813ad78:	08 41       	shll2	r1
+ 813ad7a:	18 3f       	sub	r1,r15
+ 813ad7c:	f3 1e       	mov.l	r15,@(12,r14)
+ 813ad7e:	e3 5b       	mov.l	@(12,r14),r11
+ 813ad80:	ff e8       	mov	#-1,r8
+ 813ad82:	b8 2b       	tst	r11,r11
+ 813ad84:	8a 61       	negc	r8,r1
+ 813ad86:	18 21       	tst	r1,r1
+ 813ad88:	02 89       	bt	0x813ad90
+ 813ad8a:	b8 2b       	tst	r11,r11
+ 813ad8c:	02 8f       	bf.s	0x813ad94
+ 813ad8e:	e1 51       	mov.l	@(4,r14),r1
+ 813ad90:	c9 a0       	bra	0x813af26
+ 813ad92:	d3 60       	mov	r13,r0
+ 813ad94:	b3 64       	mov	r11,r4
+ 813ad96:	6d d0       	mov.l	0x813af4c,r0	! 0x8045ee0   ; IMPORT strcpy
+ 813ad98:	c3 6a       	mov	r12,r10
+ 813ad9a:	28 71       	add	#40,r1
+ 813ad9c:	13 65       	mov	r1,r5
+ 813ad9e:	0b 40       	jsr	@r0
+ 813ada0:	14 1e       	mov.l	r1,@(16,r14)
+ 813ada2:	6b d2       	mov.l	0x813af50,r2	! 0x80794d8   ; text? 0x80794d8
+ 813ada4:	00 e4       	mov	#0,r4
+ 813ada6:	05 e5       	mov	#5,r5
+ 813ada8:	6a d6       	mov.l	0x813af54,r6	! 0x83f0260   ; "CPosixDevice::connectOpen():Path to open %s"
+ 813adaa:	e3 57       	mov.l	@(12,r14),r7
+ 813adac:	0b 42       	jsr	@r2
+ 813adae:	08 7a       	add	#8,r10
+ 813adb0:	e3 52       	mov.l	@(12,r14),r2
+ 813adb2:	20 61       	mov.b	@r2,r1
+ 813adb4:	18 21       	tst	r1,r1
+ 813adb6:	8a 60       	negc	r8,r0
+ 813adb8:	01 c9       	and	#1,r0
+ 813adba:	08 20       	tst	r0,r0
+ 813adbc:	6b 8d       	bt.s	0x813ae96
+ 813adbe:	a8 2a       	tst	r10,r10
+ 813adc0:	65 d0       	mov.l	0x813af58,r0	! 0x8046688   ; IMPORT strchr
+ 813adc2:	b3 64       	mov	r11,r4
+ 813adc4:	2f e5       	mov	#47,r5
+ 813adc6:	0b 40       	jsr	@r0
+ 813adc8:	b3 6d       	mov	r11,r13
+ 813adca:	08 20       	tst	r0,r0
+ 813adcc:	04 8d       	bt.s	0x813add8
+ 813adce:	03 68       	mov	r0,r8
+ 813add0:	00 e1       	mov	#0,r1
+ 813add2:	03 6b       	mov	r0,r11
+ 813add4:	10 20       	mov.b	r1,@r0
+ 813add6:	01 7b       	add	#1,r11
+ 813add8:	60 d0       	mov.l	0x813af5c,r0	! 0x8139210   ; text? 0x8139210
+ 813adda:	a3 64       	mov	r10,r4
+ 813addc:	d3 65       	mov	r13,r5
+ 813adde:	0b 40       	jsr	@r0
+ 813ade0:	74 74       	add	#116,r4
+ 813ade2:	08 20       	tst	r0,r0
+ 813ade4:	47 8f       	bf.s	0x813ae76
+ 813ade6:	03 69       	mov	r0,r9
+ 813ade8:	a3 68       	mov	r10,r8
+ 813adea:	40 78       	add	#64,r8
+ 813adec:	83 57       	mov.l	@(12,r8),r7
+ 813adee:	f8 7f       	add	#-8,r15
+ 813adf0:	5b d1       	mov.l	0x813af60,r1	! 0xf000
+ 813adf2:	00 e4       	mov	#0,r4
+ 813adf4:	a2 9b       	mov.w	0x813af3c,r11	! 0x4000
+ 813adf6:	05 e5       	mov	#5,r5
+ 813adf8:	79 21       	and	r7,r1
+ 813adfa:	e1 52       	mov.l	@(4,r14),r2
+ 813adfc:	b0 31       	cmp/eq	r11,r1
+ 813adfe:	54 d9       	mov.l	0x813af50,r9	! 0x80794d8   ; text? 0x80794d8
+ 813ae00:	29 01       	movt	r1
+ 813ae02:	12 2f       	mov.l	r1,@r15
+ 813ae04:	26 51       	mov.l	@(24,r2),r1
+ 813ae06:	9a 92       	mov.w	0x813af3e,r2	! 0x100
+ 813ae08:	56 d6       	mov.l	0x813af64,r6	! 0x83f028c   ; text? 0x83f028c
+ 813ae0a:	29 21       	and	r2,r1
+ 813ae0c:	11 1f       	mov.l	r1,@(4,r15)
+ 813ae0e:	97 91       	mov.w	0x813af40,r1	! 0x92
+ 813ae10:	0b 49       	jsr	@r9
+ 813ae12:	19 27       	and	r1,r7
+ 813ae14:	83 51       	mov.l	@(12,r8),r1
+ 813ae16:	13 60       	mov	r1,r0
+ 813ae18:	92 c9       	and	#-110,r0
+ 813ae1a:	08 20       	tst	r0,r0
+ 813ae1c:	21 8d       	bt.s	0x813ae62
+ 813ae1e:	08 7f       	add	#8,r15
+ 813ae20:	4f d2       	mov.l	0x813af60,r2	! 0xf000
+ 813ae22:	29 21       	and	r2,r1
+ 813ae24:	b0 31       	cmp/eq	r11,r1
+ 813ae26:	1d 8f       	bf.s	0x813ae64
+ 813ae28:	00 e4       	mov	#0,r4
+ 813ae2a:	e1 51       	mov.l	@(4,r14),r1
+ 813ae2c:	15 50       	mov.l	@(20,r1),r0
+ 813ae2e:	19 40       	shlr8	r0
+ 813ae30:	01 c9       	and	#1,r0
+ 813ae32:	08 20       	tst	r0,r0
+ 813ae34:	17 8d       	bt.s	0x813ae66
+ 813ae36:	02 e5       	mov	#2,r5
+ 813ae38:	4b d0       	mov.l	0x813af68,r0	! 0x813b6e0   ; text? 0x813b6e0
+ 813ae3a:	f8 7f       	add	#-8,r15
+ 813ae3c:	e4 52       	mov.l	@(16,r14),r2
+ 813ae3e:	a3 66       	mov	r10,r6
+ 813ae40:	4a d1       	mov.l	0x813af6c,r1	! 0x81b6
+ 813ae42:	c3 64       	mov	r12,r4
+ 813ae44:	22 2f       	mov.l	r2,@r15
+ 813ae46:	c3 65       	mov	r12,r5
+ 813ae48:	11 1f       	mov.l	r1,@(4,r15)
+ 813ae4a:	0b 40       	jsr	@r0
+ 813ae4c:	d3 67       	mov	r13,r7
+ 813ae4e:	08 20       	tst	r0,r0
+ 813ae50:	03 6a       	mov	r0,r10
+ 813ae52:	58 8d       	bt.s	0x813af06
+ 813ae54:	08 7f       	add	#8,r15
+ 813ae56:	00 e4       	mov	#0,r4
+ 813ae58:	45 d6       	mov.l	0x813af70,r6	! 0x83f030c   ; "CPosixDevice::connectOpen():Resmgr_AddDirectoryEntry successful"
+ 813ae5a:	0b 49       	jsr	@r9
+ 813ae5c:	05 e5       	mov	#5,r5
+ 813ae5e:	1a a0       	bra	0x813ae96
+ 813ae60:	a8 2a       	tst	r10,r10
+ 813ae62:	00 e4       	mov	#0,r4
+ 813ae64:	02 e5       	mov	#2,r5
+ 813ae66:	43 d6       	mov.l	0x813af74,r6	! 0x83f034c   ; "CPosixDevice::connectOpen():Entry not found/no directory to create %s"
+ 813ae68:	0b 49       	jsr	@r9
+ 813ae6a:	d3 67       	mov	r13,r7
+ 813ae6c:	42 d0       	mov.l	0x813af78,r0	! 0x804746c   ; IMPORT __get_errno_ptr
+ 813ae6e:	0b 40       	jsr	@r0
+ 813ae70:	09 00       	nop	
+ 813ae72:	58 a0       	bra	0x813af26
+ 813ae74:	02 60       	mov.l	@r0,r0
+ 813ae76:	36 d1       	mov.l	0x813af50,r1	! 0x80794d8   ; text? 0x80794d8
+ 813ae78:	00 e4       	mov	#0,r4
+ 813ae7a:	05 e5       	mov	#5,r5
+ 813ae7c:	3f d6       	mov.l	0x813af7c,r6	! 0x83f0394   ; "CPosixDevice::connectOpen():Entry %s found"
+ 813ae7e:	d3 67       	mov	r13,r7
+ 813ae80:	0b 41       	jsr	@r1
+ 813ae82:	93 6a       	mov	r9,r10
+ 813ae84:	b0 61       	mov.b	@r11,r1
+ 813ae86:	18 21       	tst	r1,r1
+ 813ae88:	ff e1       	mov	#-1,r1
+ 813ae8a:	1a 60       	negc	r1,r0
+ 813ae8c:	88 28       	tst	r8,r8
+ 813ae8e:	1a 61       	negc	r1,r1
+ 813ae90:	18 20       	tst	r1,r0
+ 813ae92:	95 8f       	bf.s	0x813adc0
+ 813ae94:	a8 2a       	tst	r10,r10
+ 813ae96:	05 8f       	bf.s	0x813aea4
+ 813ae98:	00 e4       	mov	#0,r4
+ 813ae9a:	2d d1       	mov.l	0x813af50,r1	! 0x80794d8   ; text? 0x80794d8
+ 813ae9c:	02 e5       	mov	#2,r5
+ 813ae9e:	38 d6       	mov.l	0x813af80,r6	! 0x83f03c0   ; "CPosixDevice::connectOpen():File/Directory does not exist %s"
+ 813aea0:	0b 41       	jsr	@r1
+ 813aea2:	e3 57       	mov.l	@(12,r14),r7
+ 813aea4:	37 d0       	mov.l	0x813af84,r0	! 0x8047c30   ; IMPORT iofunc_open_default
+ 813aea6:	a3 66       	mov	r10,r6
+ 813aea8:	e2 64       	mov.l	@r14,r4
+ 813aeaa:	e1 55       	mov.l	@(4,r14),r5
+ 813aeac:	0b 40       	jsr	@r0
+ 813aeae:	e2 57       	mov.l	@(8,r14),r7
+ 813aeb0:	08 20       	tst	r0,r0
+ 813aeb2:	31 8f       	bf.s	0x813af18
+ 813aeb4:	03 6d       	mov	r0,r13
+ 813aeb6:	c8 2c       	tst	r12,r12
+ 813aeb8:	06 8b       	bf	0x813aec8
+ 813aeba:	33 d1       	mov.l	0x813af88,r1	! 0x807c050   ; text? 0x807c050
+ 813aebc:	41 94       	mov.w	0x813af42,r4	! 0x16e
+ 813aebe:	33 d5       	mov.l	0x813af8c,r5	! 0x83f0220   ; "CPOSIXDevice.cpp"
+ 813aec0:	0b 41       	jsr	@r1
+ 813aec2:	09 00       	nop	
+ 813aec4:	2f a0       	bra	0x813af26
+ 813aec6:	d3 60       	mov	r13,r0
+ 813aec8:	31 d0       	mov.l	0x813af90,r0	! 0x8139070   ; text? 0x8139070
+ 813aeca:	0b 40       	jsr	@r0
+ 813aecc:	c3 64       	mov	r12,r4
+ 813aece:	08 20       	tst	r0,r0
+ 813aed0:	07 8f       	bf.s	0x813aee2
+ 813aed2:	03 68       	mov	r0,r8
+ 813aed4:	2c d1       	mov.l	0x813af88,r1	! 0x807c050   ; text? 0x807c050
+ 813aed6:	35 94       	mov.w	0x813af44,r4	! 0x173
+ 813aed8:	2c d5       	mov.l	0x813af8c,r5	! 0x83f0220   ; "CPOSIXDevice.cpp"
+ 813aeda:	0b 41       	jsr	@r1
+ 813aedc:	09 00       	nop	
+ 813aede:	22 a0       	bra	0x813af26
+ 813aee0:	d3 60       	mov	r13,r0
+ 813aee2:	2c d0       	mov.l	0x813af94,r0	! 0x8139082   ; text? 0x8139082
+ 813aee4:	0b 40       	jsr	@r0
+ 813aee6:	c3 64       	mov	r12,r4
+ 813aee8:	03 65       	mov	r0,r5
+ 813aeea:	2b d0       	mov.l	0x813af98,r0	! 0x813ac28   ; text? 0x813ac28
+ 813aeec:	e1 52       	mov.l	@(4,r14),r2
+ 813aeee:	83 64       	mov	r8,r4
+ 813aef0:	a3 66       	mov	r10,r6
+ 813aef2:	0b 40       	jsr	@r0
+ 813aef4:	25 57       	mov.l	@(20,r2),r7
+ 813aef6:	08 20       	tst	r0,r0
+ 813aef8:	14 8f       	bf.s	0x813af24
+ 813aefa:	03 6d       	mov	r0,r13
+ 813aefc:	27 d1       	mov.l	0x813af9c,r1	! 0x8139096   ; text? 0x8139096
+ 813aefe:	0b 41       	jsr	@r1
+ 813af00:	c3 64       	mov	r12,r4
+ 813af02:	10 a0       	bra	0x813af26
+ 813af04:	d3 60       	mov	r13,r0
+ 813af06:	00 e4       	mov	#0,r4
+
+### resmgr pump 0x813ba74
+Disassembly of section .data:
+
+0813ba74 <.data>:
+ 813ba74:	86 2f       	mov.l	r8,@-r15
+ 813ba76:	96 2f       	mov.l	r9,@-r15
+ 813ba78:	a6 2f       	mov.l	r10,@-r15
+ 813ba7a:	00 ea       	mov	#0,r10
+ 813ba7c:	e6 2f       	mov.l	r14,@-r15
+ 813ba7e:	1a 99       	mov.w	0x813bab6,r9	! 0x17c
+ 813ba80:	22 4f       	sts.l	pr,@-r15
+ 813ba82:	4c 39       	add	r4,r9
+ 813ba84:	96 54       	mov.l	@(24,r9),r4
+ 813ba86:	48 24       	tst	r4,r4
+ 813ba88:	0d 8d       	bt.s	0x813baa6
+ 813ba8a:	f3 6e       	mov	r15,r14
+ 813ba8c:	0a d0       	mov.l	0x813bab8,r0	! 0x8046e68   ; IMPORT dispatch_block
+ 813ba8e:	0b 40       	jsr	@r0
+ 813ba90:	09 00       	nop	
+ 813ba92:	08 20       	tst	r0,r0
+ 813ba94:	07 8d       	bt.s	0x813baa6
+ 813ba96:	03 68       	mov	r0,r8
+ 813ba98:	03 64       	mov	r0,r4
+ 813ba9a:	08 d0       	mov.l	0x813babc,r0	! 0x8047990   ; IMPORT dispatch_handler
+ 813ba9c:	0b 40       	jsr	@r0
+ 813ba9e:	09 00       	nop	
+ 813baa0:	86 19       	mov.l	r8,@(24,r9)
+ 813baa2:	08 20       	tst	r0,r0
+ 813baa4:	29 0a       	movt	r10
+ 813baa6:	a3 60       	mov	r10,r0
+ 813baa8:	e3 6f       	mov	r14,r15
+ 813baaa:	26 4f       	lds.l	@r15+,pr
+ 813baac:	f6 6e       	mov.l	@r15+,r14
+ 813baae:	f6 6a       	mov.l	@r15+,r10
+ 813bab0:	f6 69       	mov.l	@r15+,r9
+ 813bab2:	0b 00       	rts	
+ 813bab4:	f6 68       	mov.l	@r15+,r8
+ 813bab6:	7c 01       	mov.b	@(r0,r7),r1
+
+### taste id assignment: 0x806fefc
+Disassembly of section .data:
+
+0806fefc <.data>:
+ 806fefc:	86 2f       	mov.l	r8,@-r15
+ 806fefe:	43 61       	mov	r4,r1
+ 806ff00:	96 2f       	mov.l	r9,@-r15
+ 806ff02:	08 71       	add	#8,r1
+ 806ff04:	e6 2f       	mov.l	r14,@-r15
+ 806ff06:	00 e3       	mov	#0,r3
+ 806ff08:	22 4f       	sts.l	pr,@-r15
+ 806ff0a:	30 21       	mov.b	r3,@r1
+ 806ff0c:	43 62       	mov	r4,r2
+ 806ff0e:	01 e1       	mov	#1,r1
+ 806ff10:	09 72       	add	#9,r2
+ 806ff12:	0c d0       	mov.l	0x806ff44,r0	! 0x808c66c   ; text? 0x808c66c
+ 806ff14:	43 69       	mov	r4,r9
+ 806ff16:	10 22       	mov.b	r1,@r2
+ 806ff18:	43 61       	mov	r4,r1
+ 806ff1a:	0a 71       	add	#10,r1
+ 806ff1c:	43 68       	mov	r4,r8
+ 806ff1e:	30 21       	mov.b	r3,@r1
+ 806ff20:	0c 79       	add	#12,r9
+ 806ff22:	00 e1       	mov	#0,r1
+ 806ff24:	61 14       	mov.l	r6,@(4,r4)
+ 806ff26:	f3 6e       	mov	r15,r14
+ 806ff28:	52 24       	mov.l	r5,@r4
+ 806ff2a:	0b 40       	jsr	@r0
+ 806ff2c:	11 29       	mov.w	r1,@r9
+ 806ff2e:	03 64       	mov	r0,r4
+ 806ff30:	05 d0       	mov.l	0x806ff48,r0	! 0x808c6cc   ; text? 0x808c6cc
+ 806ff32:	0b 40       	jsr	@r0
+ 806ff34:	83 65       	mov	r8,r5
+ 806ff36:	01 29       	mov.w	r0,@r9
+ 806ff38:	e3 6f       	mov	r14,r15
+ 806ff3a:	26 4f       	lds.l	@r15+,pr
+ 806ff3c:	f6 6e       	mov.l	@r15+,r14
+ 806ff3e:	f6 69       	mov.l	@r15+,r9
+### id = (count-1): 0x808c6cc
+Disassembly of section .data:
+
+0808c6cc <.data>:
+ 808c6cc:	86 2f       	mov.l	r8,@-r15
+ 808c6ce:	00 e0       	mov	#0,r0
+ 808c6d0:	e6 2f       	mov.l	r14,@-r15
+ 808c6d2:	43 68       	mov	r4,r8
+ 808c6d4:	22 4f       	sts.l	pr,@-r15
+ 808c6d6:	09 d1       	mov.l	0x808c6fc,r1	! 0x84b7c2c   ; data
+ 808c6d8:	fc 7f       	add	#-4,r15
+ 808c6da:	10 35       	cmp/eq	r1,r5
+ 808c6dc:	07 8d       	bt.s	0x808c6ee
+ 808c6de:	f3 6e       	mov	r15,r14
+ 808c6e0:	07 d1       	mov.l	0x808c700,r1	! 0x8066fa4   ; text? 0x8066fa4
+ 808c6e2:	52 2e       	mov.l	r5,@r14
+ 808c6e4:	0b 41       	jsr	@r1
+ 808c6e6:	e3 65       	mov	r14,r5
+ 808c6e8:	82 61       	mov.l	@r8,r1
+ 808c6ea:	ff 71       	add	#-1,r1
+ 808c6ec:	1d 60       	extu.w	r1,r0
+ 808c6ee:	04 7e       	add	#4,r14
+ 808c6f0:	e3 6f       	mov	r14,r15
+ 808c6f2:	26 4f       	lds.l	@r15+,pr
+ 808c6f4:	f6 6e       	mov.l	@r15+,r14
+ 808c6f6:	0b 00       	rts	
+ 808c6f8:	f6 68       	mov.l	@r15+,r8
+ 808c6fa:	09 00       	nop	
+
+### buildVideoConnection adapter 0x81bf710
+Disassembly of section .data:
+
+081bf710 <.data>:
+ 81bf710:	86 2f       	mov.l	r8,@-r15
+ 81bf712:	40 e1       	mov	#64,r1
+ 81bf714:	96 2f       	mov.l	r9,@-r15
+ 81bf716:	a6 2f       	mov.l	r10,@-r15
+ 81bf718:	b6 2f       	mov.l	r11,@-r15
+ 81bf71a:	c6 2f       	mov.l	r12,@-r15
+ 81bf71c:	d6 2f       	mov.l	r13,@-r15
+ 81bf71e:	43 6d       	mov	r4,r13
+ 81bf720:	e6 2f       	mov.l	r14,@-r15
+ 81bf722:	22 4f       	sts.l	pr,@-r15
+ 81bf724:	d4 7f       	add	#-44,r15
+ 81bf726:	f3 6e       	mov	r15,r14
+ 81bf728:	50 2e       	mov.b	r5,@r14
+ 81bf72a:	e3 69       	mov	r14,r9
+ 81bf72c:	01 79       	add	#1,r9
+ 81bf72e:	60 29       	mov.b	r6,@r9
+ 81bf730:	ec 31       	add	r14,r1
+ 81bf732:	13 5a       	mov.l	@(12,r1),r10
+ 81bf734:	e3 6c       	mov	r14,r12
+ 81bf736:	14 5b       	mov.l	@(16,r1),r11
+ 81bf738:	04 7c       	add	#4,r12
+ 81bf73a:	24 d1       	mov.l	0x81bf7cc,r1	! 0x8070150   ; text? 0x8070150
+ 81bf73c:	24 d5       	mov.l	0x81bf7d0,r5	! 0x84bdd20   ; data
+ 81bf73e:	0b 41       	jsr	@r1
+ 81bf740:	c3 64       	mov	r12,r4
+ 81bf742:	24 d0       	mov.l	0x81bf7d4,r0	! 0x81bc9b4   ; text? 0x81bc9b4
+ 81bf744:	f8 7f       	add	#-8,r15
+ 81bf746:	0b 40       	jsr	@r0
+ 81bf748:	e3 64       	mov	r14,r4
+ 81bf74a:	03 68       	mov	r0,r8
+ 81bf74c:	22 d0       	mov.l	0x81bf7d8,r0	! 0x81bcb3c   ; text? 0x81bcb3c
+ 81bf74e:	0b 40       	jsr	@r0
+ 81bf750:	93 64       	mov	r9,r4
+ 81bf752:	22 d1       	mov.l	0x81bf7dc,r1	! 0x8070740   ; text? 0x8070740
+ 81bf754:	03 67       	mov	r0,r7
+ 81bf756:	a2 2f       	mov.l	r10,@r15
+ 81bf758:	c3 64       	mov	r12,r4
+ 81bf75a:	b1 1f       	mov.l	r11,@(4,r15)
+ 81bf75c:	83 66       	mov	r8,r6
+ 81bf75e:	20 d5       	mov.l	0x81bf7e0,r5	! 0x842aba4   ; text? 0x842aba4
+ 81bf760:	0b 41       	jsr	@r1
+ 81bf762:	e3 68       	mov	r14,r8
+ 81bf764:	1f d0       	mov.l	0x81bf7e4,r0	! 0x8047178   ; IMPORT memset
+ 81bf766:	08 78       	add	#8,r8
+ 81bf768:	08 7f       	add	#8,r15
+ 81bf76a:	24 e6       	mov	#36,r6
+ 81bf76c:	83 64       	mov	r8,r4
+ 81bf76e:	0b 40       	jsr	@r0
+ 81bf770:	00 e5       	mov	#0,r5
+ 81bf772:	01 e1       	mov	#1,r1
+ 81bf774:	12 18       	mov.l	r1,@(8,r8)
+ 81bf776:	e0 62       	mov.b	@r14,r2
+ 81bf778:	e3 61       	mov	r14,r1
+ 81bf77a:	18 71       	add	#24,r1
+ 81bf77c:	a2 1e       	mov.l	r10,@(8,r14)
+ 81bf77e:	b3 1e       	mov.l	r11,@(12,r14)
+ 81bf780:	20 21       	mov.b	r2,@r1
+ 81bf782:	01 71       	add	#1,r1
+ 81bf784:	18 d0       	mov.l	0x81bf7e8,r0	! 0x81bcdd4   ; text? 0x81bcdd4
+ 81bf786:	90 62       	mov.b	@r9,r2
+ 81bf788:	0b 40       	jsr	@r0
+ 81bf78a:	20 21       	mov.b	r2,@r1
+ 81bf78c:	e3 61       	mov	r14,r1
+ 81bf78e:	1a 71       	add	#26,r1
+ 81bf790:	00 21       	mov.b	r0,@r1
+ 81bf792:	d3 64       	mov	r13,r4
+ 81bf794:	17 91       	mov.w	0x81bf7c6,r1	! 0xac
+ 81bf796:	1c 34       	add	r1,r4
+ 81bf798:	14 d1       	mov.l	0x81bf7ec,r1	! 0x81bf574   ; text? 0x81bf574
+ 81bf79a:	0b 41       	jsr	@r1
+ 81bf79c:	83 65       	mov	r8,r5
+ 81bf79e:	13 91       	mov.w	0x81bf7c8,r1	! 0x14c
+ 81bf7a0:	d3 64       	mov	r13,r4
+ 81bf7a2:	1c 34       	add	r1,r4
+ 81bf7a4:	12 d1       	mov.l	0x81bf7f0,r1	! 0x81c3198   ; text? 0x81c3198
+ 81bf7a6:	0b 41       	jsr	@r1
+ 81bf7a8:	09 00       	nop	
+ 81bf7aa:	12 d1       	mov.l	0x81bf7f4,r1	! 0x80700fc   ; text? 0x80700fc
+ 81bf7ac:	0b 41       	jsr	@r1
+ 81bf7ae:	c3 64       	mov	r12,r4
+ 81bf7b0:	2c 7e       	add	#44,r14
+ 81bf7b2:	e3 6f       	mov	r14,r15
+ 81bf7b4:	26 4f       	lds.l	@r15+,pr
+ 81bf7b6:	f6 6e       	mov.l	@r15+,r14
+
+### removeVideoConnection adapter 0x81bf590
+Disassembly of section .data:
+
+081bf590 <.data>:
+ 81bf590:	86 2f       	mov.l	r8,@-r15
+ 81bf592:	40 e1       	mov	#64,r1
+ 81bf594:	96 2f       	mov.l	r9,@-r15
+ 81bf596:	a6 2f       	mov.l	r10,@-r15
+ 81bf598:	b6 2f       	mov.l	r11,@-r15
+ 81bf59a:	c6 2f       	mov.l	r12,@-r15
+ 81bf59c:	d6 2f       	mov.l	r13,@-r15
+ 81bf59e:	43 6d       	mov	r4,r13
+ 81bf5a0:	e6 2f       	mov.l	r14,@-r15
+ 81bf5a2:	22 4f       	sts.l	pr,@-r15
+ 81bf5a4:	d4 7f       	add	#-44,r15
+ 81bf5a6:	f3 6e       	mov	r15,r14
+ 81bf5a8:	50 2e       	mov.b	r5,@r14
+ 81bf5aa:	e3 69       	mov	r14,r9
+ 81bf5ac:	01 79       	add	#1,r9
+ 81bf5ae:	60 29       	mov.b	r6,@r9
+ 81bf5b0:	ec 31       	add	r14,r1
+ 81bf5b2:	13 5a       	mov.l	@(12,r1),r10
+ 81bf5b4:	e3 6c       	mov	r14,r12
+ 81bf5b6:	14 5b       	mov.l	@(16,r1),r11
+ 81bf5b8:	04 7c       	add	#4,r12
+ 81bf5ba:	23 d1       	mov.l	0x81bf648,r1   ; text? 0x8070150
+ 81bf5bc:	23 d5       	mov.l	0x81bf64c,r5   ; data
+ 81bf5be:	0b 41       	jsr	@r1
+ 81bf5c0:	c3 64       	mov	r12,r4
+ 81bf5c2:	23 d0       	mov.l	0x81bf650,r0   ; text? 0x81bc9b4
+ 81bf5c4:	f8 7f       	add	#-8,r15
+ 81bf5c6:	0b 40       	jsr	@r0
+ 81bf5c8:	e3 64       	mov	r14,r4
+ 81bf5ca:	03 68       	mov	r0,r8
+ 81bf5cc:	21 d0       	mov.l	0x81bf654,r0   ; text? 0x81bcb3c
+ 81bf5ce:	0b 40       	jsr	@r0
+ 81bf5d0:	93 64       	mov	r9,r4
+ 81bf5d2:	21 d1       	mov.l	0x81bf658,r1   ; text? 0x8070740
+ 81bf5d4:	03 67       	mov	r0,r7
+ 81bf5d6:	a2 2f       	mov.l	r10,@r15
+ 81bf5d8:	c3 64       	mov	r12,r4
+ 81bf5da:	b1 1f       	mov.l	r11,@(4,r15)
+ 81bf5dc:	83 66       	mov	r8,r6
+ 81bf5de:	1f d5       	mov.l	0x81bf65c,r5   ; text? 0x842aae4
+ 81bf5e0:	0b 41       	jsr	@r1
+ 81bf5e2:	e3 68       	mov	r14,r8
+ 81bf5e4:	1e d0       	mov.l	0x81bf660,r0   ; IMPORT memset
+ 81bf5e6:	08 78       	add	#8,r8
+ 81bf5e8:	08 7f       	add	#8,r15
+ 81bf5ea:	24 e6       	mov	#36,r6
+ 81bf5ec:	83 64       	mov	r8,r4
+ 81bf5ee:	0b 40       	jsr	@r0
+ 81bf5f0:	00 e5       	mov	#0,r5
+ 81bf5f2:	e0 62       	mov.b	@r14,r2
+ 81bf5f4:	e3 61       	mov	r14,r1
+ 81bf5f6:	18 71       	add	#24,r1
+ 81bf5f8:	a2 1e       	mov.l	r10,@(8,r14)
+ 81bf5fa:	b3 1e       	mov.l	r11,@(12,r14)
+ 81bf5fc:	20 21       	mov.b	r2,@r1
+ 81bf5fe:	01 71       	add	#1,r1
+ 81bf600:	18 d0       	mov.l	0x81bf664,r0   ; text? 0x81bcdd4
+ 81bf602:	90 62       	mov.b	@r9,r2
+ 81bf604:	0b 40       	jsr	@r0
+ 81bf606:	20 21       	mov.b	r2,@r1
+ 81bf608:	e3 61       	mov	r14,r1
+ 81bf60a:	1a 71       	add	#26,r1
+ 81bf60c:	00 21       	mov.b	r0,@r1
+ 81bf60e:	d3 64       	mov	r13,r4

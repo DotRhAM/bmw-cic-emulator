@@ -1,0 +1,25 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807bbcc <.data>:
+ 807bbcc:	e6 2f       	mov.l	r14,@-r15
+ 807bbce:	22 4f       	sts.l	pr,@-r15
+ 807bbd0:	41 50       	mov.l	@(4,r4),r0
+ 807bbd2:	53 30       	cmp/ge	r5,r0
+ 807bbd4:	09 8d       	bt.s	0x807bbea
+ 807bbd6:	f3 6e       	mov	r15,r14
+ 807bbd8:	03 e1       	mov	#3,r1
+ 807bbda:	17 30       	cmp/gt	r1,r0
+ 807bbdc:	00 89       	bt	0x807bbe0
+ 807bbde:	04 e0       	mov	#4,r0
+ 807bbe0:	53 30       	cmp/ge	r5,r0
+ 807bbe2:	02 89       	bt	0x807bbea
+ 807bbe4:	0c 30       	add	r0,r0
+ 807bbe6:	53 30       	cmp/ge	r5,r0
+ 807bbe8:	fc 8b       	bf	0x807bbe4
+ 807bbea:	e3 6f       	mov	r14,r15
+ 807bbec:	26 4f       	lds.l	@r15+,pr
+ 807bbee:	0b 00       	rts	
+ 807bbf0:	f6 6e       	mov.l	@r15+,r14

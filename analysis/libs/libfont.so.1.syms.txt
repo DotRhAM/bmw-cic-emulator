@@ -1,0 +1,129 @@
+libfont.so.1: 128 named symbols, 128 shown
+  0x00000000 FUNC UND  ConnectServerInfo
+  0x00000000 FUNC UND  MsgSendv
+  0x00008180 FUNC  PfAllocDetailsCx
+  0x00008060 FUNC  PfAllocRenderCx
+  0x00008000 FUNC  PfAssignDllCx
+  0x00002500 FUNC  PfAttachCx
+  0x00007ea0 FUNC  PfAttachDllCx
+  0x00008200 FUNC  PfAttachLocalDll
+  0x00009ca0 FUNC  PfAttachServerDll
+  0x0000a6e0 FUNC  PfAttachSleuthMonitorDll
+  0x00006900 FUNC  PfConvertFontIDCx
+  0x00009600 FUNC  PfConvertPixelsToPointSizeCx
+  0x00006b20 FUNC  PfDecomposeStemToIDCx
+  0x00002660 FUNC  PfDetachCx
+  0x00008460 FUNC  PfDetachLocalDll
+  0x00009020 FUNC  PfDynamicFontIDCx
+  0x00006140 FUNC  PfDynamicLoadCx
+  0x00006420 FUNC  PfDynamicUnloadCx
+  0x00003d40 FUNC  PfExtentComponentsCx
+  0x00003c20 FUNC  PfExtentCx
+  0x00005f60 FUNC  PfExtentTextCharPositionsCx
+  0x00006740 FUNC  PfFindFontCx
+  0x00006ec0 FUNC  PfFontBaseStemCx
+  0x00006a40 FUNC  PfFontDescriptionCx
+  0x00006a80 FUNC  PfFontFlagsCx
+  0x00006a60 FUNC  PfFontSizeCx
+  0x00007660 FUNC  PfFontTypeCx
+  0x00006aa0 FUNC  PfFreeFontCx
+  0x00006f00 FUNC  PfGenerateFontNameCx
+  0x00006020 FUNC  PfGetCacheStatsCx
+  0x00008d80 FUNC  PfGetGlyphIndexCx
+  0x00007360 FUNC  PfGetOutlineCx
+  0x000047e0 FUNC  PfGlyphCx
+  0x00008d40 FUNC  PfGlyphOpenTypeDataCx
+  0x000086a0 FUNC  PfGlyphsCx
+  0x00002720 FUNC  PfLoadFontCx
+  0x00004a00 FUNC  PfLoadMetricsCx
+  0x00002800 FUNC  PfQueryFontCx
+  0x00002920 FUNC  PfQueryFontInfoCx
+  0x00002c20 FUNC  PfQueryFontsCx
+  0x000046a0 FUNC  PfRenderCx
+  0x00009d20 FUNC  PfRestartServerDll
+  0x00008f80 FUNC  PfSetOptionsDll
+  0x00007840 FUNC  PfSetRenderingDPICx
+  0x00004b80 FUNC  PfUnloadMetricsCx
+  0x00009fc0 FUNC  PfWaitOnServerDll
+  0x00000000 OBJ  UND  _Ctype
+  0x0000bf28 OBJ   _DYNAMIC
+  0x0000bff0 OBJ   _GLOBAL_OFFSET_TABLE_
+  0x00000000 OBJ  UND  _Mbcurmax
+  0x00000000 OBJ  UND  _Tolotab
+  0x00000000 OBJ  UND  _Touptab
+  0x0000c128 t0  __bss_start
+  0x00000000 FUNC UND  __get_errno_ptr
+  0x0000a8b4 FUNC  __sdivsi3_i4
+  0x00000000 FUNC UND  __stackavail
+  0x00000000 FUNC UND  __tls
+  0x0000a8c4 FUNC  __udivsi3_i4
+  0x00001c00 t0  _btext
+  0x0000c128 t0  _edata
+  0x0000c130 t0  _end
+  0x0000ad60 FUNC  _fini
+  0x00001858 FUNC  _init
+  0x0000bf20 OBJ   _slogfd
+  0x00000000 FUNC UND  access
+  0x00000000 FUNC UND  calloc
+  0x0000a060 FUNC  cleanup_sleuth
+  0x00000000 FUNC UND  close
+  0x00000000 FUNC UND  delay
+  0x00000000 FUNC UND  dlclose
+  0x00000000 FUNC UND  dlopen
+  0x00000000 FUNC UND  dlsym
+  0x00000000 FUNC UND  fcntl
+  0x00008f40 FUNC  font_RenderCb
+  0x00000000 FUNC UND  free
+  0x00000000 FUNC UND  ftruncate
+  0x00000000 FUNC UND  getenv
+  0x00000000 FUNC UND  geteuid
+  0x00000000 FUNC UND  getpid
+  0x00000000 FUNC UND  getprio
+  0x00000000 FUNC UND  ltoa
+  0x00000000 FUNC UND  malloc
+  0x00000000 FUNC UND  mbtowc
+  0x00000000 FUNC UND  memcpy
+  0x00000000 FUNC UND  memset
+  0x00000000 FUNC UND  mmap
+  0x00000000 FUNC UND  munmap
+  0x00000000 FUNC UND  open
+  0x00000000 OBJ  UND  optind
+  0x000091c0 FUNC  pf_fwd_msg
+  0x00009220 FUNC  pf_get_cfg
+  0x00009440 FUNC  pf_get_option
+  0x00009320 FUNC  pf_get_option_list
+  0x0000bee4 OBJ   phfont_sync
+  0x00000000 FUNC UND  pthread_attr_init
+  0x00000000 FUNC UND  pthread_attr_setdetachstate
+  0x00000000 FUNC UND  pthread_attr_setschedparam
+  0x00000000 FUNC UND  pthread_attr_setstacksize
+  0x00000000 FUNC UND  pthread_cancel
+  0x00000000 FUNC UND  pthread_create
+  0x00000000 FUNC UND  pthread_join
+  0x00000000 FUNC UND  pthread_kill
+  0x00000000 FUNC UND  pthread_mutex_lock
+  0x00000000 FUNC UND  pthread_mutex_unlock
+  0x00000000 FUNC UND  pthread_rwlock_rdlock
+  0x00000000 FUNC UND  pthread_rwlock_unlock
+  0x00000000 FUNC UND  pthread_rwlock_wrlock
+  0x00000000 FUNC UND  pthread_sigmask
+  0x00000000 FUNC UND  qsort
+  0x00000000 FUNC UND  setenv
+  0x00000000 FUNC UND  shm_open
+  0x00000000 FUNC UND  shm_unlink
+  0x00000000 FUNC UND  sigfillset
+  0x0000aa20 FUNC  slogb
+  0x0000ace0 FUNC  slogf
+  0x0000aa80 FUNC  slogi
+  0x00000000 FUNC UND  snprintf
+  0x00000000 FUNC UND  strcat
+  0x00000000 FUNC UND  strcmp
+  0x00000000 FUNC UND  strcpy
+  0x00000000 FUNC UND  strdup
+  0x00000000 FUNC UND  strlen
+  0x00000000 FUNC UND  strncpy
+  0x00000000 FUNC UND  strnicmp
+  0x00000000 FUNC UND  strtol
+  0x0000ab80 FUNC  vslogf
+  0x00000000 FUNC UND  vsnprintf
+  0x00000000 FUNC UND  write

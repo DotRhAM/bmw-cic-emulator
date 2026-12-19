@@ -1,0 +1,426 @@
+libAppFramework.A.so: 425 named symbols, 425 shown
+  0x000104b0 OBJ   _DYNAMIC
+  0x00000000 FUNC UND  _Locksyslock
+  0x00000000 FUNC UND  _Unlocksyslock
+  0x0000f1c8 FUNC  _Z7optFreePv
+  0x0000f16c FUNC  _Z8optAlloci
+  0x0000da0c FUNC  _ZN3bmw10IPluginAppC2Ev
+  0x000097a8 FUNC  _ZN3bmw10IPluginAppD0Ev
+  0x00009784 FUNC  _ZN3bmw10IPluginAppD1Ev
+  0x00009760 FUNC  _ZN3bmw10IPluginAppD2Ev
+  0x00000000 FUNC UND  _ZN3bmw10bmw_mallocEj
+  0x0000ca40 FUNC  _ZN3bmw11BasicStringIcE10assignCopyEiPKc
+  0x0000c564 FUNC  _ZN3bmw11BasicStringIcE10safeStrlenEPKc
+  0x0000c590 FUNC  _ZN3bmw11BasicStringIcE11allocBufferEi
+  0x0000d5dc FUNC  _ZN3bmw11BasicStringIcE16allocBeforeWriteEi
+  0x0000c52c FUNC  _ZN3bmw11BasicStringIcE4initEv
+  0x0000ca98 FUNC  _ZN3bmw11BasicStringIcE7releaseEv
+  0x0000c630 FUNC  _ZN3bmw11BasicStringIcE8freeDataEPNS_15BasicStringDataIcEE
+  0x0000b9d0 FUNC  _ZN3bmw11BasicStringIcEC1EPKc
+  0x0000bac4 FUNC  _ZN3bmw11BasicStringIcEC1ERKS1_
+  0x0000bb28 FUNC  _ZN3bmw11BasicStringIcEC1Ev
+  0x0000ba30 FUNC  _ZN3bmw11BasicStringIcED1Ev
+  0x0000c6a4 FUNC  _ZN3bmw11BasicStringIcEaSEPKc
+  0x0000bce8 FUNC  _ZN3bmw11BasicStringIcEaSERKS1_
+  0x0000cba4 FUNC  _ZN3bmw11BasicStringItE8freeDataEPNS_15BasicStringDataItEE
+  0x0000be18 FUNC  _ZN3bmw11BasicStringItEC1Ev
+  0x0000be50 FUNC  _ZN3bmw11BasicStringItED1Ev
+  0x00009b7c FUNC  _ZN3bmw11IDispatcherD0Ev
+  0x00009b58 FUNC  _ZN3bmw11IDispatcherD1Ev
+  0x00009b34 FUNC  _ZN3bmw11IDispatcherD2Ev
+  0x000097d8 FUNC  _ZN3bmw11MemoryBlock4dataEv
+  0x00000000 FUNC UND  _ZN3bmw11MemoryBlock4freeEv
+  0x00000000 FUNC UND  _ZN3bmw11MemoryBlock5allocERPS0_jj
+  0x0000e9c4 FUNC  _ZN3bmw11MessageList13removeMessageEPKNS_7MessageE
+  0x0000e830 FUNC  _ZN3bmw11MessageList14addHeadMessageEPNS_7MessageE
+  0x0000e85c FUNC  _ZN3bmw11MessageList14addTailMessageEPNS_7MessageE
+  0x0000e7bc FUNC  _ZN3bmw11MessageList14dequeueMessageEv
+  0x0000e72c FUNC  _ZN3bmw11MessageList14enqueueMessageERKNS_7MessageE
+  0x0000e940 FUNC  _ZN3bmw11MessageList17removeHeadMessageEv
+  0x0000e982 FUNC  _ZN3bmw11MessageList17removeTailMessageEv
+  0x0000e8e4 FUNC  _ZN3bmw11MessageList21insertMessageAfterPosEPKNS_7MessageEPS1_
+  0x0000e888 FUNC  _ZN3bmw11MessageList22insertMessageBeforePosEPKNS_7MessageEPS1_
+  0x0000eaa8 FUNC  _ZN3bmw11MessageList4lockEv
+  0x0000ea40 FUNC  _ZN3bmw11MessageList5clearEv
+  0x0000eab6 FUNC  _ZN3bmw11MessageList6unlockEv
+  0x0000e6ce FUNC  _ZN3bmw11MessageListC1Ev
+  0x0000e6b8 FUNC  _ZN3bmw11MessageListC2Ev
+  0x0000e708 FUNC  _ZN3bmw11MessageListD1Ev
+  0x0000e6e4 FUNC  _ZN3bmw11MessageListD2Ev
+  0x0000bdbc FUNC  _ZN3bmw11newRunnableINS_9PluginAppEEEPNS_8RunnableERT_MS4_FvvE
+  0x00009734 FUNC  _ZN3bmw12FuncClosure03runEv
+  0x0000964c FUNC  _ZN3bmw12FuncClosure0C1EPFvvEb
+  0x00009604 FUNC  _ZN3bmw12FuncClosure0C2EPFvvEb
+  0x000096f4 FUNC  _ZN3bmw12FuncClosure0D0Ev
+  0x000096c4 FUNC  _ZN3bmw12FuncClosure0D1Ev
+  0x00009694 FUNC  _ZN3bmw12FuncClosure0D2Ev
+  0x00000000 FUNC UND  _ZN3bmw13DataTableBaseC2EPNS_3MapIjNS_7VariantEEEj
+  0x0000dbc4 FUNC  _ZN3bmw14MethodClosure0INS_9PluginAppEE3runEv
+  0x0000cb14 FUNC  _ZN3bmw14MethodClosure0INS_9PluginAppEEC1ERS1_MS1_FvvEb
+  0x0000db84 FUNC  _ZN3bmw14MethodClosure0INS_9PluginAppEED0Ev
+  0x0000db54 FUNC  _ZN3bmw14MethodClosure0INS_9PluginAppEED1Ev
+  0x0000d9a0 FUNC  _ZN3bmw14bmw_hmi_strcmpEPKcS1_
+  0x0000d9c4 FUNC  _ZN3bmw14bmw_hmi_strlenEPKc
+  0x0000e638 FUNC  _ZN3bmw14dcCopyElementsIhEEvPT_PKS1_i
+  0x00000000 FUNC UND  _ZN3bmw15AbstractHandlerC2ERNS_11IDispatcherE
+  0x00000000 FUNC UND  _ZN3bmw15AbstractHandlerD2Ev
+  0x0000c600 FUNC  _ZN3bmw15BasicStringDataIcE10getDataNilEv
+  0x0000c6ec FUNC  _ZN3bmw15BasicStringDataIcE4dataEv
+  0x0000cb68 FUNC  _ZN3bmw15BasicStringDataItE10getDataNilEv
+  0x0000cb88 FUNC  _ZN3bmw15BasicStringDataItE4dataEv
+  0x0000efd0 FUNC  _ZN3bmw16PluginAppHandler12nextExecTimeEv
+  0x0000f0f4 FUNC  _ZN3bmw16PluginAppHandler13handleMessageERKNS_7MessageE
+  0x0000ed6c FUNC  _ZN3bmw16PluginAppHandler4postEPNS_8RunnableE
+  0x0000edc0 FUNC  _ZN3bmw16PluginAppHandler4postEPNS_8RunnableEj
+  0x0000ecc8 FUNC  _ZN3bmw16PluginAppHandler4postERKNS_7MessageE
+  0x0000ed08 FUNC  _ZN3bmw16PluginAppHandler4postERKNS_7MessageEj
+  0x0000f078 FUNC  _ZN3bmw16PluginAppHandler4stopEPNS_8RunnableE
+  0x0000f028 FUNC  _ZN3bmw16PluginAppHandler5startEv
+  0x0000ee34 FUNC  _ZN3bmw16PluginAppHandler7enqueueERKNS_7MessageE
+  0x0000eef0 FUNC  _ZN3bmw16PluginAppHandler8dispatchEv
+  0x0000ebac FUNC  _ZN3bmw16PluginAppHandlerC1ERNS_11IDispatcherE
+  0x0000eb64 FUNC  _ZN3bmw16PluginAppHandlerC2ERNS_11IDispatcherE
+  0x0000ec7c FUNC  _ZN3bmw16PluginAppHandlerD0Ev
+  0x0000ec38 FUNC  _ZN3bmw16PluginAppHandlerD1Ev
+  0x0000ebf4 FUNC  _ZN3bmw16PluginAppHandlerD2Ev
+  0x0000d7a8 FUNC  _ZN3bmw17dcCompareElementsINS_11BasicStringIcEES2_EEbPKT_PKT0_
+  0x0000d70c FUNC  _ZN3bmw17dcCompareElementsINS_4PairIjjEES2_EEbPKT_PKT0_
+  0x0000d48a FUNC  _ZN3bmw17dcCompareElementsIjjEEbPKT_PKT0_
+  0x0000d420 FUNC  _ZN3bmw18dcDestructElementsINS_11BasicStringIcEEEEvPT_i
+  0x0000d590 FUNC  _ZN3bmw18dcDestructElementsINS_4PairIjjEEEEvPT_i
+  0x0000e378 FUNC  _ZN3bmw18dcDestructElementsINS_7VariantEEEvPT_i
+  0x0000d5a2 FUNC  _ZN3bmw18dcDestructElementsINS_8DelegateIbRKNS_11BasicStringItEEvvvEEEEvPT_i
+  0x0000d57e FUNC  _ZN3bmw18dcDestructElementsINS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEEEEvPT_i
+  0x0000d56c FUNC  _ZN3bmw18dcDestructElementsINS_8DelegateIbRKNS_6ParcelEvvvEEEEvPT_i
+  0x0000db40 FUNC  _ZN3bmw18dcDestructElementsIhEEvPT_i
+  0x0000d464 FUNC  _ZN3bmw18dcDestructElementsIjEEvPT_i
+  0x000099b0 FUNC  _ZN3bmw19IPluginAppConnectorD0Ev
+  0x0000998c FUNC  _ZN3bmw19IPluginAppConnectorD1Ev
+  0x00009968 FUNC  _ZN3bmw19IPluginAppConnectorD2Ev
+  0x0000d7cc FUNC  _ZN3bmw19dcConstructElementsINS_11BasicStringIcEEEEvPT_iRKS3_
+  0x0000d740 FUNC  _ZN3bmw19dcConstructElementsINS_4PairIjjEEEEvPT_iRKS3_
+  0x0000d500 FUNC  _ZN3bmw19dcConstructElementsINS_7VariantEEEvPT_iRKS2_
+  0x0000d838 FUNC  _ZN3bmw19dcConstructElementsINS_8DelegateIbRKNS_11BasicStringItEEvvvEEEEvPT_iRKS7_
+  0x0000d6a4 FUNC  _ZN3bmw19dcConstructElementsINS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEEEEvPT_iRKS8_
+  0x0000d63c FUNC  _ZN3bmw19dcConstructElementsINS_8DelegateIbRKNS_6ParcelEvvvEEEEvPT_iRKS6_
+  0x0000e658 FUNC  _ZN3bmw19dcConstructElementsIhEEvPT_iRKS1_
+  0x0000d49c FUNC  _ZN3bmw19dcConstructElementsIjEEvPT_iRKS1_
+  0x00000000 OBJ  UND  _ZN3bmw19gVectorExtBlockSizeE
+  0x00000000 OBJ  UND  _ZN3bmw20_basicStringInitDataE
+  0x0000b920 FUNC  _ZN3bmw3MapINS_11BasicStringIcEENS_7VariantEEC1Ei
+  0x0000d2fc FUNC  _ZN3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEE13initHashTableEjb
+  0x0000d364 FUNC  _ZN3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEE8newAssocEv
+  0x0000c93c FUNC  _ZN3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEE9removeAllEv
+  0x0000bc60 FUNC  _ZN3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEEC1Ei
+  0x0000bc7c FUNC  _ZN3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEED1Ev
+  0x0000c288 FUNC  _ZN3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEEixERKS2_
+  0x0000d140 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE13initHashTableEjb
+  0x0000d1a8 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE8newAssocEv
+  0x0000c8ac FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE9removeAllEv
+  0x0000bc20 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEEC1Ei
+  0x0000bc3c FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEED1Ev
+  0x0000c0b0 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEEixERKS2_
+  0x0000cf88 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEE13initHashTableEjb
+  0x0000cff0 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEE8newAssocEv
+  0x0000c81c FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEE9removeAllEv
+  0x0000bbe0 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEEC1Ei
+  0x0000bbfc FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEED1Ev
+  0x0000c028 FUNC  _ZN3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEEixERKS2_
+  0x0000c410 FUNC  _ZN3bmw3MapIjNS_7VariantEE13initHashTableEjb
+  0x0000e1c4 FUNC  _ZN3bmw3MapIjNS_7VariantEE8copyFromERKS2_
+  0x0000c478 FUNC  _ZN3bmw3MapIjNS_7VariantEE8newAssocEv
+  0x0000e248 FUNC  _ZN3bmw3MapIjNS_7VariantEE9removeAllEv
+  0x0000b93a FUNC  _ZN3bmw3MapIjNS_7VariantEEC1Ei
+  0x0000e1a0 FUNC  _ZN3bmw3MapIjNS_7VariantEED1Ev
+  0x0000b954 FUNC  _ZN3bmw3MapIjNS_7VariantEEixERKj
+  0x0000cdec FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE13initHashTableEjb
+  0x0000ce54 FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE8newAssocEv
+  0x0000c78c FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE9removeAllEv
+  0x0000bba0 FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEEC1Ei
+  0x0000bbbc FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEED1Ev
+  0x0000bf6c FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEEixERKj
+  0x0000cc50 FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEE13initHashTableEjb
+  0x0000ccb8 FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEE8newAssocEv
+  0x0000c6fc FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEE9removeAllEv
+  0x0000bb60 FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEEC1Ei
+  0x0000bb7c FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEED1Ev
+  0x0000bec0 FUNC  _ZN3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEEixERKj
+  0x00000000 FUNC UND  _ZN3bmw3Sys3nowEv
+  0x00000000 FUNC UND  _ZN3bmw4Lock4lockEv
+  0x00000000 FUNC UND  _ZN3bmw4Lock6unlockEv
+  0x0000c016 FUNC  _ZN3bmw4PairIjjEC1ERKjS3_
+  0x0000d730 FUNC  _ZN3bmw4PairIjjEC1Ev
+  0x0000d0a4 FUNC  _ZN3bmw4PairIjjEaSERKS1_
+  0x00009a08 FUNC  _ZN3bmw6BundleC1Ev
+  0x000099e0 FUNC  _ZN3bmw6BundleC2Ev
+  0x0000e3f4 FUNC  _ZN3bmw6ParcelC1ERKS0_
+  0x00000000 FUNC UND  _ZN3bmw6ParcelC1Eb
+  0x00000000 FUNC UND  _ZN3bmw6ParcelC1Ev
+  0x0000dab0 FUNC  _ZN3bmw6ParcelD1Ev
+  0x0000e3bc FUNC  _ZN3bmw6ParcelaSERKS0_
+  0x0000e494 FUNC  _ZN3bmw6VectorIhE4copyERKS1_
+  0x0000e4e4 FUNC  _ZN3bmw6VectorIhE7setSizeEjRKhi
+  0x0000e428 FUNC  _ZN3bmw6VectorIhEC1ERKS1_
+  0x0000db04 FUNC  _ZN3bmw6VectorIhED1Ev
+  0x0000e460 FUNC  _ZN3bmw6VectorIhEaSERKS1_
+  0x0000e194 FUNC  _ZN3bmw7Message15setDoneCallbackEPNS_8RunnableE
+  0x0000e150 FUNC  _ZN3bmw7Message6setMapERKNS_3MapIjNS_7VariantEEE
+  0x0000e128 FUNC  _ZN3bmw7Message7setDataERKNS_6ParcelE
+  0x0000de60 FUNC  _ZN3bmw7MessageC1EPNS_8RunnableE
+  0x0000df0c FUNC  _ZN3bmw7MessageC1EPNS_8RunnableERKNS_6ParcelE
+  0x0000e04c FUNC  _ZN3bmw7MessageC1ERKS0_
+  0x0000dd08 FUNC  _ZN3bmw7MessageC1Ej
+  0x0000ddb4 FUNC  _ZN3bmw7MessageC1EjRKNS_6ParcelE
+  0x0000dc60 FUNC  _ZN3bmw7MessageC1Ev
+  0x0000de0c FUNC  _ZN3bmw7MessageC2EPNS_8RunnableE
+  0x0000deb4 FUNC  _ZN3bmw7MessageC2EPNS_8RunnableERKNS_6ParcelE
+  0x0000dfd4 FUNC  _ZN3bmw7MessageC2ERKS0_
+  0x0000dcb4 FUNC  _ZN3bmw7MessageC2Ej
+  0x0000dd5c FUNC  _ZN3bmw7MessageC2EjRKNS_6ParcelE
+  0x0000dc0c FUNC  _ZN3bmw7MessageC2Ev
+  0x0000df9c FUNC  _ZN3bmw7MessageD1Ev
+  0x0000df64 FUNC  _ZN3bmw7MessageD2Ev
+  0x0000e0c4 FUNC  _ZN3bmw7MessageaSERKS0_
+  0x00009938 FUNC  _ZN3bmw7Variant16IObjectContainerD0Ev
+  0x00009914 FUNC  _ZN3bmw7Variant16IObjectContainerD1Ev
+  0x000098f0 FUNC  _ZN3bmw7Variant16IObjectContainerD2Ev
+  0x0000c654 FUNC  _ZN3bmw7Variant2asIPNS_19IPluginAppConnectorEEET_RKS0_
+  0x0000c9f0 FUNC  _ZN3bmw7Variant2asIRNS_11BasicStringIcEEEET_RKS0_
+  0x0000c9cc FUNC  _ZN3bmw7Variant2isINS_11BasicStringIcEEEEbRKS0_
+  0x0000d5b4 FUNC  _ZN3bmw7Variant2isIRKNS_11BasicStringIcEEEEbRS0_
+  0x00009828 FUNC  _ZN3bmw7VariantC1ERKS0_
+  0x000097f4 FUNC  _ZN3bmw7VariantC1Ev
+  0x00009802 FUNC  _ZN3bmw7VariantC2ERKS0_
+  0x000097e6 FUNC  _ZN3bmw7VariantC2Ev
+  0x0000986a FUNC  _ZN3bmw7VariantD1Ev
+  0x0000984e FUNC  _ZN3bmw7VariantD2Ev
+  0x00009886 FUNC  _ZN3bmw7VariantaSERKS0_
+  0x0000eaec FUNC  _ZN3bmw8AutoLockC1ERNS_4LockE
+  0x0000eac4 FUNC  _ZN3bmw8AutoLockC2ERNS_4LockE
+  0x0000eb3c FUNC  _ZN3bmw8AutoLockD1Ev
+  0x0000eb14 FUNC  _ZN3bmw8AutoLockD2Ev
+  0x0000c364 FUNC  _ZN3bmw8DelegateIbRKNS_11BasicStringItEEvvvE7destroyEv
+  0x0000c310 FUNC  _ZN3bmw8DelegateIbRKNS_11BasicStringItEEvvvEC1Ev
+  0x0000bfe8 FUNC  _ZN3bmw8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvE5emptyEv
+  0x0000c1f0 FUNC  _ZN3bmw8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvE7destroyEv
+  0x0000c19c FUNC  _ZN3bmw8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEC1Ev
+  0x0000bf3c FUNC  _ZN3bmw8DelegateIbRKNS_6ParcelEvvvE5emptyEv
+  0x0000c18c FUNC  _ZN3bmw8DelegateIbRKNS_6ParcelEvvvE7destroyEv
+  0x0000c138 FUNC  _ZN3bmw8DelegateIbRKNS_6ParcelEvvvEC1Ev
+  0x0000d9e8 FUNC  _ZN3bmw8RunnableC2Ev
+  0x000095d4 FUNC  _ZN3bmw8RunnableD0Ev
+  0x000095b0 FUNC  _ZN3bmw8RunnableD1Ev
+  0x0000958c FUNC  _ZN3bmw8RunnableD2Ev
+  0x00000000 FUNC UND  _ZN3bmw8bmw_freeEPv
+  0x00009a7c FUNC  _ZN3bmw9DataTableILj1EEC1Ev
+  0x00009a30 FUNC  _ZN3bmw9DataTableILj1EEC2Ev
+  0x0000b3b0 FUNC  _ZN3bmw9PluginApp10addHandlerEjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+  0x0000b568 FUNC  _ZN3bmw9PluginApp10addHandlerEjjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+  0x0000a8e8 FUNC  _ZN3bmw9PluginApp10deactivateEv
+  0x0000a974 FUNC  _ZN3bmw9PluginApp10onFinalizeEv
+  0x0000b254 FUNC  _ZN3bmw9PluginApp11handleEventEjjRKNS_6ParcelE
+  0x0000af4e FUNC  _ZN3bmw9PluginApp11setPropertyEjjRKNS_6ParcelE
+  0x0000ad94 FUNC  _ZN3bmw9PluginApp11updateModelEjPKc
+  0x0000adac FUNC  _ZN3bmw9PluginApp11updateModelEjPKw
+  0x0000adc4 FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_11BasicStringIcEE
+  0x0000addc FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_11BasicStringItEE
+  0x0000ae92 FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseE
+  0x0000aeac FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseEjjj
+  0x0000aed2 FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseEjjjjj
+  0x0000ae44 FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_4DateE
+  0x0000ae5e FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_4TimeE
+  0x0000ae2a FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_5ImageE
+  0x0000b1ec FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_6ParcelEh
+  0x0000adf6 FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_6TextIDE
+  0x0000ae10 FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_7ImageIDE
+  0x0000ae78 FUNC  _ZN3bmw9PluginApp11updateModelEjRKNS_8DateTimeE
+  0x0000ace4 FUNC  _ZN3bmw9PluginApp11updateModelEjb
+  0x0000ad16 FUNC  _ZN3bmw9PluginApp11updateModelEjc
+  0x0000acfc FUNC  _ZN3bmw9PluginApp11updateModelEjh
+  0x0000ad7c FUNC  _ZN3bmw9PluginApp11updateModelEji
+  0x0000ad64 FUNC  _ZN3bmw9PluginApp11updateModelEjj
+  0x0000ad4a FUNC  _ZN3bmw9PluginApp11updateModelEjs
+  0x0000ad30 FUNC  _ZN3bmw9PluginApp11updateModelEjt
+  0x0000af00 FUNC  _ZN3bmw9PluginApp12triggerEventEj
+  0x0000af1a FUNC  _ZN3bmw9PluginApp12triggerEventEjRKNS_6ParcelE
+  0x0000a980 FUNC  _ZN3bmw9PluginApp13handleMessageERKNS_7MessageE
+  0x0000b124 FUNC  _ZN3bmw9PluginApp13invokeCommandEjRKNS_6ParcelE
+  0x0000b428 FUNC  _ZN3bmw9PluginApp13removeHandlerEj
+  0x0000b620 FUNC  _ZN3bmw9PluginApp13removeHandlerEjj
+  0x0000b8b0 FUNC  _ZN3bmw9PluginApp15invokeCDSUpdateERNS_11BasicStringIcEERNS1_ItEE
+  0x0000b34c FUNC  _ZN3bmw9PluginApp16invokeDataUpdateEjRKNS_6ParcelE
+  0x0000b068 FUNC  _ZN3bmw9PluginApp16requestDataValueEj
+  0x0000b3ec FUNC  _ZN3bmw9PluginApp17addHandlerWithMapEjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+  0x0000b5c4 FUNC  _ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+  0x0000afe8 FUNC  _ZN3bmw9PluginApp17validateComponentEj
+  0x0000b04c FUNC  _ZN3bmw9PluginApp18activateDataUpdateEjb
+  0x0000b6e4 FUNC  _ZN3bmw9PluginApp18addContentProviderEjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+  0x0000b2d0 FUNC  _ZN3bmw9PluginApp18handleEventWithMapEjjRKNS_3MapIjNS_7VariantEEE
+  0x0000af68 FUNC  _ZN3bmw9PluginApp18setPropertyWithMapEjjRKNS_3MapIjNS_7VariantEEE
+  0x0000b788 FUNC  _ZN3bmw9PluginApp19cdsGetPropertyAsyncERNS_11BasicStringIcEERKNS_8DelegateIbRKNS1_ItEEvvvEE
+  0x0000af84 FUNC  _ZN3bmw9PluginApp19invalidateComponentEj
+  0x0000af34 FUNC  _ZN3bmw9PluginApp19triggerEventWithMapEjRKNS_3MapIjNS_7VariantEEE
+  0x0000b4cc FUNC  _ZN3bmw9PluginApp20addDataUpdateHandlerEjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+  0x0000b188 FUNC  _ZN3bmw9PluginApp20invokeCommandWithMapEjRKNS_3MapIjNS_7VariantEEE
+  0x0000b724 FUNC  _ZN3bmw9PluginApp21removeContentProviderEj
+  0x0000b508 FUNC  _ZN3bmw9PluginApp23removeDataUpdateHandlerEj
+  0x0000b7e0 FUNC  _ZN3bmw9PluginApp33cdsAddPropertyChangedEventHandlerERNS_11BasicStringIcEEjRKNS_8DelegateIbRKNS1_ItEEvvvEE
+  0x0000b83c FUNC  _ZN3bmw9PluginApp36cdsRemovePropertyChangedEventHandlerERNS_11BasicStringIcEE
+  0x0000a91a FUNC  _ZN3bmw9PluginApp4initEv
+  0x0000b0d4 FUNC  _ZN3bmw9PluginApp4postEPNS_8RunnableE
+  0x0000b0fc FUNC  _ZN3bmw9PluginApp4postEPNS_8RunnableEj
+  0x0000b084 FUNC  _ZN3bmw9PluginApp4postERKNS_7MessageE
+  0x0000b0ac FUNC  _ZN3bmw9PluginApp4postERKNS_7MessageEj
+  0x0000a7ac FUNC  _ZN3bmw9PluginApp4stopEv
+  0x0000a71c FUNC  _ZN3bmw9PluginApp5startEv
+  0x0000a968 FUNC  _ZN3bmw9PluginApp6onInitEv
+  0x0000ac44 FUNC  _ZN3bmw9PluginApp7onErrorEjRKNS_11BasicStringIcEE
+  0x0000a83c FUNC  _ZN3bmw9PluginApp7stoppedEv
+  0x0000a868 FUNC  _ZN3bmw9PluginApp8activateEv
+  0x0000a942 FUNC  _ZN3bmw9PluginApp8finalizeEv
+  0x00009f74 FUNC  _ZN3bmw9PluginAppC1ERNS_11IDispatcherENS_11BasicStringIcEERKNS_6BundleES7_
+  0x00009bac FUNC  _ZN3bmw9PluginAppC2ERNS_11IDispatcherENS_11BasicStringIcEERKNS_6BundleES7_
+  0x0000a5bc FUNC  _ZN3bmw9PluginAppD0Ev
+  0x0000a468 FUNC  _ZN3bmw9PluginAppD1Ev
+  0x0000a33c FUNC  _ZN3bmw9PluginAppD2Ev
+  0x00000000 FUNC UND  _ZN3bmw9Semaphore4waitEv
+  0x00000000 FUNC UND  _ZN3bmw9Semaphore6signalEv
+  0x00000000 FUNC UND  _ZN3bmw9SemaphoreC1Ej
+  0x00000000 FUNC UND  _ZN3bmw9SemaphoreD1Ev
+  0x0000da3c FUNC  _ZN3bmw9dcHashKeyINS_11BasicStringIcEEEEjT_
+  0x0000da88 FUNC  _ZN3bmw9dcHashKeyINS_4PairIjjEEEEjT_
+  0x0000d476 FUNC  _ZN3bmw9dcHashKeyIjEEjT_
+  0x0000d8c0 FUNC  _ZN3bmweqIcEEbRKNS_11BasicStringIT_EES5_
+  0x0000d8a0 FUNC  _ZN3bmweqIjjEEbRKNS_4PairIT_T0_EES6_
+  0x0000da30 FUNC  _ZNK3bmw11BasicStringIcE5c_strEv
+  0x0000bd90 FUNC  _ZNK3bmw11BasicStringIcE5emptyEv
+  0x0000d8fc FUNC  _ZNK3bmw11BasicStringIcE7compareEPKc
+  0x0000c620 FUNC  _ZNK3bmw11BasicStringIcE7getDataEv
+  0x0000cb96 FUNC  _ZNK3bmw11BasicStringItE7getDataEv
+  0x0000e7fc FUNC  _ZNK3bmw11MessageList11headMessageEv
+  0x0000e814 FUNC  _ZNK3bmw11MessageList11nextMessageEPNS_7MessageE
+  0x0000e822 FUNC  _ZNK3bmw11MessageList11prevMessageEPNS_7MessageE
+  0x0000e808 FUNC  _ZNK3bmw11MessageList11tailMessageEv
+  0x0000e7e0 FUNC  _ZNK3bmw11MessageList13oldestMessageEv
+  0x0000ea24 FUNC  _ZNK3bmw11MessageList4sizeEv
+  0x0000ea30 FUNC  _ZNK3bmw11MessageList5emptyEv
+  0x00009b28 FUNC  _ZNK3bmw2ID7getTypeEv
+  0x0000d25c FUNC  _ZNK3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEE10getAssocAtERKS2_Rj
+  0x0000c320 FUNC  _ZNK3bmw3MapINS_11BasicStringIcEENS_8DelegateIbRKNS1_ItEEvvvEEE6lookupERKS2_RS7_
+  0x0000d0b8 FUNC  _ZNK3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE10getAssocAtERKS2_Rj
+  0x0000c244 FUNC  _ZNK3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE6lookupERKS2_RS8_
+  0x0000cf00 FUNC  _ZNK3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEE10getAssocAtERKS2_Rj
+  0x0000c200 FUNC  _ZNK3bmw3MapINS_4PairIjjEENS_8DelegateIbRKNS_6ParcelEvvvEEE6lookupERKS2_RS7_
+  0x0000c388 FUNC  _ZNK3bmw3MapIjNS_7VariantEE10getAssocAtERKjRj
+  0x0000e2ec FUNC  _ZNK3bmw3MapIjNS_7VariantEE12getNextAssocERPNS_8__DC_POSERjRS1_
+  0x0000e2d8 FUNC  _ZNK3bmw3MapIjNS_7VariantEE16getStartPositionEv
+  0x0000cd64 FUNC  _ZNK3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE10getAssocAtERKjRj
+  0x0000c1ac FUNC  _ZNK3bmw3MapIjNS_8DelegateIbRKNS0_IjNS_7VariantEEEvvvEEE6lookupERKjRS6_
+  0x0000cbc8 FUNC  _ZNK3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEE10getAssocAtERKjRj
+  0x0000c148 FUNC  _ZNK3bmw3MapIjNS_8DelegateIbRKNS_6ParcelEvvvEEE6lookupERKjRS5_
+  0x00000000 FUNC UND  _ZNK3bmw6BundleixERKNS_11BasicStringIcEE
+  0x00000000 FUNC UND  _ZNK3bmw6Parcel10readStringERNS_11BasicStringIcEE
+  0x00000000 FUNC UND  _ZNK3bmw6Parcel10readUInt16ERt
+  0x00000000 FUNC UND  _ZNK3bmw6Parcel10readUInt32ERj
+  0x00000000 FUNC UND  _ZNK3bmw6Parcel11readWStringERNS_11BasicStringItEE
+  0x0000e11c FUNC  _ZNK3bmw7Message5getIDEv
+  0x0000e186 FUNC  _ZNK3bmw7Message6getMapEv
+  0x0000e178 FUNC  _ZNK3bmw7Message7getDataEv
+  0x0000baa0 FUNC  _ZNK3bmw7Variant2asIPNS_19IPluginAppConnectorEEET_v
+  0x0000bcc4 FUNC  _ZNK3bmw7Variant2asIRNS_11BasicStringIcEEEET_v
+  0x0000bca0 FUNC  _ZNK3bmw7Variant2isINS_11BasicStringIcEEEEbv
+  0x000098d2 FUNC  _ZNK3bmw7Variant4typeEv
+  0x000098c2 FUNC  _ZNK3bmw7Variant5emptyEv
+  0x0000c374 FUNC  _ZNK3bmw8DelegateIbRKNS_11BasicStringItEEvvvEclES4_
+  0x0000c002 FUNC  _ZNK3bmw8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEclES5_
+  0x0000bf56 FUNC  _ZNK3bmw8DelegateIbRKNS_6ParcelEvvvEclES3_
+  0x00009ac8 FUNC  _ZNK3bmw9DataTableILj1EE2atEj
+  0x00009af8 FUNC  _ZNK3bmw9DataTableILj1EEixEj
+  0x0000ac5c FUNC  _ZNK3bmw9PluginApp15getResourceFileENS_12ResourceType13ResourceTypesE
+  0x0000ac4e FUNC  _ZNK3bmw9PluginApp7getNameEv
+  0x000094b0 FUNC  _ZNKSt13bad_exception8_DoraiseEv
+  0x00009544 FUNC  _ZNKSt9bad_alloc4whatEv
+  0x00009568 FUNC  _ZNKSt9bad_alloc8_DoraiseEv
+  0x00000000 FUNC UND  _ZNKSt9exception4whatEv
+  0x000093d8 FUNC  _ZNSt13bad_exceptionC1Ev
+  0x000093a0 FUNC  _ZNSt13bad_exceptionC2Ev
+  0x00009470 FUNC  _ZNSt13bad_exceptionD0Ev
+  0x00009440 FUNC  _ZNSt13bad_exceptionD1Ev
+  0x00009410 FUNC  _ZNSt13bad_exceptionD2Ev
+  0x000092e0 FUNC  _ZNSt7_LockitC1Ei
+  0x0000928c FUNC  _ZNSt7_LockitC1Ev
+  0x000092b8 FUNC  _ZNSt7_LockitC2Ei
+  0x00009260 FUNC  _ZNSt7_LockitC2Ev
+  0x00009330 FUNC  _ZNSt7_LockitD1Ev
+  0x00009308 FUNC  _ZNSt7_LockitD2Ev
+  0x0000950c FUNC  _ZNSt9bad_allocC1Ev
+  0x000094d4 FUNC  _ZNSt9bad_allocC2Ev
+  0x0000d954 FUNC  _ZNSt9bad_allocD0Ev
+  0x0000d924 FUNC  _ZNSt9bad_allocD1Ev
+  0x0000937c FUNC  _ZNSt9exceptionC1Ev
+  0x00009358 FUNC  _ZNSt9exceptionC2Ev
+  0x00000000 FUNC UND  _ZNSt9exceptionD2Ev
+  0x00000000 FUNC UND  _ZSt6_ThrowRKSt9exception
+  0x000107d4 OBJ   _ZTIN3bmw10IPluginAppE
+  0x000107ec OBJ   _ZTIN3bmw11IDispatcherE
+  0x000107c8 OBJ   _ZTIN3bmw12FuncClosure0E
+  0x0001081c OBJ   _ZTIN3bmw14MethodClosure0INS_9PluginAppEEE
+  0x00000000 OBJ  UND  _ZTIN3bmw15AbstractHandlerE
+  0x00010844 OBJ   _ZTIN3bmw16PluginAppHandlerE
+  0x000107e4 OBJ   _ZTIN3bmw19IPluginAppConnectorE
+  0x000107dc OBJ   _ZTIN3bmw7Variant16IObjectContainerE
+  0x000107c0 OBJ   _ZTIN3bmw8RunnableE
+  0x000107f4 OBJ   _ZTIN3bmw9PluginAppE
+  0x000107a8 OBJ   _ZTISt13bad_exception
+  0x000107b4 OBJ   _ZTISt9bad_alloc
+  0x00000000 OBJ  UND  _ZTISt9exception
+  0x0000f3e8 OBJ   _ZTSN3bmw10IPluginAppE
+  0x0000f394 OBJ   _ZTSN3bmw11IDispatcherE
+  0x0000f3fc OBJ   _ZTSN3bmw12FuncClosure0E
+  0x0000f358 OBJ   _ZTSN3bmw14MethodClosure0INS_9PluginAppEEE
+  0x0000f478 OBJ   _ZTSN3bmw16PluginAppHandlerE
+  0x0000f3a8 OBJ   _ZTSN3bmw19IPluginAppConnectorE
+  0x0000f3c4 OBJ   _ZTSN3bmw7Variant16IObjectContainerE
+  0x0000f414 OBJ   _ZTSN3bmw8RunnableE
+  0x0000f380 OBJ   _ZTSN3bmw9PluginAppE
+  0x0000f434 OBJ   _ZTSSt13bad_exception
+  0x0000f424 OBJ   _ZTSSt9bad_alloc
+  0x00000000 OBJ  UND  _ZTVN10__cxxabiv117__class_type_infoE
+  0x00000000 OBJ  UND  _ZTVN10__cxxabiv120__si_class_type_infoE
+  0x00000000 OBJ  UND  _ZTVN10__cxxabiv121__vmi_class_type_infoE
+  0x000106f8 OBJ   _ZTVN3bmw10IPluginAppE
+  0x00010628 OBJ   _ZTVN3bmw11IDispatcherE
+  0x00010750 OBJ   _ZTVN3bmw12FuncClosure0E
+  0x00010588 OBJ   _ZTVN3bmw14MethodClosure0INS_9PluginAppEEE
+  0x00010828 OBJ   _ZTVN3bmw16PluginAppHandlerE
+  0x0001063c OBJ   _ZTVN3bmw19IPluginAppConnectorE
+  0x000106e0 OBJ   _ZTVN3bmw7Variant16IObjectContainerE
+  0x00010764 OBJ   _ZTVN3bmw8RunnableE
+  0x0001059c OBJ   _ZTVN3bmw9PluginAppE
+  0x00010790 OBJ   _ZTVSt13bad_exception
+  0x00010778 OBJ   _ZTVSt9bad_alloc
+  0x00000000 OBJ  UND  _ZTVSt9exception
+  0x0000ac1c FUNC  _ZThn4_N3bmw9PluginApp13handleMessageERKNS_7MessageE
+  0x0000a6f4 FUNC  _ZThn4_N3bmw9PluginAppD0Ev
+  0x0000a594 FUNC  _ZThn4_N3bmw9PluginAppD1Ev
+  0x00000000 FUNC UND  _ZdlPv
+  0x00000000 FUNC UND  _Znwj
+  0x0000d994 FUNC  _ZnwjPv
+  0x00000000 FUNC UND  __assert
+  0x00010c20 t0  __bss_start
+  0x00000000 FUNC UND  __cxa_pure_virtual
+  0x00000000 FUNC UND  __udivsi3_i4
+  0x00009260 t0  _btext
+  0x00010c20 t0  _edata
+  0x00010c2c t0  _end
+  0x0000f200 FUNC  _fini
+  0x00007994 FUNC  _init
+  0x00000000 FUNC UND  atexit
+  0x00000000 FUNC UND  free
+  0x00010850 OBJ   g_iNoOfAllocatedBlocks
+  0x00000000 FUNC UND  malloc
+  0x00000000 FUNC UND  memcpy
+  0x00000000 FUNC UND  memmove
+  0x00000000 FUNC UND  memset
+  0x00000000 FUNC UND  strcmp
+  0x00000000 FUNC UND  strlen

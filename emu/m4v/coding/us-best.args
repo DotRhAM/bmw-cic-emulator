@@ -1,0 +1,18 @@
+# SYNTHETIC best-evidence US coding for this car (see emu/m4-notes/coding-experiments.md for the evidence table)
+# baseline (in generator): BAUREIHE=F13 (System_Adjustment[7]=0x0d), PRODUKTLINIE=l6_w
+--set COUNTRY=us
+--set NAVI_VARIANTE=us
+--set LANGUAGE_1=english_us
+--set LANGUAGE_2=spanisch
+--set LANGUAGE_3=franzoesisch
+--set RADIO_COUNTRY=us
+--set RADIO_SDARS=-
+--set SDARS_IN_EXBOX=inbox
+--set PHONE_TYPE=combox
+--set DISPLAY_VARIANTE=breites_display
+--set CDMM_DVD_SINGLE=-
+--set CDMM_ES=-
+# --- added by the coding experiments (experiment-only, see coding-experiments.md): entry gates
+--set ADRESSBOOK=-           # gates the "Kontakte" entry (proven alone, kA run)
+--set CONNECTED_DRIVE=-      # with ONLINE_BROWSER_LIVE gates the "ConnectedDrive" entry (ddmin, proven)
+--set ONLINE_BROWSER_LIVE=-

@@ -1,0 +1,116 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807b0fc <.data>:
+ 807b0fc:	86 2f       	mov.l	r8,@-r15
+ 807b0fe:	43 68       	mov	r4,r8
+ 807b100:	96 2f       	mov.l	r9,@-r15
+ 807b102:	a6 2f       	mov.l	r10,@-r15
+ 807b104:	63 6a       	mov	r6,r10
+ 807b106:	b6 2f       	mov.l	r11,@-r15
+ 807b108:	53 6b       	mov	r5,r11
+ 807b10a:	c6 2f       	mov.l	r12,@-r15
+ 807b10c:	d6 2f       	mov.l	r13,@-r15
+ 807b10e:	00 ed       	mov	#0,r13
+ 807b110:	e6 2f       	mov.l	r14,@-r15
+ 807b112:	22 4f       	sts.l	pr,@-r15
+ 807b114:	43 51       	mov.l	@(12,r4),r1
+ 807b116:	f8 7f       	add	#-8,r15
+ 807b118:	18 21       	tst	r1,r1
+ 807b11a:	2d 8d       	bt.s	0x807b178
+ 807b11c:	f3 6e       	mov	r15,r14
+ 807b11e:	44 51       	mov.l	@(16,r4),r1
+ 807b120:	00 ec       	mov	#0,r12
+ 807b122:	12 3c       	cmp/hs	r1,r12
+ 807b124:	28 8d       	bt.s	0x807b178
+ 807b126:	01 ed       	mov	#1,r13
+ 807b128:	c2 2e       	mov.l	r12,@r14
+ 807b12a:	c1 1e       	mov.l	r12,@(4,r14)
+ 807b12c:	e1 51       	mov.l	@(4,r14),r1
+ 807b12e:	83 59       	mov.l	@(12,r8),r9
+ 807b130:	2e 97       	mov.w	0x807b190,r7	! 0x300
+ 807b132:	1c 39       	add	r1,r9
+ 807b134:	81 51       	mov.l	@(4,r8),r1
+ 807b136:	10 3c       	cmp/eq	r1,r12
+ 807b138:	01 8d       	bt.s	0x807b13e
+ 807b13a:	00 ed       	mov	#0,r13
+ 807b13c:	29 97       	mov.w	0x807b192,r7	! 0x100
+ 807b13e:	15 d0       	mov.l	0x807b194,r0	! 0x807af5c   ; text? 0x807af5c
+ 807b140:	b3 65       	mov	r11,r5
+ 807b142:	82 64       	mov.l	@r8,r4
+ 807b144:	0b 40       	jsr	@r0
+ 807b146:	a3 66       	mov	r10,r6
+ 807b148:	01 19       	mov.l	r0,@(4,r9)
+ 807b14a:	e2 61       	mov.l	@r14,r1
+ 807b14c:	83 52       	mov.l	@(12,r8),r2
+ 807b14e:	1c 32       	add	r1,r2
+ 807b150:	21 51       	mov.l	@(4,r2),r1
+ 807b152:	18 21       	tst	r1,r1
+ 807b154:	04 8d       	bt.s	0x807b160
+ 807b156:	e1 51       	mov.l	@(4,r14),r1
+ 807b158:	a2 22       	mov.l	r10,@r2
+ 807b15a:	ac 3b       	add	r10,r11
+ 807b15c:	01 ed       	mov	#1,r13
+ 807b15e:	e1 51       	mov.l	@(4,r14),r1
+ 807b160:	01 7c       	add	#1,r12
+ 807b162:	08 71       	add	#8,r1
+ 807b164:	11 1e       	mov.l	r1,@(4,r14)
+ 807b166:	e2 61       	mov.l	@r14,r1
+ 807b168:	08 71       	add	#8,r1
+ 807b16a:	12 2e       	mov.l	r1,@r14
+ 807b16c:	84 51       	mov.l	@(16,r8),r1
+ 807b16e:	12 3c       	cmp/hs	r1,r12
+ 807b170:	02 8d       	bt.s	0x807b178
+ 807b172:	d8 2d       	tst	r13,r13
+ 807b174:	db 8f       	bf.s	0x807b12e
+ 807b176:	e1 51       	mov.l	@(4,r14),r1
+ 807b178:	08 7e       	add	#8,r14
+ 807b17a:	d3 60       	mov	r13,r0
+ 807b17c:	e3 6f       	mov	r14,r15
+ 807b17e:	26 4f       	lds.l	@r15+,pr
+ 807b180:	f6 6e       	mov.l	@r15+,r14
+ 807b182:	f6 6d       	mov.l	@r15+,r13
+ 807b184:	f6 6c       	mov.l	@r15+,r12
+ 807b186:	f6 6b       	mov.l	@r15+,r11
+ 807b188:	f6 6a       	mov.l	@r15+,r10
+ 807b18a:	f6 69       	mov.l	@r15+,r9
+ 807b18c:	0b 00       	rts	
+ 807b18e:	f6 68       	mov.l	@r15+,r8
+ 807b190:	00 03       	.word 0x0300
+ 807b192:	00 01       	.word 0x0100
+ 807b194:	5c af       	bra	0x807b050
+ 807b196:	07 08       	mul.l	r0,r8
+ 807b198:	86 2f       	mov.l	r8,@-r15
+ 807b19a:	43 68       	mov	r4,r8
+ 807b19c:	e6 2f       	mov.l	r14,@-r15
+ 807b19e:	03 e1       	mov	#3,r1
+ 807b1a0:	22 4f       	sts.l	pr,@-r15
+ 807b1a2:	0c d0       	mov.l	0x807b1d4,r0	! 0x807454c   ; IMPORT _Znaj
+ 807b1a4:	f3 6e       	mov	r15,r14
+ 807b1a6:	44 54       	mov.l	@(16,r4),r4
+ 807b1a8:	0b 40       	jsr	@r0
+ 807b1aa:	1d 44       	shld	r1,r4
+ 807b1ac:	08 20       	tst	r0,r0
+ 807b1ae:	0c 89       	bt	0x807b1ca
+ 807b1b0:	84 54       	mov.l	@(16,r8),r4
+ 807b1b2:	03 e2       	mov	#3,r2
+ 807b1b4:	2d 44       	shld	r2,r4
+ 807b1b6:	0c 34       	add	r0,r4
+ 807b1b8:	40 30       	cmp/eq	r4,r0
+ 807b1ba:	06 8d       	bt.s	0x807b1ca
+ 807b1bc:	03 61       	mov	r0,r1
+ 807b1be:	00 e2       	mov	#0,r2
+ 807b1c0:	21 11       	mov.l	r2,@(4,r1)
+ 807b1c2:	22 21       	mov.l	r2,@r1
+ 807b1c4:	08 71       	add	#8,r1
+ 807b1c6:	40 31       	cmp/eq	r4,r1
+ 807b1c8:	fa 8b       	bf	0x807b1c0
+ 807b1ca:	e3 6f       	mov	r14,r15
+ 807b1cc:	26 4f       	lds.l	@r15+,pr
+ 807b1ce:	f6 6e       	mov.l	@r15+,r14
+ 807b1d0:	0b 00       	rts	
+ 807b1d2:	f6 68       	mov.l	@r15+,r8
+ 807b1d4:	4c 45       	shad	r4,r5
+ 807b1d6:	07 08       	mul.l	r0,r8

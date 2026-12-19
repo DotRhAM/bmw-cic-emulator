@@ -1,0 +1,52 @@
+--- a/target/sh4/helper.c	2026-12-19 00:26:25
++++ b/target/sh4/helper.c	2026-12-18 23:55:59
+@@ -283,18 +283,46 @@
+  * covers the whole entry (64K/1M pages span many 4K softmmu pages; the old
+  * code flushed only the first one).  e->size is not set by memory-mapped
+  * data-array writes, so use the larger of it and the size from SZ.
++ */
++/*
++ * The softmmu indexes that can hold a page made from entry e.  A fill goes
++ * through the current ASID's slot and matches e only if e is shared, has
++ * that ASID, or ASIDs are ignored (MMUCR.SV, privileged); a slot keeps its
++ * ASID until it is flushed for reuse, and an SV change flushes everything.
++ * So a private entry lives in at most the one slot of its ASID (plus a
++ * still untagged slot), and the guest's TLB-miss handler, which replaces
++ * such an entry on every miss, need not flush the other slots.
+  */
++static uint16_t tlb_entry_idxmap(CPUSH4State *env, const tlb_t *e)
++{
++    uint16_t map = 0;
++    int s;
++
++    if (e->sh || (env->mmucr & MMUCR_SV)) {
++        return SH4_MMU_IDX_MASK;
++    }
++    for (s = 0; s < SH4_ASID_SLOTS; s++) {
++        if (env->slot_asid[s] == 0 || env->slot_asid[s] == e->asid + 1) {
++            map |= 3u << (2 * s);
++        }
++    }
++    return map;
++}
++
+ void cpu_sh4_flush_tlb_entry(CPUSH4State *env, const tlb_t *e)
+ {
+     CPUState *cs = env_cpu(env);
+     vaddr len = MAX(tlb_sz_bytes(e->sz), e->size);
+     vaddr start = ((vaddr)e->vpn << 10) & ~(len - 1);
++    uint16_t idxmap = tlb_entry_idxmap(env, e);
+ 
++    if (!idxmap) {
++        return;
++    }
+     if (len <= TARGET_PAGE_SIZE) {
+-        tlb_flush_page_by_mmuidx(cs, start & TARGET_PAGE_MASK,
+-                                 SH4_MMU_IDX_MASK);
++        tlb_flush_page_by_mmuidx(cs, start & TARGET_PAGE_MASK, idxmap);
+     } else {
+-        tlb_flush_range_by_mmuidx(cs, start, len, SH4_MMU_IDX_MASK, 32);
++        tlb_flush_range_by_mmuidx(cs, start, len, idxmap, 32);
+     }
+ }
+ 

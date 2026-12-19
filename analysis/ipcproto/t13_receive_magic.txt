@@ -1,0 +1,70 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+083961e0 <.data>:
+ 83961e0:	e3 64       	mov	r14,r4
+ 83961e2:	80 61       	mov.b	@r8,r1
+ 83961e4:	7f eb       	mov	#127,r11
+ 83961e6:	5d 90       	mov.w	0x83962a4,r0
+ 83961e8:	02 e8       	mov	#2,r8
+ 83961ea:	1c 62       	extu.b	r1,r2
+ 83961ec:	e3 61       	mov	r14,r1
+ 83961ee:	05 71       	add	#5,r1
+ 83961f0:	26 0e       	mov.l	r2,@(r0,r14)
+ 83961f2:	10 60       	mov.b	@r1,r0
+ 83961f4:	ff e1       	mov	#-1,r1
+ 83961f6:	52 93       	mov.w	0x839629e,r3
+ 83961f8:	0c 60       	extu.b	r0,r0
+ 83961fa:	09 2b       	and	r0,r11
+ 83961fc:	b8 2b       	tst	r11,r11
+ 83961fe:	80 c9       	and	#-128,r0
+ 8396200:	1a 62       	negc	r1,r2
+ 8396202:	87 3d       	cmp/gt	r8,r13
+ 8396204:	ec 33       	add	r14,r3
+ 8396206:	29 01       	movt	r1
+ 8396208:	18 22       	tst	r1,r2
+ 839620a:	02 8f       	bf.s	0x8396212
+ 839620c:	04 13       	mov.l	r0,@(16,r3)
+ 839620e:	86 a0       	bra	0x839631e
+ 8396210:	09 00       	nop	
+ 8396212:	49 90       	mov.w	0x83962a8,r0
+ 8396214:	00 e1       	mov	#0,r1
+ 8396216:	e3 6c       	mov	r14,r12
+ 8396218:	04 7c       	add	#4,r12
+ 839621a:	16 0e       	mov.l	r1,@(r0,r14)
+ 839621c:	83 60       	mov	r8,r0
+ 839621e:	cc 01       	mov.b	@(r0,r12),r1
+ 8396220:	01 78       	add	#1,r8
+ 8396222:	1c 69       	extu.b	r1,r9
+ 8396224:	83 67       	mov	r8,r7
+ 8396226:	cc 37       	add	r12,r7
+ 8396228:	73 61       	mov	r7,r1
+ 839622a:	9c 31       	add	r9,r1
+ 839622c:	10 60       	mov.b	@r1,r0
+ 839622e:	fa 88       	cmp/eq	#-6,r0
+ 8396230:	2d 8f       	bf.s	0x839628e
+ 8396232:	01 71       	add	#1,r1
+ 8396234:	10 60       	mov.b	@r1,r0
+ 8396236:	de 88       	cmp/eq	#-34,r0
+ 8396238:	29 8f       	bf.s	0x839628e
+ 839623a:	00 e5       	mov	#0,r5
+ 839623c:	2e 90       	mov.w	0x839629c,r0
+ 839623e:	93 66       	mov	r9,r6
+ 8396240:	ee 01       	mov.l	@(r0,r14),r1
+ 8396242:	1f 54       	mov.l	@(60,r1),r4
+ 8396244:	42 61       	mov.l	@r4,r1
+ 8396246:	12 60       	mov.l	@r1,r0
+ 8396248:	0b 40       	jsr	@r0
+ 839624a:	00 ea       	mov	#0,r10
+ 839624c:	08 20       	tst	r0,r0
+ 839624e:	43 89       	bt	0x83962d8
+ 8396250:	1d d1       	mov.l	0x83962c8,r1   ; text? 0x8076b20
+ 8396252:	0b 41       	jsr	@r1
+ 8396254:	01 e4       	mov	#1,r4
+ 8396256:	a3 61       	mov	r10,r1
+ 8396258:	01 71       	add	#1,r1
+ 839625a:	1c 6a       	extu.b	r1,r10
+ 839625c:	a3 60       	mov	r10,r0
+ 839625e:	32 88       	cmp/eq	#50,r0

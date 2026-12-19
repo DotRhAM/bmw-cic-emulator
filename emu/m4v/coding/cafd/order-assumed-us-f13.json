@@ -1,0 +1,18 @@
+{
+ "label": "US-market F13 650i 2012 typical (ASSUMED, not this car's FA)",
+ "assumed": true,
+ "series": "F13",
+ "type_key": "UNKNOWN-ASSUMED",
+ "market": "US",
+ "country": "us",
+ "sa": [
+  "609",
+  "6FL",
+  "6AK",
+  "X-SDARS",
+  "X-COMBOX",
+  "X-WIDE-DISPLAY",
+  "X-DVD-DRIVE",
+  "X-ONLINE"
+ ]
+}

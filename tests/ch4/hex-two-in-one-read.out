@@ -1,0 +1,4 @@
+PCH4 hexread n=41 running_total=0
+PCH4 hex d1 02 0e 00 00 05 00 02 1f 0c 00 03 00 ff 0a 05 
+PCH4 hex 0d fa de 13 00 00 05 00 02 20 0c 00 08 00 ff 00 
+PCH4 hex 00 01 01 00 00 00 00 fa de 

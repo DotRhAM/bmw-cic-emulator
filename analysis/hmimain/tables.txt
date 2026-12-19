@@ -1,0 +1,326 @@
+# tables.txt - key vtables in the HmiMain carve (slot 0 = vtable+8)
+# regenerate: python3 vtable.py <addr>   (etexts in analysis/hmimain/README.md)
+
+### 0x0922eabc  _ZTV9COSSocket
+vtable 0x0922eabc  (offset-to-top=0, typeinfo=0x0922eae8)
+  slot 0   (+0x08)  0x08d6d1dc  
+  slot 1   (+0x0c)  0x08d6d21c  
+  slot 2   (+0x10)  0x08d6dae8  
+  slot 3   (+0x14)  0x08d6d310  
+  slot 4   (+0x18)  0x08d6da00  
+  slot 5   (+0x1c)  0x08d6da16  
+  slot 6   (+0x20)  0x08d6d61c  
+  slot 7   (+0x24)  0x08d6d724  
+  slot 8   (+0x28)  0x08d6d7d0  
+  slot 9   (+0x2c)  0x09274588  
+  slot 10  (+0x30)  0x09127834  
+  slot 11  (+0x34)  0x0922eba8  
+  slot 12  (+0x38)  0x00000000
+  slot 13  (+0x3c)  0x00000000
+
+
+### 0x09249194  _ZTV15IHmiCommAdapter
+vtable 0x09249194  (offset-to-top=0, typeinfo=_ZTI15IHmiCommAdapter)
+  slot 0   (+0x08)  0x08f3a37c  
+  slot 1   (+0x0c)  0x08f3a43c  
+  slot 2   (+0x10)  0x08f3a8a4  
+  slot 3   (+0x14)  0x08f3a8b4  
+  slot 4   (+0x18)  0x081f2554  __cxa_pure_virtual
+  slot 5   (+0x1c)  0x081f2554  __cxa_pure_virtual
+  slot 6   (+0x20)  0x08f3a8c6  
+  slot 7   (+0x24)  0x081f2554  __cxa_pure_virtual
+  slot 8   (+0x28)  0x08f3a63c  
+  slot 9   (+0x2c)  0x081f2554  __cxa_pure_virtual
+  slot 10  (+0x30)  0x081f2554  __cxa_pure_virtual
+  slot 11  (+0x34)  0x08dbd36c  
+  slot 12  (+0x38)  0x09274638  
+  slot 13  (+0x3c)  0x0916a878  
+
+
+### 0x09236eac  _ZTV15CommAdapterBase
+vtable 0x09236eac  (offset-to-top=0, typeinfo=0x09236ed0)
+  slot 0   (+0x08)  0x08e5f854  
+  slot 1   (+0x0c)  0x08e5f8a4  
+  slot 2   (+0x10)  0x081f2554  __cxa_pure_virtual
+  slot 3   (+0x14)  0x081f2554  __cxa_pure_virtual
+  slot 4   (+0x18)  0x081f2554  __cxa_pure_virtual
+  slot 5   (+0x1c)  0x081f2554  __cxa_pure_virtual
+  slot 6   (+0x20)  0x08e605e4  
+  slot 7   (+0x24)  0x09274608  
+  slot 8   (+0x28)  0x091529c4  
+  slot 9   (+0x2c)  0x00000000
+  slot 10  (+0x30)  0x09236f74  
+  slot 11  (+0x34)  0x08e616a4  
+  slot 12  (+0x38)  0x08e618a0  
+  slot 13  (+0x3c)  0x081f18c0  _ZN3bmw9PluginApp5startEv
+
+
+### 0x09236df4  _ZTV17CLocalCommAdapter
+vtable 0x09236df4  (offset-to-top=0, typeinfo=0x09236e80)
+  slot 0   (+0x08)  0x08e5f5e0  
+  slot 1   (+0x0c)  0x08e5f568  
+  slot 2   (+0x10)  0x08f3a8a4  
+  slot 3   (+0x14)  0x08f3a8b4  
+  slot 4   (+0x18)  0x08e5eee4  
+  slot 5   (+0x1c)  0x08e5ef0c  
+  slot 6   (+0x20)  0x08e5ef34  
+  slot 7   (+0x24)  0x08e5ef44  
+  slot 8   (+0x28)  0x08f3a63c  
+  slot 9   (+0x2c)  0x08e5efec  
+  slot 10  (+0x30)  0x08e5f2d0  
+  slot 11  (+0x34)  0x08e5f548  
+  slot 12  (+0x38)  0x08e5e0f8  
+  slot 13  (+0x3c)  0x08e5e374  
+
+
+### 0x09180cf8  _ZTV19CMOSTHmiCommAdapter
+vtable 0x09180cf8  (offset-to-top=0, typeinfo=_ZTI19CMOSTHmiCommAdapter)
+  slot 0   (+0x08)  0x082a2d7c  
+  slot 1   (+0x0c)  0x082a2dbc  
+  slot 2   (+0x10)  0x08f3a8a4  
+  slot 3   (+0x14)  0x08f3a8b4  
+  slot 4   (+0x18)  0x082a37a0  
+  slot 5   (+0x1c)  0x082a3834  
+  slot 6   (+0x20)  0x08f3a8c6  
+  slot 7   (+0x24)  0x082a30fc  
+  slot 8   (+0x28)  0x08f3a63c  
+  slot 9   (+0x2c)  0x082a386c  
+  slot 10  (+0x30)  0x082a3974  
+  slot 11  (+0x34)  0x082a415c  
+  slot 12  (+0x38)  0x00000000
+  slot 13  (+0x3c)  0x09180d4c  
+
+
+### 0x09236d28  _ZTVN3bmw19IPluginAppConnectorE
+vtable 0x09236d28  (offset-to-top=0, typeinfo=_ZTIN3bmw19IPluginAppConnectorE)
+  slot 0   (+0x08)  0x08e5cab8  _ZN3bmw19IPluginAppConnectorD1Ev
+  slot 1   (+0x0c)  0x08e5ca88  _ZN3bmw19IPluginAppConnectorD0Ev
+  slot 2   (+0x10)  0x081f2554  __cxa_pure_virtual
+  slot 3   (+0x14)  0x081f2554  __cxa_pure_virtual
+  slot 4   (+0x18)  0x081f2554  __cxa_pure_virtual
+  slot 5   (+0x1c)  0x081f2554  __cxa_pure_virtual
+  slot 6   (+0x20)  0x081f2554  __cxa_pure_virtual
+  slot 7   (+0x24)  0x081f2554  __cxa_pure_virtual
+  slot 8   (+0x28)  0x081f2554  __cxa_pure_virtual
+  slot 9   (+0x2c)  0x081f2554  __cxa_pure_virtual
+  slot 10  (+0x30)  0x081f2554  __cxa_pure_virtual
+  slot 11  (+0x34)  0x081f2554  __cxa_pure_virtual
+  slot 12  (+0x38)  0x081f2554  __cxa_pure_virtual
+  slot 13  (+0x3c)  0x081f2554  __cxa_pure_virtual
+
+
+### 0x09236c84  _ZTV24CLocalPluginAppConnector
+vtable 0x09236c84  (offset-to-top=0, typeinfo=0x09236dd4)
+  slot 0   (+0x08)  0x08e5be3c  
+  slot 1   (+0x0c)  0x08e5be88  
+  slot 2   (+0x10)  0x08e5bedc  
+  slot 3   (+0x14)  0x08e5bef2  
+  slot 4   (+0x18)  0x08e5bf08  
+  slot 5   (+0x1c)  0x08e5bf1e  
+  slot 6   (+0x20)  0x08e5bf34  
+  slot 7   (+0x24)  0x08e5bfa4  
+  slot 8   (+0x28)  0x08e5c014  
+  slot 9   (+0x2c)  0x08e5c084  
+  slot 10  (+0x30)  0x08e5c0f4  
+  slot 11  (+0x34)  0x08e5c164  
+  slot 12  (+0x38)  0x08e5c1d4  
+  slot 13  (+0x3c)  0x08e5c244  
+
+
+### 0x09236bcc  _ZTV16ManagedPluginApp
+vtable 0x09236bcc  (offset-to-top=0, typeinfo=0x09236c28)
+  slot 0   (+0x08)  0x08e58f60  
+  slot 1   (+0x0c)  0x08e59028  
+  slot 2   (+0x10)  0x08e59dc8  
+  slot 3   (+0x14)  0xffffffe8  
+  slot 4   (+0x18)  0x09236c28  
+  slot 5   (+0x1c)  0x08e58f50  
+  slot 6   (+0x20)  0x08e59018  
+  slot 7   (+0x24)  0x08e59db8  
+  slot 8   (+0x28)  0x00000000
+  slot 9   (+0x2c)  0x09236c20  
+  slot 10  (+0x30)  0x08e5b724  
+  slot 11  (+0x34)  0x08e5b6f4  
+  slot 12  (+0x38)  0x081f2554  __cxa_pure_virtual
+  slot 13  (+0x3c)  0x00000000
+
+
+### 0x0922b4c0  _ZTV17CSvcFunctionProxy
+vtable 0x0922b4c0  (offset-to-top=0, typeinfo=_ZTI17CSvcFunctionProxy)
+  slot 0   (+0x08)  0x08d1af38  
+  slot 1   (+0x0c)  0x08d1b000  
+  slot 2   (+0x10)  0x08d1b0d0  
+  slot 3   (+0x14)  0x08d1a4a0  
+  slot 4   (+0x18)  0x08d1a660  
+  slot 5   (+0x1c)  0x08d1a674  
+  slot 6   (+0x20)  0x08d1b978  
+  slot 7   (+0x24)  0x08d1a6b4  
+  slot 8   (+0x28)  0x08d1a6c4  
+  slot 9   (+0x2c)  0x08d1bb84  
+  slot 10  (+0x30)  0x08d1bbc8  
+  slot 11  (+0x34)  0x08d1aafc  
+  slot 12  (+0x38)  0x08d1b92c  
+  slot 13  (+0x3c)  0x08d1b5f0  
+
+
+### 0x09206028  
+vtable 0x09206028  (offset-to-top=147962756, typeinfo=0x08d1bbc8)
+  slot 0   (+0x08)  0x08d1aafc  
+  slot 1   (+0x0c)  0x08d1b92c  
+  slot 2   (+0x10)  0x08d1b5f0  
+  slot 3   (+0x14)  0x08d1b760  
+  slot 4   (+0x18)  0x00000000
+  slot 5   (+0x1c)  0x092061c4  
+  slot 6   (+0x20)  0x08b55364  
+  slot 7   (+0x24)  0x08b55324  
+  slot 8   (+0x28)  0x08d1b0d0  
+  slot 9   (+0x2c)  0x08d1a4a0  
+  slot 10  (+0x30)  0x08d1a660  
+  slot 11  (+0x34)  0x08d1a674  
+  slot 12  (+0x38)  0x08d1b978  
+  slot 13  (+0x3c)  0x08d1a6b4  
+
+
+### 0x09206040  _ZTV15CSvcRecordProxy
+vtable 0x09206040  (offset-to-top=0, typeinfo=0x092061c4)
+  slot 0   (+0x08)  0x08b55364  
+  slot 1   (+0x0c)  0x08b55324  
+  slot 2   (+0x10)  0x08d1b0d0  
+  slot 3   (+0x14)  0x08d1a4a0  
+  slot 4   (+0x18)  0x08d1a660  
+  slot 5   (+0x1c)  0x08d1a674  
+  slot 6   (+0x20)  0x08d1b978  
+  slot 7   (+0x24)  0x08d1a6b4  
+  slot 8   (+0x28)  0x08d1a6c4  
+  slot 9   (+0x2c)  0x08d1bb84  
+  slot 10  (+0x30)  0x08d1bbc8  
+  slot 11  (+0x34)  0x08d1aafc  
+  slot 12  (+0x38)  0x08d1b92c  
+  slot 13  (+0x3c)  0x08d1b5f0  
+
+
+### 0x09206138  
+vtable 0x09206138  (offset-to-top=147962756, typeinfo=0x08d1bbc8)
+  slot 0   (+0x08)  0x08d1aafc  
+  slot 1   (+0x0c)  0x08d1b92c  
+  slot 2   (+0x10)  0x08d1b5f0  
+  slot 3   (+0x14)  0x08d1b760  
+  slot 4   (+0x18)  0x00000000
+  slot 5   (+0x1c)  0x09206194  
+  slot 6   (+0x20)  0x08b551a4  
+  slot 7   (+0x24)  0x08b55164  
+  slot 8   (+0x28)  0x08d1b0d0  
+  slot 9   (+0x2c)  0x08d1a4a0  
+  slot 10  (+0x30)  0x08d1a660  
+  slot 11  (+0x34)  0x08d1a674  
+  slot 12  (+0x38)  0x08d1b978  
+  slot 13  (+0x3c)  0x08d1a6b4  
+
+
+### 0x092063bc  
+vtable 0x092063bc  (offset-to-top=147962756, typeinfo=0x08d1bbc8)
+  slot 0   (+0x08)  0x08d1aafc  
+  slot 1   (+0x0c)  0x08d1b92c  
+  slot 2   (+0x10)  0x08d1b5f0  
+  slot 3   (+0x14)  0x08d1b760  
+  slot 4   (+0x18)  0x09274588  
+  slot 5   (+0x1c)  0x091028d8  
+  slot 6   (+0x20)  0x09206194  
+  slot 7   (+0x24)  0x00000000
+  slot 8   (+0x28)  0x09206528  
+  slot 9   (+0x2c)  0x08b5798c  
+  slot 10  (+0x30)  0x08b57940  
+  slot 11  (+0x34)  0x08d1b0d0  
+  slot 12  (+0x38)  0x08d1a4a0  
+  slot 13  (+0x3c)  0x08d1a660  
+
+
+### 0x0922b924  _ZTV16CSvcProxyManager
+vtable 0x0922b924  (offset-to-top=0, typeinfo=0x0922b94c)
+  slot 0   (+0x08)  0x08d28a48  
+  slot 1   (+0x0c)  0x08d28abc  
+  slot 2   (+0x10)  0x00000000
+  slot 3   (+0x14)  0x0922b944  
+  slot 4   (+0x18)  0x08d29868  
+  slot 5   (+0x1c)  0x08d2a200  
+  slot 6   (+0x20)  0x09274608  
+  slot 7   (+0x24)  0x0911c270  
+  slot 8   (+0x28)  0x09274588  
+  slot 9   (+0x2c)  0x0911c288  
+  slot 10  (+0x30)  0x0922eb3c  
+  slot 11  (+0x34)  0x00000000
+  slot 12  (+0x38)  0x0922b99c  
+  slot 13  (+0x3c)  0x08d2a304  
+
+
+### 0x0922b6f4  _ZTV21CSvcNotificationEvent
+vtable 0x0922b6f4  (offset-to-top=0, typeinfo=_ZTI21CSvcNotificationEvent)
+  slot 0   (+0x08)  0x08d25884  
+  slot 1   (+0x0c)  0x08d25838  
+  slot 2   (+0x10)  0x08d24788  
+  slot 3   (+0x14)  0x08d247dc  
+  slot 4   (+0x18)  0x08d24a44  
+  slot 5   (+0x1c)  0x08d24a84  
+  slot 6   (+0x20)  0x08d25808  
+  slot 7   (+0x24)  0x08d24b14  
+  slot 8   (+0x28)  0x08d24ac4  
+  slot 9   (+0x2c)  0x08d24aec  
+  slot 10  (+0x30)  0x00000000
+  slot 11  (+0x34)  0x0922b764  
+  slot 12  (+0x38)  0x08d258c8  
+  slot 13  (+0x3c)  0x08d258f8  
+
+
+### 0x09207c04  _ZTVN18CPxyAuxiliaryInput9CA4AStateE
+vtable 0x09207c04  (offset-to-top=0, typeinfo=0x09208a6c)
+  slot 0   (+0x08)  0x08b70e1c  
+  slot 1   (+0x0c)  0x08b70dd0  
+  slot 2   (+0x10)  0x08d1b0d0  
+  slot 3   (+0x14)  0x08d1a4a0  
+  slot 4   (+0x18)  0x08d1a660  
+  slot 5   (+0x1c)  0x08d1a674  
+  slot 6   (+0x20)  0x08b6aa20  
+  slot 7   (+0x24)  0x08d1a6b4  
+  slot 8   (+0x28)  0x08d1a6c4  
+  slot 9   (+0x2c)  0x08d1bb84  
+  slot 10  (+0x30)  0x08d1bbc8  
+  slot 11  (+0x34)  0x08d1aafc  
+  slot 12  (+0x38)  0x08d1b92c  
+  slot 13  (+0x3c)  0x08d1b5f0  
+
+
+### 0x092284c0  _ZTV13CPxyVideoSink
+vtable 0x092284c0  (offset-to-top=0, typeinfo=_ZTI13CPxyVideoSink)
+  slot 0   (+0x08)  0x08ce66f4  
+  slot 1   (+0x0c)  0x08ce6894  
+  slot 2   (+0x10)  0x08ce3754  
+  slot 3   (+0x14)  0x08ce3778  
+  slot 4   (+0x18)  0x08ce3368  
+  slot 5   (+0x1c)  0x08d0dd18  
+  slot 6   (+0x20)  0x08d172b0  
+  slot 7   (+0x24)  0x08d17314  
+  slot 8   (+0x28)  0x08d173d8  
+  slot 9   (+0x2c)  0x08d0dd28  
+  slot 10  (+0x30)  0xfffffffc  
+  slot 11  (+0x34)  0x092285f0  _ZTI13CPxyVideoSink
+  slot 12  (+0x38)  0x08ce66e4  
+  slot 13  (+0x3c)  0x08ce6884  
+
+
+### 0x09227e94  _ZTVN25CPxyVideoConnectionMaster21CBuildVideoConnectionE
+vtable 0x09227e94  (offset-to-top=0, typeinfo=0x09227f3c)
+  slot 0   (+0x08)  0x08ce277c  
+  slot 1   (+0x0c)  0x08ce272c  
+  slot 2   (+0x10)  0x08d1b0d0  
+  slot 3   (+0x14)  0x08d1a4a0  
+  slot 4   (+0x18)  0x08d1a660  
+  slot 5   (+0x1c)  0x08d1a674  
+  slot 6   (+0x20)  0x08ce167c  
+  slot 7   (+0x24)  0x08d1a6b4  
+  slot 8   (+0x28)  0x08d1a6c4  
+  slot 9   (+0x2c)  0x08d1bb84  
+  slot 10  (+0x30)  0x08d1bbc8  
+  slot 11  (+0x34)  0x08d1aafc  
+  slot 12  (+0x38)  0x08d1b92c  
+  slot 13  (+0x3c)  0x08d1b5f0  
+

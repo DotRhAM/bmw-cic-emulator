@@ -1,0 +1,30 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807af5c <.data>:
+ 807af5c:	e6 2f       	mov.l	r14,@-r15
+ 807af5e:	22 4f       	sts.l	pr,@-r15
+ 807af60:	09 d0       	mov.l	0x807af88,r0	! 0x804715c   ; IMPORT mmap
+ 807af62:	f3 6e       	mov	r15,r14
+ 807af64:	f8 7f       	add	#-8,r15
+ 807af66:	42 2f       	mov.l	r4,@r15
+ 807af68:	00 e4       	mov	#0,r4
+ 807af6a:	51 1f       	mov.l	r5,@(4,r15)
+ 807af6c:	63 65       	mov	r6,r5
+ 807af6e:	73 66       	mov	r7,r6
+ 807af70:	0b 40       	jsr	@r0
+ 807af72:	01 e7       	mov	#1,r7
+ 807af74:	ff 88       	cmp/eq	#-1,r0
+ 807af76:	03 61       	mov	r0,r1
+ 807af78:	0a 30       	subc	r0,r0
+ 807af7a:	07 60       	not	r0,r0
+ 807af7c:	19 20       	and	r1,r0
+ 807af7e:	08 7f       	add	#8,r15
+ 807af80:	e3 6f       	mov	r14,r15
+ 807af82:	26 4f       	lds.l	@r15+,pr
+ 807af84:	0b 00       	rts	
+ 807af86:	f6 6e       	mov.l	@r15+,r14
+ 807af88:	5c 71       	add	#92,r1
+ 807af8a:	04 08       	mov.b	r0,@(r0,r8)

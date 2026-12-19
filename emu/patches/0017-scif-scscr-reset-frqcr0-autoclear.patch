@@ -1,0 +1,43 @@
+Subject: [PATCH 17] sh7785: SCSCR resets to 0 (no pretend TE); FRQCR0 auto-clears
+
+SH7785 Hardware Manual (REJ09B0261):
+- SCSCR resets to H'0000 on all channels (PDF p. 1075). The model's reset
+  value 0x20 (TE set "so early printk works") is an SH7750 convenience; it
+  now applies to the SH7750 SCIF only. m1 boots unchanged (the startup and
+  devc-sersci enable TE themselves).
+- FRQCR0 (H'FFC80000): the written code H'CF reads as 0 and FRQE clears by
+  itself once the frequency-change sequence has run (PDF p. 773). The model
+  used to read back the written word, so a guest polling FRQE would hang.
+Plain diff -u against the tree after 0016; apply with patch -p1.
+
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -388,7 +388,12 @@
+     hwaddr addr = ONCHIP_BASE + offs;
+ 
+     if (addr == CPG_FRQCR_ADDR) {
+-        s->frqcr = val;
++        /*
++         * FRQCR0: write H'CF in bits 31-24 and FRQE; the frequency change
++         * sequence runs and the register clears itself, so it always
++         * reads 0 (manual PDF p. 773).  (Used to read back the written value.)
++         */
++        s->frqcr = 0;
+         return;
+     }
+     sh7785_unimp("on-chip", size, addr, val, true);
+--- a/hw/char/sh_serial.c
++++ b/hw/char/sh_serial.c
+@@ -494,7 +494,11 @@
+ 
+     s->smr = 0;
+     s->brr = 0xff;
+-    s->scr = 1 << 5; /* pretend that TX is enabled so early printk works */
++    /*
++     * SH7750 SCIF: pretend that TX is enabled so early printk works.  SH7785
++     * SCSCR resets to H'0000 (manual PDF p. 1075).
++     */
++    s->scr = (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 0 : 1 << 5;
+     s->sptr = 0;
+ 
+     if (s->feat & SH_SERIAL_FEAT_SCIF) {

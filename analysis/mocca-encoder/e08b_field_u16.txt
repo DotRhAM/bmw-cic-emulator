@@ -1,0 +1,22 @@
+
+/work/mocca_enc_ptrppwz_.bin:     file format binary
+
+Disassembly of section .data:
+
+080528ea <.data>:
+ 80528ea:	86 2f       	mov.l	r8,@-r15
+ 80528ec:	02 e6       	mov	#2,r6
+ 80528ee:	e6 2f       	mov.l	r14,@-r15
+ 80528f0:	43 68       	mov	r4,r8
+ 80528f2:	22 4f       	sts.l	pr,@-r15
+ 80528f4:	42 61       	mov.l	@r4,r1
+ 80528f6:	15 50       	mov.l	@(20,r1),r0
+ 80528f8:	0b 40       	jsr	@r0
+ 80528fa:	f3 6e       	mov	r15,r14
+ 80528fc:	83 60       	mov	r8,r0
+ 80528fe:	e3 6f       	mov	r14,r15
+ 8052900:	26 4f       	lds.l	@r15+,pr
+ 8052902:	f6 6e       	mov.l	@r15+,r14
+ 8052904:	0b 00       	rts	
+ 8052906:	f6 68       	mov.l	@r15+,r8
+ 8052908:	86 2f       	mov.l	r8,@-r15

@@ -1,0 +1,30 @@
+
+/work/mocca_enc_sja5v0m8.bin:     file format binary
+
+Disassembly of section .data:
+
+08073b78 <.data>:
+ 8073b78:	86 2f       	mov.l	r8,@-r15
+ 8073b7a:	53 68       	mov	r5,r8
+ 8073b7c:	96 2f       	mov.l	r9,@-r15
+ 8073b7e:	0c 75       	add	#12,r5
+ 8073b80:	e6 2f       	mov.l	r14,@-r15
+ 8073b82:	43 69       	mov	r4,r9
+ 8073b84:	09 d0       	mov.l	0x8073bac,r0   ; text? 0x805ff8e
+ 8073b86:	22 4f       	sts.l	pr,@-r15
+ 8073b88:	0b 40       	jsr	@r0
+ 8073b8a:	f3 6e       	mov	r15,r14
+ 8073b8c:	83 56       	mov.l	@(12,r8),r6
+ 8073b8e:	68 26       	tst	r6,r6
+ 8073b90:	05 89       	bt	0x8073b9e
+ 8073b92:	92 62       	mov.l	@r9,r2
+ 8073b94:	93 64       	mov	r9,r4
+ 8073b96:	82 51       	mov.l	@(8,r8),r1
+ 8073b98:	25 50       	mov.l	@(20,r2),r0
+ 8073b9a:	0b 40       	jsr	@r0
+ 8073b9c:	12 55       	mov.l	@(8,r1),r5
+ 8073b9e:	93 60       	mov	r9,r0
+ 8073ba0:	e3 6f       	mov	r14,r15
+ 8073ba2:	26 4f       	lds.l	@r15+,pr
+ 8073ba4:	f6 6e       	mov.l	@r15+,r14
+ 8073ba6:	f6 69       	mov.l	@r15+,r9

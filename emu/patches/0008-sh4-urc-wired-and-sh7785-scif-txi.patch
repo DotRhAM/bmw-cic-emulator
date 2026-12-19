@@ -1,0 +1,142 @@
+Subject: [PATCH 8/8] sh4: UTLB URC must not reach URB; sh7785 SCIF TXI follows TDFE
+
+1. target/sh4/helper.c increment_urc(): with MMUCR.URB > 0 the entries
+   URB..63 are wired. URC was allowed to count up to URB inclusive, so the
+   random replacement of an ordinary LDTLB eventually overwrote the first
+   wired entry (procnto wires the syspage and cpupage at 62/63 with URB=62;
+   the cpupage mapping at 0x7bff0000 vanished -> every user process
+   SIGSEGV'd on its first cpupage access). URC now wraps to 0 before it
+   reaches URB.
+2. hw/char/sh_serial.c (only with SH_SERIAL_FEAT_SCIF_SPLIT_FDR, i.e.
+   SH7785): TXI = SCSCR.TIE & SCFSR.TDFE (level); TDFE is no longer
+   re-armed by reading SCFSR but set 20 us after a byte is written to
+   SCFTDR (tx_timer). Before, TXI = TIE, so devc-sersci took an interrupt
+   storm. SH7750 SCIF behaviour is unchanged.
+
+---
+diff --git a/hw/char/sh_serial.c b/hw/char/sh_serial.c
+index 404e444..582098c 100644
+--- a/hw/char/sh_serial.c
++++ b/hw/char/sh_serial.c
+@@ -69,6 +69,7 @@ struct SHSerialState {
+ 
+     CharFrontend chr;
+     QEMUTimer fifo_timeout_timer;
++    QEMUTimer tx_timer; /* SH7785 SCIF: transmit FIFO drain */
+     uint64_t etu; /* Elementary Time Unit (ns) */
+ 
+     qemu_irq eri;
+@@ -96,6 +97,28 @@ static unsigned sh_serial_sptr_offs(SHSerialState *s)
+     return (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) ? 0x24 : 0x20;
+ }
+ 
++/*
++ * SH7785 SCIF transmit side: TXI is level-sensitive on SCSCR.TIE & SCFSR.TDFE.
++ * TDFE is cleared by software (write 0) and is set again by the hardware when
++ * the transmit FIFO has drained to the trigger level, i.e. some time after a
++ * byte was written to SCFTDR (modelled by tx_timer), not by reading SCFSR.
++ */
++static void sh_serial_update_txi(SHSerialState *s)
++{
++    if (s->txi) {
++        qemu_set_irq(s->txi, (s->scr & (1 << 7)) &&
++                             (s->flags & SH_SERIAL_FLAG_TDE));
++    }
++}
++
++static void sh_serial_tx_done(void *opaque)
++{
++    SHSerialState *s = opaque;
++
++    s->flags |= SH_SERIAL_FLAG_TDE | SH_SERIAL_FLAG_TEND;
++    sh_serial_update_txi(s);
++}
++
+ static void sh_serial_write(void *opaque, hwaddr offs,
+                             uint64_t val, unsigned size)
+ {
+@@ -117,7 +140,9 @@ static void sh_serial_write(void *opaque, hwaddr offs,
+         if (!(val & (1 << 5))) {
+             s->flags |= SH_SERIAL_FLAG_TEND;
+         }
+-        if ((s->feat & SH_SERIAL_FEAT_SCIF) && s->txi) {
++        if (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) {
++            sh_serial_update_txi(s);
++        } else if ((s->feat & SH_SERIAL_FEAT_SCIF) && s->txi) {
+             qemu_set_irq(s->txi, val & (1 << 7));
+         }
+         if (!(val & (1 << 6))) {
+@@ -135,6 +160,12 @@ static void sh_serial_write(void *opaque, hwaddr offs,
+         }
+         s->dr = val;
+         s->flags &= ~SH_SERIAL_FLAG_TDE;
++        if (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) {
++            s->flags &= ~SH_SERIAL_FLAG_TEND;
++            sh_serial_update_txi(s);
++            timer_mod(&s->tx_timer,
++                      qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 20 * 1000);
++        }
+         return;
+ #if 0
+     case 0x14: /* FRDR / RDR */
+@@ -161,6 +192,10 @@ static void sh_serial_write(void *opaque, hwaddr offs,
+                 s->flags &= ~SH_SERIAL_FLAG_DR;
+             }
+ 
++            if (s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) {
++                sh_serial_update_txi(s);
++            }
++
+             if (!(val & (1 << 1)) || !(val & (1 << 0))) {
+                 if (s->rxi) {
+                     qemu_set_irq(s->rxi, 0);
+@@ -269,7 +304,8 @@ static uint64_t sh_serial_read(void *opaque, hwaddr offs,
+                 ret |= (1 << 0);
+             }
+ 
+-            if (s->scr & (1 << 5)) {
++            if (!(s->feat & SH_SERIAL_FEAT_SCIF_SPLIT_FDR) &&
++                (s->scr & (1 << 5))) {
+                 s->flags |= SH_SERIAL_FLAG_TDE | SH_SERIAL_FLAG_TEND;
+             }
+ 
+@@ -409,6 +445,7 @@ static void sh_serial_reset(DeviceState *dev)
+     SHSerialState *s = SH_SERIAL(dev);
+ 
+     s->flags = SH_SERIAL_FLAG_TEND | SH_SERIAL_FLAG_TDE;
++    timer_del(&s->tx_timer);
+     s->rtrg = 1;
+ 
+     s->smr = 0;
+@@ -447,6 +484,7 @@ static void sh_serial_realize(DeviceState *d, Error **errp)
+ 
+     timer_init_ns(&s->fifo_timeout_timer, QEMU_CLOCK_VIRTUAL,
+                   sh_serial_timeout_int, s);
++    timer_init_ns(&s->tx_timer, QEMU_CLOCK_VIRTUAL, sh_serial_tx_done, s);
+     s->etu = NANOSECONDS_PER_SECOND / 9600;
+ }
+ 
+@@ -455,6 +493,7 @@ static void sh_serial_unrealize(DeviceState *dev)
+     SHSerialState *s = SH_SERIAL(dev);
+ 
+     timer_del(&s->fifo_timeout_timer);
++    timer_del(&s->tx_timer);
+ }
+ 
+ static const Property sh_serial_properties[] = {
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+index f6067d0..335b1e3 100644
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -280,7 +280,10 @@ static void increment_urc(CPUSH4State * env)
+     urb = ((env->mmucr) >> 18) & 0x3f;
+     urc = ((env->mmucr) >> 10) & 0x3f;
+     urc++;
+-    if ((urb > 0 && urc > urb) || urc > (UTLB_SIZE - 1))
++    /* URB > 0: UTLB entries URB..63 are wired, so URC must wrap before it
++       reaches URB (it used to be allowed to equal URB, letting random
++       replacement overwrite the first wired entry). */
++    if ((urb > 0 && urc >= urb) || urc > (UTLB_SIZE - 1))
+         urc = 0;
+     env->mmucr = (env->mmucr & 0xffff03ff) | (urc << 10);
+ }

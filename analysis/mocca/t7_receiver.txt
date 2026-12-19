@@ -1,0 +1,366 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0806bec0 <.data>:
+ 806bec0:	f3 6e       	mov	r15,r14
+ 806bec2:	0d d1       	mov.l	0x806bef8,r1	! 0x806fefc   ; text? 0x806fefc
+ 806bec4:	0d d4       	mov.l	0x806befc,r4	! 0x84b7398   ; data
+ 806bec6:	0e d5       	mov.l	0x806bf00,r5	! 0x83ae5b4   ; "framework_debugcomm_ipc_CHBSenderThread"
+ 806bec8:	0e d6       	mov.l	0x806bf04,r6	! 0x83ae5dc   ; "sendEvent"
+ 806beca:	0b 41       	jsr	@r1
+ 806becc:	09 00       	nop	
+ 806bece:	98 29       	tst	r9,r9
+ 806bed0:	29 01       	movt	r1
+ 806bed2:	19 28       	and	r1,r8
+ 806bed4:	88 28       	tst	r8,r8
+ 806bed6:	07 89       	bt	0x806bee8
+ 806bed8:	08 d4       	mov.l	0x806befc,r4	! 0x84b7398   ; data
+ 806beda:	0b d1       	mov.l	0x806bf08,r1	! 0x806ff9c   ; text? 0x806ff9c
+ 806bedc:	e3 6f       	mov	r14,r15
+ 806bede:	26 4f       	lds.l	@r15+,pr
+ 806bee0:	f6 6e       	mov.l	@r15+,r14
+ 806bee2:	f6 69       	mov.l	@r15+,r9
+ 806bee4:	2b 41       	jmp	@r1
+ 806bee6:	f6 68       	mov.l	@r15+,r8
+ 806bee8:	e3 6f       	mov	r14,r15
+ 806beea:	26 4f       	lds.l	@r15+,pr
+ 806beec:	f6 6e       	mov.l	@r15+,r14
+ 806beee:	f6 69       	mov.l	@r15+,r9
+ 806bef0:	0b 00       	rts	
+ 806bef2:	f6 68       	mov.l	@r15+,r8
+ 806bef4:	ff ff       	.word 0xffff
+ 806bef6:	00 00       	.word 0x0000
+ 806bef8:	fc fe       	fmov	fr15,fr14
+ 806befa:	06 08       	mov.l	r0,@(r0,r8)
+ 806befc:	98 73       	add	#-104,r3
+ 806befe:	4b 08       	.word 0x084b
+ 806bf00:	b4 e5       	mov	#-76,r5
+ 806bf02:	3a 08       	stc	sgr,r8
+ 806bf04:	dc e5       	mov	#-36,r5
+ 806bf06:	3a 08       	stc	sgr,r8
+ 806bf08:	9c ff       	fmov	fr9,fr15
+ 806bf0a:	06 08       	mov.l	r0,@(r0,r8)
+ 806bf0c:	e6 2f       	mov.l	r14,@-r15
+ 806bf0e:	22 4f       	sts.l	pr,@-r15
+ 806bf10:	03 d1       	mov.l	0x806bf20,r1	! 0x806ba34   ; text? 0x806ba34
+ 806bf12:	f3 6e       	mov	r15,r14
+ 806bf14:	44 54       	mov.l	@(16,r4),r4
+ 806bf16:	e3 6f       	mov	r14,r15
+ 806bf18:	26 4f       	lds.l	@r15+,pr
+ 806bf1a:	2b 41       	jmp	@r1
+ 806bf1c:	f6 6e       	mov.l	@r15+,r14
+ 806bf1e:	09 00       	nop	
+ 806bf20:	34 ba       	bsr	0x806b38c
+ 806bf22:	06 08       	mov.l	r0,@(r0,r8)
+ 806bf24:	e6 2f       	mov.l	r14,@-r15
+ 806bf26:	01 e4       	mov	#1,r4
+ 806bf28:	22 4f       	sts.l	pr,@-r15
+ 806bf2a:	03 d5       	mov.l	0x806bf38,r5	! 0xffff
+ 806bf2c:	f3 6e       	mov	r15,r14
+ 806bf2e:	03 d1       	mov.l	0x806bf3c,r1	! 0x806bea4   ; text? 0x806bea4
+ 806bf30:	e3 6f       	mov	r14,r15
+ 806bf32:	26 4f       	lds.l	@r15+,pr
+ 806bf34:	2b 41       	jmp	@r1
+ 806bf36:	f6 6e       	mov.l	@r15+,r14
+ 806bf38:	ff ff       	.word 0xffff
+ 806bf3a:	00 00       	.word 0x0000
+ 806bf3c:	a4 be       	bsr	0x806bc88
+ 806bf3e:	06 08       	mov.l	r0,@(r0,r8)
+ 806bf40:	e6 2f       	mov.l	r14,@-r15
+ 806bf42:	00 e4       	mov	#0,r4
+ 806bf44:	22 4f       	sts.l	pr,@-r15
+ 806bf46:	03 d5       	mov.l	0x806bf54,r5	! 0xffff
+ 806bf48:	f3 6e       	mov	r15,r14
+ 806bf4a:	03 d1       	mov.l	0x806bf58,r1	! 0x806bea4   ; text? 0x806bea4
+ 806bf4c:	e3 6f       	mov	r14,r15
+ 806bf4e:	26 4f       	lds.l	@r15+,pr
+ 806bf50:	2b 41       	jmp	@r1
+ 806bf52:	f6 6e       	mov.l	@r15+,r14
+ 806bf54:	ff ff       	.word 0xffff
+ 806bf56:	00 00       	.word 0x0000
+ 806bf58:	a4 be       	bsr	0x806bca4
+ 806bf5a:	06 08       	mov.l	r0,@(r0,r8)
+ 806bf5c:	86 2f       	mov.l	r8,@-r15
+ 806bf5e:	53 68       	mov	r5,r8
+ 806bf60:	96 2f       	mov.l	r9,@-r15
+ 806bf62:	63 69       	mov	r6,r9
+ 806bf64:	a6 2f       	mov.l	r10,@-r15
+ 806bf66:	43 6a       	mov	r4,r10
+ 806bf68:	e6 2f       	mov.l	r14,@-r15
+ 806bf6a:	12 d1       	mov.l	0x806bfb4,r1	! 0x8079554   ; text? 0x8079554
+ 806bf6c:	22 4f       	sts.l	pr,@-r15
+ 806bf6e:	0b 41       	jsr	@r1
+ 806bf70:	f3 6e       	mov	r15,r14
+ 806bf72:	11 d1       	mov.l	0x806bfb8,r1	! 0x83ae5f0   ; text? 0x83ae5f0
+ 806bf74:	83 64       	mov	r8,r4
+ 806bf76:	11 d0       	mov.l	0x806bfbc,r0	! 0x807af28   ; text? 0x807af28
+ 806bf78:	12 2a       	mov.l	r1,@r10
+ 806bf7a:	01 e1       	mov	#1,r1
+ 806bf7c:	96 1a       	mov.l	r9,@(24,r10)
+ 806bf7e:	13 1a       	mov.l	r1,@(12,r10)
+ 806bf80:	00 e9       	mov	#0,r9
+ 806bf82:	ff e1       	mov	#-1,r1
+ 806bf84:	82 1a       	mov.l	r8,@(8,r10)
+ 806bf86:	14 1a       	mov.l	r1,@(16,r10)
+ 806bf88:	15 1a       	mov.l	r1,@(20,r10)
+ 806bf8a:	97 1a       	mov.l	r9,@(28,r10)
+ 806bf8c:	0b 40       	jsr	@r0
+ 806bf8e:	81 55       	mov.l	@(4,r8),r5
+ 806bf90:	08 20       	tst	r0,r0
+ 806bf92:	04 89       	bt	0x806bf9e
+ 806bf94:	03 51       	mov.l	@(12,r0),r1
+ 806bf96:	14 1a       	mov.l	r1,@(16,r10)
+ 806bf98:	04 51       	mov.l	@(16,r0),r1
+ 806bf9a:	93 1a       	mov.l	r9,@(12,r10)
+ 806bf9c:	15 1a       	mov.l	r1,@(20,r10)
+ 806bf9e:	08 d1       	mov.l	0x806bfc0,r1	! 0x807818c   ; text? 0x807818c
+ 806bfa0:	0b 41       	jsr	@r1
+ 806bfa2:	03 e4       	mov	#3,r4
+ 806bfa4:	e3 6f       	mov	r14,r15
+ 806bfa6:	26 4f       	lds.l	@r15+,pr
+ 806bfa8:	f6 6e       	mov.l	@r15+,r14
+ 806bfaa:	f6 6a       	mov.l	@r15+,r10
+ 806bfac:	f6 69       	mov.l	@r15+,r9
+ 806bfae:	0b 00       	rts	
+ 806bfb0:	f6 68       	mov.l	@r15+,r8
+ 806bfb2:	09 00       	nop	
+ 806bfb4:	54 95       	mov.w	0x806c060,r5	! 0x8f6a
+ 806bfb6:	07 08       	mul.l	r0,r8
+ 806bfb8:	f0 e5       	mov	#-16,r5
+ 806bfba:	3a 08       	stc	sgr,r8
+ 806bfbc:	28 af       	bra	0x806be10
+ 806bfbe:	07 08       	mul.l	r0,r8
+ 806bfc0:	8c 81       	mov.w	r0,@(24,r8)
+ 806bfc2:	07 08       	mul.l	r0,r8
+ 806bfc4:	06 d1       	mov.l	0x806bfe0,r1	! 0x83ae5f0   ; text? 0x83ae5f0
+ 806bfc6:	e6 2f       	mov.l	r14,@-r15
+ 806bfc8:	12 24       	mov.l	r1,@r4
+ 806bfca:	00 e1       	mov	#0,r1
+ 806bfcc:	12 14       	mov.l	r1,@(8,r4)
+ 806bfce:	16 14       	mov.l	r1,@(24,r4)
+ 806bfd0:	04 d1       	mov.l	0x806bfe4,r1	! 0x8079570   ; text? 0x8079570
+ 806bfd2:	22 4f       	sts.l	pr,@-r15
+ 806bfd4:	0b 41       	jsr	@r1
+ 806bfd6:	f3 6e       	mov	r15,r14
+ 806bfd8:	e3 6f       	mov	r14,r15
+ 806bfda:	26 4f       	lds.l	@r15+,pr
+ 806bfdc:	0b 00       	rts	
+ 806bfde:	f6 6e       	mov.l	@r15+,r14
+ 806bfe0:	f0 e5       	mov	#-16,r5
+ 806bfe2:	3a 08       	stc	sgr,r8
+ 806bfe4:	70 95       	mov.w	0x806c0c8,r5	! 0xdb2c
+ 806bfe6:	07 08       	mul.l	r0,r8
+ 806bfe8:	86 2f       	mov.l	r8,@-r15
+ 806bfea:	43 68       	mov	r4,r8
+ 806bfec:	08 d1       	mov.l	0x806c010,r1	! 0x83ae5f0   ; text? 0x83ae5f0
+ 806bfee:	e6 2f       	mov.l	r14,@-r15
+ 806bff0:	22 4f       	sts.l	pr,@-r15
+ 806bff2:	12 24       	mov.l	r1,@r4
+ 806bff4:	00 e1       	mov	#0,r1
+ 806bff6:	12 14       	mov.l	r1,@(8,r4)
+ 806bff8:	16 14       	mov.l	r1,@(24,r4)
+ 806bffa:	06 d1       	mov.l	0x806c014,r1	! 0x8079570   ; text? 0x8079570
+ 806bffc:	0b 41       	jsr	@r1
+ 806bffe:	f3 6e       	mov	r15,r14
+ 806c000:	05 d1       	mov.l	0x806c018,r1	! 0x80741e8   ; IMPORT _ZdlPv
+ 806c002:	83 64       	mov	r8,r4
+ 806c004:	e3 6f       	mov	r14,r15
+ 806c006:	26 4f       	lds.l	@r15+,pr
+ 806c008:	f6 6e       	mov.l	@r15+,r14
+ 806c00a:	2b 41       	jmp	@r1
+ 806c00c:	f6 68       	mov.l	@r15+,r8
+ 806c00e:	09 00       	nop	
+ 806c010:	f0 e5       	mov	#-16,r5
+ 806c012:	3a 08       	stc	sgr,r8
+ 806c014:	70 95       	mov.w	0x806c0f8,r5	! 0x6803
+ 806c016:	07 08       	mul.l	r0,r8
+ 806c018:	e8 41       	.word 0x41e8
+ 806c01a:	07 08       	mul.l	r0,r8
+ 806c01c:	86 2f       	mov.l	r8,@-r15
+ 806c01e:	96 2f       	mov.l	r9,@-r15
+ 806c020:	a6 2f       	mov.l	r10,@-r15
+ 806c022:	43 6a       	mov	r4,r10
+ 806c024:	b6 2f       	mov.l	r11,@-r15
+ 806c026:	c6 2f       	mov.l	r12,@-r15
+ 806c028:	d6 2f       	mov.l	r13,@-r15
+ 806c02a:	e6 2f       	mov.l	r14,@-r15
+ 806c02c:	22 4f       	sts.l	pr,@-r15
+ 806c02e:	4f d1       	mov.l	0x806c16c,r1	! 0x8070150   ; text? 0x8070150
+ 806c030:	d0 7f       	add	#-48,r15
+ 806c032:	f3 6e       	mov	r15,r14
+ 806c034:	4e d5       	mov.l	0x806c170,r5	! 0x84b73a8   ; data
+ 806c036:	0b 41       	jsr	@r1
+ 806c038:	e3 64       	mov	r14,r4
+ 806c03a:	a3 51       	mov.l	@(12,r10),r1
+ 806c03c:	18 21       	tst	r1,r1
+ 806c03e:	01 89       	bt	0x806c044
+ 806c040:	85 a0       	bra	0x806c14e
+ 806c042:	09 00       	nop	
+ 806c044:	4b d0       	mov.l	0x806c174,r0	! 0x8047178   ; IMPORT memset
+ 806c046:	e3 6c       	mov	r14,r12
+ 806c048:	04 7c       	add	#4,r12
+ 806c04a:	00 e5       	mov	#0,r5
+ 806c04c:	c3 64       	mov	r12,r4
+ 806c04e:	0b 40       	jsr	@r0
+ 806c050:	0c e6       	mov	#12,r6
+ 806c052:	49 d0       	mov.l	0x806c178,r0	! 0x80781d8   ; text? 0x80781d8
+ 806c054:	a3 64       	mov	r10,r4
+ 806c056:	c3 65       	mov	r12,r5
+ 806c058:	10 74       	add	#16,r4
+ 806c05a:	0b 40       	jsr	@r0
+ 806c05c:	0c e6       	mov	#12,r6
+ 806c05e:	15 40       	cmp/pl	r0
+ 806c060:	6a 8f       	bf.s	0x806c138
+ 806c062:	03 69       	mov	r0,r9
+ 806c064:	e1 50       	mov.l	@(4,r14),r0
+ 806c066:	06 88       	cmp/eq	#6,r0
+ 806c068:	0d 8f       	bf.s	0x806c086
+ 806c06a:	07 88       	cmp/eq	#7,r0
+ 806c06c:	43 d0       	mov.l	0x806c17c,r0	! 0x8045e38   ; IMPORT MsgReply
+ 806c06e:	01 e1       	mov	#1,r1
+ 806c070:	93 64       	mov	r9,r4
+ 806c072:	13 1a       	mov.l	r1,@(12,r10)
+ 806c074:	00 e5       	mov	#0,r5
+ 806c076:	00 e6       	mov	#0,r6
+ 806c078:	0b 40       	jsr	@r0
+ 806c07a:	00 e7       	mov	#0,r7
+ 806c07c:	40 d0       	mov.l	0x806c180,r0	! 0x8047db8   ; IMPORT ChannelDestroy
+ 806c07e:	0b 40       	jsr	@r0
+ 806c080:	a4 54       	mov.l	@(16,r10),r4
+ 806c082:	60 a0       	bra	0x806c146
+ 806c084:	a3 51       	mov.l	@(12,r10),r1
+ 806c086:	51 8b       	bf	0x806c12c
+ 806c088:	a2 54       	mov.l	@(8,r10),r4
+ 806c08a:	3e d0       	mov.l	0x806c184,r0	! 0x807b662   ; text? 0x807b662
+ 806c08c:	0b 40       	jsr	@r0
+ 806c08e:	c1 55       	mov.l	@(4,r12),r5
+ 806c090:	a6 51       	mov.l	@(24,r10),r1
+ 806c092:	e3 56       	mov.l	@(12,r14),r6
+ 806c094:	12 61       	mov.l	@r1,r1
+ 806c096:	12 36       	cmp/hs	r1,r6
+ 806c098:	11 8f       	bf.s	0x806c0be
+ 806c09a:	03 6d       	mov	r0,r13
+ 806c09c:	3a d0       	mov.l	0x806c188,r0	! 0x806f2a8   ; text? 0x806f2a8
+ 806c09e:	e3 68       	mov	r14,r8
+ 806c0a0:	3a d1       	mov.l	0x806c18c,r1	! 0x84aaad4   ; data
+ 806c0a2:	10 78       	add	#16,r8
+ 806c0a4:	83 64       	mov	r8,r4
+ 806c0a6:	3a d5       	mov.l	0x806c190,r5   ; "Could not find deserialization function for id %i"
+ 806c0a8:	0b 40       	jsr	@r0
+ 806c0aa:	14 1e       	mov.l	r1,@(16,r14)
+ 806c0ac:	39 d1       	mov.l	0x806c194,r1   ; text? 0x8074cd8
+ 806c0ae:	e4 56       	mov.l	@(16,r14),r6
+ 806c0b0:	5b 94       	mov.w	0x806c16a,r4	! 0x81
+ 806c0b2:	39 d5       	mov.l	0x806c198,r5   ; "CHBReceiverThread.cpp"
+ 806c0b4:	0b 41       	jsr	@r1
+ 806c0b6:	11 76       	add	#17,r6
+ 806c0b8:	38 d1       	mov.l	0x806c19c,r1   ; text? 0x806e378
+ 806c0ba:	0b 41       	jsr	@r1
+ 806c0bc:	83 64       	mov	r8,r4
+ 806c0be:	a6 51       	mov.l	@(24,r10),r1
+ 806c0c0:	d8 2d       	tst	r13,r13
+ 806c0c2:	e3 50       	mov.l	@(12,r14),r0
+ 806c0c4:	11 51       	mov.l	@(4,r1),r1
+ 806c0c6:	08 40       	shll2	r0
+ 806c0c8:	2c db       	mov.l	0x806c17c,r11	! 0x8045e38   ; IMPORT MsgReply
+ 806c0ca:	1e 08       	mov.l	@(r0,r1),r8
+ 806c0cc:	ff e1       	mov	#-1,r1
+ 806c0ce:	1a 62       	negc	r1,r2
+ 806c0d0:	88 28       	tst	r8,r8
+ 806c0d2:	1a 61       	negc	r1,r1
+ 806c0d4:	18 22       	tst	r1,r2
+ 806c0d6:	1d 8d       	bt.s	0x806c114
+ 806c0d8:	00 e7       	mov	#0,r7
+ 806c0da:	93 64       	mov	r9,r4
+ 806c0dc:	00 e5       	mov	#0,r5
+ 806c0de:	0b 4b       	jsr	@r11
+ 806c0e0:	00 e6       	mov	#0,r6
+ 806c0e2:	2f d1       	mov.l	0x806c1a0,r1   ; text? 0x808a92c
+ 806c0e4:	e3 69       	mov	r14,r9
+ 806c0e6:	14 79       	add	#20,r9
+ 806c0e8:	d3 65       	mov	r13,r5
+ 806c0ea:	93 64       	mov	r9,r4
+ 806c0ec:	a3 66       	mov	r10,r6
+ 806c0ee:	0b 41       	jsr	@r1
+ 806c0f0:	14 76       	add	#20,r6
+ 806c0f2:	0b 48       	jsr	@r8
+ 806c0f4:	93 64       	mov	r9,r4
+ 806c0f6:	2b d1       	mov.l	0x806c1a4,r1   ; text? 0x808aaec
+ 806c0f8:	03 68       	mov	r0,r8
+ 806c0fa:	0b 41       	jsr	@r1
+ 806c0fc:	93 64       	mov	r9,r4
+ 806c0fe:	88 28       	tst	r8,r8
+ 806c100:	03 89       	bt	0x806c10a
+ 806c102:	82 61       	mov.l	@r8,r1
+ 806c104:	13 51       	mov.l	@(12,r1),r1
+ 806c106:	0b 41       	jsr	@r1
+ 806c108:	83 64       	mov	r8,r4
+ 806c10a:	27 d1       	mov.l	0x806c1a8,r1   ; text? 0x808a970
+ 806c10c:	0b 41       	jsr	@r1
+ 806c10e:	93 64       	mov	r9,r4
+ 806c110:	19 a0       	bra	0x806c146
+ 806c112:	a3 51       	mov.l	@(12,r10),r1
+ 806c114:	25 d1       	mov.l	0x806c1ac,r1   ; text? 0x80705b8
+ 806c116:	e3 64       	mov	r14,r4
+ 806c118:	25 d5       	mov.l	0x806c1b0,r5   ; "CHBReceiverThread: cannot find transfer area for process %d or deserialization function"
+ 806c11a:	0b 41       	jsr	@r1
+ 806c11c:	c1 56       	mov.l	@(4,r12),r6
+ 806c11e:	93 64       	mov	r9,r4
+ 806c120:	01 e5       	mov	#1,r5
+ 806c122:	00 e6       	mov	#0,r6
+ 806c124:	0b 4b       	jsr	@r11
+ 806c126:	00 e7       	mov	#0,r7
+ 806c128:	0d a0       	bra	0x806c146
+ 806c12a:	a3 51       	mov.l	@(12,r10),r1
+ 806c12c:	1f d1       	mov.l	0x806c1ac,r1   ; text? 0x80705b8
+ 806c12e:	21 d5       	mov.l	0x806c1b4,r5   ; "CHBReceiverThread: unrecognized command received on receive allocation channel"
+ 806c130:	0b 41       	jsr	@r1
+ 806c132:	e3 64       	mov	r14,r4
+ 806c134:	07 a0       	bra	0x806c146
+ 806c136:	a3 51       	mov.l	@(12,r10),r1
+ 806c138:	11 40       	cmp/pz	r0
+ 806c13a:	03 89       	bt	0x806c144
+ 806c13c:	1b d1       	mov.l	0x806c1ac,r1   ; text? 0x80705b8
+ 806c13e:	1e d5       	mov.l	0x806c1b8,r5   ; "CHBReceiverThread: error receiving from receive allocation channel"
+ 806c140:	0b 41       	jsr	@r1
+ 806c142:	e3 64       	mov	r14,r4
+ 806c144:	a3 51       	mov.l	@(12,r10),r1
+ 806c146:	18 21       	tst	r1,r1
+ 806c148:	01 8b       	bf	0x806c14e
+ 806c14a:	7b af       	bra	0x806c044
+ 806c14c:	09 00       	nop	
+ 806c14e:	1b d1       	mov.l	0x806c1bc,r1   ; text? 0x80700fc
+ 806c150:	0b 41       	jsr	@r1
+ 806c152:	e3 64       	mov	r14,r4
+ 806c154:	30 7e       	add	#48,r14
+ 806c156:	e3 6f       	mov	r14,r15
+ 806c158:	26 4f       	lds.l	@r15+,pr
+ 806c15a:	f6 6e       	mov.l	@r15+,r14
+ 806c15c:	f6 6d       	mov.l	@r15+,r13
+ 806c15e:	f6 6c       	mov.l	@r15+,r12
+ 806c160:	f6 6b       	mov.l	@r15+,r11
+ 806c162:	f6 6a       	mov.l	@r15+,r10
+ 806c164:	f6 69       	mov.l	@r15+,r9
+ 806c166:	0b 00       	rts	
+ 806c168:	f6 68       	mov.l	@r15+,r8
+ 806c16a:	81 00       	.word 0x0081
+ 806c16c:	50 01       	.word 0x0150
+ 806c16e:	07 08       	mul.l	r0,r8
+ 806c170:	a8 73       	add	#-88,r3
+ 806c172:	4b 08       	.word 0x084b
+ 806c174:	78 71       	add	#120,r1
+ 806c176:	04 08       	mov.b	r0,@(r0,r8)
+ 806c178:	d8 81       	mov.w	r0,@(16,r13)
+ 806c17a:	07 08       	mul.l	r0,r8
+ 806c17c:	38 5e       	mov.l	@(32,r3),r14
+ 806c17e:	04 08       	mov.b	r0,@(r0,r8)
+ 806c180:	b8 7d       	add	#-72,r13
+ 806c182:	04 08       	mov.b	r0,@(r0,r8)
+ 806c184:	62 b6       	bsr	0x806ce4c
+ 806c186:	07 08       	mul.l	r0,r8
+ 806c188:	a8 f2       	fmov	@r10,fr2
+ 806c18a:	06 08       	mov.l	r0,@(r0,r8)
+ 806c18c:	d4 aa       	bra	0x806b738
+ 806c18e:	4a 08       	.word 0x084a

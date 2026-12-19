@@ -1,0 +1,150 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0839603c <.data>:
+ 839603c:	86 2f       	mov.l	r8,@-r15
+ 839603e:	73 68       	mov	r7,r8
+ 8396040:	96 2f       	mov.l	r9,@-r15
+ 8396042:	63 69       	mov	r6,r9
+ 8396044:	a6 2f       	mov.l	r10,@-r15
+ 8396046:	43 6a       	mov	r4,r10
+ 8396048:	b6 2f       	mov.l	r11,@-r15
+ 839604a:	53 6b       	mov	r5,r11
+ 839604c:	c6 2f       	mov.l	r12,@-r15
+ 839604e:	d6 2f       	mov.l	r13,@-r15
+ 8396050:	01 ed       	mov	#1,r13
+ 8396052:	e6 2f       	mov.l	r14,@-r15
+ 8396054:	22 4f       	sts.l	pr,@-r15
+ 8396056:	52 90       	mov.w	0x83960fe,r0	! 0x8c
+ 8396058:	94 7f       	add	#-108,r15
+ 839605a:	f3 6e       	mov	r15,r14
+ 839605c:	29 d1       	mov.l	0x8396104,r1	! 0x8070150   ; text? 0x8070150
+ 839605e:	ee 02       	mov.l	@(r0,r14),r2
+ 8396060:	e3 64       	mov	r14,r4
+ 8396062:	68 e0       	mov	#104,r0
+ 8396064:	28 d5       	mov.l	0x8396108,r5	! 0x84f0a24   ; data
+ 8396066:	26 0e       	mov.l	r2,@(r0,r14)
+ 8396068:	28 70       	add	#40,r0
+ 839606a:	0b 41       	jsr	@r1
+ 839606c:	ee 0c       	mov.l	@(r0,r14),r12
+ 839606e:	88 28       	tst	r8,r8
+ 8396070:	8f 1a       	mov.l	r8,@(60,r10)
+ 8396072:	31 8d       	bt.s	0x83960d8
+ 8396074:	96 1a       	mov.l	r9,@(24,r10)
+ 8396076:	25 d0       	mov.l	0x839610c,r0	! 0x82306d0   ; text? 0x82306d0
+ 8396078:	e3 68       	mov	r14,r8
+ 839607a:	0b 40       	jsr	@r0
+ 839607c:	04 78       	add	#4,r8
+ 839607e:	03 66       	mov	r0,r6
+ 8396080:	23 d0       	mov.l	0x8396110,r0	! 0x8047648   ; IMPORT sprintf
+ 8396082:	83 64       	mov	r8,r4
+ 8396084:	23 d5       	mov.l	0x8396114,r5	! 0x84a4e24   ; "%s%u"
+ 8396086:	0b 40       	jsr	@r0
+ 8396088:	b3 67       	mov	r11,r7
+ 839608a:	23 d0       	mov.l	0x8396118,r0	! 0x8395870   ; text? 0x8395870
+ 839608c:	38 95       	mov.w	0x8396100,r5	! 0x2002
+ 839608e:	0b 40       	jsr	@r0
+ 8396090:	83 64       	mov	r8,r4
+ 8396092:	ff 88       	cmp/eq	#-1,r0
+ 8396094:	1a 8d       	bt.s	0x83960cc
+ 8396096:	01 1a       	mov.l	r0,@(4,r10)
+ 8396098:	20 d8       	mov.l	0x839611c,r8	! 0x8070740   ; text? 0x8070740
+ 839609a:	e3 64       	mov	r14,r4
+ 839609c:	20 d5       	mov.l	0x8396120,r5	! 0x84a4e2c   ; "Starting IPC receiveThread with prio %d"
+ 839609e:	c3 66       	mov	r12,r6
+ 83960a0:	20 d9       	mov.l	0x8396124,r9	! 0x8395f64   ; text? 0x8395f64
+ 83960a2:	0b 48       	jsr	@r8
+ 83960a4:	00 ed       	mov	#0,r13
+ 83960a6:	a3 67       	mov	r10,r7
+ 83960a8:	a3 64       	mov	r10,r4
+ 83960aa:	1f d5       	mov.l	0x8396128,r5	! 0x8396144   ; text? 0x8396144
+ 83960ac:	0b 49       	jsr	@r9
+ 83960ae:	c3 66       	mov	r12,r6
+ 83960b0:	04 1a       	mov.l	r0,@(16,r10)
+ 83960b2:	68 e0       	mov	#104,r0
+ 83960b4:	e3 64       	mov	r14,r4
+ 83960b6:	1d d5       	mov.l	0x839612c,r5	! 0x84a4e54   ; "Starting IPC transmitThread with prio %d"
+ 83960b8:	0b 48       	jsr	@r8
+ 83960ba:	ee 06       	mov.l	@(r0,r14),r6
+ 83960bc:	68 e0       	mov	#104,r0
+ 83960be:	a3 64       	mov	r10,r4
+ 83960c0:	1b d5       	mov.l	0x8396130,r5	! 0x83965a0   ; text? 0x83965a0
+ 83960c2:	a3 67       	mov	r10,r7
+ 83960c4:	0b 49       	jsr	@r9
+ 83960c6:	ee 06       	mov.l	@(r0,r14),r6
+ 83960c8:	0a a0       	bra	0x83960e0
+ 83960ca:	05 1a       	mov.l	r0,@(20,r10)
+ 83960cc:	19 d1       	mov.l	0x8396134,r1	! 0x80705b8   ; text? 0x80705b8
+ 83960ce:	1a d5       	mov.l	0x8396138,r5	! 0x84a4e80   ; "CHBIpcProtocol::init - Cannot open IPC message channel"
+ 83960d0:	0b 41       	jsr	@r1
+ 83960d2:	e3 64       	mov	r14,r4
+ 83960d4:	04 a0       	bra	0x83960e0
+ 83960d6:	09 00       	nop	
+ 83960d8:	16 d1       	mov.l	0x8396134,r1	! 0x80705b8   ; text? 0x80705b8
+ 83960da:	18 d5       	mov.l	0x839613c,r5	! 0x84a4eb8   ; "CHBIpcProtocol::init - no listener defined"
+ 83960dc:	0b 41       	jsr	@r1
+ 83960de:	e3 64       	mov	r14,r4
+ 83960e0:	17 d1       	mov.l	0x8396140,r1	! 0x80700fc   ; text? 0x80700fc
+ 83960e2:	0b 41       	jsr	@r1
+ 83960e4:	e3 64       	mov	r14,r4
+ 83960e6:	6c 7e       	add	#108,r14
+ 83960e8:	d3 60       	mov	r13,r0
+ 83960ea:	e3 6f       	mov	r14,r15
+ 83960ec:	26 4f       	lds.l	@r15+,pr
+ 83960ee:	f6 6e       	mov.l	@r15+,r14
+ 83960f0:	f6 6d       	mov.l	@r15+,r13
+ 83960f2:	f6 6c       	mov.l	@r15+,r12
+ 83960f4:	f6 6b       	mov.l	@r15+,r11
+ 83960f6:	f6 6a       	mov.l	@r15+,r10
+ 83960f8:	f6 69       	mov.l	@r15+,r9
+ 83960fa:	0b 00       	rts	
+ 83960fc:	f6 68       	mov.l	@r15+,r8
+ 83960fe:	8c 00       	mov.b	@(r0,r8),r0
+ 8396100:	02 20       	mov.l	r0,@r0
+ 8396102:	09 00       	nop	
+ 8396104:	50 01       	.word 0x0150
+ 8396106:	07 08       	mul.l	r0,r8
+ 8396108:	24 0a       	mov.b	r2,@(r0,r10)
+ 839610a:	4f 08       	mac.l	@r4+,@r8+
+ 839610c:	d0 06       	.word 0x06d0
+ 839610e:	23 08       	braf	r8
+ 8396110:	48 76       	add	#72,r6
+ 8396112:	04 08       	mov.b	r0,@(r0,r8)
+ 8396114:	24 4e       	rotcl	r14
+ 8396116:	4a 08       	.word 0x084a
+ 8396118:	70 58       	mov.l	@(0,r7),r8
+ 839611a:	39 08       	.word 0x0839
+ 839611c:	40 07       	.word 0x0740
+ 839611e:	07 08       	mul.l	r0,r8
+ 8396120:	2c 4e       	shad	r2,r14
+ 8396122:	4a 08       	.word 0x084a
+ 8396124:	64 5f       	mov.l	@(16,r6),r15
+ 8396126:	39 08       	.word 0x0839
+ 8396128:	44 61       	mov.b	@r4+,r1
+ 839612a:	39 08       	.word 0x0839
+ 839612c:	54 4e       	.word 0x4e54
+ 839612e:	4a 08       	.word 0x084a
+ 8396130:	a0 65       	mov.b	@r10,r5
+ 8396132:	39 08       	.word 0x0839
+ 8396134:	b8 05       	.word 0x05b8
+ 8396136:	07 08       	mul.l	r0,r8
+ 8396138:	80 4e       	.word 0x4e80
+ 839613a:	4a 08       	.word 0x084a
+ 839613c:	b8 4e       	.word 0x4eb8
+ 839613e:	4a 08       	.word 0x084a
+ 8396140:	fc 00       	mov.b	@(r0,r15),r0
+ 8396142:	07 08       	mul.l	r0,r8
+ 8396144:	86 2f       	mov.l	r8,@-r15
+ 8396146:	96 2f       	mov.l	r9,@-r15
+ 8396148:	a6 2f       	mov.l	r10,@-r15
+ 839614a:	b6 2f       	mov.l	r11,@-r15
+ 839614c:	c6 2f       	mov.l	r12,@-r15
+ 839614e:	d6 2f       	mov.l	r13,@-r15
+ 8396150:	e6 2f       	mov.l	r14,@-r15
+ 8396152:	22 4f       	sts.l	pr,@-r15
+ 8396154:	a1 91       	mov.w	0x839629a,r1
+ 8396156:	a1 90       	mov.w	0x839629c,r0
+ 8396158:	18 3f       	sub	r1,r15
+ 839615a:	54 d1       	mov.l	0x83962ac,r1   ; text? 0x8070150

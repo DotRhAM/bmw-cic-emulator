@@ -1,0 +1,224 @@
+From: emu AA transport
+Subject: hw/sh4: cic-hostpipe device, a polled byte pipe from the guest to a QEMU chardev
+
+--- /dev/null
++++ b/hw/sh4/cic-hostpipe.c
+@@ -0,0 +1,208 @@
++/*
++ * cic-hostpipe: a byte pipe between the guest and a QEMU chardev (CIC emulator only; not real hardware).
++ *
++ * Mapped by the device itself at physical "addr" (default 0x06000000, unused r2d area 1 above the FPGA regs),
++ * so a plain -device works on r2d:
++ *   -chardev socket,id=aa,host=127.0.0.1,port=5277,reconnect-ms=1000 -device cic-hostpipe,chardev=aa
++ * Layout (0x30000 bytes):
++ *   0x00000 registers (32-bit)          0x10000 TX window (64 KiB RAM)      0x20000 RX window (64 KiB RAM)
++ * Registers:
++ *   0x00 MAGIC  'HPIP' (0x50495048)    0x04 VERSION 1
++ *   0x08 STATUS bit0 connected, bit1 rx fifo overflowed (sticky until CTRL 2)
++ *   0x0C RX_AVAIL bytes waiting in the host FIFO
++ *   0x10 TX_LEN  (w) send that many bytes from the TX window to the chardev (synchronous, all or nothing)
++ *   0x14 RX_REQ  (w) move up to that many bytes from the FIFO into the RX window -> RX_GOT
++ *   0x18 RX_GOT  (r)
++ *   0x1C CTRL    (w) 1 = drop the connection (a reconnect-ms socket then reconnects), 2 = flush the RX FIFO
++ *   0x20 GEN     (r) incremented at every chardev OPENED event
++ *   0x24 TX_TOTAL, 0x28 RX_TOTAL (r, low 32 bits)
++ * No IRQ: the guest polls. Data is copied in 64 KiB chunks through RAM windows, so one MMIO write moves a chunk.
++ * The FIFO is cleared at each new connection.  No vmstate (we do not migrate/savevm).
++ */
++#include "qemu/osdep.h"
++#include "hw/core/qdev-properties.h"
++#include "hw/core/qdev-properties-system.h"
++#include "chardev/char-fe.h"
++#include "qapi/error.h"
++#include "qom/object.h"
++#include "system/address-spaces.h"
++#include "system/memory.h"
++
++#define TYPE_CIC_HOSTPIPE "cic-hostpipe"
++OBJECT_DECLARE_SIMPLE_TYPE(CicHostPipe, CIC_HOSTPIPE)
++
++#define HP_WIN      0x10000
++#define HP_SIZE     0x30000
++#define HP_FIFO     (4 * 1024 * 1024)
++
++struct CicHostPipe {
++    DeviceState parent_obj;
++    CharFrontend chr;
++    uint64_t addr;
++    MemoryRegion container, regs, win;
++    uint8_t *winp;                      /* host pointer of the 128 KiB window RAM (TX then RX) */
++    uint8_t *fifo;
++    uint32_t rd, cnt;                   /* ring read index, bytes held */
++    uint32_t got, gen, tx_total, rx_total;
++    bool connected, overflow;
++};
++
++static void hp_flush(CicHostPipe *s)
++{
++    s->rd = s->cnt = 0;
++    s->overflow = false;
++}
++
++static int hp_can_read(void *opaque)
++{
++    CicHostPipe *s = opaque;
++    uint32_t fr = HP_FIFO - s->cnt;
++    return fr > 65536 ? 65536 : fr;
++}
++
++static void hp_read(void *opaque, const uint8_t *buf, int size)
++{
++    CicHostPipe *s = opaque;
++    while (size > 0) {
++        uint32_t wr, n;
++        if (s->cnt == HP_FIFO) {
++            s->overflow = true;         /* cannot happen when the chardev honours can_read */
++            return;
++        }
++        wr = (s->rd + s->cnt) % HP_FIFO;
++        n = MIN((uint32_t)size, HP_FIFO - wr);
++        n = MIN(n, HP_FIFO - s->cnt);
++        memcpy(s->fifo + wr, buf, n);
++        s->cnt += n; s->rx_total += n;
++        buf += n; size -= n;
++    }
++}
++
++static void hp_event(void *opaque, QEMUChrEvent ev)
++{
++    CicHostPipe *s = opaque;
++    if (ev == CHR_EVENT_OPENED) {
++        hp_flush(s);
++        s->connected = true;
++        s->gen++;
++    } else if (ev == CHR_EVENT_CLOSED) {
++        s->connected = false;
++    }
++}
++
++static uint64_t hp_reg_read(void *opaque, hwaddr off, unsigned size)
++{
++    CicHostPipe *s = opaque;
++    switch (off) {
++    case 0x00: return 0x50495048;
++    case 0x04: return 1;
++    case 0x08: return (s->connected ? 1 : 0) | (s->overflow ? 2 : 0);
++    case 0x0C: return s->cnt;
++    case 0x18: return s->got;
++    case 0x20: return s->gen;
++    case 0x24: return s->tx_total;
++    case 0x28: return s->rx_total;
++    default:   return 0;
++    }
++}
++
++static void hp_reg_write(void *opaque, hwaddr off, uint64_t v, unsigned size)
++{
++    CicHostPipe *s = opaque;
++    switch (off) {
++    case 0x10: {                        /* TX */
++        uint32_t n = MIN((uint32_t)v, HP_WIN);
++        if (n && s->connected && qemu_chr_fe_write_all(&s->chr, s->winp, n) == (int)n) {
++            s->tx_total += n;
++        }
++        break;
++    }
++    case 0x14: {                        /* RX */
++        uint32_t want = MIN((uint32_t)v, HP_WIN), n = MIN(want, s->cnt), done = 0;
++        while (done < n) {
++            uint32_t k = MIN(n - done, HP_FIFO - s->rd);
++            memcpy(s->winp + HP_WIN + done, s->fifo + s->rd, k);
++            s->rd = (s->rd + k) % HP_FIFO;
++            done += k;
++        }
++        s->cnt -= n;
++        s->got = n;
++        if (n) {
++            qemu_chr_fe_accept_input(&s->chr);
++        }
++        break;
++    }
++    case 0x1C:
++        if (v & 1) {
++            s->connected = false;
++            qemu_chr_fe_disconnect(&s->chr);
++        }
++        if (v & 2) {
++            hp_flush(s);
++            qemu_chr_fe_accept_input(&s->chr);
++        }
++        break;
++    default:
++        break;
++    }
++}
++
++static const MemoryRegionOps hp_reg_ops = {
++    .read = hp_reg_read,
++    .write = hp_reg_write,
++    .valid.min_access_size = 4,
++    .valid.max_access_size = 4,
++    .endianness = DEVICE_NATIVE_ENDIAN,
++};
++
++static void hp_realize(DeviceState *dev, Error **errp)
++{
++    CicHostPipe *s = CIC_HOSTPIPE(dev);
++
++    if (!qemu_chr_fe_backend_connected(&s->chr)) {
++        error_setg(errp, "cic-hostpipe: chardev property is required");
++        return;
++    }
++    s->fifo = g_malloc(HP_FIFO);
++    memory_region_init(&s->container, OBJECT(dev), "cic-hostpipe", HP_SIZE);
++    memory_region_init_io(&s->regs, OBJECT(dev), &hp_reg_ops, s, "cic-hostpipe-regs", 0x1000);
++    {   /* RAMBlock names must be unique: one device per address */
++        g_autofree char *nm = g_strdup_printf("cic-hostpipe-win@%" PRIx64, s->addr);
++        if (!memory_region_init_ram(&s->win, OBJECT(dev), nm, 2 * HP_WIN, errp)) {
++            return;
++        }
++    }
++    s->winp = memory_region_get_ram_ptr(&s->win);
++    memory_region_add_subregion(&s->container, 0, &s->regs);
++    memory_region_add_subregion(&s->container, HP_WIN, &s->win);
++    memory_region_add_subregion(get_system_memory(), s->addr, &s->container);
++    qemu_chr_fe_set_handlers(&s->chr, hp_can_read, hp_read, hp_event, NULL, s, NULL, true);
++}
++
++static const Property hp_props[] = {
++    DEFINE_PROP_CHR("chardev", CicHostPipe, chr),
++    DEFINE_PROP_UINT64("addr", CicHostPipe, addr, 0x06000000),
++};
++
++static void hp_class_init(ObjectClass *oc, const void *data)
++{
++    DeviceClass *dc = DEVICE_CLASS(oc);
++
++    dc->realize = hp_realize;
++    device_class_set_props(dc, hp_props);
++    set_bit(DEVICE_CATEGORY_MISC, dc->categories);
++}
++
++static const TypeInfo hp_info = {
++    .name          = TYPE_CIC_HOSTPIPE,
++    .parent        = TYPE_DEVICE,
++    .instance_size = sizeof(CicHostPipe),
++    .class_init    = hp_class_init,
++};
++
++static void hp_register_types(void)
++{
++    type_register_static(&hp_info);
++}
++
++type_init(hp_register_types)
+--- a/hw/sh4/meson.build
++++ b/hw/sh4/meson.build
+@@ -4,6 +4,6 @@
+   'sh7785.c',
+   'sh7750_regnames.c',
+ ))
+-sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c', 'cic-keys.c'))
++sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c', 'cic-keys.c', 'cic-hostpipe.c'))
+ 
+ hw_arch += {'sh4': sh4_ss}

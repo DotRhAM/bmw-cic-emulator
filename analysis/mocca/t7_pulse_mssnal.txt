@@ -1,0 +1,54 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+082b9dd0 <.data>:
+ 82b9dd0:	86 2f       	mov.l	r8,@-r15
+ 82b9dd2:	00 e8       	mov	#0,r8
+ 82b9dd4:	e6 2f       	mov.l	r14,@-r15
+ 82b9dd6:	22 4f       	sts.l	pr,@-r15
+ 82b9dd8:	19 d1       	mov.l	0x82b9e40,r1   ; text? 0x8070150
+ 82b9dda:	fc 7f       	add	#-4,r15
+ 82b9ddc:	f3 6e       	mov	r15,r14
+ 82b9dde:	19 d5       	mov.l	0x82b9e44,r5   ; data
+ 82b9de0:	0b 41       	jsr	@r1
+ 82b9de2:	e3 64       	mov	r14,r4
+ 82b9de4:	18 d1       	mov.l	0x82b9e48,r1   ; data
+ 82b9de6:	12 61       	mov.l	@r1,r1
+ 82b9de8:	18 21       	tst	r1,r1
+ 82b9dea:	00 8b       	bf	0x82b9dee
+ 82b9dec:	01 e8       	mov	#1,r8
+ 82b9dee:	17 d1       	mov.l	0x82b9e4c,r1   ; IMPORT atomic_add
+ 82b9df0:	15 d4       	mov.l	0x82b9e48,r4   ; data
+ 82b9df2:	0b 41       	jsr	@r1
+ 82b9df4:	01 e5       	mov	#1,r5
+ 82b9df6:	83 60       	mov	r8,r0
+ 82b9df8:	01 88       	cmp/eq	#1,r0
+ 82b9dfa:	17 8f       	bf.s	0x82b9e2c
+ 82b9dfc:	00 e6       	mov	#0,r6
+ 82b9dfe:	14 d1       	mov.l	0x82b9e50,r1   ; data
+ 82b9e00:	14 d0       	mov.l	0x82b9e54,r0   ; IMPORT MsgSendPulse
+ 82b9e02:	00 e7       	mov	#0,r7
+ 82b9e04:	12 61       	mov.l	@r1,r1
+ 82b9e06:	13 62       	mov	r1,r2
+ 82b9e08:	0e 72       	add	#14,r2
+ 82b9e0a:	11 54       	mov.l	@(4,r1),r4
+ 82b9e0c:	0b 40       	jsr	@r0
+ 82b9e0e:	21 65       	mov.w	@r2,r5
+ 82b9e10:	ff 88       	cmp/eq	#-1,r0
+ 82b9e12:	0b 8b       	bf	0x82b9e2c
+ 82b9e14:	10 d0       	mov.l	0x82b9e58,r0   ; IMPORT __get_errno_ptr
+ 82b9e16:	0b 40       	jsr	@r0
+ 82b9e18:	09 00       	nop	
+ 82b9e1a:	02 64       	mov.l	@r0,r4
+ 82b9e1c:	0f d0       	mov.l	0x82b9e5c,r0   ; IMPORT strerror
+ 82b9e1e:	0b 40       	jsr	@r0
+ 82b9e20:	09 00       	nop	
+ 82b9e22:	0f d1       	mov.l	0x82b9e60,r1   ; text? 0x80705b8
+ 82b9e24:	e3 64       	mov	r14,r4
+ 82b9e26:	0f d5       	mov.l	0x82b9e64,r5   ; "MSS-NAL::serviceNeeded - 'MsgSendPulse' error ('%s')"
+ 82b9e28:	0b 41       	jsr	@r1
+ 82b9e2a:	03 66       	mov	r0,r6
+ 82b9e2c:	0e d1       	mov.l	0x82b9e68,r1   ; text? 0x80700fc
+ 82b9e2e:	0b 41       	jsr	@r1

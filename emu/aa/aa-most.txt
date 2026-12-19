@@ -1,0 +1,29 @@
+# emu/aa/aa-most.txt -- fake-mtp -R rules: the MOST answers AAPlugin's native video route needs in the emulator (EMULATOR ONLY).
+# On the car these FBlocks are served inside the CIC (CicHighEceUsaRoot: VideoSinkDevImpl / VideoConnectionMasterDevImpl,
+# docs/PXY-VIDEO-SERVICE.md) and by the audio ConnectionMaster.  Here nothing decodes video: the picture goes through the
+# cicaalive stand-in (emu/aa/cicaalive-tap.c) to the host.  Format: emu/fakes/mtp/fake-mtp.c load_rules().  emu/aa-notes/aa-route.md.
+# FBlock ids: AAPlugin factory calls -> HmiMain getServiceProxy(fb, inst) (disassembly, F30 build):
+#   0x08b9d5b8 -> 03.00 ConnectionMaster   0x08ce13cc -> D7.01 VideoConnectionMaster   0x08ce3694 -> D8.01 VideoSink   0x08b65120 -> 24.26 AuxIn
+# D8.01 property objects (CPxyVideoSink ctor, offset -> fkt): 6c8 131, 748 132, 7c8 135, 848 301, 8c8 302, 948 303, 9c8 304,
+#   a48 C01 StartVideo, ae0 C02 StopVideo, b78 C03 rect in, bfc C04 rect out, c80 C05 CurrentVideoSource, d04 C06, d88 C07, e0c C08 ...
+# Values: all "idle" (no source, empty table, zero rects).  Payload lengths are generous (HmiMain ignores trailing bytes: m4 notes).
+stat D8 01 C05 00 00 00 00
+stat D8 01 C03 00 00 00 00 00 00 00 00
+stat D8 01 C04 00 00 00 00 00 00 00 00
+stat D8 01 131 00 00 00 00
+stat D8 01 132 00 00 00 00
+stat D8 01 135 00 00 00 00
+stat D8 01 301 00 00 00 00
+stat D8 01 302 00 00 00 00
+stat D8 01 303 00 00 00 00
+stat D8 01 304 00 00 00 00
+# D7.01 0x062: the video connection table (vcm+0x7f8; HmiMain reads entry[sink] as a 32-bit source id)
+stat D7 01 062 00 00 00 00 00 00 00 00
+# 03.00: audio ConnectionMaster model (fake-mtp "cm": 0x053/0x054 + connection list 0xC03, as in captures/cic7331-*.log)
+# D7/D8 methods: StartResultAck (op 6) -> ResultAck (op D) echoing the request (sender handle first)
+res D8 01 * 6 D R
+res D7 01 * 6 D R
+cm 03 00
+# property Sets (SetSource, rectangles) are confirmed with a Status of the new value
+echo D8 01
+echo D7 01

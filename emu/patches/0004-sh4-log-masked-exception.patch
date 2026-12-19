@@ -1,0 +1,27 @@
+From c5a1788d6a7af0b4b2e83fce1767175c143ed747 Mon Sep 17 00:00:00 2001
+From: cic-emu <cic-emu@localhost>
+Date: Thu, 17 Dec 2026 22:07:45 -0600
+Subject: [PATCH 4/7] sh4: log exceptions taken with SR.BL=1 (debug aid)
+
+---
+ target/sh4/helper.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/target/sh4/helper.c b/target/sh4/helper.c
+index 6cd4d1f..f6067d0 100644
+--- a/target/sh4/helper.c
++++ b/target/sh4/helper.c
+@@ -78,6 +78,13 @@ void superh_cpu_do_interrupt(CPUState *cs)
+                initrd, they need to be reloaded and the program counter
+                should be loaded with the kernel entry point.
+                qemu_system_reset_request takes care of that.  */
++            qemu_log_mask(CPU_LOG_INT | LOG_GUEST_ERROR,
++                          "sh4: exception 0x%03x with SR.BL=1 at pc=0x%08x "
++                          "(sr=0x%08x tea=0x%08x pr=0x%08x r4=0x%08x r5=0x%08x "
++                          "r6=0x%08x r7=0x%08x r15=0x%08x) -> reset\n",
++                          cs->exception_index, env->pc, env->sr, env->tea,
++                          env->pr, env->gregs[4], env->gregs[5],
++                          env->gregs[6], env->gregs[7], env->gregs[15]);
+             qemu_system_reset_request(SHUTDOWN_CAUSE_GUEST_RESET);
+             return;
+         }

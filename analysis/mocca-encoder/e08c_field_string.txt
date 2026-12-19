@@ -1,0 +1,30 @@
+
+/work/mocca_enc_h107caoz.bin:     file format binary
+
+Disassembly of section .data:
+
+0806e558 <.data>:
+ 806e558:	86 2f       	mov.l	r8,@-r15
+ 806e55a:	43 68       	mov	r4,r8
+ 806e55c:	96 2f       	mov.l	r9,@-r15
+ 806e55e:	53 69       	mov	r5,r9
+ 806e560:	e6 2f       	mov.l	r14,@-r15
+ 806e562:	22 4f       	sts.l	pr,@-r15
+ 806e564:	52 61       	mov.l	@r5,r1
+ 806e566:	fc 7f       	add	#-4,r15
+ 806e568:	0a d0       	mov.l	0x806e594,r0   ; text? 0x805ff8e
+ 806e56a:	f3 6e       	mov	r15,r14
+ 806e56c:	12 51       	mov.l	@(8,r1),r1
+ 806e56e:	e3 65       	mov	r14,r5
+ 806e570:	0b 40       	jsr	@r0
+ 806e572:	12 2e       	mov.l	r1,@r14
+ 806e574:	82 61       	mov.l	@r8,r1
+ 806e576:	83 64       	mov	r8,r4
+ 806e578:	92 65       	mov.l	@r9,r5
+ 806e57a:	15 50       	mov.l	@(20,r1),r0
+ 806e57c:	e2 66       	mov.l	@r14,r6
+ 806e57e:	0b 40       	jsr	@r0
+ 806e580:	11 75       	add	#17,r5
+ 806e582:	04 7e       	add	#4,r14
+ 806e584:	83 60       	mov	r8,r0
+ 806e586:	e3 6f       	mov	r14,r15

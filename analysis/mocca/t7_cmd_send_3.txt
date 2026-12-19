@@ -1,0 +1,54 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807b5bc <.data>:
+ 807b5bc:	e6 2f       	mov.l	r14,@-r15
+ 807b5be:	fe e5       	mov	#-2,r5
+ 807b5c0:	22 4f       	sts.l	pr,@-r15
+ 807b5c2:	42 51       	mov.l	@(8,r4),r1
+ 807b5c4:	f4 7f       	add	#-12,r15
+ 807b5c6:	18 21       	tst	r1,r1
+ 807b5c8:	01 8d       	bt.s	0x807b5ce
+ 807b5ca:	f3 6e       	mov	r15,r14
+ 807b5cc:	14 55       	mov.l	@(16,r1),r5
+ 807b5ce:	15 d0       	mov.l	0x807b624,r0   ; text? 0x807af28
+ 807b5d0:	0b 40       	jsr	@r0
+ 807b5d2:	09 00       	nop	
+ 807b5d4:	08 20       	tst	r0,r0
+ 807b5d6:	20 89       	bt	0x807b61a
+ 807b5d8:	fc 7f       	add	#-4,r15
+ 807b5da:	02 65       	mov.l	@r0,r5
+ 807b5dc:	01 e1       	mov	#1,r1
+ 807b5de:	12 2f       	mov.l	r1,@r15
+ 807b5e0:	01 56       	mov.l	@(4,r0),r6
+ 807b5e2:	11 d0       	mov.l	0x807b628,r0   ; IMPORT ConnectAttach
+ 807b5e4:	11 d7       	mov.l	0x807b62c,r7
+ 807b5e6:	0b 40       	jsr	@r0
+ 807b5e8:	00 e4       	mov	#0,r4
+ 807b5ea:	ff 88       	cmp/eq	#-1,r0
+ 807b5ec:	ff e1       	mov	#-1,r1
+ 807b5ee:	1a 61       	negc	r1,r1
+ 807b5f0:	02 2e       	mov.l	r0,@r14
+ 807b5f2:	18 21       	tst	r1,r1
+ 807b5f4:	11 8d       	bt.s	0x807b61a
+ 807b5f6:	04 7f       	add	#4,r15
+ 807b5f8:	0d d0       	mov.l	0x807b630,r0   ; text? 0x807822c
+ 807b5fa:	03 e1       	mov	#3,r1
+ 807b5fc:	e3 65       	mov	r14,r5
+ 807b5fe:	04 75       	add	#4,r5
+ 807b600:	fc 7f       	add	#-4,r15
+ 807b602:	11 1e       	mov.l	r1,@(4,r14)
+ 807b604:	00 e1       	mov	#0,r1
+ 807b606:	11 15       	mov.l	r1,@(4,r5)
+ 807b608:	12 2f       	mov.l	r1,@r15
+ 807b60a:	e3 64       	mov	r14,r4
+ 807b60c:	08 e6       	mov	#8,r6
+ 807b60e:	0b 40       	jsr	@r0
+ 807b610:	00 e7       	mov	#0,r7
+ 807b612:	08 d0       	mov.l	0x807b634,r0   ; IMPORT ConnectDetach
+ 807b614:	04 7f       	add	#4,r15
+ 807b616:	0b 40       	jsr	@r0
+ 807b618:	e2 64       	mov.l	@r14,r4
+ 807b61a:	0c 7e       	add	#12,r14

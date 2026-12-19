@@ -1,0 +1,576 @@
+{
+"names": {
+"0x80751b0": "gf_surface_create",
+"0x80751b4": "iofunc_write_verify",
+"0x80751b8": "dispatch_context_free",
+"0x80751bc": "_Unwind_SjLj_Unregister",
+"0x80751c0": "gf_surface_create_layer",
+"0x80751c4": "clock_gettime",
+"0x80751c8": "gf_layer_enable",
+"0x80751cc": "fwrite",
+"0x80751d0": "gf_layer_set_src_viewport",
+"0x80751d4": "gf_context_set_fgcolor_native",
+"0x80751d8": "gf_draw_flush",
+"0x80751dc": "_Unwind_SjLj_RaiseException",
+"0x80751e0": "atomic_sub_value",
+"0x80751e4": "memcpy",
+"0x80751e8": "gf_draw_rect",
+"0x80751ec": "realloc",
+"0x80751f0": "vfprintf",
+"0x80751f4": "img_write_file",
+"0x80751f8": "resmgr_attach",
+"0x80751fc": "gf_context_set_fgcolor",
+"0x8075200": "strcat",
+"0x8075204": "_Unwind_SjLj_Resume_or_Rethrow",
+"0x8075208": "pthread_key_create",
+"0x807520c": "TraceEvent",
+"0x8075210": "malloc",
+"0x8075214": "__get_errno_ptr",
+"0x8075218": "strncmp",
+"0x807521c": "img_lib_attach",
+"0x8075220": "dispatch_block",
+"0x8075224": "gf_display_set_mode",
+"0x8075228": "strlen",
+"0x807522c": "pthread_mutex_lock",
+"0x8075230": "pthread_once",
+"0x8075234": "gf_layer_update",
+"0x8075238": "strtol",
+"0x807523c": "gf_dev_attach",
+"0x8075240": "iofunc_unblock_default",
+"0x8075244": "atexit",
+"0x8075248": "gf_vcap_update",
+"0x807524c": "gf_surface_attach",
+"0x8075250": "_Unwind_GetLanguageSpecificData",
+"0x8075254": "pthread_getspecific",
+"0x8075258": "_Unwind_SjLj_Resume",
+"0x807525c": "gf_context_free",
+"0x8075260": "gf_display_devctl",
+"0x8075264": "fclose",
+"0x8075268": "fopen",
+"0x807526c": "resmgr_msgread",
+"0x8075270": "gf_layer_set_blending",
+"0x8075274": "gf_vcap_attach",
+"0x8075278": "dispatch_create",
+"0x807527c": "gf_display_detach",
+"0x8075280": "write",
+"0x8075284": "gf_layer_attach",
+"0x8075288": "gf_draw_end",
+"0x807528c": "_init_libc",
+"0x8075290": "gf_display_snapshot",
+"0x8075294": "gf_display_set_layer_order",
+"0x8075298": "dispatch_handler",
+"0x807529c": "dispatch_context_alloc",
+"0x80752a0": "_Unwind_DeleteException",
+"0x80752a4": "gf_context_set_surface",
+"0x80752a8": "fgets",
+"0x80752ac": "resmgr_detach",
+"0x80752b0": "sscanf",
+"0x80752b4": "strncpy",
+"0x80752b8": "gf_vcap_set_output_dimensions",
+"0x80752bc": "gf_layer_set_surfaces",
+"0x80752c0": "atomic_add",
+"0x80752c4": "fputs",
+"0x80752c8": "_Unwind_SetIP",
+"0x80752cc": "dispatch_destroy",
+"0x80752d0": "gf_surface_free",
+"0x80752d4": "gf_context_set_alpha",
+"0x80752d8": "gf_draw_begin",
+"0x80752dc": "memset",
+"0x80752e0": "img_load_file",
+"0x80752e4": "gf_draw_finish",
+"0x80752e8": "fprintf",
+"0x80752ec": "iofunc_read_verify",
+"0x80752f0": "img_lib_detach",
+"0x80752f4": "abort",
+"0x80752f8": "memcmp",
+"0x80752fc": "vsnprintf",
+"0x8075300": "gf_layer_set_dst_viewport",
+"0x8075304": "gf_vcap_bind_to_layer",
+"0x8075308": "sprintf",
+"0x807530c": "iofunc_attr_init",
+"0x8075310": "iofunc_func_init",
+"0x8075314": "gf_layer_set_chroma",
+"0x8075318": "gf_dev_select_zone",
+"0x807531c": "gf_display_attach",
+"0x8075320": "exit",
+"0x8075324": "pthread_mutex_unlock",
+"0x8075328": "_Unwind_GetRegionStart",
+"0x807532c": "strcmp",
+"0x8075330": "gf_context_create",
+"0x8075334": "_Unwind_SetGR",
+"0x8075338": "free",
+"0x807533c": "gf_layer_disable",
+"0x8075340": "gf_layer_update_multi",
+"0x8075344": "strchr",
+"0x8075348": "__set_fpscr",
+"0x807534c": "vslogf",
+"0x8075350": "gf_layer_set_outputs",
+"0x8075354": "_Unwind_GetIP",
+"0x8075358": "gf_layer_detach",
+"0x807535c": "gf_layer_query",
+"0x8075360": "signal",
+"0x8075364": "pthread_setspecific",
+"0x8075368": "_Unwind_SjLj_Register",
+"0x807536c": "strcpy",
+"0x8075370": "gf_surface_get_info",
+"0x8075374": "gf_draw_blit2"
+},
+"lits": {
+"gf_surface_create": [
+"0x8042c08",
+"0x80431f8"
+],
+"iofunc_write_verify": [
+"0x8042c14",
+"0x8043214"
+],
+"dispatch_context_free": [
+"0x8042c20",
+"0x8043230"
+],
+"_Unwind_SjLj_Unregister": [
+"0x8042c2c",
+"0x804324c"
+],
+"gf_surface_create_layer": [
+"0x8042c38",
+"0x8043268"
+],
+"clock_gettime": [
+"0x8042c44",
+"0x8043284"
+],
+"gf_layer_enable": [
+"0x8042c50",
+"0x80432a0"
+],
+"fwrite": [
+"0x8042c5c",
+"0x80432bc"
+],
+"gf_layer_set_src_viewport": [
+"0x8042c68",
+"0x80432d8"
+],
+"gf_context_set_fgcolor_native": [
+"0x8042c74",
+"0x80432f4"
+],
+"gf_draw_flush": [
+"0x8042c80",
+"0x8043310"
+],
+"_Unwind_SjLj_RaiseException": [
+"0x8042c8c",
+"0x804332c"
+],
+"atomic_sub_value": [
+"0x8042c98",
+"0x8043348"
+],
+"memcpy": [
+"0x8042ca4",
+"0x8043364"
+],
+"gf_draw_rect": [
+"0x8042cb0",
+"0x8043380"
+],
+"realloc": [
+"0x8042cbc",
+"0x804339c"
+],
+"vfprintf": [
+"0x8042cc8",
+"0x80433b8"
+],
+"img_write_file": [
+"0x8042cd4",
+"0x80433d4"
+],
+"resmgr_attach": [
+"0x8042ce0",
+"0x80433f0"
+],
+"gf_context_set_fgcolor": [
+"0x8042cec",
+"0x804340c"
+],
+"strcat": [
+"0x8042cf8",
+"0x8043428"
+],
+"_Unwind_SjLj_Resume_or_Rethrow": [
+"0x8042d04",
+"0x8043444"
+],
+"pthread_key_create": [
+"0x8042d10",
+"0x8043460"
+],
+"TraceEvent": [
+"0x8042d1c",
+"0x804347c"
+],
+"malloc": [
+"0x8042d28",
+"0x8043498"
+],
+"__get_errno_ptr": [
+"0x8042d34",
+"0x80434b4"
+],
+"strncmp": [
+"0x8042d40",
+"0x80434d0"
+],
+"img_lib_attach": [
+"0x8042d4c",
+"0x80434ec"
+],
+"dispatch_block": [
+"0x8042d58",
+"0x8043508"
+],
+"gf_display_set_mode": [
+"0x8042d64",
+"0x8043524"
+],
+"strlen": [
+"0x8042d70",
+"0x8043540"
+],
+"pthread_mutex_lock": [
+"0x8042d7c",
+"0x804355c"
+],
+"pthread_once": [
+"0x8042d88",
+"0x8043578"
+],
+"gf_layer_update": [
+"0x8042d94",
+"0x8043594"
+],
+"strtol": [
+"0x8042da0",
+"0x80435b0"
+],
+"gf_dev_attach": [
+"0x8042dac",
+"0x80435cc"
+],
+"iofunc_unblock_default": [
+"0x8042db8",
+"0x80435e8"
+],
+"atexit": [
+"0x8042dc4",
+"0x8043604"
+],
+"gf_vcap_update": [
+"0x8042dd0",
+"0x8043620"
+],
+"gf_surface_attach": [
+"0x8042ddc",
+"0x804363c"
+],
+"_Unwind_GetLanguageSpecificData": [
+"0x8042de8",
+"0x8043658"
+],
+"pthread_getspecific": [
+"0x8042df4",
+"0x8043674"
+],
+"_Unwind_SjLj_Resume": [
+"0x8042e00",
+"0x8043690"
+],
+"gf_context_free": [
+"0x8042e0c",
+"0x80436ac"
+],
+"gf_display_devctl": [
+"0x8042e18",
+"0x80436c8"
+],
+"fclose": [
+"0x8042e24",
+"0x80436e4"
+],
+"fopen": [
+"0x8042e30",
+"0x8043700"
+],
+"resmgr_msgread": [
+"0x8042e3c",
+"0x804371c"
+],
+"gf_layer_set_blending": [
+"0x8042e48",
+"0x8043738"
+],
+"gf_vcap_attach": [
+"0x8042e54",
+"0x8043754"
+],
+"dispatch_create": [
+"0x8042e60",
+"0x8043770"
+],
+"gf_display_detach": [
+"0x8042e6c",
+"0x804378c"
+],
+"write": [
+"0x8042e78",
+"0x80437a8"
+],
+"gf_layer_attach": [
+"0x8042e84",
+"0x80437c4"
+],
+"gf_draw_end": [
+"0x8042e90",
+"0x80437e0"
+],
+"_init_libc": [
+"0x8042e9c",
+"0x80437fc"
+],
+"gf_display_snapshot": [
+"0x8042ea8",
+"0x8043818"
+],
+"gf_display_set_layer_order": [
+"0x8042eb4",
+"0x8043834"
+],
+"dispatch_handler": [
+"0x8042ec0",
+"0x8043850"
+],
+"dispatch_context_alloc": [
+"0x8042ecc",
+"0x804386c"
+],
+"_Unwind_DeleteException": [
+"0x8042ed8",
+"0x8043888"
+],
+"gf_context_set_surface": [
+"0x8042ee4",
+"0x80438a4"
+],
+"fgets": [
+"0x8042ef0",
+"0x80438c0"
+],
+"resmgr_detach": [
+"0x8042efc",
+"0x80438dc"
+],
+"sscanf": [
+"0x8042f08",
+"0x80438f8"
+],
+"strncpy": [
+"0x8042f14",
+"0x8043914"
+],
+"gf_vcap_set_output_dimensions": [
+"0x8042f20",
+"0x8043930"
+],
+"gf_layer_set_surfaces": [
+"0x8042f2c",
+"0x804394c"
+],
+"atomic_add": [
+"0x8042f38",
+"0x8043968"
+],
+"fputs": [
+"0x8042f44",
+"0x8043984"
+],
+"_Unwind_SetIP": [
+"0x8042f50",
+"0x80439a0"
+],
+"dispatch_destroy": [
+"0x8042f5c",
+"0x80439bc"
+],
+"gf_surface_free": [
+"0x8042f68",
+"0x80439d8"
+],
+"gf_context_set_alpha": [
+"0x8042f74",
+"0x80439f4"
+],
+"gf_draw_begin": [
+"0x8042f80",
+"0x8043a10"
+],
+"memset": [
+"0x8042f8c",
+"0x8043a2c"
+],
+"img_load_file": [
+"0x8042f98",
+"0x8043a48"
+],
+"gf_draw_finish": [
+"0x8042fa4",
+"0x8043a64"
+],
+"fprintf": [
+"0x8042fb0",
+"0x8043a80"
+],
+"iofunc_read_verify": [
+"0x8042fbc",
+"0x8043a9c"
+],
+"img_lib_detach": [
+"0x8042fc8",
+"0x8043ab8"
+],
+"abort": [
+"0x8042fd4",
+"0x8043ad4"
+],
+"memcmp": [
+"0x8042fe0",
+"0x8043af0"
+],
+"vsnprintf": [
+"0x8042fec",
+"0x8043b0c"
+],
+"gf_layer_set_dst_viewport": [
+"0x8042ff8",
+"0x8043b28"
+],
+"gf_vcap_bind_to_layer": [
+"0x8043004",
+"0x8043b44"
+],
+"sprintf": [
+"0x8043010",
+"0x8043b60"
+],
+"iofunc_attr_init": [
+"0x804301c",
+"0x8043b7c"
+],
+"iofunc_func_init": [
+"0x8043028",
+"0x8043b98"
+],
+"gf_layer_set_chroma": [
+"0x8043034",
+"0x8043bb4"
+],
+"gf_dev_select_zone": [
+"0x8043040",
+"0x8043bd0"
+],
+"gf_display_attach": [
+"0x804304c",
+"0x8043bec"
+],
+"exit": [
+"0x8043058",
+"0x8043c08"
+],
+"pthread_mutex_unlock": [
+"0x8043064",
+"0x8043c24"
+],
+"_Unwind_GetRegionStart": [
+"0x8043070",
+"0x8043c40"
+],
+"strcmp": [
+"0x804307c",
+"0x8043c5c"
+],
+"gf_context_create": [
+"0x8043088",
+"0x8043c78"
+],
+"_Unwind_SetGR": [
+"0x8043094",
+"0x8043c94"
+],
+"free": [
+"0x80430a0",
+"0x8043cb0"
+],
+"gf_layer_disable": [
+"0x80430ac",
+"0x8043ccc"
+],
+"gf_layer_update_multi": [
+"0x80430b8",
+"0x8043ce8"
+],
+"strchr": [
+"0x80430c4",
+"0x8043d04"
+],
+"__set_fpscr": [
+"0x80430d0",
+"0x8043d20"
+],
+"vslogf": [
+"0x80430dc",
+"0x8043d3c"
+],
+"gf_layer_set_outputs": [
+"0x80430e8",
+"0x8043d58"
+],
+"_Unwind_GetIP": [
+"0x80430f4",
+"0x8043d74"
+],
+"gf_layer_detach": [
+"0x8043100",
+"0x8043d90"
+],
+"gf_layer_query": [
+"0x804310c",
+"0x8043dac"
+],
+"signal": [
+"0x8043118",
+"0x8043dc8"
+],
+"pthread_setspecific": [
+"0x8043124",
+"0x8043de4"
+],
+"_Unwind_SjLj_Register": [
+"0x8043130",
+"0x8043e00"
+],
+"strcpy": [
+"0x804313c",
+"0x8043e1c"
+],
+"gf_surface_get_info": [
+"0x8043148",
+"0x8043e38"
+],
+"gf_draw_blit2": [
+"0x8043154",
+"0x8043e54"
+]
+}
+}

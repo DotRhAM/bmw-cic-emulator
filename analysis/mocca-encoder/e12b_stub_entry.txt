@@ -1,0 +1,62 @@
+
+/work/mocca_enc_8amfa5mv.bin:     file format binary
+
+Disassembly of section .data:
+
+08263460 <.data>:
+ 8263460:	86 2f       	mov.l	r8,@-r15
+ 8263462:	53 68       	mov	r5,r8
+ 8263464:	96 2f       	mov.l	r9,@-r15
+ 8263466:	43 69       	mov	r4,r9
+ 8263468:	e6 2f       	mov.l	r14,@-r15
+ 826346a:	53 64       	mov	r5,r4
+ 826346c:	1c d0       	mov.l	0x82634e0,r0   ; text? 0x806988c
+ 826346e:	1c 74       	add	#28,r4
+ 8263470:	22 4f       	sts.l	pr,@-r15
+ 8263472:	93 65       	mov	r9,r5
+ 8263474:	f3 6e       	mov	r15,r14
+ 8263476:	0b 40       	jsr	@r0
+ 8263478:	24 75       	add	#36,r5
+ 826347a:	08 20       	tst	r0,r0
+ 826347c:	09 8f       	bf.s	0x8263492
+ 826347e:	88 28       	tst	r8,r8
+ 8263480:	18 d5       	mov.l	0x82634e4,r5   ; "CHBMOSTDeviceStub.cpp"
+ 8263482:	63 e4       	mov	#99,r4
+ 8263484:	18 d1       	mov.l	0x82634e8,r1   ; text? 0x807c050
+ 8263486:	e3 6f       	mov	r14,r15
+ 8263488:	26 4f       	lds.l	@r15+,pr
+ 826348a:	f6 6e       	mov.l	@r15+,r14
+ 826348c:	f6 69       	mov.l	@r15+,r9
+ 826348e:	2b 41       	jmp	@r1
+ 8263490:	f6 68       	mov.l	@r15+,r8
+ 8263492:	0e 89       	bt	0x82634b2
+ 8263494:	15 d0       	mov.l	0x82634ec,r0   ; text? 0x8050df4
+ 8263496:	16 d5       	mov.l	0x82634f0,r5   ; data
+ 8263498:	0b 40       	jsr	@r0
+ 826349a:	83 64       	mov	r8,r4
+ 826349c:	08 20       	tst	r0,r0
+ 826349e:	19 8f       	bf.s	0x82634d4
+ 82634a0:	88 28       	tst	r8,r8
+ 82634a2:	06 89       	bt	0x82634b2
+ 82634a4:	11 d0       	mov.l	0x82634ec,r0   ; text? 0x8050df4
+ 82634a6:	13 d5       	mov.l	0x82634f4,r5   ; data
+ 82634a8:	0b 40       	jsr	@r0
+ 82634aa:	83 64       	mov	r8,r4
+ 82634ac:	08 20       	tst	r0,r0
+ 82634ae:	09 8f       	bf.s	0x82634c4
+ 82634b0:	93 64       	mov	r9,r4
+ 82634b2:	0c d5       	mov.l	0x82634e4,r5   ; "CHBMOSTDeviceStub.cpp"
+ 82634b4:	6d e4       	mov	#109,r4
+ 82634b6:	0c d1       	mov.l	0x82634e8,r1   ; text? 0x807c050
+ 82634b8:	e3 6f       	mov	r14,r15
+ 82634ba:	26 4f       	lds.l	@r15+,pr
+ 82634bc:	f6 6e       	mov.l	@r15+,r14
+ 82634be:	f6 69       	mov.l	@r15+,r9
+ 82634c0:	2b 41       	jmp	@r1
+ 82634c2:	f6 68       	mov.l	@r15+,r8
+ 82634c4:	0c d1       	mov.l	0x82634f8,r1   ; text? 0x82632e8
+ 82634c6:	03 65       	mov	r0,r5
+ 82634c8:	e3 6f       	mov	r14,r15
+ 82634ca:	26 4f       	lds.l	@r15+,pr
+ 82634cc:	f6 6e       	mov.l	@r15+,r14
+ 82634ce:	f6 69       	mov.l	@r15+,r9

@@ -1,0 +1,397 @@
+# DT_PLTGOT=0x9260d94  DT_JMPREL=0x1afbd4  DT_PLTRELSZ=4752  stub_i = 0x81f0ee8+i*0x1c
+  0  stub 0x081f0ee8  slot 0x09260da0  _ZN3bmw7Message6setMapERKNS_3MapIjNS_7VariantEEE
+  1  stub 0x081f0f04  slot 0x09260da4  clock_gettime
+  2  stub 0x081f0f20  slot 0x09260da8  _ZN3bmw8DateTimeC1Ev
+  3  stub 0x081f0f3c  slot 0x09260dac  strcpy
+  4  stub 0x081f0f58  slot 0x09260db0  _ZN3bmw9PluginApp8activateEv
+  5  stub 0x081f0f74  slot 0x09260db4  _Znaj
+  6  stub 0x081f0f90  slot 0x09260db8  gf_draw_blit2
+  7  stub 0x081f0fac  slot 0x09260dbc  __sdivsi3_i4
+  8  stub 0x081f0fc8  slot 0x09260dc0  waitpid
+  9  stub 0x081f0fe4  slot 0x09260dc4  _ZN3bmw9PluginAppD2Ev
+ 10  stub 0x081f1000  slot 0x09260dc8  _ZN3bmw9PluginApp10onFinalizeEv
+ 11  stub 0x081f101c  slot 0x09260dcc  pthread_cond_signal
+ 12  stub 0x081f1038  slot 0x09260dd0  gf_draw_flush
+ 13  stub 0x081f1054  slot 0x09260dd4  gf_context_set_fgcolor
+ 14  stub 0x081f1070  slot 0x09260dd8  _ZN3bmw7Message15setDoneCallbackEPNS_8RunnableE
+ 15  stub 0x081f108c  slot 0x09260ddc  _ZN3bmw8toStringERKNS_11BasicStringItEE
+ 16  stub 0x081f10a8  slot 0x09260de0  __floatdidf
+ 17  stub 0x081f10c4  slot 0x09260de4  printf
+ 18  stub 0x081f10e0  slot 0x09260de8  vsprintf
+ 19  stub 0x081f10fc  slot 0x09260dec  _ZN3bmw9PluginApp20addDataUpdateHandlerEjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+ 20  stub 0x081f1118  slot 0x09260df0  _ZThn4_N3bmw9PluginApp13handleMessageERKNS_7MessageE
+ 21  stub 0x081f1134  slot 0x09260df4  pthread_attr_destroy
+ 22  stub 0x081f1150  slot 0x09260df8  __movstr_i4_even
+ 23  stub 0x081f116c  slot 0x09260dfc  _Sin
+ 24  stub 0x081f1188  slot 0x09260e00  _ZN3bmw9PluginApp11updateModelEjRKNS_11BasicStringItEE
+ 25  stub 0x081f11a4  slot 0x09260e04  lmgrRegisterDisplayable
+ 26  stub 0x081f11c0  slot 0x09260e08  _ZN3bmw10DispatcherC1Ejj
+ 27  stub 0x081f11dc  slot 0x09260e0c  _ZN3bmw9PluginApp12triggerEventEj
+ 28  stub 0x081f11f8  slot 0x09260e10  pthread_create
+ 29  stub 0x081f1214  slot 0x09260e14  _ZN3bmw4Lock4lockEv
+ 30  stub 0x081f1230  slot 0x09260e18  strerror
+ 31  stub 0x081f124c  slot 0x09260e1c  OTF_warning
+ 32  stub 0x081f1268  slot 0x09260e20  pthread_attr_init
+ 33  stub 0x081f1284  slot 0x09260e24  _Iswctype
+ 34  stub 0x081f12a0  slot 0x09260e28  lmgrGetVfb
+ 35  stub 0x081f12bc  slot 0x09260e2c  memmove
+ 36  stub 0x081f12d8  slot 0x09260e30  pthread_exit
+ 37  stub 0x081f12f4  slot 0x09260e34  snprintf
+ 38  stub 0x081f1310  slot 0x09260e38  _ZN3bmw9PluginApp8finalizeEv
+ 39  stub 0x081f132c  slot 0x09260e3c  _ZNK3bmw14DynamicLibrary10findSymbolERKNS_11BasicStringIcEE
+ 40  stub 0x081f1348  slot 0x09260e40  _ZN3bmw9PluginApp4postERKNS_7MessageEj
+ 41  stub 0x081f1364  slot 0x09260e44  munmap
+ 42  stub 0x081f1380  slot 0x09260e48  fribidi_log2vis_postcutting
+ 43  stub 0x081f139c  slot 0x09260e4c  bind
+ 44  stub 0x081f13b8  slot 0x09260e50  atol
+ 45  stub 0x081f13d4  slot 0x09260e54  _ZN3bmw8toStringEi
+ 46  stub 0x081f13f0  slot 0x09260e58  gf_draw_blitscaled
+ 47  stub 0x081f140c  slot 0x09260e5c  setsockopt
+ 48  stub 0x081f1428  slot 0x09260e60  getenv
+ 49  stub 0x081f1444  slot 0x09260e64  wcslen
+ 50  stub 0x081f1460  slot 0x09260e68  _ZN3bmw4DateC1ERKNS_11BasicStringIcEES4_S4_
+ 51  stub 0x081f147c  slot 0x09260e6c  floor
+ 52  stub 0x081f1498  slot 0x09260e70  _ZN3bmw4DateC1Ehht
+ 53  stub 0x081f14b4  slot 0x09260e74  pthread_setname_np
+ 54  stub 0x081f14d0  slot 0x09260e78  bsearch
+ 55  stub 0x081f14ec  slot 0x09260e7c  _ZNK3bmw14DynamicLibrary8isLoadedEv
+ 56  stub 0x081f1508  slot 0x09260e80  getsockopt
+ 57  stub 0x081f1524  slot 0x09260e84  getpid
+ 58  stub 0x081f1540  slot 0x09260e88  qsort
+ 59  stub 0x081f155c  slot 0x09260e8c  gf_context_set_clipping
+ 60  stub 0x081f1578  slot 0x09260e90  sqrtf
+ 61  stub 0x081f1594  slot 0x09260e94  fgets
+ 62  stub 0x081f15b0  slot 0x09260e98  _ZN3bmw26convertUTF8StringToWStringERKNS_11BasicStringIcEE
+ 63  stub 0x081f15cc  slot 0x09260e9c  _ZN3bmw9PluginApp17addHandlerWithMapEjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+ 64  stub 0x081f15e8  slot 0x09260ea0  shutdown
+ 65  stub 0x081f1604  slot 0x09260ea4  _ZNK3bmw6Parcel8readBoolERb
+ 66  stub 0x081f1620  slot 0x09260ea8  _ZN3bmw16PluginAppHandler8dispatchEv
+ 67  stub 0x081f163c  slot 0x09260eac  _ZNK3bmw9PluginApp15getResourceFileENS_12ResourceType13ResourceTypesE
+ 68  stub 0x081f1658  slot 0x09260eb0  _ZNK3bmw4Time7getTimeERNS_11BasicStringIcEES3_S3_
+ 69  stub 0x081f1674  slot 0x09260eb4  _ZN20OTF_CppCallbackEntryC1EPKcPFvllPlS2_PKhsPPhPsES1_
+ 70  stub 0x081f1690  slot 0x09260eb8  memcpy
+ 71  stub 0x081f16ac  slot 0x09260ebc  pthread_cancel
+ 72  stub 0x081f16c8  slot 0x09260ec0  getsockname
+ 73  stub 0x081f16e4  slot 0x09260ec4  lmgrUnregisterDisplayable
+ 74  stub 0x081f1700  slot 0x09260ec8  _ZN3bmw6Parcel13writeDateTimeERKNS_8DateTimeE
+ 75  stub 0x081f171c  slot 0x09260ecc  _ZN3bmw9PluginApp10addHandlerEjjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+ 76  stub 0x081f1738  slot 0x09260ed0  pthread_mutexattr_destroy
+ 77  stub 0x081f1754  slot 0x09260ed4  pthread_equal
+ 78  stub 0x081f1770  slot 0x09260ed8  MsgSend_r
+ 79  stub 0x081f178c  slot 0x09260edc  gf_draw_rect
+ 80  stub 0x081f17a8  slot 0x09260ee0  puts
+ 81  stub 0x081f17c4  slot 0x09260ee4  _ZN3bmw4LockD1Ev
+ 82  stub 0x081f17e0  slot 0x09260ee8  sem_destroy
+ 83  stub 0x081f17fc  slot 0x09260eec  getuid
+ 84  stub 0x081f1818  slot 0x09260ef0  _ZN3bmw9PluginApp16invokeDataUpdateEjRKNS_6ParcelE
+ 85  stub 0x081f1834  slot 0x09260ef4  rewinddir
+ 86  stub 0x081f1850  slot 0x09260ef8  feof
+ 87  stub 0x081f186c  slot 0x09260efc  wcstol
+ 88  stub 0x081f1888  slot 0x09260f00  malloc
+ 89  stub 0x081f18a4  slot 0x09260f04  gf_draw_poly_fill
+ 90  stub 0x081f18c0  slot 0x09260f08  _ZN3bmw9PluginApp5startEv
+ 91  stub 0x081f18dc  slot 0x09260f0c  siglongjmp
+ 92  stub 0x081f18f8  slot 0x09260f10  gf_dev_attach
+ 93  stub 0x081f1914  slot 0x09260f14  _ZN3bmw4DateC1Ej
+ 94  stub 0x081f1930  slot 0x09260f18  gf_context_disable_planemask
+ 95  stub 0x081f194c  slot 0x09260f1c  gf_surface_get_info
+ 96  stub 0x081f1968  slot 0x09260f20  gf_context_set_alpha
+ 97  stub 0x081f1984  slot 0x09260f24  sem_wait
+ 98  stub 0x081f19a0  slot 0x09260f28  gf_draw_begin
+ 99  stub 0x081f19bc  slot 0x09260f2c  _ZN3bmw9PluginApp10deactivateEv
+100  stub 0x081f19d8  slot 0x09260f30  strtoul
+101  stub 0x081f19f4  slot 0x09260f34  sem_post
+102  stub 0x081f1a10  slot 0x09260f38  wcsstr
+103  stub 0x081f1a2c  slot 0x09260f3c  _ZNK3bmw13DataTableBase2atEjj
+104  stub 0x081f1a48  slot 0x09260f40  _ZNK3bmw6Parcel4sizeEv
+105  stub 0x081f1a64  slot 0x09260f44  select
+106  stub 0x081f1a80  slot 0x09260f48  readdir
+107  stub 0x081f1a9c  slot 0x09260f4c  _ZN3bmw13DataTableBaseC2EPNS_3MapIjNS_7VariantEEEj
+108  stub 0x081f1ab8  slot 0x09260f50  fabsf
+109  stub 0x081f1ad4  slot 0x09260f54  _ZN3bmw9PluginApp11updateModelEjb
+110  stub 0x081f1af0  slot 0x09260f58  OTF_trace
+111  stub 0x081f1b0c  slot 0x09260f5c  _ZN3bmw9PluginApp20invokeCommandWithMapEjRKNS_3MapIjNS_7VariantEEE
+112  stub 0x081f1b28  slot 0x09260f60  fflush
+113  stub 0x081f1b44  slot 0x09260f64  sem_unlink
+114  stub 0x081f1b60  slot 0x09260f68  __stackavail
+115  stub 0x081f1b7c  slot 0x09260f6c  _FSin
+116  stub 0x081f1b98  slot 0x09260f70  _ZN3bmw4Date7setDateEhht
+117  stub 0x081f1bb4  slot 0x09260f74  lseek
+118  stub 0x081f1bd0  slot 0x09260f78  _ZNK3bmw13DataTableBase4rowsEv
+119  stub 0x081f1bec  slot 0x09260f7c  _ZdlPv
+120  stub 0x081f1c08  slot 0x09260f80  _ZNK3bmw8DateTimeeqERKS0_
+121  stub 0x081f1c24  slot 0x09260f84  _ZN3bmw8DateTimeaSERKS0_
+122  stub 0x081f1c40  slot 0x09260f88  name_open
+123  stub 0x081f1c5c  slot 0x09260f8c  mmap
+124  stub 0x081f1c78  slot 0x09260f90  _ZN3bmw9PluginApp18setPropertyWithMapEjjRKNS_3MapIjNS_7VariantEEE
+125  stub 0x081f1c94  slot 0x09260f94  dlclose
+126  stub 0x081f1cb0  slot 0x09260f98  pthread_detach
+127  stub 0x081f1ccc  slot 0x09260f9c  abort
+128  stub 0x081f1ce8  slot 0x09260fa0  gf_context_set_antialias
+129  stub 0x081f1d04  slot 0x09260fa4  _ZN3bmw6ParcelC1EPKhj
+130  stub 0x081f1d20  slot 0x09260fa8  lmgrShowDisplayables
+131  stub 0x081f1d3c  slot 0x09260fac  lmgrUpdateVfb
+132  stub 0x081f1d58  slot 0x09260fb0  __udivsi3_i4
+133  stub 0x081f1d74  slot 0x09260fb4  gf_surface_free
+134  stub 0x081f1d90  slot 0x09260fb8  strtol
+135  stub 0x081f1dac  slot 0x09260fbc  _ZN3bmw9PluginApp18addContentProviderEjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+136  stub 0x081f1dc8  slot 0x09260fc0  getaddrinfo
+137  stub 0x081f1de4  slot 0x09260fc4  _ZN3bmw9toWStringEPKc
+138  stub 0x081f1e00  slot 0x09260fc8  _ZN3bmw4Time7setTimeEhhh
+139  stub 0x081f1e1c  slot 0x09260fcc  pthread_getschedparam
+140  stub 0x081f1e38  slot 0x09260fd0  OTF_open
+141  stub 0x081f1e54  slot 0x09260fd4  _ZNK3bmw4Date7getDateEv
+142  stub 0x081f1e70  slot 0x09260fd8  rename
+143  stub 0x081f1e8c  slot 0x09260fdc  _ZN3bmw6Parcel9writeDataEPKhj
+144  stub 0x081f1ea8  slot 0x09260fe0  _ZN3bmw9PluginApp4postEPNS_8RunnableEj
+145  stub 0x081f1ec4  slot 0x09260fe4  _ZN3bmw6Parcel11writeUInt16Et
+146  stub 0x081f1ee0  slot 0x09260fe8  pthread_setcancelstate
+147  stub 0x081f1efc  slot 0x09260fec  strrchr
+148  stub 0x081f1f18  slot 0x09260ff0  basename
+149  stub 0x081f1f34  slot 0x09260ff4  nanosleep
+150  stub 0x081f1f50  slot 0x09260ff8  wcscpy
+151  stub 0x081f1f6c  slot 0x09260ffc  calloc
+152  stub 0x081f1f88  slot 0x09261000  _ZN3bmw11MemoryBlock5allocERPS0_jj
+153  stub 0x081f1fa4  slot 0x09261004  _ZNK3bmw5Image14getImageStreamEv
+154  stub 0x081f1fc0  slot 0x09261008  _ZN3bmw9PluginApp4postERKNS_7MessageE
+155  stub 0x081f1fdc  slot 0x0926100c  strtod
+156  stub 0x081f1ff8  slot 0x09261010  _ZN3bmw6ParcelC1Ev
+157  stub 0x081f2014  slot 0x09261014  _ZN3bmw11MemoryBlock4freeEv
+158  stub 0x081f2030  slot 0x09261018  gf_context_create
+159  stub 0x081f204c  slot 0x0926101c  write
+160  stub 0x081f2068  slot 0x09261020  _ZN3bmw8DateTime11setDateTimeEhhthhh
+161  stub 0x081f2084  slot 0x09261024  fstat
+162  stub 0x081f20a0  slot 0x09261028  fprintf
+163  stub 0x081f20bc  slot 0x0926102c  _ZN3bmw9PluginApp11updateModelEjRKNS_6ParcelEh
+164  stub 0x081f20d8  slot 0x09261030  kill
+165  stub 0x081f20f4  slot 0x09261034  OTF_hex
+166  stub 0x081f2110  slot 0x09261038  _ZNK3bmw4Date7getDateERNS_11BasicStringIcEES3_S3_
+167  stub 0x081f212c  slot 0x0926103c  strcat
+168  stub 0x081f2148  slot 0x09261040  _ZN3bmw13formatWStringERNS_11BasicStringItEEPKcz
+169  stub 0x081f2164  slot 0x09261044  _ZN3bmw9PluginApp15invokeCDSUpdateERNS_11BasicStringIcEERNS1_ItEE
+170  stub 0x081f2180  slot 0x09261048  _ZNK3bmw9PluginApp7getNameEv
+171  stub 0x081f219c  slot 0x0926104c  inet_addr
+172  stub 0x081f21b8  slot 0x09261050  ntohl
+173  stub 0x081f21d4  slot 0x09261054  _ZN17OTF_CppScopeEntryC1EPKch
+174  stub 0x081f21f0  slot 0x09261058  pthread_cond_broadcast
+175  stub 0x081f220c  slot 0x0926105c  _ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseEjjj
+176  stub 0x081f2228  slot 0x09261060  gf_context_disable_alpha
+177  stub 0x081f2244  slot 0x09261064  _ZNK3bmw6Parcel12readDateTimeERNS_8DateTimeE
+178  stub 0x081f2260  slot 0x09261068  pthread_attr_setinheritsched
+179  stub 0x081f227c  slot 0x0926106c  atomic_sub_value
+180  stub 0x081f2298  slot 0x09261070  _ZN15OTF_CppScopeUseC1EPK17tagOTF_ScopeEntry
+181  stub 0x081f22b4  slot 0x09261074  modf
+182  stub 0x081f22d0  slot 0x09261078  _ZN3bmw9PluginApp7onErrorEjRKNS_11BasicStringIcEE
+183  stub 0x081f22ec  slot 0x0926107c  __divdi3_i4
+184  stub 0x081f2308  slot 0x09261080  _ZN3bmw6ParcelC1Eb
+185  stub 0x081f2324  slot 0x09261084  fseek
+186  stub 0x081f2340  slot 0x09261088  pthread_setschedparam
+187  stub 0x081f235c  slot 0x0926108c  _ZN3bmw9PluginApp4postEPNS_8RunnableE
+188  stub 0x081f2378  slot 0x09261090  fribidi_log2vis
+189  stub 0x081f2394  slot 0x09261094  lmgrHMIDisconnect
+190  stub 0x081f23b0  slot 0x09261098  memchr
+191  stub 0x081f23cc  slot 0x0926109c  _Towctrans
+192  stub 0x081f23e8  slot 0x092610a0  OTF_close
+193  stub 0x081f2404  slot 0x092610a4  __get_errno_ptr
+194  stub 0x081f2420  slot 0x092610a8  _ZN3bmw7MessageD1Ev
+195  stub 0x081f243c  slot 0x092610ac  devctl
+196  stub 0x081f2458  slot 0x092610b0  sem_init
+197  stub 0x081f2474  slot 0x092610b4  mktime
+198  stub 0x081f2490  slot 0x092610b8  sem_close
+199  stub 0x081f24ac  slot 0x092610bc  ferror
+200  stub 0x081f24c8  slot 0x092610c0  strstr
+201  stub 0x081f24e4  slot 0x092610c4  gf_surface_attach_by_sid
+202  stub 0x081f2500  slot 0x092610c8  _ZN3bmw9PluginApp16requestDataValueEj
+203  stub 0x081f251c  slot 0x092610cc  gf_display_attach
+204  stub 0x081f2538  slot 0x092610d0  rand
+205  stub 0x081f2554  slot 0x092610d4  __cxa_pure_virtual
+206  stub 0x081f2570  slot 0x092610d8  _ZNK3bmw6Parcel11readWStringERNS_11BasicStringItEE
+207  stub 0x081f258c  slot 0x092610dc  _ZN3bmw14DynamicLibrary4loadERKNS_11BasicStringIcEE
+208  stub 0x081f25a8  slot 0x092610e0  signal
+209  stub 0x081f25c4  slot 0x092610e4  read
+210  stub 0x081f25e0  slot 0x092610e8  SyncSemPost_r
+211  stub 0x081f25fc  slot 0x092610ec  _ZNK3bmw2ID5getIDEv
+212  stub 0x081f2618  slot 0x092610f0  _ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseEjjjjj
+213  stub 0x081f2634  slot 0x092610f4  pthread_attr_setstacksize
+214  stub 0x081f2650  slot 0x092610f8  gf_draw_polyline
+215  stub 0x081f266c  slot 0x092610fc  strncmp
+216  stub 0x081f2688  slot 0x09261100  _ZNK3bmw13DataTableBase7columnsEv
+217  stub 0x081f26a4  slot 0x09261104  gai_strerror
+218  stub 0x081f26c0  slot 0x09261108  SyncSemWait_r
+219  stub 0x081f26dc  slot 0x0926110c  pow
+220  stub 0x081f26f8  slot 0x09261110  atomic_add_value
+221  stub 0x081f2714  slot 0x09261114  strncpy
+222  stub 0x081f2730  slot 0x09261118  unlink
+223  stub 0x081f274c  slot 0x0926111c  accept
+224  stub 0x081f2768  slot 0x09261120  htonl
+225  stub 0x081f2784  slot 0x09261124  lmgrLockDisplay
+226  stub 0x081f27a0  slot 0x09261128  realloc
+227  stub 0x081f27bc  slot 0x0926112c  _ZN3bmw8DateTimeC1ERKNS_11BasicStringIcEES4_S4_S4_S4_S4_
+228  stub 0x081f27d8  slot 0x09261130  pthread_cond_init
+229  stub 0x081f27f4  slot 0x09261134  strtok
+230  stub 0x081f2810  slot 0x09261138  _ZN3bmw9PluginApp19invalidateComponentEj
+231  stub 0x081f282c  slot 0x0926113c  memcmp
+232  stub 0x081f2848  slot 0x09261140  TimerTimeout_r
+233  stub 0x081f2864  slot 0x09261144  _ZN3bmw8bmw_freeEPv
+234  stub 0x081f2880  slot 0x09261148  sscanf
+235  stub 0x081f289c  slot 0x0926114c  _ZN3bmw9PluginApp11updateModelEjRKNS_4DateE
+236  stub 0x081f28b8  slot 0x09261150  _ZN3bmw6BundleixERKNS_11BasicStringIcEE
+237  stub 0x081f28d4  slot 0x09261154  strncat
+238  stub 0x081f28f0  slot 0x09261158  _ZN3bmw10bmw_mallocEj
+239  stub 0x081f290c  slot 0x0926115c  gf_surface_create
+240  stub 0x081f2928  slot 0x09261160  sem_trywait
+241  stub 0x081f2944  slot 0x09261164  sigaction
+242  stub 0x081f2960  slot 0x09261168  wcschr
+243  stub 0x081f297c  slot 0x0926116c  _ZN3bmw9PluginAppC2ERNS_11IDispatcherENS_11BasicStringIcEERKNS_6BundleES7_
+244  stub 0x081f2998  slot 0x09261170  _ZN3bmw13DataTableBase5clearEv
+245  stub 0x081f29b4  slot 0x09261174  fread
+246  stub 0x081f29d0  slot 0x09261178  _ZN3bmw4DateC1Ev
+247  stub 0x081f29ec  slot 0x0926117c  strdup
+248  stub 0x081f2a08  slot 0x09261180  recv
+249  stub 0x081f2a24  slot 0x09261184  name_close
+250  stub 0x081f2a40  slot 0x09261188  _ZN3bmw9PluginApp13invokeCommandEjRKNS_6ParcelE
+251  stub 0x081f2a5c  slot 0x0926118c  gettimeofday
+252  stub 0x081f2a78  slot 0x09261190  gf_context_set_bgcolor
+253  stub 0x081f2a94  slot 0x09261194  _init_libc
+254  stub 0x081f2ab0  slot 0x09261198  fopen
+255  stub 0x081f2acc  slot 0x0926119c  _ZNK3bmw4Time7getTimeERhS1_S1_
+256  stub 0x081f2ae8  slot 0x092611a0  _ZN3bmw9PluginApp11handleEventEjjRKNS_6ParcelE
+257  stub 0x081f2b04  slot 0x092611a4  localtime
+258  stub 0x081f2b20  slot 0x092611a8  memset
+259  stub 0x081f2b3c  slot 0x092611ac  _ZN3bmw9toWStringERKNS_11BasicStringIcEE
+260  stub 0x081f2b58  slot 0x092611b0  _ZN3bmw14bmw_hmi_strlenEPKt
+261  stub 0x081f2b74  slot 0x092611b4  _ZNK3bmw6BundleixERKNS_11BasicStringIcEE
+262  stub 0x081f2b90  slot 0x092611b8  lmgrHMIConnect
+263  stub 0x081f2bac  slot 0x092611bc  gf_context_disable_antialias
+264  stub 0x081f2bc8  slot 0x092611c0  ftell
+265  stub 0x081f2be4  slot 0x092611c4  srand
+266  stub 0x081f2c00  slot 0x092611c8  _ZdaPv
+267  stub 0x081f2c1c  slot 0x092611cc  fclose
+268  stub 0x081f2c38  slot 0x092611d0  _ZN3bmw9PluginApp10addHandlerEjRKNS_8DelegateIbRKNS_6ParcelEvvvEE
+269  stub 0x081f2c54  slot 0x092611d4  TraceEvent
+270  stub 0x081f2c70  slot 0x092611d8  ntohs
+271  stub 0x081f2c8c  slot 0x092611dc  tcgetattr
+272  stub 0x081f2ca8  slot 0x092611e0  time
+273  stub 0x081f2cc4  slot 0x092611e4  opendir
+274  stub 0x081f2ce0  slot 0x092611e8  connect
+275  stub 0x081f2cfc  slot 0x092611ec  pthread_mutexattr_setpshared
+276  stub 0x081f2d18  slot 0x092611f0  poll
+277  stub 0x081f2d34  slot 0x092611f4  inet_ntoa
+278  stub 0x081f2d50  slot 0x092611f8  strcmp
+279  stub 0x081f2d6c  slot 0x092611fc  pthread_mutex_unlock
+280  stub 0x081f2d88  slot 0x09261200  OTF_settime
+281  stub 0x081f2da4  slot 0x09261204  send
+282  stub 0x081f2dc0  slot 0x09261208  gethostname
+283  stub 0x081f2ddc  slot 0x0926120c  sprintf
+284  stub 0x081f2df8  slot 0x09261210  _ZN3bmw4DateC1ERKS0_
+285  stub 0x081f2e14  slot 0x09261214  __fixdfdi
+286  stub 0x081f2e30  slot 0x09261218  fribidi_remove_bidi_marks
+287  stub 0x081f2e4c  slot 0x0926121c  atexit
+288  stub 0x081f2e68  slot 0x09261220  sem_open
+289  stub 0x081f2e84  slot 0x09261224  _ZN3bmw9PluginApp11setPropertyEjjRKNS_6ParcelE
+290  stub 0x081f2ea0  slot 0x09261228  __cxa_bad_cast
+291  stub 0x081f2ebc  slot 0x0926122c  _ZN3bmw9PluginApp4initEv
+292  stub 0x081f2ed8  slot 0x09261230  _ZN3bmw22convertWStringToStringERKNS_11BasicStringItEE
+293  stub 0x081f2ef4  slot 0x09261234  lmgrComponentConnect
+294  stub 0x081f2f10  slot 0x09261238  _ZN3bmw13PreinstTextIDC1Ej
+295  stub 0x081f2f2c  slot 0x0926123c  _ZN3bmw14bmw_hmi_strstrEPKtS1_
+296  stub 0x081f2f48  slot 0x09261240  lmgrSetDestinationViewport
+297  stub 0x081f2f64  slot 0x09261244  _ZNK3bmw6ParcelixEj
+298  stub 0x081f2f80  slot 0x09261248  freeaddrinfo
+299  stub 0x081f2f9c  slot 0x0926124c  fputc
+300  stub 0x081f2fb8  slot 0x09261250  mallinfo
+301  stub 0x081f2fd4  slot 0x09261254  socket
+302  stub 0x081f2ff0  slot 0x09261258  _ZN3bmw9PluginApp11updateModelEjRKNS_13DataTableBaseE
+303  stub 0x081f300c  slot 0x0926125c  _ZN3bmw14DynamicLibrary4freeEv
+304  stub 0x081f3028  slot 0x09261260  pthread_self
+305  stub 0x081f3044  slot 0x09261264  pthread_setcanceltype
+306  stub 0x081f3060  slot 0x09261268  __udivdi3_i4
+307  stub 0x081f307c  slot 0x0926126c  pthread_mutexattr_init
+308  stub 0x081f3098  slot 0x09261270  pthread_mutexattr_setrecursive
+309  stub 0x081f30b4  slot 0x09261274  gf_context_set_planemask
+310  stub 0x081f30d0  slot 0x09261278  gethostbyname
+311  stub 0x081f30ec  slot 0x0926127c  stat
+312  stub 0x081f3108  slot 0x09261280  __sigjmp_prolog
+313  stub 0x081f3124  slot 0x09261284  _ZNK3bmw4Date7getDateERhS1_Rt
+314  stub 0x081f3140  slot 0x09261288  fwrite
+315  stub 0x081f315c  slot 0x0926128c  _ZN3bmw9PluginApp11updateModelEji
+316  stub 0x081f3178  slot 0x09261290  access
+317  stub 0x081f3194  slot 0x09261294  fribidi_log2vis_precutting
+318  stub 0x081f31b0  slot 0x09261298  htons
+319  stub 0x081f31cc  slot 0x0926129c  pthread_mutex_destroy
+320  stub 0x081f31e8  slot 0x092612a0  _ZN3bmw16PluginAppHandler12nextExecTimeEv
+321  stub 0x081f3204  slot 0x092612a4  gf_surface_attach
+322  stub 0x081f3220  slot 0x092612a8  _ZN3bmw9PluginApp13handleMessageERKNS_7MessageE
+323  stub 0x081f323c  slot 0x092612ac  _ZN3bmw6Parcel9writeBoolEb
+324  stub 0x081f3258  slot 0x092612b0  pthread_mutex_lock
+325  stub 0x081f3274  slot 0x092612b4  _ZN3bmw6Parcel12writeWStringERKNS_11BasicStringItEE
+326  stub 0x081f3290  slot 0x092612b8  _ZN3bmw9PluginApp11updateModelEjRKNS_7ImageIDE
+327  stub 0x081f32ac  slot 0x092612bc  pthread_cond_wait
+328  stub 0x081f32c8  slot 0x092612c0  gf_context_free
+329  stub 0x081f32e4  slot 0x092612c4  gf_context_set_surface
+330  stub 0x081f3300  slot 0x092612c8  _Znwj
+331  stub 0x081f331c  slot 0x092612cc  gf_surface_reattach
+332  stub 0x081f3338  slot 0x092612d0  _ZN3bmw9PluginApp11updateModelEjRKNS_11BasicStringIcEE
+333  stub 0x081f3354  slot 0x092612d4  exit
+334  stub 0x081f3370  slot 0x092612d8  _ZN3bmw9PluginApp18activateDataUpdateEjb
+335  stub 0x081f338c  slot 0x092612dc  pthread_mutex_trylock
+336  stub 0x081f33a8  slot 0x092612e0  wcscmp
+337  stub 0x081f33c4  slot 0x092612e4  _ZNK3bmw6Parcel10readUInt32ERj
+338  stub 0x081f33e0  slot 0x092612e8  atoi
+339  stub 0x081f33fc  slot 0x092612ec  gf_draw_end
+340  stub 0x081f3418  slot 0x092612f0  pthread_cond_destroy
+341  stub 0x081f3434  slot 0x092612f4  lmgrUnlockDisplay
+342  stub 0x081f3450  slot 0x092612f8  OTF_error
+343  stub 0x081f346c  slot 0x092612fc  lmgrSetOpacity
+344  stub 0x081f3488  slot 0x09261300  fileno
+345  stub 0x081f34a4  slot 0x09261304  pthread_attr_setschedpolicy
+346  stub 0x081f34c0  slot 0x09261308  _setjmp
+347  stub 0x081f34dc  slot 0x0926130c  listen
+348  stub 0x081f34f8  slot 0x09261310  ceill
+349  stub 0x081f3514  slot 0x09261314  _ZN3bmw6Parcel11writeUInt32Ej
+350  stub 0x081f3530  slot 0x09261318  gmtime
+351  stub 0x081f354c  slot 0x0926131c  pthread_mutex_init
+352  stub 0x081f3568  slot 0x09261320  _ZN3bmw4LockC1Ev
+353  stub 0x081f3584  slot 0x09261324  _ZN3bmw4Lock6unlockEv
+354  stub 0x081f35a0  slot 0x09261328  strlen
+355  stub 0x081f35bc  slot 0x0926132c  lseek64
+356  stub 0x081f35d8  slot 0x09261330  __set_fpscr
+357  stub 0x081f35f4  slot 0x09261334  open
+358  stub 0x081f3610  slot 0x09261338  clock
+359  stub 0x081f362c  slot 0x0926133c  __assert
+360  stub 0x081f3648  slot 0x09261340  div
+361  stub 0x081f3664  slot 0x09261344  abs
+362  stub 0x081f3680  slot 0x09261348  strchr
+363  stub 0x081f369c  slot 0x0926134c  fputs
+364  stub 0x081f36b8  slot 0x09261350  pthread_attr_setschedparam
+365  stub 0x081f36d4  slot 0x09261354  _ZN15OTF_CppScopeUseD1Ev
+366  stub 0x081f36f0  slot 0x09261358  _ZN3bmw9PluginApp18handleEventWithMapEjjRKNS_3MapIjNS_7VariantEEE
+367  stub 0x081f370c  slot 0x0926135c  closedir
+368  stub 0x081f3728  slot 0x09261360  _ZN3bmw8DateTimeC1ERKS0_
+369  stub 0x081f3744  slot 0x09261364  _ZN3bmw6ParcelC1Ei
+370  stub 0x081f3760  slot 0x09261368  pthread_attr_setdetachstate
+371  stub 0x081f377c  slot 0x0926136c  gf_draw_finish
+372  stub 0x081f3798  slot 0x09261370  gf_context_set_penwidth
+373  stub 0x081f37b4  slot 0x09261374  _ZN3bmw9PluginApp11updateModelEjRKNS_6TextIDE
+374  stub 0x081f37d0  slot 0x09261378  _Dclass
+375  stub 0x081f37ec  slot 0x0926137c  fcntl
+376  stub 0x081f3808  slot 0x09261380  _ZN3bmw10Dispatcher8shutdownEv
+377  stub 0x081f3824  slot 0x09261384  pthread_join
+378  stub 0x081f3840  slot 0x09261388  _ZN3bmw14DynamicLibraryC1Ev
+379  stub 0x081f385c  slot 0x0926138c  TimerTimeout
+380  stub 0x081f3878  slot 0x09261390  _ZN3bmw4DateaSERKS0_
+381  stub 0x081f3894  slot 0x09261394  pthread_cond_timedwait
+382  stub 0x081f38b0  slot 0x09261398  tcsetattr
+383  stub 0x081f38cc  slot 0x0926139c  mkdir
+384  stub 0x081f38e8  slot 0x092613a0  _ZN3bmw7MessageC1EjRKNS_6ParcelE
+385  stub 0x081f3904  slot 0x092613a4  close
+386  stub 0x081f3920  slot 0x092613a8  _ZN3bmw8DateTimeC1Ehhthhh
+387  stub 0x081f393c  slot 0x092613ac  gf_dev_select_zone
+388  stub 0x081f3958  slot 0x092613b0  __dynamic_cast
+389  stub 0x081f3974  slot 0x092613b4  _ZN3bmw9PluginApp4stopEv
+390  stub 0x081f3990  slot 0x092613b8  vfprintf
+391  stub 0x081f39ac  slot 0x092613bc  _ZN3bmw14PreinstImageIDC1Ej
+392  stub 0x081f39c8  slot 0x092613c0  _ZN3bmw4TimeC1Ehhh
+393  stub 0x081f39e4  slot 0x092613c4  free
+394  stub 0x081f3a00  slot 0x092613c8  _ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+395  stub 0x081f3a1c  slot 0x092613cc  lmgrSetSourceViewport

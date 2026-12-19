@@ -1,0 +1,657 @@
+--- a/hw/display/sm501.c	2026-12-18 18:46:52
++++ b/hw/display/sm501.c	2026-12-18 18:46:52
+@@ -392,6 +392,95 @@
+ /* DMA base */
+ #define SM501_DMA                       0x0D0000
+ 
++/*
++ * QEMU extension, not present on a real SM501: a host-side layer compositor so that a guest driver modelling a multi-layer
++ * display controller (the BMW CIC's Carmine, 8 layers) does not have to blend layers with the emulated CPU.  Stock guests never
++ * touch this window, and while QL_CTRL.EN is 0 the panel/CRT scan-out below is unchanged.
++ * Register window SM501_QLAYERS (0x400 bytes, 32-bit access):
++ *   0x000 QL_ID      RO  0x514c4159 ("QLAY")
++ *   0x004 QL_CTRL    RW  bit 0 EN: the panel shows the composed layers (panel size/enable from the panel registers)
++ *   0x008 QL_COMMIT  WO  latch all layer registers and QL_ORDER at once; the next display update recomposes everything
++ *   0x00c QL_ORDER   RW  z-order bottom to top: nibble i = layer index at depth i (8 nibbles)
++ *   0x100 + n*0x40   layer n (0..7):
++ *     +0x00 CTRL bit 0 enable   +0x04 FMT (QL_FMT_*)    +0x08 ADDR (local memory offset)   +0x0c STRIDE (bytes)
++ *     +0x10 SRC  sx | sy << 16  +0x14 SIZE w | h << 16  +0x18 DST x | y << 16 (panel pixels, no scaling)
++ *     +0x1c BLEND mode (QNX DISP_BLEND_* / DISP_ALPHA_M1/M2 origin bits, 0 = opaque)   +0x20 BLENDK m1 | m2 << 8
++ *     +0x24 CHROMA mode (DISP_CHROMA_OP_*, 0 = off)   +0x28 C0   +0x2c C1   +0x30 CMASK
++ * Composition: black, then each enabled layer bottom to top (opaque copy, blend or chroma key).  Only rows whose layer memory
++ * is dirty are recomposed (plus everything after a commit or resize).  Layers are scanned live like a hardware plane.
++ *
++ * 2D copy engine in the same window, for guest drivers whose 2D library would otherwise copy with the CPU.  Several guest
++ * processes/threads may use it at once, so parameters live in BANKS that are claimed atomically:
++ *   0x010 Q2_ALLOC   RO  read = index n of a free bank, now owned by the reader (0xffffffff: none free)
++ *   0x2000 + n*0x40  bank n (0..63):
++ *     +0x00 SRC (local memory offset)  +0x04 SSTRIDE  +0x08 DST  +0x0c DSTRIDE  +0x10 SIZE w | h << 16 (pixels)
++ *     +0x14 FMT: bits 1:0 bytes per pixel - 1 (1, 2 or 4 bytes); bits 9:8 conversion of 32-bit source words:
++ *           0 none, 1 rotate right 8 (word 0xRRGGBBAA -> 0xAARRGGBB), 2 rotate left 8 (the reverse);
++ *           bit 10: (blend ops) the destination holds 0xRRGGBBAA words (read rotated right 8, written back rotated left 8);
++ *           bits 15:12 operation: 0 COPY, 1 BLEND, 2 ALPHA, 3 FILLMAP (below)
++ *     +0x18 GO   write: execute (synchronously; COPY has memmove semantics for overlapping rectangles) and free the bank;
++ *                read: result of the last operation of this bank (0 ok, 1 rejected: out of local memory / bad parameters)
++ *     +0x1c MODE (QNX DISP_BLEND mode word)  +0x20 M1  +0x24 M2  +0x28 KEEP (destination bits kept)  +0x2c CONSTA / FG colour
++ *     +0x30 MAPXY mx | my << 16  +0x34 MAPWH w | h << 16 (FILLMAP: SRC/SSTRIDE = the 8-bit alpha map's base and stride)
++ * BLEND and ALPHA reproduce, bit for bit, two software paths of the guest's 32 bpp ARGB drawing (the BMW CIC's libffb.so.2
++ * ffb_process_pixel, and the CIC display driver's alpha-lane pass); see emu/m3-notes/host-compositor.md:
++ *   BLEND (rop = source copy, mode & 0xffff = 0x0102: source factor M1, destination factor 1-M1; M1 from the mode's
++ *          DISP_ALPHA_M1 origin: constant / source pixel alpha; M2 origin none -> M2 = M1):
++ *          c = min(255, (Sc*m1 + Dc*(255-m1) + 255) >> 8) per colour lane, alpha = min(255, (m1*m1 + (255-m1)*m2 + 255) >> 8),
++ *          then out = (out & ~KEEP) | (D & KEEP).  Other modes are rejected.
++ *   ALPHA  only the destination alpha byte changes: a = (sA*fs + dA*fd + 127) / 255 with the QNX factor codes of MODE applied to
++ *          alpha (M1/M2 = source/destination alpha or the constants M1/M2 per the origin bits), clamped to 255.
++ *   FILLMAP  solid fill with the colour FG through an alpha map (libffb, mode 0x80102): m = map byte, the map is tiled from
++ *          (mx, my) at the rectangle's top-left corner; every lane L = min(255, (FG_L*m + D_L*(255-m) + 255) >> 8), then KEEP.
++ */
++#define SM501_QLAYERS                   0x0F0000
++#define SM501_QL_SIZE                   0x400       /* layer registers (shadow/active copies) */
++#define SM501_QL_WINDOW                 0x4000      /* layer registers + 2D banks */
++#define QL_ID                           0x000
++#define QL_ID_VALUE                     0x514c4159
++#define QL_CTRL                         0x004
++#define QL_CTRL_EN                      (1 << 0)
++#define QL_COMMIT                       0x008
++#define QL_ORDER                        0x00c
++#define QL_NLAYERS                      8
++#define QL_LAYER(n)                     (0x100 + (n) * 0x40)
++#define QL_L_CTRL                       0x00
++#define QL_L_FMT                        0x04
++#define QL_L_ADDR                       0x08
++#define QL_L_STRIDE                     0x0c
++#define QL_L_SRC                        0x10
++#define QL_L_SIZE                       0x14
++#define QL_L_DST                        0x18
++#define QL_L_BLEND                      0x1c
++#define QL_L_BLENDK                     0x20
++#define QL_L_CHROMA                     0x24
++#define QL_L_C0                         0x28
++#define QL_L_C1                         0x2c
++#define QL_L_CMASK                      0x30
++#define QL_FMT_ARGB8888                 0   /* 32-bit word 0xAARRGGBB */
++#define QL_FMT_RGBA8888                 1   /* 32-bit word 0xRRGGBBAA */
++#define QL_FMT_RGB565                   2
++#define QL_FMT_ARGB1555                 3
++#define QL_FMT_RGB888                   4   /* bytes B, G, R */
++#define QL_FMT_GREY8                    5   /* 8-bit index shown as grey (no palette) */
++#define Q2_ALLOC                        0x010
++#define Q2_BANKS                        0x2000
++#define Q2_NBANKS                       64
++#define Q2_SRC                          0x00
++#define Q2_SSTRIDE                      0x04
++#define Q2_DST                          0x08
++#define Q2_DSTRIDE                      0x0c
++#define Q2_SIZE                         0x10
++#define Q2_FMT                          0x14
++#define Q2_GO                           0x18
++#define Q2_MODE                         0x1c
++#define Q2_M1                           0x20
++#define Q2_M2                           0x24
++#define Q2_KEEP                         0x28
++#define Q2_CONSTA                       0x2c
++#define Q2_MAPXY                        0x30
++#define Q2_MAPWH                        0x34
++
+ /* 2d engine base */
+ #define SM501_2D_ENGINE                 0x100000
+ #define SM501_2D_SOURCE                 0x00
+@@ -469,6 +558,7 @@
+     MemoryRegion i2c_region;
+     MemoryRegion disp_ctrl_region;
+     MemoryRegion twoD_engine_region;
++    MemoryRegion qlayers_region;
+     uint32_t last_width;
+     uint32_t last_height;
+     bool do_full_update; /* perform a full update next time */
+@@ -551,6 +641,14 @@
+     uint32_t twoD_destination_base;
+     uint32_t twoD_alpha;
+     uint32_t twoD_wrap;
++
++    /* QEMU extension (not on a real SM501): host-side layer compositor, see SM501_QLAYERS */
++    uint32_t ql_shadow[SM501_QL_SIZE / 4];  /* guest-written layer registers */
++    uint32_t ql_active[SM501_QL_SIZE / 4];  /* latched by QL_COMMIT, used by the display update */
++    uint32_t ql_ctrl;
++    bool ql_bad_logged;
++    uint32_t q2_bank[64][16];
++    uint64_t q2_busy;
+ } SM501State;
+ 
+ static uint32_t get_local_mem_size_index(uint32_t size)
+@@ -1679,7 +1777,500 @@
+ typedef void draw_hwc_line_func(uint8_t *d, const uint8_t *s,
+                                 int width, const uint8_t *palette,
+                                 int c_x, int c_y);
++
++/* ---- QEMU layer compositor (SM501_QLAYERS) */
++static uint64_t sm501_qlayers_read(void *opaque, hwaddr addr, unsigned size)
++{
++    SM501State *s = opaque;
++
++    if (addr >= Q2_BANKS) {
++        hwaddr o = addr - Q2_BANKS;
++        return o < Q2_NBANKS * 0x40 ? s->q2_bank[o / 0x40][(o & 0x3f) / 4] : 0;
++    }
++    switch (addr) {
++    case QL_ID:
++        return QL_ID_VALUE;
++    case QL_CTRL:
++        return s->ql_ctrl;
++    case QL_COMMIT:
++        return 0;
++    case Q2_ALLOC:
++        if (~s->q2_busy) {
++            int n = ctz64(~s->q2_busy);
++            s->q2_busy |= 1ull << n;
++            return n;
++        }
++        return 0xffffffff;
++    default:
++        return addr < SM501_QL_SIZE ? s->ql_shadow[addr / 4] : 0;
++    }
++}
++
++/* alpha-lane factor for ALPHA (src: 1 = source factor, 0 = destination factor) */
++static uint32_t q2_alpha_fac(uint32_t k, int src, uint32_t m1, uint32_t m2)
++{
++    switch (k & 15) {
++    case 0: case 9: case 11: case 12: case 14:
++        return 0;
++    case 1:
++        return m1;
++    case 2:
++        return 255 - m1;
++    case 3:
++        return src ? 255 - m2 : 255 - m1;
++    case 4:
++        return m2;
++    case 5:
++        return src ? m2 : m1;
++    case 8:
++        return 255 - m2;
++    default:
++        return 255;
++    }
++}
++
++/* BLEND / ALPHA of bank b over a validated rectangle; see the comment at SM501_QLAYERS */
++static uint32_t sm501_q2_blend(SM501State *s, const uint32_t *b, int op)
++{
++    uint32_t w = b[Q2_SIZE / 4] & 0xffff, h = b[Q2_SIZE / 4] >> 16, x, y;
++    uint32_t sconv = (b[Q2_FMT / 4] >> 8) & 3, dswap = (b[Q2_FMT / 4] >> 10) & 1;
++    uint32_t src = b[Q2_SRC / 4], dst = b[Q2_DST / 4], ss = b[Q2_SSTRIDE / 4], ds = b[Q2_DSTRIDE / 4];
++    uint32_t mode = b[Q2_MODE / 4], keep = b[Q2_KEEP / 4], k1 = b[Q2_M1 / 4] & 255, k2 = b[Q2_M2 / 4] & 255;
++    uint32_t o1 = mode & 0x00ff0000u, o2 = mode & 0x0f000000u;
+ 
++    if (op == 1 && ((mode & 0xffff) != 0x0102 || (o1 != 0 && o1 != 0x10000 && o1 != 0x40000) || o2)) {
++        return 1;                                 /* only the verified libffb path */
++    }
++    if (op == 3) {
++        uint32_t mx0 = b[Q2_MAPXY / 4] & 0xffff, my = b[Q2_MAPXY / 4] >> 16, mw = b[Q2_MAPWH / 4] & 0xffff;
++        uint32_t mh = b[Q2_MAPWH / 4] >> 16, fg = b[Q2_CONSTA / 4];
++        if (mode != 0x80102 || !mw || !mh || mx0 >= mw || my >= mh ||
++            (uint64_t)src + (uint64_t)(mh - 1) * ss + mw > memory_region_size(&s->local_mem_region)) {
++            return 1;
++        }
++        for (y = 0; y < h; y++, my = my + 1 == mh ? 0 : my + 1) {
++            uint8_t *mp = s->local_mem + src + (uint64_t)my * ss;
++            uint8_t *dp = s->local_mem + dst + (uint64_t)y * ds;
++            uint32_t mx = mx0;
++            for (x = 0; x < w; x++, mx = mx + 1 == mw ? 0 : mx + 1) {
++                uint32_t dv = ldl_le_p(dp + 4 * x), m = mp[mx], out = 0;
++                int sh;
++                if (dswap) {
++                    dv = ror32(dv, 8);
++                }
++                for (sh = 0; sh <= 24; sh += 8) {
++                    out |= MIN(255, (((fg >> sh) & 255) * m + ((dv >> sh) & 255) * (255 - m) + 255) >> 8) << sh;
++                }
++                out = (out & ~keep) | (dv & keep);
++                stl_le_p(dp + 4 * x, dswap ? rol32(out, 8) : out);
++            }
++            memory_region_set_dirty(&s->local_mem_region, dst + (uint64_t)y * ds, w * 4);
++        }
++        return 0;
++    }
++    for (y = 0; y < h; y++) {
++        uint8_t *sp = s->local_mem + src + (uint64_t)y * ss;
++        uint8_t *dp = s->local_mem + dst + (uint64_t)y * ds;
++        for (x = 0; x < w; x++) {
++            uint32_t sv = ldl_le_p(sp + 4 * x), dv = ldl_le_p(dp + 4 * x), out;
++            uint32_t sa, da, m1, m2;
++            if (sconv) {
++                sv = sconv == 1 ? ror32(sv, 8) : rol32(sv, 8);
++            }
++            if (dswap) {
++                dv = ror32(dv, 8);
++            }
++            sa = sv >> 24;
++            da = dv >> 24;
++            if (op == 1) {
++                uint32_t r, g, bl, a;
++                m1 = o1 == 0x10000 ? sa : k1;
++                m2 = m1;
++                r = MIN(255, (((sv >> 16) & 255) * m1 + ((dv >> 16) & 255) * (255 - m1) + 255) >> 8);
++                g = MIN(255, (((sv >> 8) & 255) * m1 + ((dv >> 8) & 255) * (255 - m1) + 255) >> 8);
++                bl = MIN(255, ((sv & 255) * m1 + (dv & 255) * (255 - m1) + 255) >> 8);
++                a = MIN(255, (m1 * m1 + (255 - m1) * m2 + 255) >> 8);
++                out = (a << 24) | (r << 16) | (g << 8) | bl;
++                out = (out & ~keep) | (dv & keep);
++            } else {
++                uint32_t v;
++                switch (o1) {
++                case 0x10000: m1 = sa; break;
++                case 0x20000: m1 = da; break;
++                default: m1 = k1; break;
++                }
++                switch (o2) {
++                case 0x1000000: m2 = sa; break;
++                case 0x2000000: m2 = da; break;
++                default: m2 = k2; break;
++                }
++                v = (sa * q2_alpha_fac((mode >> 8) & 15, 1, m1, m2) +
++                     da * q2_alpha_fac(mode & 15, 0, m1, m2) + 127) / 255;
++                out = (dv & 0x00ffffffu) | (MIN(v, 255) << 24);
++            }
++            stl_le_p(dp + 4 * x, dswap ? rol32(out, 8) : out);
++        }
++        memory_region_set_dirty(&s->local_mem_region, dst + (uint64_t)y * ds, w * 4);
++    }
++    return 0;
++}
++
++/* 2D operation of bank n (see SM501_QLAYERS); returns 0 or 1 (rejected) */
++static uint32_t sm501_q2_copy(SM501State *s, const uint32_t *b)
++{
++    uint32_t w = b[Q2_SIZE / 4] & 0xffff, h = b[Q2_SIZE / 4] >> 16;
++    uint32_t bpp = (b[Q2_FMT / 4] & 3) + 1, conv = (b[Q2_FMT / 4] >> 8) & 3;
++    uint32_t src = b[Q2_SRC / 4], dst = b[Q2_DST / 4], ss = b[Q2_SSTRIDE / 4], ds = b[Q2_DSTRIDE / 4];
++    uint64_t size = memory_region_size(&s->local_mem_region), y;
++    int dir = 1, y0 = 0, op = (b[Q2_FMT / 4] >> 12) & 15;
++
++    if (bpp == 3 || (conv && bpp != 4) || conv == 3 || op > 3 || (op && bpp != 4)) {
++        return 1;
++    }
++    if (!w || !h) {
++        return 0;
++    }
++    if ((op != 3 && (uint64_t)src + (uint64_t)(h - 1) * ss + (uint64_t)w * bpp > size) ||
++        (uint64_t)dst + (uint64_t)(h - 1) * ds + (uint64_t)w * bpp > size) {
++        qemu_log_mask(LOG_GUEST_ERROR, "sm501: 2D copy outside local memory (src 0x%x dst 0x%x %ux%u)\n",
++                      src, dst, w, h);
++        return 1;
++    }
++    if (op) {
++        return sm501_q2_blend(s, b, op);
++    }
++    if (dst > src && dst < src + (uint64_t)h * ss) {     /* overlapping, destination below: copy bottom up */
++        dir = -1;
++        y0 = h - 1;
++    }
++    for (y = 0; y < h; y++) {
++        uint32_t row = y0 + dir * (int)y;
++        uint8_t *sp = s->local_mem + src + (uint64_t)row * ss;
++        uint8_t *dp = s->local_mem + dst + (uint64_t)row * ds;
++        if (!conv) {
++            memmove(dp, sp, w * bpp);
++        } else {
++            uint32_t x;
++            for (x = 0; x < w; x++) {
++                uint32_t v = ldl_le_p(sp + 4 * x);
++                stl_le_p(dp + 4 * x, conv == 1 ? ror32(v, 8) : rol32(v, 8));
++            }
++        }
++        memory_region_set_dirty(&s->local_mem_region, dst + (uint64_t)row * ds, w * bpp);
++    }
++    return 0;
++}
++
++static void sm501_qlayers_write(void *opaque, hwaddr addr, uint64_t value,
++                                unsigned size)
++{
++    SM501State *s = opaque;
++
++    if (addr >= Q2_BANKS) {
++        hwaddr o = addr - Q2_BANKS;
++        int n = o / 0x40, r = (o & 0x3f) / 4;
++        if (o >= Q2_NBANKS * 0x40) {
++            return;
++        }
++        if (r * 4 == Q2_GO) {
++            s->q2_bank[n][r] = sm501_q2_copy(s, s->q2_bank[n]);
++            s->q2_busy &= ~(1ull << n);
++        } else {
++            s->q2_bank[n][r] = value;
++        }
++        return;
++    }
++    switch (addr) {
++    case QL_ID:
++        break;
++    case QL_CTRL:
++        if ((s->ql_ctrl ^ value) & QL_CTRL_EN) {
++            s->do_full_update = true;
++        }
++        s->ql_ctrl = value & QL_CTRL_EN;
++        break;
++    case QL_COMMIT:
++        memcpy(s->ql_active, s->ql_shadow, sizeof(s->ql_active));
++        s->do_full_update = true;
++        break;
++    default:
++        if (addr < SM501_QL_SIZE) {
++            s->ql_shadow[addr / 4] = value;
++        }
++    }
++}
++
++static const MemoryRegionOps sm501_qlayers_ops = {
++    .read = sm501_qlayers_read,
++    .write = sm501_qlayers_write,
++    .valid = {
++        .min_access_size = 4,
++        .max_access_size = 4,
++    },
++    .endianness = DEVICE_LITTLE_ENDIAN,
++};
++
++typedef struct QLayer {
++    int fmt, bpp, x0, y0, w, h;
++    uint32_t addr, stride, bmode, m1, m2, cmode, c0, c1, cmask;
++} QLayer;
++
++static inline uint32_t ql_ld(const uint8_t *p, int fmt)
++{
++    uint32_t v, r, g, b;
++
++    switch (fmt) {
++    case QL_FMT_ARGB8888:
++        return ldl_le_p(p);
++    case QL_FMT_RGBA8888:
++        v = ldl_le_p(p);
++        return (v << 24) | (v >> 8);
++    case QL_FMT_RGB565:
++        v = lduw_le_p(p);
++        r = (v >> 11) & 31; g = (v >> 5) & 63; b = v & 31;
++        return 0xff000000u | (((r << 3) | (r >> 2)) << 16) |
++               (((g << 2) | (g >> 4)) << 8) | ((b << 3) | (b >> 2));
++    case QL_FMT_ARGB1555:
++        v = lduw_le_p(p);
++        r = (v >> 10) & 31; g = (v >> 5) & 31; b = v & 31;
++        return ((v & 0x8000) ? 0xff000000u : 0) | (((r << 3) | (r >> 2)) << 16) |
++               (((g << 3) | (g >> 2)) << 8) | ((b << 3) | (b >> 2));
++    case QL_FMT_RGB888:
++        return 0xff000000u | (p[2] << 16) | (p[1] << 8) | p[0];
++    default:
++        return 0xff000000u | (p[0] * 0x010101u);
++    }
++}
++
++/* blend factor 0..255 for one colour channel (QNX DISP_BLEND_SRC_* / DST_* codes) */
++static inline uint32_t ql_fac(uint32_t k, uint32_t m1, uint32_t m2, uint32_t other)
++{
++    switch (k & 15) {
++    case 0:
++        return 0;
++    case 1: case 7: case 12:
++        return m1;
++    case 2: case 9: case 13:
++        return 255 - m1;
++    case 3:
++        return 255 - other;
++    case 4: case 10: case 14:
++        return m2;
++    case 5:
++        return other;
++    case 6:
++        return 255;
++    default:
++        return 255 - m2;
++    }
++}
++
++static inline uint32_t ql_blend(uint32_t sp, uint32_t dp, const QLayer *L)
++{
++    uint32_t ks = (L->bmode >> 8) & 15, kd = L->bmode & 15, out = 0xff000000u;
++    uint32_t m1 = L->m1, m2 = L->m2;
++    int sh;
++
++    switch (L->bmode & 0x000f0000u) {     /* DISP_ALPHA_M1_SRC/DST_PIXEL_ALPHA */
++    case 0x00010000u: m1 = sp >> 24; break;
++    case 0x00020000u: m1 = dp >> 24; break;
++    }
++    switch (L->bmode & 0x0f000000u) {     /* DISP_ALPHA_M2_SRC/DST_PIXEL_ALPHA */
++    case 0x01000000u: m2 = sp >> 24; break;
++    case 0x02000000u: m2 = dp >> 24; break;
++    }
++    for (sh = 0; sh <= 16; sh += 8) {
++        uint32_t sc = (sp >> sh) & 255, dc = (dp >> sh) & 255;
++        uint32_t v = (sc * ql_fac(ks, m1, m2, dc) + dc * ql_fac(kd, m1, m2, sc) + 127) / 255;
++        out |= (v > 255 ? 255 : v) << sh;
++    }
++    return out;
++}
++
++static inline bool ql_chroma_hit(uint32_t px, const QLayer *L)
++{
++    uint32_t m = L->cmask & 0xffffff, v = px & m, lo = L->c0 & m, hi = L->c1 & m;
++    int sh;
++
++    if (hi < lo) {
++        uint32_t t = lo; lo = hi; hi = t;
++    }
++    if (lo == hi) {
++        return v == lo;
++    }
++    for (sh = 0; sh <= 16; sh += 8) {
++        uint32_t c = (v >> sh) & 255;
++        if (c < ((lo >> sh) & 255) || c > ((hi >> sh) & 255)) {
++            return false;
++        }
++    }
++    return true;
++}
++
++/* active layer n -> QLayer clipped to the panel; false if nothing visible or out of local memory */
++static bool ql_layer(SM501State *s, int n, int pw, int ph, QLayer *L)
++{
++    const uint32_t *r = &s->ql_active[QL_LAYER(n) / 4];
++    static const int bpp[] = { 4, 4, 2, 2, 3, 1 };
++    int sx = r[QL_L_SRC / 4] & 0xffff, sy = r[QL_L_SRC / 4] >> 16;
++    uint64_t end;
++
++    if (!(r[QL_L_CTRL / 4] & 1) || r[QL_L_FMT / 4] > QL_FMT_GREY8) {
++        return false;
++    }
++    L->fmt = r[QL_L_FMT / 4];
++    L->bpp = bpp[L->fmt];
++    L->stride = r[QL_L_STRIDE / 4];
++    L->x0 = r[QL_L_DST / 4] & 0xffff;
++    L->y0 = r[QL_L_DST / 4] >> 16;
++    L->w = r[QL_L_SIZE / 4] & 0xffff;
++    L->h = r[QL_L_SIZE / 4] >> 16;
++    if (L->x0 + L->w > pw) {
++        L->w = pw - L->x0;
++    }
++    if (L->y0 + L->h > ph) {
++        L->h = ph - L->y0;
++    }
++    if (L->w <= 0 || L->h <= 0) {
++        return false;
++    }
++    L->addr = r[QL_L_ADDR / 4] + sy * L->stride + sx * L->bpp;
++    end = (uint64_t)r[QL_L_ADDR / 4] + (uint64_t)(sy + L->h - 1) * L->stride +
++          (uint64_t)(sx + L->w) * L->bpp;
++    if (end > memory_region_size(&s->local_mem_region)) {
++        if (!s->ql_bad_logged) {
++            qemu_log_mask(LOG_GUEST_ERROR, "sm501: layer %d (0x%x + %dx%d) exceeds local memory\n",
++                          n, r[QL_L_ADDR / 4], L->w, L->h);
++            s->ql_bad_logged = true;
++        }
++        return false;
++    }
++    L->bmode = r[QL_L_BLEND / 4];
++    L->m1 = r[QL_L_BLENDK / 4] & 255;
++    L->m2 = (r[QL_L_BLENDK / 4] >> 8) & 255;
++    L->cmode = r[QL_L_CHROMA / 4];
++    L->c0 = r[QL_L_C0 / 4];
++    L->c1 = r[QL_L_C1 / 4];
++    L->cmask = r[QL_L_CMASK / 4];
++    return true;
++}
++
++static void ql_compose_row(SM501State *s, uint32_t *row, int y, int pw,
++                           const QLayer *lay, int nl)
++{
++    int i, x;
++
++    memset(row, 0, pw * 4);
++    for (i = 0; i < nl; i++) {
++        const QLayer *L = &lay[i];
++        const uint8_t *sp;
++        uint32_t *dp;
++
++        if (y < L->y0 || y >= L->y0 + L->h) {
++            continue;
++        }
++        sp = s->local_mem + L->addr + (y - L->y0) * L->stride;
++        dp = row + L->x0;
++        if (!L->bmode && !L->cmode) {
++            if (L->fmt == QL_FMT_ARGB8888) {
++                memcpy(dp, sp, L->w * 4);          /* keeps the source alpha, like the old guest compositor */
++            } else {
++                for (x = 0; x < L->w; x++, sp += L->bpp) {
++                    dp[x] = ql_ld(sp, L->fmt) | 0xff000000u;
++                }
++            }
++            continue;
++        }
++        for (x = 0; x < L->w; x++, sp += L->bpp) {
++            uint32_t px = ql_ld(sp, L->fmt);
++            if (L->cmode) {
++                bool hit = ql_chroma_hit((L->cmode & 2) ? dp[x] : px, L);   /* DISP_CHROMA_OP_DST_MATCH */
++                if ((L->cmode & 8) && hit) {                                /* NO_DRAW */
++                    continue;
++                }
++                if ((L->cmode & 4) && !hit) {                               /* DRAW */
++                    continue;
++                }
++            }
++            dp[x] = L->bmode ? ql_blend(px, dp[x], L) : (px | 0xff000000u);
++        }
++    }
++}
++
++/* display update while QL_CTRL.EN: compose the active layers into the console surface */
++static void sm501_ql_update(SM501State *s)
++{
++    int pw = get_width(s, 0), ph = get_height(s, 0), nl = 0, i, y, y_start = -1;
++    QLayer lay[QL_NLAYERS];
++    uint32_t order = s->ql_active[QL_ORDER / 4], lo = UINT32_MAX, hi = 0;
++    bool full = false, *dirty;
++    DisplaySurface *surface;
++    DirtyBitmapSnapshot *snap = NULL;
++    uint32_t *row;
++
++    if (!(s->dc_panel_control & SM501_DC_PANEL_CONTROL_EN) || pw <= 0 || ph <= 0) {
++        return;
++    }
++    if (s->last_width != pw || s->last_height != ph) {
++        qemu_console_resize(s->con, pw, ph);
++        s->last_width = pw;
++        s->last_height = ph;
++        full = true;
++    }
++    surface = qemu_console_surface(s->con);
++    if (s->do_full_update) {
++        s->do_full_update = false;
++        full = true;
++    }
++    for (i = 0; i < QL_NLAYERS; i++) {
++        int n = (order >> (4 * i)) & 7;
++        if (ql_layer(s, n, pw, ph, &lay[nl])) {
++            uint32_t a = lay[nl].addr, e = a + (lay[nl].h - 1) * lay[nl].stride + lay[nl].w * lay[nl].bpp;
++            lo = MIN(lo, a);
++            hi = MAX(hi, e);
++            nl++;
++        }
++    }
++    if (nl) {
++        snap = memory_region_snapshot_and_clear_dirty(&s->local_mem_region, lo, hi - lo,
++                                                      DIRTY_MEMORY_VGA);
++    }
++    dirty = g_new0(bool, ph);
++    for (y = 0; y < ph; y++) {
++        dirty[y] = full;
++    }
++    for (i = 0; i < nl && !full; i++) {
++        for (y = 0; y < lay[i].h; y++) {
++            if (!dirty[lay[i].y0 + y] &&
++                memory_region_snapshot_get_dirty(&s->local_mem_region, snap,
++                                                 lay[i].addr + y * lay[i].stride,
++                                                 lay[i].w * lay[i].bpp)) {
++                dirty[lay[i].y0 + y] = true;
++            }
++        }
++    }
++    row = g_new(uint32_t, pw);
++    for (y = 0; y <= ph; y++) {
++        if (y < ph && dirty[y]) {
++            uint32_t *d = (uint32_t *)(surface_data(surface) + y * surface_stride(surface));
++            int x;
++            ql_compose_row(s, row, y, pw, lay, nl);
++            for (x = 0; x < pw; x++) {
++                d[x] = row[x] & 0xffffff;
++            }
++            if (y_start < 0) {
++                y_start = y;
++            }
++        } else if (y_start >= 0) {
++            qemu_console_update(s->con, 0, y_start, pw, y - y_start);
++            y_start = -1;
++        }
++    }
++    g_free(row);
++    g_free(dirty);
++    g_free(snap);
++}
++
+ static void draw_line8_32(uint8_t *d, const uint8_t *s, int width,
+                           const uint32_t *pal)
+ {
+@@ -1783,6 +2374,11 @@
+     uint8_t *hwc_src = NULL;
+ 
+     assert(dst_bpp == 4); /* Output is always 32-bit RGB */
++
++    if (s->ql_ctrl & QL_CTRL_EN) {
++        sm501_ql_update(s);
++        return true;
++    }
+ 
+     if (!((crt ? s->dc_crt_control : s->dc_panel_control)
+           & SM501_DC_CRT_CONTROL_ENABLE)) {
+@@ -1943,6 +2539,11 @@
+     s->twoD_destination_base = 0;
+     s->twoD_alpha = 0;
+     s->twoD_wrap = 0;
++    s->ql_ctrl = 0;
++    memset(s->ql_shadow, 0, sizeof(s->ql_shadow));
++    memset(s->ql_active, 0, sizeof(s->ql_active));
++    s->ql_shadow[QL_ORDER / 4] = s->ql_active[QL_ORDER / 4] = 0x76543210;
++    s->q2_busy = 0;
+ }
+ 
+ static void sm501_init(SM501State *s, DeviceState *dev,
+@@ -1989,6 +2590,10 @@
+                           "sm501-2d-engine", 0x54);
+     memory_region_add_subregion(&s->mmio_region, SM501_2D_ENGINE,
+                                 &s->twoD_engine_region);
++    memory_region_init_io(&s->qlayers_region, OBJECT(dev), &sm501_qlayers_ops,
++                          s, "sm501-qemu-layers", SM501_QL_WINDOW);
++    memory_region_add_subregion(&s->mmio_region, SM501_QLAYERS,
++                                &s->qlayers_region);
+ 
+     /* create qemu graphic console */
+     s->con = qemu_graphic_console_create(dev, 0, &sm501_ops, s);

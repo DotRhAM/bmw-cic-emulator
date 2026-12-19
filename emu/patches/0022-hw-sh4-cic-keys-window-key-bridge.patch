@@ -1,0 +1,88 @@
+From: emu play bridge
+Subject: hw/sh4: cic-keys device forwards QEMU-window key events to a chardev
+
+--- /dev/null	2026-12-18 18:11:37
++++ b/hw/sh4/cic-keys.c	2026-12-18 18:11:29
+@@ -0,0 +1,77 @@
++/*
++ * cic-keys: forwards key events typed into the QEMU display window (cocoa/sdl/gtk) to a chardev as text lines
++ * "D <qcode>\n" / "U <qcode>\n" (QKeyCode names: left, spc, ret, 1, ...).  Used by emu/run/keybridge.py so the QEMU window
++ * itself is the game/HMI window (no second key-capture window).  The r2d board has no keyboard, so nothing else
++ * consumes these events.   Usage: -chardev socket,id=keys,path=...,server=on,wait=off -device cic-keys,chardev=keys
++ */
++#include "qemu/osdep.h"
++#include "hw/core/qdev-properties.h"
++#include "hw/core/qdev-properties-system.h"
++#include "chardev/char-fe.h"
++#include "qapi/error.h"
++#include "qapi/qapi-types-ui.h"
++#include "qom/object.h"
++#include "ui/input.h"
++
++#define TYPE_CIC_KEYS "cic-keys"
++OBJECT_DECLARE_SIMPLE_TYPE(CicKeys, CIC_KEYS)
++
++struct CicKeys {
++    DeviceState parent_obj;
++    CharFrontend chr;
++    QemuInputHandlerState *hs;
++};
++
++static void cic_keys_event(DeviceState *dev, QemuConsole *src, QemuInputEvent *evt)
++{
++    CicKeys *s = CIC_KEYS(dev);
++    QKeyCode q;
++    char buf[40];
++    int n;
++
++    q = qemu_input_linux_to_qcode(evt->key.key);
++    n = snprintf(buf, sizeof(buf), "%c %s\n", evt->key.down ? 'D' : 'U', QKeyCode_str(q));
++    qemu_chr_fe_write_all(&s->chr, (uint8_t *)buf, n);
++}
++
++static const QemuInputHandler cic_keys_handler = {
++    .name  = "CIC key bridge",
++    .mask  = INPUT_EVENT_MASK_KEY,
++    .event = cic_keys_event,
++};
++
++static void cic_keys_realize(DeviceState *dev, Error **errp)
++{
++    CicKeys *s = CIC_KEYS(dev);
++
++    s->hs = qemu_input_handler_register(dev, &cic_keys_handler);
++    /* the r2d board already has a usb-kbd HID handler; take the keyboard events away from it */
++    qemu_input_handler_activate(s->hs);
++}
++
++static const Property cic_keys_props[] = {
++    DEFINE_PROP_CHR("chardev", CicKeys, chr),
++};
++
++static void cic_keys_class_init(ObjectClass *oc, const void *data)
++{
++    DeviceClass *dc = DEVICE_CLASS(oc);
++
++    dc->realize = cic_keys_realize;
++    device_class_set_props(dc, cic_keys_props);
++    set_bit(DEVICE_CATEGORY_INPUT, dc->categories);
++}
++
++static const TypeInfo cic_keys_info = {
++    .name          = TYPE_CIC_KEYS,
++    .parent        = TYPE_DEVICE,
++    .instance_size = sizeof(CicKeys),
++    .class_init    = cic_keys_class_init,
++};
++
++static void cic_keys_register_types(void)
++{
++    type_register_static(&cic_keys_info);
++}
++
++type_init(cic_keys_register_types)
+--- a/hw/sh4/meson.build
++++ b/hw/sh4/meson.build
+@@ -6 +6 @@
+-sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c'))
++sh4_ss.add(when: 'CONFIG_R2D', if_true: files('r2d.c', 'cic-keys.c'))

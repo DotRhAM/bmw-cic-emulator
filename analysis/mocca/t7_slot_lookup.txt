@@ -1,0 +1,38 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807af28 <.data>:
+ 807af28:	42 57       	mov.l	@(8,r4),r7
+ 807af2a:	57 62       	not	r5,r2
+ 807af2c:	e6 2f       	mov.l	r14,@-r15
+ 807af2e:	ff e1       	mov	#-1,r1
+ 807af30:	78 27       	tst	r7,r7
+ 807af32:	e1 e3       	mov	#-31,r3
+ 807af34:	22 4f       	sts.l	pr,@-r15
+ 807af36:	1a 61       	negc	r1,r1
+ 807af38:	f3 6e       	mov	r15,r14
+ 807af3a:	3d 42       	shld	r3,r2
+ 807af3c:	28 21       	tst	r2,r1
+ 807af3e:	08 8d       	bt.s	0x807af52
+ 807af40:	00 e0       	mov	#0,r0
+ 807af42:	44 51       	mov.l	@(16,r4),r1
+ 807af44:	12 35       	cmp/hs	r1,r5
+ 807af46:	04 8d       	bt.s	0x807af52
+ 807af48:	1c e1       	mov	#28,r1
+ 807af4a:	17 05       	mul.l	r1,r5
+ 807af4c:	1a 00       	sts	macl,r0
+ 807af4e:	7c 30       	add	r7,r0
+ 807af50:	1c 70       	add	#28,r0
+ 807af52:	e3 6f       	mov	r14,r15
+ 807af54:	26 4f       	lds.l	@r15+,pr
+ 807af56:	0b 00       	rts	
+ 807af58:	f6 6e       	mov.l	@r15+,r14
+ 807af5a:	00 00       	.word 0x0000
+ 807af5c:	e6 2f       	mov.l	r14,@-r15
+ 807af5e:	22 4f       	sts.l	pr,@-r15
+ 807af60:	09 d0       	mov.l	0x807af88,r0   ; IMPORT mmap
+ 807af62:	f3 6e       	mov	r15,r14
+ 807af64:	f8 7f       	add	#-8,r15
+ 807af66:	42 2f       	mov.l	r4,@r15

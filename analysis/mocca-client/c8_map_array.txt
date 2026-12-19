@@ -1,0 +1,54 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807b640 <.data>:
+ 807b640:	38 23       	tst	r3,r3
+ 807b642:	0a 8d       	bt.s	0x807b65a
+ 807b644:	f3 6e       	mov	r15,r14
+ 807b646:	41 52       	mov.l	@(4,r4),r2
+ 807b648:	11 42       	cmp/pz	r2
+ 807b64a:	06 8b       	bf	0x807b65a
+ 807b64c:	44 51       	mov.l	@(16,r4),r1
+ 807b64e:	12 32       	cmp/hs	r1,r2
+ 807b650:	03 8d       	bt.s	0x807b65a
+ 807b652:	03 e1       	mov	#3,r1
+ 807b654:	1d 42       	shld	r1,r2
+ 807b656:	3c 32       	add	r3,r2
+ 807b658:	21 50       	mov.l	@(4,r2),r0
+ 807b65a:	e3 6f       	mov	r14,r15
+ 807b65c:	26 4f       	lds.l	@r15+,pr
+ 807b65e:	0b 00       	rts	
+ 807b660:	f6 6e       	mov.l	@r15+,r14
+ 807b662:	43 57       	mov.l	@(12,r4),r7
+ 807b664:	57 62       	not	r5,r2
+ 807b666:	e6 2f       	mov.l	r14,@-r15
+ 807b668:	ff e1       	mov	#-1,r1
+ 807b66a:	78 27       	tst	r7,r7
+ 807b66c:	e1 e3       	mov	#-31,r3
+ 807b66e:	22 4f       	sts.l	pr,@-r15
+ 807b670:	1a 61       	negc	r1,r1
+ 807b672:	f3 6e       	mov	r15,r14
+ 807b674:	3d 42       	shld	r3,r2
+ 807b676:	28 21       	tst	r2,r1
+ 807b678:	07 8d       	bt.s	0x807b68a
+ 807b67a:	00 e0       	mov	#0,r0
+ 807b67c:	44 51       	mov.l	@(16,r4),r1
+ 807b67e:	12 35       	cmp/hs	r1,r5
+ 807b680:	03 8d       	bt.s	0x807b68a
+ 807b682:	03 e1       	mov	#3,r1
+ 807b684:	1d 45       	shld	r1,r5
+ 807b686:	5c 37       	add	r5,r7
+ 807b688:	71 50       	mov.l	@(4,r7),r0
+ 807b68a:	e3 6f       	mov	r14,r15
+ 807b68c:	26 4f       	lds.l	@r15+,pr
+ 807b68e:	0b 00       	rts	
+ 807b690:	f6 6e       	mov.l	@r15+,r14
+ 807b692:	e6 2f       	mov.l	r14,@-r15
+ 807b694:	00 e0       	mov	#0,r0
+ 807b696:	22 4f       	sts.l	pr,@-r15
+ 807b698:	42 51       	mov.l	@(8,r4),r1
+ 807b69a:	18 21       	tst	r1,r1
+ 807b69c:	01 8d       	bt.s	0x807b6a2
+ 807b69e:	f3 6e       	mov	r15,r14

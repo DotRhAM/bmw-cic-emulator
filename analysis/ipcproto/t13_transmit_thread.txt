@@ -1,0 +1,150 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+083965a0 <.data>:
+ 83965a0:	86 2f       	mov.l	r8,@-r15
+ 83965a2:	96 2f       	mov.l	r9,@-r15
+ 83965a4:	a6 2f       	mov.l	r10,@-r15
+ 83965a6:	43 6a       	mov	r4,r10
+ 83965a8:	b6 2f       	mov.l	r11,@-r15
+ 83965aa:	c6 2f       	mov.l	r12,@-r15
+ 83965ac:	d6 2f       	mov.l	r13,@-r15
+ 83965ae:	e6 2f       	mov.l	r14,@-r15
+ 83965b0:	22 4f       	sts.l	pr,@-r15
+ 83965b2:	cf 91       	mov.w	0x8396754,r1
+ 83965b4:	69 d5       	mov.l	0x839675c,r5   ; data
+ 83965b6:	18 3f       	sub	r1,r15
+ 83965b8:	69 d1       	mov.l	0x8396760,r1   ; text? 0x8070150
+ 83965ba:	f3 6e       	mov	r15,r14
+ 83965bc:	0b 41       	jsr	@r1
+ 83965be:	e3 64       	mov	r14,r4
+ 83965c0:	a8 2a       	tst	r10,r10
+ 83965c2:	02 8f       	bf.s	0x83965ca
+ 83965c4:	00 e2       	mov	#0,r2
+ 83965c6:	ec a0       	bra	0x83967a2
+ 83965c8:	09 00       	nop	
+ 83965ca:	c4 90       	mov.w	0x8396756,r0
+ 83965cc:	a6 51       	mov.l	@(24,r10),r1
+ 83965ce:	00 e5       	mov	#0,r5
+ 83965d0:	26 0e       	mov.l	r2,@(r0,r14)
+ 83965d2:	02 eb       	mov	#2,r11
+ 83965d4:	63 d0       	mov.l	0x8396764,r0   ; text? 0x8395c78
+ 83965d6:	fe 71       	add	#-2,r1
+ 83965d8:	1c 68       	extu.b	r1,r8
+ 83965da:	0b 40       	jsr	@r0
+ 83965dc:	a1 54       	mov.l	@(4,r10),r4
+ 83965de:	15 40       	cmp/pl	r0
+ 83965e0:	08 89       	bt	0x83965f4
+ 83965e2:	61 d1       	mov.l	0x8396768,r1   ; text? 0x80705b8
+ 83965e4:	61 d5       	mov.l	0x839676c,r5   ; text? 0x84a50c4
+ 83965e6:	0b 41       	jsr	@r1
+ 83965e8:	e3 64       	mov	r14,r4
+ 83965ea:	61 d1       	mov.l	0x8396770,r1   ; text? 0x80700fc
+ 83965ec:	0b 41       	jsr	@r1
+ 83965ee:	e3 64       	mov	r14,r4
+ 83965f0:	da a0       	bra	0x83967a8
+ 83965f2:	09 00       	nop	
+ 83965f4:	5f d9       	mov.l	0x8396774,r9   ; text? 0x83964d0
+ 83965f6:	a3 64       	mov	r10,r4
+ 83965f8:	0b 49       	jsr	@r9
+ 83965fa:	02 e5       	mov	#2,r5
+ 83965fc:	ac 93       	mov.w	0x8396758,r3
+ 83965fe:	08 20       	tst	r0,r0
+ 8396600:	ec 33       	add	r14,r3
+ 8396602:	19 8f       	bf.s	0x8396638
+ 8396604:	02 13       	mov.l	r0,@(8,r3)
+ 8396606:	02 e1       	mov	#2,r1
+ 8396608:	16 3b       	cmp/hi	r1,r11
+ 839660a:	0e 8f       	bf.s	0x839662a
+ 839660c:	a3 64       	mov	r10,r4
+ 839660e:	5a d1       	mov.l	0x8396778,r1   ; text? 0x8395ea4
+ 8396610:	b3 66       	mov	r11,r6
+ 8396612:	33 57       	mov.l	@(12,r3),r7
+ 8396614:	e3 65       	mov	r14,r5
+ 8396616:	0b 41       	jsr	@r1
+ 8396618:	04 75       	add	#4,r5
+ 839661a:	a6 51       	mov.l	@(24,r10),r1
+ 839661c:	00 e3       	mov	#0,r3
+ 839661e:	9a 90       	mov.w	0x8396756,r0
+ 8396620:	02 eb       	mov	#2,r11
+ 8396622:	fe 71       	add	#-2,r1
+ 8396624:	36 0e       	mov.l	r3,@(r0,r14)
+ 8396626:	1c 68       	extu.b	r1,r8
+ 8396628:	a3 64       	mov	r10,r4
+ 839662a:	0b 49       	jsr	@r9
+ 839662c:	00 e5       	mov	#0,r5
+ 839662e:	93 91       	mov.w	0x8396758,r1
+ 8396630:	08 20       	tst	r0,r0
+ 8396632:	ec 31       	add	r14,r1
+ 8396634:	f8 8d       	bt.s	0x8396628
+ 8396636:	02 11       	mov.l	r0,@(8,r1)
+ 8396638:	8f 90       	mov.w	0x839675a,r0
+ 839663a:	ee 0d       	mov.l	@(r0,r14),r13
+ 839663c:	d6 6c       	mov.l	@r13+,r12
+ 839663e:	d1 61       	mov.w	@r13,r1
+ 8396640:	1d 69       	extu.w	r1,r9
+ 8396642:	01 e1       	mov	#1,r1
+ 8396644:	16 38       	cmp/hi	r1,r8
+ 8396646:	02 8d       	bt.s	0x839664e
+ 8396648:	93 61       	mov	r9,r1
+ 839664a:	9b a0       	bra	0x8396784
+ 839664c:	b3 66       	mov	r11,r6
+ 839664e:	03 71       	add	#3,r1
+ 8396650:	13 38       	cmp/ge	r1,r8
+ 8396652:	49 8d       	bt.s	0x83966e8
+ 8396654:	83 61       	mov	r8,r1
+ 8396656:	ff 71       	add	#-1,r1
+ 8396658:	1c 68       	extu.b	r1,r8
+ 839665a:	86 39       	cmp/hi	r8,r9
+ 839665c:	00 89       	bt	0x8396660
+ 839665e:	9c 68       	extu.b	r9,r8
+ 8396660:	b3 61       	mov	r11,r1
+ 8396662:	01 71       	add	#1,r1
+ 8396664:	b3 60       	mov	r11,r0
+ 8396666:	1c 6b       	extu.b	r1,r11
+ 8396668:	04 e1       	mov	#4,r1
+ 839666a:	ec 31       	add	r14,r1
+ 839666c:	84 01       	mov.b	r8,@(r0,r1)
+ 839666e:	13 64       	mov	r1,r4
+ 8396670:	42 d0       	mov.l	0x839677c,r0   ; IMPORT memcpy
+ 8396672:	bc 34       	add	r11,r4
+ 8396674:	c3 65       	mov	r12,r5
+ 8396676:	83 66       	mov	r8,r6
+ 8396678:	0b 40       	jsr	@r0
+ 839667a:	8c 3b       	add	r8,r11
+ 839667c:	6b 90       	mov.w	0x8396756,r0
+ 839667e:	93 61       	mov	r9,r1
+ 8396680:	88 31       	sub	r8,r1
+ 8396682:	a3 64       	mov	r10,r4
+ 8396684:	1d 69       	extu.w	r1,r9
+ 8396686:	ee 03       	mov.l	@(r0,r14),r3
+ 8396688:	3b d1       	mov.l	0x8396778,r1   ; text? 0x8395ea4
+ 839668a:	bc 66       	extu.b	r11,r6
+ 839668c:	80 73       	add	#-128,r3
+ 839668e:	e3 65       	mov	r14,r5
+ 8396690:	3c 67       	extu.b	r3,r7
+ 8396692:	02 eb       	mov	#2,r11
+ 8396694:	0b 41       	jsr	@r1
+ 8396696:	04 75       	add	#4,r5
+ 8396698:	5e 92       	mov.w	0x8396758,r2
+ 839669a:	00 e3       	mov	#0,r3
+ 839669c:	98 29       	tst	r9,r9
+ 839669e:	8c 3c       	add	r8,r12
+ 83966a0:	ec 32       	add	r14,r2
+ 83966a2:	33 12       	mov.l	r3,@(12,r2)
+ 83966a4:	a6 51       	mov.l	@(24,r10),r1
+ 83966a6:	fe 71       	add	#-2,r1
+ 83966a8:	cb 8f       	bf.s	0x8396642
+ 83966aa:	1c 68       	extu.b	r1,r8
+ 83966ac:	af 54       	mov.l	@(60,r10),r4
+ 83966ae:	00 e5       	mov	#0,r5
+ 83966b0:	22 52       	mov.l	@(8,r2),r2
+ 83966b2:	05 eb       	mov	#5,r11
+ 83966b4:	42 61       	mov.l	@r4,r1
+ 83966b6:	d1 67       	mov.w	@r13,r7
+ 83966b8:	11 51       	mov.l	@(4,r1),r1
+ 83966ba:	22 66       	mov.l	@r2,r6
+ 83966bc:	0b 41       	jsr	@r1
+ 83966be:	7d 67       	extu.w	r7,r7

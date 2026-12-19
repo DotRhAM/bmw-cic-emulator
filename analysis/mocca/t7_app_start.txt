@@ -1,0 +1,114 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0805c608 <.data>:
+ 805c608:	11 52       	mov.l	@(4,r1),r2
+ 805c60a:	12 61       	mov.l	@r1,r1
+ 805c60c:	2c 1e       	mov.l	r2,@(48,r14)
+ 805c60e:	1b 1e       	mov.l	r1,@(44,r14)
+ 805c610:	3e 52       	mov.l	@(56,r3),r2
+ 805c612:	3d 51       	mov.l	@(52,r3),r1
+ 805c614:	40 73       	add	#64,r3
+ 805c616:	2a 1e       	mov.l	r2,@(40,r14)
+ 805c618:	19 1e       	mov.l	r1,@(36,r14)
+ 805c61a:	36 0e       	mov.l	r3,@(r0,r14)
+ 805c61c:	31 51       	mov.l	@(4,r3),r1
+ 805c61e:	1d 1e       	mov.l	r1,@(52,r14)
+ 805c620:	43 d1       	mov.l	0x805c730,r1   ; text? 0x80746e4
+ 805c622:	0b 41       	jsr	@r1
+ 805c624:	ec 34       	add	r14,r4
+ 805c626:	43 d1       	mov.l	0x805c734,r1   ; text? 0x805bfcc
+ 805c628:	14 e4       	mov	#20,r4
+ 805c62a:	e1 55       	mov.l	@(4,r14),r5
+ 805c62c:	0b 41       	jsr	@r1
+ 805c62e:	ec 34       	add	r14,r4
+ 805c630:	41 d1       	mov.l	0x805c738,r1   ; text? 0x8074888
+ 805c632:	72 92       	mov.w	0x805c71a,r2
+ 805c634:	41 d4       	mov.l	0x805c73c,r4   ; text? 0x805d964
+ 805c636:	ec 32       	add	r14,r2
+ 805c638:	0b 41       	jsr	@r1
+ 805c63a:	03 12       	mov.l	r0,@(12,r2)
+ 805c63c:	6d 93       	mov.w	0x805c71a,r3
+ 805c63e:	83 64       	mov	r8,r4
+ 805c640:	3f d1       	mov.l	0x805c740,r1   ; text? 0x805fafc
+ 805c642:	ec 33       	add	r14,r3
+ 805c644:	30 55       	mov.l	@(0,r3),r5
+ 805c646:	31 56       	mov.l	@(4,r3),r6
+ 805c648:	ff 75       	add	#-1,r5
+ 805c64a:	0b 41       	jsr	@r1
+ 805c64c:	04 76       	add	#4,r6
+ 805c64e:	3d d1       	mov.l	0x805c744,r1   ; data
+ 805c650:	81 52       	mov.l	@(4,r8),r2
+ 805c652:	22 21       	mov.l	r2,@r1
+ 805c654:	ef 51       	mov.l	@(60,r14),r1
+ 805c656:	18 21       	tst	r1,r1
+ 805c658:	3b d1       	mov.l	0x805c748,r1   ; "enabled"
+ 805c65a:	00 8b       	bf	0x805c65e
+ 805c65c:	3b d1       	mov.l	0x805c74c,r1   ; "disabled"
+ 805c65e:	fc 7f       	add	#-4,r15
+ 805c660:	5c 90       	mov.w	0x805c71c,r0
+ 805c662:	12 2f       	mov.l	r1,@r15
+ 805c664:	00 e4       	mov	#0,r4
+ 805c666:	3a d1       	mov.l	0x805c750,r1   ; text? 0x80794d8
+ 805c668:	05 e5       	mov	#5,r5
+ 805c66a:	ee 07       	mov.l	@(r0,r14),r7
+ 805c66c:	e3 68       	mov	r14,r8
+ 805c66e:	39 d6       	mov.l	0x805c754,r6   ; "application %s started (watchdog is %s)"
+ 805c670:	0b 41       	jsr	@r1
+ 805c672:	44 78       	add	#68,r8
+ 805c674:	38 d1       	mov.l	0x805c758,r1   ; text? 0x8070150
+ 805c676:	04 7f       	add	#4,r15
+ 805c678:	83 64       	mov	r8,r4
+ 805c67a:	38 d5       	mov.l	0x805c75c,r5   ; data
+ 805c67c:	00 ec       	mov	#0,r12
+ 805c67e:	0b 41       	jsr	@r1
+ 805c680:	01 ed       	mov	#1,r13
+ 805c682:	37 d1       	mov.l	0x805c760,r1   ; text? 0x8070740
+ 805c684:	37 d5       	mov.l	0x805c764,r5   ; "MoCCAv2 version is %s"
+ 805c686:	38 d6       	mov.l	0x805c768,r6   ; "D2_5_R10_1042"
+ 805c688:	0b 41       	jsr	@r1
+ 805c68a:	83 64       	mov	r8,r4
+ 805c68c:	47 90       	mov.w	0x805c71e,r0
+ 805c68e:	c6 0e       	mov.l	r12,@(r0,r14)
+ 805c690:	36 d0       	mov.l	0x805c76c,r0   ; text? 0x8077fb0
+ 805c692:	0b 40       	jsr	@r0
+ 805c694:	09 00       	nop	
+ 805c696:	08 20       	tst	r0,r0
+ 805c698:	04 8b       	bf	0x805c6a4
+ 805c69a:	35 d0       	mov.l	0x805c770,r0   ; text? 0x805e8e8
+ 805c69c:	35 d4       	mov.l	0x805c774,r4   ; "cannot set up process environment"
+ 805c69e:	0b 40       	jsr	@r0
+ 805c6a0:	00 e5       	mov	#0,r5
+ 805c6a2:	03 6c       	mov	r0,r12
+ 805c6a4:	38 90       	mov.w	0x805c718,r0
+ 805c6a6:	3b 99       	mov.w	0x805c720,r9
+ 805c6a8:	ee 02       	mov.l	@(r0,r14),r2
+ 805c6aa:	36 93       	mov.w	0x805c71a,r3
+ 805c6ac:	00 e0       	mov	#0,r0
+ 805c6ae:	2a 51       	mov.l	@(40,r2),r1
+ 805c6b0:	ec 33       	add	r14,r3
+ 805c6b2:	97 01       	mul.l	r9,r1
+ 805c6b4:	1a 08       	sts	macl,r8
+ 805c6b6:	88 28       	tst	r8,r8
+ 805c6b8:	12 8d       	bt.s	0x805c6e0
+ 805c6ba:	05 13       	mov.l	r0,@(20,r3)
+ 805c6bc:	2e d0       	mov.l	0x805c778,r0   ; IMPORT __stackavail
+ 805c6be:	0b 40       	jsr	@r0
+ 805c6c0:	09 00       	nop	
+ 805c6c2:	02 38       	cmp/hs	r0,r8
+ 805c6c4:	2d 90       	mov.w	0x805c722,r0
+ 805c6c6:	00 e2       	mov	#0,r2
+ 805c6c8:	0a 8d       	bt.s	0x805c6e0
+ 805c6ca:	26 0e       	mov.l	r2,@(r0,r14)
+ 805c6cc:	e8 70       	add	#-24,r0
+ 805c6ce:	ee 03       	mov.l	@(r0,r14),r3
+ 805c6d0:	18 70       	add	#24,r0
+ 805c6d2:	3a 51       	mov.l	@(40,r3),r1
+ 805c6d4:	97 01       	mul.l	r9,r1
+ 805c6d6:	1a 01       	sts	macl,r1
+ 805c6d8:	04 71       	add	#4,r1
+ 805c6da:	18 3f       	sub	r1,r15
+ 805c6dc:	05 a0       	bra	0x805c6ea
+ 805c6de:	f6 0e       	mov.l	r15,@(r0,r14)

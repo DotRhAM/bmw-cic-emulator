@@ -1,0 +1,25 @@
+From 779af03643469d2813ed075c0e3d76707d7ca4b0 Mon Sep 17 00:00:00 2001
+From: cic-emu <cic-emu@localhost>
+Date: Thu, 17 Dec 2026 22:07:45 -0600
+Subject: [PATCH 3/7] r2d: SDRAM at 0x08000000, 128 MiB
+
+---
+ hw/sh4/r2d.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/hw/sh4/r2d.c b/hw/sh4/r2d.c
+index 99afe36..b6f4824 100644
+--- a/hw/sh4/r2d.c
++++ b/hw/sh4/r2d.c
+@@ -48,8 +48,9 @@
+ #define FLASH_BASE 0x00000000
+ #define FLASH_SIZE (16 * MiB)
+ 
+-#define SDRAM_BASE 0x0c000000 /* Physical location of SDRAM: Area 3 */
+-#define SDRAM_SIZE 0x04000000
++/* CIC emu: RAM at phys 0x08000000 (areas 2+3), matching the car (procnto linked at 0x08020000) */
++#define SDRAM_BASE 0x08000000
++#define SDRAM_SIZE 0x08000000 /* 128 MiB */
+ 
+ #define SM501_VRAM_SIZE 0x800000
+ 

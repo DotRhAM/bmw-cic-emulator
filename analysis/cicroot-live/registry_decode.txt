@@ -1,0 +1,29 @@
+static values in the carve
+  0x84ab06c = 0  (u32 in file image)
+  0x84aaaec = 0  (u32 in file image)
+  0x84bda64 = 0  (u32 in file image)
+  0x84bdd20 = 0  (u32 in file image)
+  0x84b7c2c = 0  (u32 in file image)
+  (0x84f92fc and 0x850601c are past the file image end 0x84f8b68 -> heap)
+
+live object: size=1983, capacity=3200 (0xc80)
+  capacity ladder from the ctor seed: ['0x64', '0xc8', '0x190', '0x320', '0x640', '0xc80', '0x1900']
+  0xc80 on the ladder: True
+  smallest ladder value >= size: 0xc80  -> MATCHES the live capacity
+  element size implied by the growth code (shll2 at 0x8066f02): 4 B  -> 3200 slots = 12800 B of heap for the pointer array
+
+field roles (static proof)
+  +0 count      : 0x808c6e8  mov.l @r8,r1   (r8 = the registry object)
+  +4 capacity   : 0x8066ee6  mov.l @(4,r8),r1 ; 0x8066eea cmp/ge r9,r1
+  +8 data ptr   : 0x8066f18  mov.l r11,@(8,r8)
+  ctor          : 0x808c644 new(20), r5=100; 0x808c656 -> +12=0, 0x808c65a -> +16=1
+  reserve(100)  : 0x8068618 zeroes +0/+4/+8 -> 0x80685a0 ; 0x80685a6 mov r5,r9 ;
+                  0x80685dc mov.l r9,@(4,r8)  -> capacity 100 allocated at construction
+  id store      : 0x806ff2c mov.w 0,@(node+12) ; 0x806ff36 mov.w r0,@(node+12)
+
+node record geometry (from the declaration builder 0x806fefc)
+  +0  const char* project key   (0x806ff28 mov.l r5,@r4)
+  +4  const char* method name   (0x806ff24 mov.l r6,@(4,r4))
+  +8,+9,+10  flags              (0x806ff24..0x806ff1e byte stores)
+  +12 u16 id                    (0x806ff2c / 0x806ff36)
+  stride 16 B: consecutive sink nodes 0x84bda64,0x84bda54,... step -0x10

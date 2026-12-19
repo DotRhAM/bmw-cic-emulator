@@ -1,0 +1,4359 @@
+{
+ "_meta": {
+  "generated": "2026-12-15",
+  "method": "ELF PT_DYNAMIC DT_SYMTAB/DT_STRTAB walk (defined = st_shndx!=0, imported = st_shndx==0) plus a raw printable-string scan of the same file",
+  "count_semantics": "count = number of DISTINCT strings in the file matching the family prefix (imports, exports and message text all counted)",
+  "corpus": {
+   "file_level_elfs": 237,
+   "fs0p2_ifs_elfs": 172,
+   "fs0p3_carved_elfs": 44,
+   "total": 453
+  },
+  "roles": [
+   "imported = undefined symbol, real call site",
+   "defined = the file provides the symbol (excluded from 'who uses')",
+   "strings_only = prefix appears only as text (log/dlsym name/junk)"
+  ],
+  "symbols_field": "imported symbols; for defined/strings_only rows the defined or raw-only names, capped at 30",
+  "fs0p2": "files named fs0p2:<unit path> live inside dumps/flash-20261215/fs0p2.img (QNX IFS); HmiMain, CicHighEceUsaSecond and mme exist nowhere else in the dump set"
+ },
+ "AmxSvcComp_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libaudiomatrixservice.so",
+   "role": "defined",
+   "count": 43,
+   "symbols": [
+    "AmxSvcComp_AddExOutputChannel",
+    "AmxSvcComp_AddInputChannel",
+    "AmxSvcComp_AddOutputChannel",
+    "AmxSvcComp_RemoveExOutputChannel",
+    "AmxSvcComp_RemoveInputChannel",
+    "AmxSvcComp_RemoveOutputChannel",
+    "AmxSvcComp_SetMatrixNodeByName"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libprompterservice.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AmxSvcComp_AddInputChannel",
+    "AmxSvcComp_RemoveInputChannel"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/librecognitionservice.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AmxSvcComp_AddOutputChannel",
+    "AmxSvcComp_RemoveOutputChannel"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsaipservice.so",
+   "role": "imported",
+   "count": 4,
+   "symbols": [
+    "AmxSvcComp_AddExOutputChannel",
+    "AmxSvcComp_AddInputChannel",
+    "AmxSvcComp_RemoveExOutputChannel",
+    "AmxSvcComp_RemoveInputChannel"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsaopservice.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AmxSvcComp_AddOutputChannel",
+    "AmxSvcComp_RemoveOutputChannel"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libaudiomatrixservice.so",
+   "role": "defined",
+   "count": 43,
+   "symbols": [
+    "AmxSvcComp_AddExOutputChannel",
+    "AmxSvcComp_AddInputChannel",
+    "AmxSvcComp_AddOutputChannel",
+    "AmxSvcComp_RemoveExOutputChannel",
+    "AmxSvcComp_RemoveInputChannel",
+    "AmxSvcComp_RemoveOutputChannel",
+    "AmxSvcComp_SetMatrixNodeByName"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libprompterservice.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AmxSvcComp_AddInputChannel",
+    "AmxSvcComp_RemoveInputChannel"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/librecognitionservice.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AmxSvcComp_AddOutputChannel",
+    "AmxSvcComp_RemoveOutputChannel"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libsaipservice.so",
+   "role": "imported",
+   "count": 4,
+   "symbols": [
+    "AmxSvcComp_AddExOutputChannel",
+    "AmxSvcComp_AddInputChannel",
+    "AmxSvcComp_RemoveExOutputChannel",
+    "AmxSvcComp_RemoveInputChannel"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libsaopservice.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AmxSvcComp_AddOutputChannel",
+    "AmxSvcComp_RemoveOutputChannel"
+   ]
+  }
+ ],
+ "Ao": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libaoi.so.1",
+   "role": "defined",
+   "count": 33,
+   "symbols": [
+    "AoAdd",
+    "AoAddDirectory",
+    "AoAddStatic",
+    "AoAddUnloadSignal",
+    "AoFindExt",
+    "AoFindFormats",
+    "AoFindMetadataParser",
+    "AoFindMime",
+    "AoFindName",
+    "AoFindStreams",
+    "AoGetAOInterface",
+    "AoGetInterface",
+    "AoGetResources",
+    "AoHold",
+    "AoHoldAll",
+    "AoIterate",
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoLogv",
+    "AoOpenFilespec",
+    "AoRelease",
+    "AoReleaseAll",
+    "AoRemove",
+    "AoSetLogger",
+    "AoSetResource"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libmmedia.so.1",
+   "role": "imported",
+   "count": 9,
+   "symbols": [
+    "AoAddDirectory",
+    "AoFindFormats",
+    "AoFindMime",
+    "AoFindName",
+    "AoFindStreams",
+    "AoGetInterface",
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoRelease"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libmmfilter.so.1",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoGetInterface",
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/aac_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/cdda_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/cdda_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/dmb_parser.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoLog",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/dmb_streamer.so",
+   "role": "imported",
+   "count": 3,
+   "symbols": [
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoRelease"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/dvd_eventer.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoLog",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/dvd_eventer.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoLog",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/fildes_streamer.so",
+   "role": "imported",
+   "count": 3,
+   "symbols": [
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoRelease"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/media_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/mmipc_encoder.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/mmipc_writer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/mp4_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/mpega_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/muxer.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoLog",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/parser_dvd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/parser_mpgvfile.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/parser_vcd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/rawfile_writer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/reader_dvd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/stream_reader.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoGetInterface",
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/streamer_dvd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/tmpfile_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/wma9_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/wms_control.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/wms_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/writer_dm642.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "AoP)"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libaoi.so.1",
+   "role": "defined",
+   "count": 33,
+   "symbols": [
+    "AoAdd",
+    "AoAddDirectory",
+    "AoAddStatic",
+    "AoAddUnloadSignal",
+    "AoFindExt",
+    "AoFindFormats",
+    "AoFindMetadataParser",
+    "AoFindMime",
+    "AoFindName",
+    "AoFindStreams",
+    "AoGetAOInterface",
+    "AoGetInterface",
+    "AoGetResources",
+    "AoHold",
+    "AoHoldAll",
+    "AoIterate",
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoLogv",
+    "AoOpenFilespec",
+    "AoRelease",
+    "AoReleaseAll",
+    "AoRemove",
+    "AoSetLogger",
+    "AoSetResource"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libmmedia.so.1",
+   "role": "imported",
+   "count": 9,
+   "symbols": [
+    "AoAddDirectory",
+    "AoFindFormats",
+    "AoFindMime",
+    "AoFindName",
+    "AoFindStreams",
+    "AoGetInterface",
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoRelease"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libmmfilter.so.1",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoGetInterface",
+    "AoLog"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/sbin/io-media-margi",
+   "role": "imported",
+   "count": 12,
+   "symbols": [
+    "AoAdd",
+    "AoAddStatic",
+    "AoFindMetadataParser",
+    "AoFindName",
+    "AoGetInterface",
+    "AoHold",
+    "AoHoldAll",
+    "AoIterate",
+    "AoOpenFilespec",
+    "AoRelease",
+    "AoReleaseAll",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/sbin/srv-dvdplayer",
+   "role": "imported",
+   "count": 5,
+   "symbols": [
+    "AoFindName",
+    "AoGetInterface",
+    "AoOpenFilespec",
+    "AoRelease",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "fs0p3@0x78b52c",
+   "role": "strings_only",
+   "count": 13,
+   "symbols": [
+    "AoEb5",
+    "AoEu",
+    "AoH0",
+    "AoHEo",
+    "AoK7",
+    "AoM$",
+    "AoNa",
+    "AoP\"Nw",
+    "AoPc*g",
+    "AoPp",
+    "AoXh",
+    "AoXj",
+    "AoZc"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/aac_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/cdda_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/cdda_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/dmb_parser.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoLog",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/dmb_streamer.so",
+   "role": "imported",
+   "count": 3,
+   "symbols": [
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoRelease"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/dvd_eventer.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoLog",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/fildes_streamer.so",
+   "role": "imported",
+   "count": 3,
+   "symbols": [
+    "AoIterateHoldGet",
+    "AoLog",
+    "AoRelease"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/media_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/mmipc_encoder.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/mmipc_writer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/mp4_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/mpega_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/muxer.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoLog",
+    "AoSetLogger"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/parser_dvd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/parser_mpgvfile.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/parser_vcd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/rawfile_writer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/reader_dvd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/stream_reader.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "AoGetInterface",
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/streamer_dvd.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/tmpfile_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/wma9_parser.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/wms_control.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/wms_streamer.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/writer_dm642.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AoLog"
+   ]
+  }
+ ],
+ "Atapi": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libmldr.so",
+   "role": "defined",
+   "count": 19,
+   "symbols": [
+    "AtapiCtrlCmd",
+    "AtapiCtrlDevctl",
+    "AtapiCtrlDeviceClose",
+    "AtapiCtrlDeviceOpen",
+    "AtapiCtrlGetSenseErrorCode",
+    "AtapiCtrlOpEject",
+    "AtapiCtrlOpInquiry",
+    "AtapiCtrlOpMechStatus",
+    "AtapiCtrlOpMediaStatus",
+    "AtapiCtrlOpReadCapacity",
+    "AtapiCtrlOpReadDvdStructBCA",
+    "AtapiCtrlOpReadDvdStructPhysicalInfo",
+    "AtapiCtrlOpRequestSense",
+    "AtapiCtrlOpRetract",
+    "AtapiCtrlOpSendCmdOneByteData",
+    "AtapiCtrlOpSendPreparedCmd",
+    "AtapiCtrlOpSendPreparedCmdDataOut",
+    "AtapiCtrlOpSetCdSpeed",
+    "AtapiCtrlOpTestUnitReady"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/streamer_dvd.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "AtapiCtrlDeviceClose",
+    "AtapiCtrlDeviceOpen"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libmldr.so",
+   "role": "defined",
+   "count": 19,
+   "symbols": [
+    "AtapiCtrlCmd",
+    "AtapiCtrlDevctl",
+    "AtapiCtrlDeviceClose",
+    "AtapiCtrlDeviceOpen",
+    "AtapiCtrlGetSenseErrorCode",
+    "AtapiCtrlOpEject",
+    "AtapiCtrlOpInquiry",
+    "AtapiCtrlOpMechStatus",
+    "AtapiCtrlOpMediaStatus",
+    "AtapiCtrlOpReadCapacity",
+    "AtapiCtrlOpReadDvdStructBCA",
+    "AtapiCtrlOpReadDvdStructPhysicalInfo",
+    "AtapiCtrlOpRequestSense",
+    "AtapiCtrlOpRetract",
+    "AtapiCtrlOpSendCmdOneByteData",
+    "AtapiCtrlOpSendPreparedCmd",
+    "AtapiCtrlOpSendPreparedCmdDataOut",
+    "AtapiCtrlOpSetCdSpeed",
+    "AtapiCtrlOpTestUnitReady"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/streamer_dvd.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "AtapiCtrlDeviceClose",
+    "AtapiCtrlDeviceOpen"
+   ]
+  }
+ ],
+ "AudioMatrix_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libaudiomatrixservice.so",
+   "role": "defined",
+   "count": 55,
+   "symbols": [
+    "AudioMatrix_AddInputChannel",
+    "AudioMatrix_AddOutputChannel",
+    "AudioMatrix_DeInit",
+    "AudioMatrix_GetError",
+    "AudioMatrix_Init",
+    "AudioMatrix_RemoveInputChannel",
+    "AudioMatrix_RemoveOutputChannel",
+    "AudioMatrix_RunMatrix",
+    "AudioMatrix_SetMatrixNode",
+    "AudioMatrix_StopMatrix"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libprompterservice.so",
+   "role": "strings_only",
+   "count": 3,
+   "symbols": [
+    "AudioMatrix_Error_Default",
+    "AudioMatrix_Error_None",
+    "AudioMatrix_SetModeLayer"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/librecognitionservice.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AudioMatrix_GetError"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "strings_only",
+   "count": 3,
+   "symbols": [
+    "AudioMatrix_Error_None",
+    "AudioMatrix_SetMode mode='",
+    "AudioMatrix_SetModeLayer"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libaudiomatrixservice.so",
+   "role": "defined",
+   "count": 55,
+   "symbols": [
+    "AudioMatrix_AddInputChannel",
+    "AudioMatrix_AddOutputChannel",
+    "AudioMatrix_DeInit",
+    "AudioMatrix_GetError",
+    "AudioMatrix_Init",
+    "AudioMatrix_RemoveInputChannel",
+    "AudioMatrix_RemoveOutputChannel",
+    "AudioMatrix_RunMatrix",
+    "AudioMatrix_SetMatrixNode",
+    "AudioMatrix_StopMatrix"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libprompterservice.so",
+   "role": "strings_only",
+   "count": 3,
+   "symbols": [
+    "AudioMatrix_Error_Default",
+    "AudioMatrix_Error_None",
+    "AudioMatrix_SetModeLayer"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/librecognitionservice.so",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "AudioMatrix_GetError"
+   ]
+  }
+ ],
+ "Dsr": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libdsr.so",
+   "role": "defined",
+   "count": 143,
+   "symbols": [
+    "DsrD_DeinitDataExchange",
+    "DsrD_InitDataExchange",
+    "DsrF_AbortEnroll",
+    "DsrF_AbortRecognition",
+    "DsrF_AbortTraining",
+    "DsrF_AddPattern",
+    "DsrF_CheckConfiguration",
+    "DsrF_CheckPatterns",
+    "DsrF_CheckSinglePattern",
+    "DsrF_CheckUtterances",
+    "DsrF_DeletePattern",
+    "DsrF_EndEnroll",
+    "DsrF_EndRecognition",
+    "DsrF_EndTraining",
+    "DsrF_Finish",
+    "DsrF_GetErrorMessage",
+    "DsrF_GetGrapheme",
+    "DsrF_GetGraphemeEx",
+    "DsrF_GetParsingResult",
+    "DsrF_GetParsingResultEx",
+    "DsrF_GetParsingTag",
+    "DsrF_GetPatterns",
+    "DsrF_GetPrompt",
+    "DsrF_GetRecResultParam",
+    "DsrF_GetSinglePattern",
+    "DsrF_GetSpeakerParams",
+    "DsrF_GetStarRecParam",
+    "DsrF_GetStarRecParams",
+    "DsrF_GetStarRecStatus",
+    "DsrF_GetTEPhonetic"
+   ],
+   "truncated": 32
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/librecognitionservice.so",
+   "role": "imported",
+   "count": 57,
+   "symbols": [
+    "DsrF_AbortEnroll",
+    "DsrF_AbortRecognition",
+    "DsrF_AbortTraining",
+    "DsrF_AddPattern",
+    "DsrF_CheckUtterances",
+    "DsrF_DeletePattern",
+    "DsrF_EndEnroll",
+    "DsrF_EndTraining",
+    "DsrF_Finish",
+    "DsrF_GetErrorMessage",
+    "DsrF_GetGraphemeEx",
+    "DsrF_GetParsingResultEx",
+    "DsrF_GetPatterns",
+    "DsrF_GetPrompt",
+    "DsrF_GetRecResultParam",
+    "DsrF_GetSpeakerParams",
+    "DsrF_GetStarRecParam",
+    "DsrF_GetStarRecParams",
+    "DsrF_GetStarRecStatus",
+    "DsrF_GetTEPhoneticEx",
+    "DsrF_GetTrainingParams",
+    "DsrF_Initialize",
+    "DsrF_LoadApplicationData",
+    "DsrF_LoadBasicData",
+    "DsrF_LoadUserDictionaries",
+    "DsrF_PerformTraining",
+    "DsrF_Process",
+    "DsrF_RegisterCallbackEx",
+    "DsrF_RequestResultAlternativeEx",
+    "DsrF_SetData"
+   ],
+   "truncated": 10
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "strings_only",
+   "count": 7,
+   "symbols": [
+    "DsrP_ListEnrollment=1,DsrP_NBest=5",
+    "DsrP_ListEnrollment=2,DsrP_NBest=15,DsrP_ViterbiPruningThreshold=15719",
+    "DsrP_ListEnrollment=2,DsrP_NBest=20",
+    "DsrP_ListEnrollment=2,DsrP_NBest=20,DsrP_ViterbiPruningThreshold=15719",
+    "DsrP_MaxAlternatives=7",
+    "DsrP_NBest=10,DsrP_ViterbiPruningThreshold=0",
+    "DsrP_StartRecogDelay=16"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libdsr.so",
+   "role": "defined",
+   "count": 143,
+   "symbols": [
+    "DsrD_DeinitDataExchange",
+    "DsrD_InitDataExchange",
+    "DsrF_AbortEnroll",
+    "DsrF_AbortRecognition",
+    "DsrF_AbortTraining",
+    "DsrF_AddPattern",
+    "DsrF_CheckConfiguration",
+    "DsrF_CheckPatterns",
+    "DsrF_CheckSinglePattern",
+    "DsrF_CheckUtterances",
+    "DsrF_DeletePattern",
+    "DsrF_EndEnroll",
+    "DsrF_EndRecognition",
+    "DsrF_EndTraining",
+    "DsrF_Finish",
+    "DsrF_GetErrorMessage",
+    "DsrF_GetGrapheme",
+    "DsrF_GetGraphemeEx",
+    "DsrF_GetParsingResult",
+    "DsrF_GetParsingResultEx",
+    "DsrF_GetParsingTag",
+    "DsrF_GetPatterns",
+    "DsrF_GetPrompt",
+    "DsrF_GetRecResultParam",
+    "DsrF_GetSinglePattern",
+    "DsrF_GetSpeakerParams",
+    "DsrF_GetStarRecParam",
+    "DsrF_GetStarRecParams",
+    "DsrF_GetStarRecStatus",
+    "DsrF_GetTEPhonetic"
+   ],
+   "truncated": 32
+  },
+  {
+   "file": "fs0p2:usr/lib/librecognitionservice.so",
+   "role": "imported",
+   "count": 57,
+   "symbols": [
+    "DsrF_AbortEnroll",
+    "DsrF_AbortRecognition",
+    "DsrF_AbortTraining",
+    "DsrF_AddPattern",
+    "DsrF_CheckUtterances",
+    "DsrF_DeletePattern",
+    "DsrF_EndEnroll",
+    "DsrF_EndTraining",
+    "DsrF_Finish",
+    "DsrF_GetErrorMessage",
+    "DsrF_GetGraphemeEx",
+    "DsrF_GetParsingResultEx",
+    "DsrF_GetPatterns",
+    "DsrF_GetPrompt",
+    "DsrF_GetRecResultParam",
+    "DsrF_GetSpeakerParams",
+    "DsrF_GetStarRecParam",
+    "DsrF_GetStarRecParams",
+    "DsrF_GetStarRecStatus",
+    "DsrF_GetTEPhoneticEx",
+    "DsrF_GetTrainingParams",
+    "DsrF_Initialize",
+    "DsrF_LoadApplicationData",
+    "DsrF_LoadBasicData",
+    "DsrF_LoadUserDictionaries",
+    "DsrF_PerformTraining",
+    "DsrF_Process",
+    "DsrF_RegisterCallbackEx",
+    "DsrF_RequestResultAlternativeEx",
+    "DsrF_SetData"
+   ],
+   "truncated": 10
+  }
+ ],
+ "GLES": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libthirdparty_icu_3_5_bmw.so",
+   "role": "strings_only",
+   "count": 2,
+   "symbols": [
+    "gl_ES",
+    "gl_ES_PREEURO"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 89,
+   "symbols": [
+    "glActiveTexture",
+    "glAlphaFunc",
+    "glBindTexture",
+    "glBlendFunc",
+    "glClear",
+    "glClearColor",
+    "glClearDepthf",
+    "glClearStencil",
+    "glColor4f",
+    "glColor4x",
+    "glColorMask",
+    "glColorPointer",
+    "glCompressedTexImage2D",
+    "glCompressedTexSubImage2D",
+    "glCopyTexImage2D",
+    "glCopyTexSubImage2D",
+    "glCullFace",
+    "glDeleteTextures",
+    "glDepthFunc",
+    "glDepthMask",
+    "glDisable",
+    "glDisableClientState",
+    "glDrawArrays",
+    "glDrawElements",
+    "glEnable",
+    "glEnableClientState",
+    "glFinish",
+    "glFlush",
+    "glFogf",
+    "glFogfv"
+   ],
+   "truncated": 37
+  },
+  {
+   "file": "fs0p2:usr/lib/libthirdparty_icu_3_5_bmw.so",
+   "role": "strings_only",
+   "count": 2,
+   "symbols": [
+    "gl_ES",
+    "gl_ES_PREEURO"
+   ]
+  },
+  {
+   "file": "fs0p3@0x78b52c",
+   "role": "strings_only",
+   "count": 12,
+   "symbols": [
+    "glB?cHin",
+    "glO(",
+    "glO,|",
+    "glO2(X",
+    "glOJ",
+    "glQ\\",
+    "glWc",
+    "glWkb",
+    "gl_H",
+    "gl_R",
+    "gl_\\e",
+    "gl_`/"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/devg-carmine.so",
+   "role": "strings_only",
+   "count": 8,
+   "symbols": [
+    "glBackColor4fQNX",
+    "glBackColor4xQNX",
+    "glColor4ub",
+    "glLineStipplePatternQNX",
+    "glOverdrawLineEndpointsQNX",
+    "glPolygonWorkaroundQNX",
+    "glSetVolumeClippingQNX",
+    "glSizeList"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/libGLES_CM.so.1",
+   "role": "defined",
+   "count": 129,
+   "symbols": [
+    "glActiveTexture",
+    "glAlphaFunc",
+    "glAlphaFuncx",
+    "glBindBuffer",
+    "glBindTexture",
+    "glBlendFunc",
+    "glBufferData",
+    "glBufferSubData",
+    "glCallList",
+    "glClear",
+    "glClearColor",
+    "glClearColorx",
+    "glClearDepthf",
+    "glClearDepthx",
+    "glClearStencil",
+    "glClientActiveTexture",
+    "glColor4f",
+    "glColor4x",
+    "glColorMask",
+    "glColorPointer",
+    "glCompressedTexImage2D",
+    "glCompressedTexSubImage2D",
+    "glCopyTexImage2D",
+    "glCopyTexSubImage2D",
+    "glCullFace",
+    "glDeleteBuffers",
+    "glDeleteLists",
+    "glDeleteTextures",
+    "glDepthFunc",
+    "glDepthMask"
+   ],
+   "truncated": 92
+  }
+ ],
+ "Mm": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libmmedia.so.1",
+   "role": "defined",
+   "count": 67,
+   "symbols": [
+    "MmAcquireChannel",
+    "MmAcquireInputChannel",
+    "MmAcquireOutputChannel",
+    "MmAttachChannels",
+    "MmCreateFilter",
+    "MmCreateGraph",
+    "MmDestroyFilter",
+    "MmDestroyGraph",
+    "MmDetachChannel",
+    "MmEventList",
+    "MmEventPost",
+    "MmEventSubscribe",
+    "MmEventSubscriptionSetPriority",
+    "MmFinalizeGraph",
+    "MmFindChannelsFilter",
+    "MmFindExtEncoder",
+    "MmFindFilter",
+    "MmFindGraph",
+    "MmFindMediaReader",
+    "MmFindMetadata",
+    "MmFindMetadataParser",
+    "MmFindMetadataParserInterface",
+    "MmFindMetadataReader",
+    "MmFindMetadataWriter",
+    "MmFindMimetypesFilter",
+    "MmFindStreamsFilter",
+    "MmGetClockPosition",
+    "MmGetGraphError",
+    "MmGetResource",
+    "MmGetResourceValue"
+   ],
+   "truncated": 24
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/writer_dm642.so",
+   "role": "defined",
+   "count": 7,
+   "symbols": [
+    "MmInpAddIOV",
+    "MmInpAddMRAE",
+    "MmInpFinalize",
+    "MmInpFlush",
+    "MmInpGetMRA",
+    "MmInpGetMRA_v0",
+    "MmInpInitialize"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/Hmi/bin/HmiMain",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "MmNmOmPmQmRmSmTmUmVmWmXmYmZm[m\\m"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libmmedia.so.1",
+   "role": "defined",
+   "count": 67,
+   "symbols": [
+    "MmAcquireChannel",
+    "MmAcquireInputChannel",
+    "MmAcquireOutputChannel",
+    "MmAttachChannels",
+    "MmCreateFilter",
+    "MmCreateGraph",
+    "MmDestroyFilter",
+    "MmDestroyGraph",
+    "MmDetachChannel",
+    "MmEventList",
+    "MmEventPost",
+    "MmEventSubscribe",
+    "MmEventSubscriptionSetPriority",
+    "MmFinalizeGraph",
+    "MmFindChannelsFilter",
+    "MmFindExtEncoder",
+    "MmFindFilter",
+    "MmFindGraph",
+    "MmFindMediaReader",
+    "MmFindMetadata",
+    "MmFindMetadataParser",
+    "MmFindMetadataParserInterface",
+    "MmFindMetadataReader",
+    "MmFindMetadataWriter",
+    "MmFindMimetypesFilter",
+    "MmFindStreamsFilter",
+    "MmGetClockPosition",
+    "MmGetGraphError",
+    "MmGetResource",
+    "MmGetResourceValue"
+   ],
+   "truncated": 24
+  },
+  {
+   "file": "fs0p2:usr/sbin/io-media-margi",
+   "role": "imported",
+   "count": 35,
+   "symbols": [
+    "MmAcquireInputChannel",
+    "MmAcquireOutputChannel",
+    "MmAttachChannels",
+    "MmCreateGraph",
+    "MmDestroyFilter",
+    "MmDestroyGraph",
+    "MmEventSubscribe",
+    "MmFinalizeGraph",
+    "MmFindChannelsFilter",
+    "MmFindExtEncoder",
+    "MmFindFilter",
+    "MmFindMediaReader",
+    "MmFindMetadata",
+    "MmFindMetadataWriter",
+    "MmGetClockPosition",
+    "MmGetResourceValue",
+    "MmInitialize",
+    "MmIterateChannels",
+    "MmIterateFilters",
+    "MmPause",
+    "MmReleaseChannel",
+    "MmResume",
+    "MmScanBackward",
+    "MmScanForward",
+    "MmSeek",
+    "MmSetGraphParams",
+    "MmSetInputPosition",
+    "MmSetOutputStream",
+    "MmSetResourceValue",
+    "MmStart"
+   ],
+   "truncated": 3
+  },
+  {
+   "file": "fs0p2:usr/sbin/srv-dvdplayer",
+   "role": "imported",
+   "count": 16,
+   "symbols": [
+    "MmAcquireInputChannel",
+    "MmAcquireOutputChannel",
+    "MmAttachChannels",
+    "MmCreateFilter",
+    "MmCreateGraph",
+    "MmDestroyGraph",
+    "MmEventSubscribe",
+    "MmFinalizeGraph",
+    "MmFindFilter",
+    "MmInitialize",
+    "MmPause",
+    "MmPrintGraph",
+    "MmResume",
+    "MmSetResourceValue",
+    "MmStart",
+    "MmStop"
+   ]
+  },
+  {
+   "file": "fs0p3@0x78b52c",
+   "role": "strings_only",
+   "count": 7,
+   "symbols": [
+    "MmFU&",
+    "MmOn<",
+    "MmRx6A",
+    "MmS46",
+    "MmU'",
+    "MmV4@",
+    "MmX4E"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/writer_dm642.so",
+   "role": "defined",
+   "count": 7,
+   "symbols": [
+    "MmInpAddIOV",
+    "MmInpAddMRAE",
+    "MmInpFinalize",
+    "MmInpFlush",
+    "MmInpGetMRA",
+    "MmInpGetMRA_v0",
+    "MmInpInitialize"
+   ]
+  }
+ ],
+ "Pf": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsse.so",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "PfA-"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/libcpp.so.4",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "PfQV1sa"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/libfont.so.1",
+   "role": "defined",
+   "count": 44,
+   "symbols": [
+    "PfAllocDetailsCx",
+    "PfAllocRenderCx",
+    "PfAssignDllCx",
+    "PfAttachCx",
+    "PfAttachDllCx",
+    "PfAttachLocalDll",
+    "PfAttachServerDll",
+    "PfAttachSleuthMonitorDll",
+    "PfConvertFontIDCx",
+    "PfConvertPixelsToPointSizeCx",
+    "PfDecomposeStemToIDCx",
+    "PfDetachCx",
+    "PfDetachLocalDll",
+    "PfDynamicFontIDCx",
+    "PfDynamicLoadCx",
+    "PfDynamicUnloadCx",
+    "PfExtentComponentsCx",
+    "PfExtentCx",
+    "PfExtentTextCharPositionsCx",
+    "PfFindFontCx",
+    "PfFontBaseStemCx",
+    "PfFontDescriptionCx",
+    "PfFontFlagsCx",
+    "PfFontSizeCx",
+    "PfFontTypeCx",
+    "PfFreeFontCx",
+    "PfGenerateFontNameCx",
+    "PfGetCacheStatsCx",
+    "PfGetGlyphIndexCx",
+    "PfGetOutlineCx"
+   ],
+   "truncated": 14
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "strings_only",
+   "count": 3,
+   "symbols": [
+    "PfA+",
+    "PfAZ@",
+    "PfAZ@-"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/bin/vdev-flexgps",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "PfB)"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libsse.so",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "PfA-"
+   ]
+  },
+  {
+   "file": "fs0p3@0x78b52c",
+   "role": "strings_only",
+   "count": 12,
+   "symbols": [
+    "PfAyc",
+    "PfE_\\",
+    "PfI,>",
+    "PfIP",
+    "PfKpN",
+    "PfLg+",
+    "PfNt",
+    "PfQn?",
+    "PfS#",
+    "PfW0",
+    "PfW6",
+    "PfZ6"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/libcpp.so.4",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "PfQV1sa"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/libfont.so.1",
+   "role": "defined",
+   "count": 44,
+   "symbols": [
+    "PfAllocDetailsCx",
+    "PfAllocRenderCx",
+    "PfAssignDllCx",
+    "PfAttachCx",
+    "PfAttachDllCx",
+    "PfAttachLocalDll",
+    "PfAttachServerDll",
+    "PfAttachSleuthMonitorDll",
+    "PfConvertFontIDCx",
+    "PfConvertPixelsToPointSizeCx",
+    "PfDecomposeStemToIDCx",
+    "PfDetachCx",
+    "PfDetachLocalDll",
+    "PfDynamicFontIDCx",
+    "PfDynamicLoadCx",
+    "PfDynamicUnloadCx",
+    "PfExtentComponentsCx",
+    "PfExtentCx",
+    "PfExtentTextCharPositionsCx",
+    "PfFindFontCx",
+    "PfFontBaseStemCx",
+    "PfFontDescriptionCx",
+    "PfFontFlagsCx",
+    "PfFontSizeCx",
+    "PfFontTypeCx",
+    "PfFreeFontCx",
+    "PfGenerateFontNameCx",
+    "PfGetCacheStatsCx",
+    "PfGetGlyphIndexCx",
+    "PfGetOutlineCx"
+   ],
+   "truncated": 14
+  }
+ ],
+ "SQLite": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsqlite3.so.1",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "SQLite format 3"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_sbin/sbin/sqlite_console",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "SQLite version %s"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libsqlite3.so.1",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "SQLite format 3"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/sbin/sqlite_console",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "SQLite version %s"
+   ]
+  }
+ ],
+ "SVOX": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libaudiocoder_tts.so",
+   "role": "imported",
+   "count": 24,
+   "symbols": [
+    "SVOX_Abort",
+    "SVOX_AddExternalAudioDecoder",
+    "SVOX_CloseChannel",
+    "SVOX_CloseEngine",
+    "SVOX_GetDecoderBytes",
+    "SVOX_GetEngineWarning",
+    "SVOX_GetNrEngineWarnings",
+    "SVOX_GetSynthModifInt",
+    "SVOX_Initialize",
+    "SVOX_LoadLingware",
+    "SVOX_NewChannel",
+    "SVOX_NewEngine",
+    "SVOX_PutDecoderSamples",
+    "SVOX_PutSynthModifInt",
+    "SVOX_ResetAbort",
+    "SVOX_SetOutputCallbacks",
+    "SVOX_SetOutputFile",
+    "SVOX_SetOutputType",
+    "SVOX_SynthFinish",
+    "SVOX_SynthItemFile",
+    "SVOX_SynthString",
+    "SVOX_Terminate",
+    "SVOX_UnloadLingware"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsvox.so",
+   "role": "defined",
+   "count": 270,
+   "symbols": [
+    "SVOX_Abort",
+    "SVOX_AddExternalAudioDecoder",
+    "SVOX_AddUserLexEntry",
+    "SVOX_CloseChannel",
+    "SVOX_CloseEngine",
+    "SVOX_CloseText",
+    "SVOX_DeleteEngineFileNameMapping",
+    "SVOX_DeleteSystemFileNameMapping",
+    "SVOX_DeleteUserLexEntry",
+    "SVOX_EOL",
+    "SVOX_FindLingwareFile",
+    "SVOX_GetAbortionState",
+    "SVOX_GetAudioEncoding",
+    "SVOX_GetDecoderBytes",
+    "SVOX_GetEngineStatusMessage",
+    "SVOX_GetEngineWarning",
+    "SVOX_GetLingwareInfo",
+    "SVOX_GetLingwareModuleCount",
+    "SVOX_GetLingwareModuleName",
+    "SVOX_GetLingwareVersId",
+    "SVOX_GetLingwareVoiceInfo",
+    "SVOX_GetNrEngineWarnings",
+    "SVOX_GetNrOfPhonAlphabets",
+    "SVOX_GetNrOfVoices",
+    "SVOX_GetNrSystemWarnings",
+    "SVOX_GetOutputCallbacks",
+    "SVOX_GetOutputFile",
+    "SVOX_GetOutputType",
+    "SVOX_GetPhonAlphabetInfo",
+    "SVOX_GetSynthModifInt"
+   ],
+   "truncated": 103
+  },
+  {
+   "file": "fs0p2:usr/lib/libaudiocoder_tts.so",
+   "role": "imported",
+   "count": 24,
+   "symbols": [
+    "SVOX_Abort",
+    "SVOX_AddExternalAudioDecoder",
+    "SVOX_CloseChannel",
+    "SVOX_CloseEngine",
+    "SVOX_GetDecoderBytes",
+    "SVOX_GetEngineWarning",
+    "SVOX_GetNrEngineWarnings",
+    "SVOX_GetSynthModifInt",
+    "SVOX_Initialize",
+    "SVOX_LoadLingware",
+    "SVOX_NewChannel",
+    "SVOX_NewEngine",
+    "SVOX_PutDecoderSamples",
+    "SVOX_PutSynthModifInt",
+    "SVOX_ResetAbort",
+    "SVOX_SetOutputCallbacks",
+    "SVOX_SetOutputFile",
+    "SVOX_SetOutputType",
+    "SVOX_SynthFinish",
+    "SVOX_SynthItemFile",
+    "SVOX_SynthString",
+    "SVOX_Terminate",
+    "SVOX_UnloadLingware"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libsvox.so",
+   "role": "defined",
+   "count": 270,
+   "symbols": [
+    "SVOX_Abort",
+    "SVOX_AddExternalAudioDecoder",
+    "SVOX_AddUserLexEntry",
+    "SVOX_CloseChannel",
+    "SVOX_CloseEngine",
+    "SVOX_CloseText",
+    "SVOX_DeleteEngineFileNameMapping",
+    "SVOX_DeleteSystemFileNameMapping",
+    "SVOX_DeleteUserLexEntry",
+    "SVOX_EOL",
+    "SVOX_FindLingwareFile",
+    "SVOX_GetAbortionState",
+    "SVOX_GetAudioEncoding",
+    "SVOX_GetDecoderBytes",
+    "SVOX_GetEngineStatusMessage",
+    "SVOX_GetEngineWarning",
+    "SVOX_GetLingwareInfo",
+    "SVOX_GetLingwareModuleCount",
+    "SVOX_GetLingwareModuleName",
+    "SVOX_GetLingwareVersId",
+    "SVOX_GetLingwareVoiceInfo",
+    "SVOX_GetNrEngineWarnings",
+    "SVOX_GetNrOfPhonAlphabets",
+    "SVOX_GetNrOfVoices",
+    "SVOX_GetNrSystemWarnings",
+    "SVOX_GetOutputCallbacks",
+    "SVOX_GetOutputFile",
+    "SVOX_GetOutputType",
+    "SVOX_GetPhonAlphabetInfo",
+    "SVOX_GetSynthModifInt"
+   ],
+   "truncated": 103
+  }
+ ],
+ "T2K_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libFF-T2K-cache.so.2",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "T2K_RenderGlyph"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libFF-T2K-fm.so.1",
+   "role": "imported",
+   "count": 4,
+   "symbols": [
+    "T2K_NewTransformation",
+    "T2K_PurgeMemory",
+    "T2K_RenderGlyph",
+    "T2K_SetNameString"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libFF-T2K.so.2",
+   "role": "defined",
+   "count": 26,
+   "symbols": [
+    "T2K_ConvertGlyphSplineType",
+    "T2K_CreateBoldCharacter",
+    "T2K_CreateBorderedCharacter",
+    "T2K_FindKernPairs",
+    "T2K_FlickerFilterExample",
+    "T2K_GaspifyTheCmds",
+    "T2K_GetAxisGranularity",
+    "T2K_GetCoordinate",
+    "T2K_GetGlyphIndex",
+    "T2K_GetIdealLineWidth",
+    "T2K_GetNumAxes",
+    "T2K_GlyphSbitsExists",
+    "T2K_LayoutString",
+    "T2K_ListChars",
+    "T2K_MeasureTextInX",
+    "T2K_NewTransformation",
+    "T2K_PurgeMemory",
+    "T2K_RenderGlyph",
+    "T2K_SetCoordinate",
+    "T2K_SetNameString",
+    "T2K_SfntListChars",
+    "T2K_TransformXFunits",
+    "T2K_TransformYFunits",
+    "T2K_WriteBGRTriplets",
+    "T2K_WriteRGBTriplets",
+    "T2K_WriteToGrayPixels"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 5,
+   "symbols": [
+    "T2K_MeasureTextInX",
+    "T2K_NewTransformation",
+    "T2K_PurgeMemory",
+    "T2K_SetNameString",
+    "T2K_TransformXFunits"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libFF-T2K-cache.so.2",
+   "role": "imported",
+   "count": 1,
+   "symbols": [
+    "T2K_RenderGlyph"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libFF-T2K-fm.so.1",
+   "role": "imported",
+   "count": 4,
+   "symbols": [
+    "T2K_NewTransformation",
+    "T2K_PurgeMemory",
+    "T2K_RenderGlyph",
+    "T2K_SetNameString"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libFF-T2K.so.2",
+   "role": "defined",
+   "count": 26,
+   "symbols": [
+    "T2K_ConvertGlyphSplineType",
+    "T2K_CreateBoldCharacter",
+    "T2K_CreateBorderedCharacter",
+    "T2K_FindKernPairs",
+    "T2K_FlickerFilterExample",
+    "T2K_GaspifyTheCmds",
+    "T2K_GetAxisGranularity",
+    "T2K_GetCoordinate",
+    "T2K_GetGlyphIndex",
+    "T2K_GetIdealLineWidth",
+    "T2K_GetNumAxes",
+    "T2K_GlyphSbitsExists",
+    "T2K_LayoutString",
+    "T2K_ListChars",
+    "T2K_MeasureTextInX",
+    "T2K_NewTransformation",
+    "T2K_PurgeMemory",
+    "T2K_RenderGlyph",
+    "T2K_SetCoordinate",
+    "T2K_SetNameString",
+    "T2K_SfntListChars",
+    "T2K_TransformXFunits",
+    "T2K_TransformYFunits",
+    "T2K_WriteBGRTriplets",
+    "T2K_WriteRGBTriplets",
+    "T2K_WriteToGrayPixels"
+   ]
+  }
+ ],
+ "dspipc_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/bin/bin/dev-dspipc",
+   "role": "strings_only",
+   "count": 2,
+   "symbols": [
+    "dspipc_",
+    "dspipc_getNewMessageId"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/dspipc-dm642.so",
+   "role": "imported",
+   "count": 12,
+   "symbols": [
+    "dspipc_getNewMessageId"
+   ],
+   "also_defines": 11
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/mmipc_encoder.so",
+   "role": "imported",
+   "count": 15,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_openstreamchannel",
+    "dspipc_providebuffer",
+    "dspipc_senddata"
+   ],
+   "also_defines": 6
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/mmipc_writer.so",
+   "role": "imported",
+   "count": 10,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_opencommandchannel_prio",
+    "dspipc_openstreamchannel_prio",
+    "dspipc_senddata",
+    "dspipc_sendmessage"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mmedia/writer_dm642.so",
+   "role": "imported",
+   "count": 16,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_opencommandchannel",
+    "dspipc_opencommandchannel_prio",
+    "dspipc_openstreamchannel_prio",
+    "dspipc_reboot",
+    "dspipc_senddata",
+    "dspipc_sendmessage"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/libdspipc.so",
+   "role": "defined",
+   "count": 21,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_alloc_uncached",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_opencommandchannel",
+    "dspipc_opencommandchannel_prio",
+    "dspipc_openstreamchannel",
+    "dspipc_openstreamchannel_prio",
+    "dspipc_providebuffer",
+    "dspipc_reboot",
+    "dspipc_senddata",
+    "dspipc_sendmessage",
+    "dspipc_sendmessage_ext",
+    "dspipc_simple_close",
+    "dspipc_simple_open",
+    "dspipc_simple_read",
+    "dspipc_simple_write",
+    "dspipc_simple_write_ext"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 6,
+   "symbols": [
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_simple_close",
+    "dspipc_simple_open",
+    "dspipc_simple_read",
+    "dspipc_simple_write"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/dspipc-dm642.so",
+   "role": "imported",
+   "count": 12,
+   "symbols": [
+    "dspipc_getNewMessageId"
+   ],
+   "also_defines": 11
+  },
+  {
+   "file": "lib-20261215/lib/dll/dspipc-dra300.so",
+   "role": "imported",
+   "count": 14,
+   "symbols": [
+    "dspipc_getNewMessageId"
+   ],
+   "also_defines": 13
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/mmipc_encoder.so",
+   "role": "imported",
+   "count": 15,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_openstreamchannel",
+    "dspipc_providebuffer",
+    "dspipc_senddata"
+   ],
+   "also_defines": 6
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/mmipc_writer.so",
+   "role": "imported",
+   "count": 10,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_opencommandchannel_prio",
+    "dspipc_openstreamchannel_prio",
+    "dspipc_senddata",
+    "dspipc_sendmessage"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mmedia/writer_dm642.so",
+   "role": "imported",
+   "count": 16,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_opencommandchannel",
+    "dspipc_opencommandchannel_prio",
+    "dspipc_openstreamchannel_prio",
+    "dspipc_reboot",
+    "dspipc_senddata",
+    "dspipc_sendmessage"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/libdspipc.so",
+   "role": "defined",
+   "count": 21,
+   "symbols": [
+    "dspipc_alloc",
+    "dspipc_alloc_uncached",
+    "dspipc_closechannel",
+    "dspipc_create",
+    "dspipc_destroy",
+    "dspipc_drain",
+    "dspipc_free",
+    "dspipc_opencommandchannel",
+    "dspipc_opencommandchannel_prio",
+    "dspipc_openstreamchannel",
+    "dspipc_openstreamchannel_prio",
+    "dspipc_providebuffer",
+    "dspipc_reboot",
+    "dspipc_senddata",
+    "dspipc_sendmessage",
+    "dspipc_sendmessage_ext",
+    "dspipc_simple_close",
+    "dspipc_simple_open",
+    "dspipc_simple_read",
+    "dspipc_simple_write",
+    "dspipc_simple_write_ext"
+   ]
+  }
+ ],
+ "egl": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1",
+   "role": "defined",
+   "count": 41,
+   "symbols": [
+    "eglBindAPI",
+    "eglBindTexImage",
+    "eglChooseConfig",
+    "eglCopyBuffers",
+    "eglCreateContext",
+    "eglCreatePbufferFromClientBuffer",
+    "eglCreatePbufferSurface",
+    "eglCreatePixmapSurface",
+    "eglCreateWindowSurface",
+    "eglDestroyContext",
+    "eglDestroySurface",
+    "eglGetConfigAttrib",
+    "eglGetConfigs",
+    "eglGetCurrentContext",
+    "eglGetCurrentDisplay",
+    "eglGetCurrentSurface",
+    "eglGetDisplay",
+    "eglGetError",
+    "eglGetProcAddress",
+    "eglInitialize",
+    "eglMakeCurrent",
+    "eglQueryAPI",
+    "eglQueryContext",
+    "eglQueryString",
+    "eglQuerySurface",
+    "eglReleaseTexImage",
+    "eglReleaseThread",
+    "eglSurfaceAttrib",
+    "eglSwapBuffers",
+    "eglSwapInterval"
+   ],
+   "truncated": 9
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 18,
+   "symbols": [
+    "eglBindTexImage",
+    "eglChooseConfig",
+    "eglCreateContext",
+    "eglCreatePbufferSurface",
+    "eglCreatePixmapSurface",
+    "eglDestroyContext",
+    "eglDestroySurface",
+    "eglGetConfigAttrib",
+    "eglGetDisplay",
+    "eglGetError",
+    "eglGetProcAddress",
+    "eglInitialize",
+    "eglMakeCurrent",
+    "eglReleaseTexImage",
+    "eglTerminate"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/libGLES_CM.so.1",
+   "role": "defined",
+   "count": 14,
+   "symbols": [
+    "egl_bindapi_gl",
+    "egl_gl_create_context",
+    "egl_gl_create_target",
+    "egl_gl_destroy_context",
+    "egl_gl_destroy_target",
+    "egl_gl_get_current",
+    "egl_gl_get_proc_address",
+    "egl_gl_init",
+    "egl_gl_make_current",
+    "egl_gl_post_color_buffer",
+    "egl_gl_query_buffer_config",
+    "egl_gl_read_image",
+    "egl_gl_set_draw_surface",
+    "egl_lock_context"
+   ]
+  }
+ ],
+ "ffb_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libffb.so.2",
+   "role": "defined",
+   "count": 123,
+   "symbols": [
+    "ffb_chroma_blit",
+    "ffb_color_translate",
+    "ffb_core_blend_pixels",
+    "ffb_core_blit1",
+    "ffb_core_blit2",
+    "ffb_core_draw_line",
+    "ffb_core_fill_poly",
+    "ffb_core_scaled_blit",
+    "ffb_ctx_blend_pixels",
+    "ffb_ctx_blit",
+    "ffb_ctx_draw_line",
+    "ffb_ctx_draw_polyline",
+    "ffb_ctx_draw_rect",
+    "ffb_ctx_draw_span",
+    "ffb_ctx_draw_span_list",
+    "ffb_ctx_fill_poly",
+    "ffb_ctx_scaled_blit",
+    "ffb_ctx_update_alpha",
+    "ffb_ctx_update_chroma",
+    "ffb_ctx_update_color",
+    "ffb_ctx_update_general",
+    "ffb_ctx_update_line",
+    "ffb_ctx_update_planemask",
+    "ffb_ctx_update_rop3",
+    "ffb_cvt_p8_p8",
+    "ffb_cvt_p8_r16",
+    "ffb_cvt_p8_r16_swap",
+    "ffb_cvt_p8_r32",
+    "ffb_cvt_p8_r32_swap",
+    "ffb_cvt_p8_r888"
+   ],
+   "truncated": 93
+  },
+  {
+   "file": "lib-20261215/lib/dll/devg-carmine.so",
+   "role": "imported",
+   "count": 11,
+   "symbols": [
+    "ffb_core_blit2",
+    "ffb_ctx_blit",
+    "ffb_ctx_draw_rect",
+    "ffb_ctx_draw_span",
+    "ffb_ctx_scaled_blit",
+    "ffb_draw_bitmap_16",
+    "ffb_draw_bitmap_32",
+    "ffb_draw_bitmap_8",
+    "ffb_get_2d_caps",
+    "ffb_get_contextfuncs",
+    "ffb_get_corefuncs"
+   ]
+  }
+ ],
+ "gf_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1",
+   "role": "defined",
+   "count": 137,
+   "symbols": [
+    "gf_bezier_to_polyline",
+    "gf_blend_pixel",
+    "gf_color_translate",
+    "gf_context_create",
+    "gf_context_disable_alpha",
+    "gf_context_disable_antialias",
+    "gf_context_disable_chroma",
+    "gf_context_disable_clipping",
+    "gf_context_disable_dst_alpha",
+    "gf_context_disable_flushrect",
+    "gf_context_disable_linedash",
+    "gf_context_disable_pattern",
+    "gf_context_disable_planemask",
+    "gf_context_disable_transform",
+    "gf_context_disable_translation",
+    "gf_context_free",
+    "gf_context_init",
+    "gf_context_set_alpha",
+    "gf_context_set_antialias",
+    "gf_context_set_bgcolor",
+    "gf_context_set_bgcolor_native",
+    "gf_context_set_capstyle",
+    "gf_context_set_chroma",
+    "gf_context_set_clipping",
+    "gf_context_set_dst_alpha",
+    "gf_context_set_error",
+    "gf_context_set_fgcolor",
+    "gf_context_set_fgcolor_native",
+    "gf_context_set_filter",
+    "gf_context_set_flushrect"
+   ],
+   "truncated": 112
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so",
+   "role": "imported",
+   "count": 11,
+   "symbols": [
+    "gf_dev_attach",
+    "gf_dev_detach",
+    "gf_display_attach",
+    "gf_display_detach",
+    "gf_layer_attach",
+    "gf_layer_detach",
+    "gf_layer_disable",
+    "gf_layer_enable",
+    "gf_layer_set_dst_viewport",
+    "gf_layer_set_src_viewport",
+    "gf_layer_update_multi"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_sbin/sbin/mme",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "gf_rgb565"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 98,
+   "symbols": [
+    "gf_context_create",
+    "gf_context_disable_alpha",
+    "gf_context_disable_chroma",
+    "gf_context_disable_clipping",
+    "gf_context_free",
+    "gf_context_set_alpha",
+    "gf_context_set_chroma",
+    "gf_context_set_clipping",
+    "gf_context_set_fgcolor",
+    "gf_context_set_penwidth",
+    "gf_context_set_rop",
+    "gf_context_set_surface",
+    "gf_cursor_disable",
+    "gf_cursor_enable",
+    "gf_cursor_set",
+    "gf_cursor_set_pos",
+    "gf_dev_attach",
+    "gf_dev_detach",
+    "gf_dev_get_meminfo",
+    "gf_dev_register_thread",
+    "gf_dev_select_zone",
+    "gf_display_attach",
+    "gf_display_detach",
+    "gf_display_query",
+    "gf_display_wait_vsync",
+    "gf_draw_begin",
+    "gf_draw_bitmap",
+    "gf_draw_blit1",
+    "gf_draw_blit2",
+    "gf_draw_blitscaled"
+   ],
+   "truncated": 20
+  },
+  {
+   "file": "fs0p2:usr/Hmi/bin/HmiMain",
+   "role": "imported",
+   "count": 33,
+   "symbols": [
+    "gf_context_create",
+    "gf_context_disable_alpha",
+    "gf_context_disable_antialias",
+    "gf_context_disable_planemask",
+    "gf_context_free",
+    "gf_context_set_alpha",
+    "gf_context_set_antialias",
+    "gf_context_set_bgcolor",
+    "gf_context_set_clipping",
+    "gf_context_set_fgcolor",
+    "gf_context_set_penwidth",
+    "gf_context_set_planemask",
+    "gf_context_set_surface",
+    "gf_dev_attach",
+    "gf_dev_select_zone",
+    "gf_display_attach",
+    "gf_draw_begin",
+    "gf_draw_blit2",
+    "gf_draw_blitscaled",
+    "gf_draw_end",
+    "gf_draw_finish",
+    "gf_draw_flush",
+    "gf_draw_poly_fill",
+    "gf_draw_polyline",
+    "gf_draw_rect",
+    "gf_surface_attach",
+    "gf_surface_attach_by_sid",
+    "gf_surface_create",
+    "gf_surface_free",
+    "gf_surface_get_info"
+   ],
+   "truncated": 1
+  },
+  {
+   "file": "fs0p2:usr/lib/libproject_qnxapp_collect_srvlayermanager_client.so",
+   "role": "imported",
+   "count": 11,
+   "symbols": [
+    "gf_dev_attach",
+    "gf_dev_detach",
+    "gf_display_attach",
+    "gf_display_detach",
+    "gf_layer_attach",
+    "gf_layer_detach",
+    "gf_layer_disable",
+    "gf_layer_enable",
+    "gf_layer_set_dst_viewport",
+    "gf_layer_set_src_viewport",
+    "gf_layer_update_multi"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/sbin/mme",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "gf_rgb565"
+   ]
+  },
+  {
+   "file": "fs0p3@0x78b52c",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "gf_eKd&"
+   ]
+  }
+ ],
+ "gf_vcap_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1",
+   "role": "defined",
+   "count": 15,
+   "symbols": [
+    "gf_vcap_attach",
+    "gf_vcap_bind_to_layer",
+    "gf_vcap_detach",
+    "gf_vcap_disable",
+    "gf_vcap_enable",
+    "gf_vcap_set_brightness",
+    "gf_vcap_set_contrast",
+    "gf_vcap_set_flags",
+    "gf_vcap_set_hue",
+    "gf_vcap_set_input_dimensions",
+    "gf_vcap_set_input_source",
+    "gf_vcap_set_input_viewport",
+    "gf_vcap_set_output_dimensions",
+    "gf_vcap_set_saturation",
+    "gf_vcap_set_sync_values",
+    "gf_vcap_update"
+   ]
+  }
+ ],
+ "hidd_": [
+  {
+   "file": "fs0p2:lib/dll/libhiddi.so.1",
+   "role": "defined",
+   "count": 54,
+   "symbols": [
+    "hidd_button_list_diff",
+    "hidd_button_list_same",
+    "hidd_collection_usage",
+    "hidd_connect",
+    "hidd_device_inserted",
+    "hidd_device_lookup",
+    "hidd_device_removed",
+    "hidd_device_report_usage",
+    "hidd_device_reset",
+    "hidd_disconnect",
+    "hidd_field_data_size",
+    "hidd_field_log_max",
+    "hidd_field_log_min",
+    "hidd_field_usage_max",
+    "hidd_field_usage_min",
+    "hidd_flush_buffers",
+    "hidd_get_all_buttons",
+    "hidd_get_buttons",
+    "hidd_get_collections",
+    "hidd_get_device_instance",
+    "hidd_get_field_properties",
+    "hidd_get_idle",
+    "hidd_get_indexed_string",
+    "hidd_get_manufacturer_string",
+    "hidd_get_num_input_buffers",
+    "hidd_get_num_props",
+    "hidd_get_product_string",
+    "hidd_get_protocol",
+    "hidd_get_report",
+    "hidd_get_report_desc"
+   ],
+   "truncated": 24
+  },
+  {
+   "file": "lib-20261215/lib/dll/libhiddi.so.1",
+   "role": "defined",
+   "count": 54,
+   "symbols": [
+    "hidd_button_list_diff",
+    "hidd_button_list_same",
+    "hidd_collection_usage",
+    "hidd_connect",
+    "hidd_device_inserted",
+    "hidd_device_lookup",
+    "hidd_device_removed",
+    "hidd_device_report_usage",
+    "hidd_device_reset",
+    "hidd_disconnect",
+    "hidd_field_data_size",
+    "hidd_field_log_max",
+    "hidd_field_log_min",
+    "hidd_field_usage_max",
+    "hidd_field_usage_min",
+    "hidd_flush_buffers",
+    "hidd_get_all_buttons",
+    "hidd_get_buttons",
+    "hidd_get_collections",
+    "hidd_get_device_instance",
+    "hidd_get_field_properties",
+    "hidd_get_idle",
+    "hidd_get_indexed_string",
+    "hidd_get_manufacturer_string",
+    "hidd_get_num_input_buffers",
+    "hidd_get_num_props",
+    "hidd_get_product_string",
+    "hidd_get_protocol",
+    "hidd_get_report",
+    "hidd_get_report_desc"
+   ],
+   "truncated": 24
+  }
+ ],
+ "img_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libimg.so.1",
+   "role": "defined",
+   "count": 45,
+   "symbols": [
+    "img_alloc",
+    "img_avg_getfunc",
+    "img_cfg_read",
+    "img_codec_deregister",
+    "img_codec_get_criteria",
+    "img_codec_list",
+    "img_codec_list_byext",
+    "img_codec_list_bymime",
+    "img_codec_register",
+    "img_codec_register_dll",
+    "img_convert_data",
+    "img_convert_getfunc",
+    "img_copy_getfunc",
+    "img_crop",
+    "img_cvt_copy16",
+    "img_cvt_copy24",
+    "img_cvt_copy32",
+    "img_cvt_copy8",
+    "img_cvt_lsb32",
+    "img_cvt_msb32",
+    "img_cvt_swab16",
+    "img_cvt_swab24",
+    "img_cvt_swab32",
+    "img_decode_begin",
+    "img_decode_finish",
+    "img_decode_frame",
+    "img_decode_validate",
+    "img_dtransform",
+    "img_dtransform_apply",
+    "img_dtransform_create"
+   ],
+   "truncated": 14
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/mme-imgprc-gf.so",
+   "role": "imported",
+   "count": 13,
+   "symbols": [
+    "img_codec_list",
+    "img_codec_list_bymime",
+    "img_decode_validate",
+    "img_lib_attach",
+    "img_lib_detach",
+    "img_load_file",
+    "img_resize_fs",
+    "img_rotate_ortho",
+    "img_write"
+   ],
+   "also_defines": 2
+  },
+  {
+   "file": "fs0p2:lib/dll/img_codec_jpg.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "img_codec_getfuncs"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 3,
+   "symbols": [
+    "img_lib_attach",
+    "img_lib_detach",
+    "img_load_file"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/mme-imgprc-gf.so",
+   "role": "imported",
+   "count": 13,
+   "symbols": [
+    "img_codec_list",
+    "img_codec_list_bymime",
+    "img_decode_validate",
+    "img_lib_attach",
+    "img_lib_detach",
+    "img_load_file",
+    "img_resize_fs",
+    "img_rotate_ortho",
+    "img_write"
+   ],
+   "also_defines": 2
+  },
+  {
+   "file": "lib-20261215/lib/dll/img_codec_jpg.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "img_codec_getfuncs"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/img_codec_png.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "img_codec_getfuncs"
+   ]
+  }
+ ],
+ "img_codec": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libimg.so.1",
+   "role": "defined",
+   "count": 8,
+   "symbols": [
+    "img_codec_deregister",
+    "img_codec_get_criteria",
+    "img_codec_list",
+    "img_codec_list_byext",
+    "img_codec_list_bymime",
+    "img_codec_register",
+    "img_codec_register_dll"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/mme-imgprc-gf.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "img_codec_list",
+    "img_codec_list_bymime"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/img_codec_jpg.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "img_codec_getfuncs"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/mme-imgprc-gf.so",
+   "role": "imported",
+   "count": 2,
+   "symbols": [
+    "img_codec_list",
+    "img_codec_list_bymime"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/img_codec_jpg.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "img_codec_getfuncs"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/img_codec_png.so",
+   "role": "defined",
+   "count": 2,
+   "symbols": [
+    "img_codec_getfuncs"
+   ]
+  }
+ ],
+ "jpeg_": [
+  {
+   "file": "fs0p2:lib/dll/img_codec_jpg.so",
+   "role": "defined",
+   "count": 68,
+   "symbols": [
+    "jpeg_CreateCompress",
+    "jpeg_CreateDecompress",
+    "jpeg_abort",
+    "jpeg_abort_compress",
+    "jpeg_abort_decompress",
+    "jpeg_add_quant_table",
+    "jpeg_alloc_huff_table",
+    "jpeg_alloc_quant_table",
+    "jpeg_calc_output_dimensions",
+    "jpeg_consume_input",
+    "jpeg_decode",
+    "jpeg_default_colorspace",
+    "jpeg_destroy",
+    "jpeg_destroy_compress",
+    "jpeg_destroy_decompress",
+    "jpeg_encode",
+    "jpeg_fdct_float",
+    "jpeg_fdct_ifast",
+    "jpeg_fdct_islow",
+    "jpeg_fill_bit_buffer",
+    "jpeg_finish_compress",
+    "jpeg_finish_decompress",
+    "jpeg_finish_output",
+    "jpeg_free_large",
+    "jpeg_free_small",
+    "jpeg_gen_optimal_table",
+    "jpeg_get_large",
+    "jpeg_get_small",
+    "jpeg_has_multiple_scans",
+    "jpeg_huff_decode"
+   ],
+   "truncated": 38
+  },
+  {
+   "file": "fs0p2:usr/Hmi/bin/HmiMain",
+   "role": "defined",
+   "count": 8,
+   "symbols": [
+    "jpeg_idct_1x1",
+    "jpeg_idct_2x2",
+    "jpeg_idct_4x4",
+    "jpeg_idct_float",
+    "jpeg_idct_ifast",
+    "jpeg_idct_islow",
+    "jpeg_natural_order",
+    "jpeg_std_message_table"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/img_codec_jpg.so",
+   "role": "defined",
+   "count": 68,
+   "symbols": [
+    "jpeg_CreateCompress",
+    "jpeg_CreateDecompress",
+    "jpeg_abort",
+    "jpeg_abort_compress",
+    "jpeg_abort_decompress",
+    "jpeg_add_quant_table",
+    "jpeg_alloc_huff_table",
+    "jpeg_alloc_quant_table",
+    "jpeg_calc_output_dimensions",
+    "jpeg_consume_input",
+    "jpeg_decode",
+    "jpeg_default_colorspace",
+    "jpeg_destroy",
+    "jpeg_destroy_compress",
+    "jpeg_destroy_decompress",
+    "jpeg_encode",
+    "jpeg_fdct_float",
+    "jpeg_fdct_ifast",
+    "jpeg_fdct_islow",
+    "jpeg_fill_bit_buffer",
+    "jpeg_finish_compress",
+    "jpeg_finish_decompress",
+    "jpeg_finish_output",
+    "jpeg_free_large",
+    "jpeg_free_small",
+    "jpeg_gen_optimal_table",
+    "jpeg_get_large",
+    "jpeg_get_small",
+    "jpeg_has_multiple_scans",
+    "jpeg_huff_decode"
+   ],
+   "truncated": 38
+  }
+ ],
+ "lmgr": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so",
+   "role": "defined",
+   "count": 61,
+   "symbols": [
+    "lmgrComponentConnect",
+    "lmgrComponentDisconnect",
+    "lmgrDebugUpdateVFB",
+    "lmgrGetDimension",
+    "lmgrGetVfb",
+    "lmgrHMIConnect",
+    "lmgrHMIDisconnect",
+    "lmgrLockDisplay",
+    "lmgrRegisterDisplayable",
+    "lmgrResizeDisplayable",
+    "lmgrScreenshot",
+    "lmgrSetChroma",
+    "lmgrSetDestinationViewport",
+    "lmgrSetOpacity",
+    "lmgrSetSourceViewport",
+    "lmgrShowDisplayables",
+    "lmgrUnlockDisplay",
+    "lmgrUnregisterDisplayable",
+    "lmgrUpdateVfb",
+    "lmgrUpdateVfbRect"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "strings_only",
+   "count": 55,
+   "symbols": [
+    "lmgrComponentDisconnect()",
+    "lmgrDebugUpdateVFB/PLayermanagerClientQnx.c: cid %d is special, ignored",
+    "lmgrGetDimension/PLayermanagerClientQnx.c: cid %d is special, ignored",
+    "lmgrGetVfb OK but Surface-ID invalid",
+    "lmgrGetVfb(wnd->cid(),&surfaceData)",
+    "lmgrGetVfb(wnd.cid(),&surfaceData)",
+    "lmgrGetVfb/PLayermanagerClientQnx.c: cid %d called with invalid ptr to lmgr surface data",
+    "lmgrGetVfb/PLayermanagerClientQnx.c: cid %d invalid filedescriptor",
+    "lmgrGetVfb/PLayermanagerClientQnx.c: cid %d is special, ignored",
+    "lmgrGetVfb/PLayermanagerClientQnx.c: cid %d send/receive error",
+    "lmgrHMIConnect()",
+    "lmgrHMIDisconnect()",
+    "lmgrLockDisplay/PLayermanagerClientQnx.c: locking display %d",
+    "lmgrLockDisplay/PLayermanagerClientQnx.c: locking display %d invalid filedescriptor",
+    "lmgrLockDisplay/PLayermanagerClientQnx.c: locking display %d send/receive error",
+    "lmgrRegisterDisplayable(cid, size.getWidth(), size.getHeight(), flags)",
+    "lmgrRegisterDisplayable/PLayermanagerClientQnx.c: cid %d (w=%d/h=%d) registered successfully",
+    "lmgrRegisterDisplayable/PLayermanagerClientQnx.c: cid %d unregistered successfully",
+    "lmgrRegisterDisplayable/PLayermanagerClientQnx.c: cid %i is special and ignored",
+    "lmgrResizeDisplayable(window->cid(),size.getWidth(),size.getHeight())",
+    "lmgrResizeDisplayable/PLayermanagerClientQnx.c: cid %d is special, ignored",
+    "lmgrSetChroma/PLayermanagerClientQnx.c: cid %d is special, ignored",
+    "lmgrSetDestinationViewport(window->cid(),viewport.getOrigin().getX(),viewport.getOrigin().getY(),viewport.getWidth(),viewport.getHeight(),0)",
+    "lmgrSetDestinationViewport(wnd->cid(),viewport.getOrigin().getX(),viewport.getOrigin().getY(),viewport.getWidth(),viewport.getHeight(),0)",
+    "lmgrSetDestinationViewport/PLayermanagerClientQnx.c: cid = %d, display = %d, set dest viewport(x=%d, y=%d, w=%d, h=%d) using platform layer manager",
+    "lmgrSetDestinationViewport/PLayermanagerClientQnx.c: gf not initialized to set dst viewport for CID: %d",
+    "lmgrSetDestinationViewport/PLayermanagerClientQnx.c: gf_layer_update_multi failed",
+    "lmgrSetOpacity/PLayermanagerClientQnx.c: cid %d is special, ignored",
+    "lmgrSetSourceViewport(window->cid(), 0, 0, size.getWidth(),size.getHeight())",
+    "lmgrSetSourceViewport/PLayermanagerClientQnx.c: cid = %d, set source viewport(x=%d, y=%d, w=%d, h=%d) using platform layer manager"
+   ],
+   "truncated": 25
+  },
+  {
+   "file": "fs0p2:usr/Hmi/bin/HmiMain",
+   "role": "imported",
+   "count": 17,
+   "symbols": [
+    "lmgrComponentConnect",
+    "lmgrGetVfb",
+    "lmgrHMIConnect",
+    "lmgrHMIDisconnect",
+    "lmgrLockDisplay",
+    "lmgrRegisterDisplayable",
+    "lmgrSetDestinationViewport",
+    "lmgrSetOpacity",
+    "lmgrSetSourceViewport",
+    "lmgrShowDisplayables",
+    "lmgrUnlockDisplay",
+    "lmgrUnregisterDisplayable",
+    "lmgrUpdateVfb"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libproject_qnxapp_collect_srvlayermanager_client.so",
+   "role": "defined",
+   "count": 61,
+   "symbols": [
+    "lmgrComponentConnect",
+    "lmgrComponentDisconnect",
+    "lmgrDebugUpdateVFB",
+    "lmgrGetDimension",
+    "lmgrGetVfb",
+    "lmgrHMIConnect",
+    "lmgrHMIDisconnect",
+    "lmgrLockDisplay",
+    "lmgrRegisterDisplayable",
+    "lmgrResizeDisplayable",
+    "lmgrScreenshot",
+    "lmgrSetChroma",
+    "lmgrSetDestinationViewport",
+    "lmgrSetOpacity",
+    "lmgrSetSourceViewport",
+    "lmgrShowDisplayables",
+    "lmgrUnlockDisplay",
+    "lmgrUnregisterDisplayable",
+    "lmgrUpdateVfb",
+    "lmgrUpdateVfbRect"
+   ]
+  }
+ ],
+ "mme_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libmme.so.1",
+   "role": "defined",
+   "count": 144,
+   "symbols": [
+    "mme_audio_get_status",
+    "mme_bookmark_create",
+    "mme_bookmark_delete",
+    "mme_button",
+    "mme_charconvert_setup",
+    "mme_connect",
+    "mme_delete_mediastores",
+    "mme_device_get_config",
+    "mme_device_set_config",
+    "mme_directed_sync_cancel",
+    "mme_disconnect",
+    "mme_dvd_get_disc_region",
+    "mme_dvd_get_status",
+    "mme_event_register_get",
+    "mme_explore_end",
+    "mme_explore_info_free",
+    "mme_explore_info_get",
+    "mme_explore_playlist_find_file",
+    "mme_explore_position_set",
+    "mme_explore_size_get",
+    "mme_explore_start",
+    "mme_get_api_timeout_remaining",
+    "mme_get_event",
+    "mme_get_logging",
+    "mme_get_title_chapter",
+    "mme_getautopause",
+    "mme_getccid",
+    "mme_getclientcount",
+    "mme_getlocale",
+    "mme_getrandom"
+   ],
+   "truncated": 114
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/mme-imgprc-gf.so",
+   "role": "defined",
+   "count": 1,
+   "symbols": [
+    "mme_imgprc"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_sbin/sbin/mme",
+   "role": "defined",
+   "count": 91,
+   "symbols": [
+    "mme_allowed_decode_extensions",
+    "mme_allowed_playlist_extensions",
+    "mme_conf_device_removal_saves_state",
+    "mme_dvd_get_disc_region",
+    "mme_dvd_set_drive_parental_control",
+    "mme_dvd_set_drive_region",
+    "mme_get_play_status",
+    "mme_getfid",
+    "mme_getmsid",
+    "mme_ievents_syncedinterval_limitdbsize",
+    "mme_log",
+    "mme_main",
+    "mme_mdg_api_audio_classical",
+    "mme_mdg_api_audio_common",
+    "mme_mdg_api_audio_description",
+    "mme_mdg_api_audio_format",
+    "mme_mdg_api_audio_genre",
+    "mme_mdg_api_container_common",
+    "mme_mdg_api_element",
+    "mme_mdg_api_image_exif",
+    "mme_mdg_api_image_format",
+    "mme_mdg_api_image_iptc",
+    "mme_mdg_api_legacy",
+    "mme_mdg_api_mediastore_common",
+    "mme_mdg_api_video_common",
+    "mme_mdg_api_video_description",
+    "mme_mdg_api_video_format",
+    "mme_mdg_api_video_subtitle",
+    "mme_mdp_cdtext",
+    "mme_mdp_gracenote"
+   ],
+   "truncated": 46
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_sbin/sbin/mmecli",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "mme_get_event() failed.  errno = %d"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/mdp-gracenote_client.so",
+   "role": "defined",
+   "count": 1,
+   "symbols": [
+    "mme_mdp"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 124,
+   "symbols": [
+    "mme_audio_get_status",
+    "mme_bookmark_create",
+    "mme_bookmark_delete",
+    "mme_button",
+    "mme_charconvert_setup",
+    "mme_connect",
+    "mme_delete_mediastores",
+    "mme_device_get_config",
+    "mme_device_set_config",
+    "mme_directed_sync_cancel",
+    "mme_disconnect",
+    "mme_dvd_get_disc_region",
+    "mme_dvd_get_status",
+    "mme_explore_end",
+    "mme_explore_info_get",
+    "mme_explore_position_set",
+    "mme_explore_size_get",
+    "mme_explore_start",
+    "mme_get_api_timeout_remaining",
+    "mme_get_event",
+    "mme_get_title_chapter",
+    "mme_getautopause",
+    "mme_getccid",
+    "mme_getclientcount",
+    "mme_getlocale",
+    "mme_getrandom",
+    "mme_getrepeat",
+    "mme_getscanmode",
+    "mme_media_get_def_lang",
+    "mme_media_set_def_lang"
+   ],
+   "truncated": 84
+  },
+  {
+   "file": "fs0p2:usr/bin/mme-update",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "mme_update: max partitions=%d"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libmme.so.1",
+   "role": "defined",
+   "count": 144,
+   "symbols": [
+    "mme_audio_get_status",
+    "mme_bookmark_create",
+    "mme_bookmark_delete",
+    "mme_button",
+    "mme_charconvert_setup",
+    "mme_connect",
+    "mme_delete_mediastores",
+    "mme_device_get_config",
+    "mme_device_set_config",
+    "mme_directed_sync_cancel",
+    "mme_disconnect",
+    "mme_dvd_get_disc_region",
+    "mme_dvd_get_status",
+    "mme_event_register_get",
+    "mme_explore_end",
+    "mme_explore_info_free",
+    "mme_explore_info_get",
+    "mme_explore_playlist_find_file",
+    "mme_explore_position_set",
+    "mme_explore_size_get",
+    "mme_explore_start",
+    "mme_get_api_timeout_remaining",
+    "mme_get_event",
+    "mme_get_logging",
+    "mme_get_title_chapter",
+    "mme_getautopause",
+    "mme_getccid",
+    "mme_getclientcount",
+    "mme_getlocale",
+    "mme_getrandom"
+   ],
+   "truncated": 114
+  },
+  {
+   "file": "fs0p2:usr/lib/mme-imgprc-gf.so",
+   "role": "defined",
+   "count": 1,
+   "symbols": [
+    "mme_imgprc"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/sbin/mme",
+   "role": "defined",
+   "count": 91,
+   "symbols": [
+    "mme_allowed_decode_extensions",
+    "mme_allowed_playlist_extensions",
+    "mme_conf_device_removal_saves_state",
+    "mme_dvd_get_disc_region",
+    "mme_dvd_set_drive_parental_control",
+    "mme_dvd_set_drive_region",
+    "mme_get_play_status",
+    "mme_getfid",
+    "mme_getmsid",
+    "mme_ievents_syncedinterval_limitdbsize",
+    "mme_log",
+    "mme_main",
+    "mme_mdg_api_audio_classical",
+    "mme_mdg_api_audio_common",
+    "mme_mdg_api_audio_description",
+    "mme_mdg_api_audio_format",
+    "mme_mdg_api_audio_genre",
+    "mme_mdg_api_container_common",
+    "mme_mdg_api_element",
+    "mme_mdg_api_image_exif",
+    "mme_mdg_api_image_format",
+    "mme_mdg_api_image_iptc",
+    "mme_mdg_api_legacy",
+    "mme_mdg_api_mediastore_common",
+    "mme_mdg_api_video_common",
+    "mme_mdg_api_video_description",
+    "mme_mdg_api_video_format",
+    "mme_mdg_api_video_subtitle",
+    "mme_mdp_cdtext",
+    "mme_mdp_gracenote"
+   ],
+   "truncated": 46
+  },
+  {
+   "file": "fs0p2:usr/sbin/mmecli",
+   "role": "strings_only",
+   "count": 1,
+   "symbols": [
+    "mme_get_event() failed.  errno = %d"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/sbin/srv-mmelauncher",
+   "role": "strings_only",
+   "count": 15,
+   "symbols": [
+    "mme_cache",
+    "mme_db",
+    "mme_db1",
+    "mme_db2",
+    "mme_db_custom",
+    "mme_db_library",
+    "mme_db_main",
+    "mme_db_temp",
+    "mme_db_watchfile",
+    "mme_exe",
+    "mme_hdd_params",
+    "mme_library",
+    "mme_media_link",
+    "mme_media_real",
+    "mme_nohdd_params"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/mdp-gracenote_client.so",
+   "role": "defined",
+   "count": 1,
+   "symbols": [
+    "mme_mdp"
+   ]
+  }
+ ],
+ "png_": [
+  {
+   "file": "fs0p2:usr/Hmi/bin/HmiMain",
+   "role": "defined",
+   "count": 27,
+   "symbols": [
+    "png_IDAT",
+    "png_IEND",
+    "png_IHDR",
+    "png_PLTE",
+    "png_bKGD",
+    "png_cHRM",
+    "png_default_read_data",
+    "png_gAMA",
+    "png_hIST",
+    "png_iCCP",
+    "png_libpng_ver",
+    "png_oFFs",
+    "png_pCAL",
+    "png_pHYs",
+    "png_sBIT",
+    "png_sCAL",
+    "png_sPLT",
+    "png_sRGB",
+    "png_tEXt",
+    "png_tIME",
+    "png_tRNS",
+    "png_zTXt",
+    "png_zalloc",
+    "png_zfree"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/img_codec_png.so",
+   "role": "defined",
+   "count": 297,
+   "symbols": [
+    "png_IDAT",
+    "png_IEND",
+    "png_IHDR",
+    "png_PLTE",
+    "png_access_version_number",
+    "png_bKGD",
+    "png_build_grayscale_palette",
+    "png_cHRM",
+    "png_calculate_crc",
+    "png_check_chunk_name",
+    "png_check_keyword",
+    "png_check_sig",
+    "png_chunk_error",
+    "png_chunk_warning",
+    "png_combine_row",
+    "png_convert_from_struct_tm",
+    "png_convert_from_time_t",
+    "png_convert_to_rfc1123",
+    "png_crc_error",
+    "png_crc_finish",
+    "png_crc_read",
+    "png_create_info_struct",
+    "png_create_read_struct",
+    "png_create_read_struct_2",
+    "png_create_struct",
+    "png_create_struct_2",
+    "png_create_write_struct",
+    "png_create_write_struct_2",
+    "png_data_freer",
+    "png_decode"
+   ],
+   "truncated": 266
+  }
+ ],
+ "snd_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libpal_audio.so",
+   "role": "imported",
+   "count": 14,
+   "symbols": [
+    "snd_pcm_capture_go",
+    "snd_pcm_close",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_plugin_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_playback_drain",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 12,
+   "symbols": [
+    "snd_pcm_channel_info",
+    "snd_pcm_channel_params",
+    "snd_pcm_channel_prepare",
+    "snd_pcm_channel_setup",
+    "snd_pcm_close",
+    "snd_pcm_get_format_name",
+    "snd_pcm_open_name",
+    "snd_pcm_read",
+    "snd_strerror"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libpal_audio.so",
+   "role": "imported",
+   "count": 14,
+   "symbols": [
+    "snd_pcm_capture_go",
+    "snd_pcm_close",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_plugin_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_playback_drain",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write"
+   ]
+  },
+  {
+   "file": "fs0p3@0x4ceb14",
+   "role": "strings_only",
+   "count": 3,
+   "symbols": [
+    "snd_scale %d, rcv_scale %d, req_r_scale %d, req_s_scale %d",
+    "snd_una %u, snd_nxt %u, snd_up %u",
+    "snd_wl1 %u, snd_wl2 %u, iss %u, snd_wnd %lu"
+   ]
+  },
+  {
+   "file": "fs0p3@0x70de8c",
+   "role": "imported",
+   "count": 21,
+   "symbols": [
+    "snd_mixer_group_read",
+    "snd_mixer_group_write",
+    "snd_mixer_open",
+    "snd_pcm_close",
+    "snd_pcm_get_format_name",
+    "snd_pcm_info",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_playback_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write",
+    "snd_strerror"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/libasound.so.2",
+   "role": "defined",
+   "count": 142,
+   "symbols": [
+    "snd_card_get_longname",
+    "snd_card_get_name",
+    "snd_card_name",
+    "snd_cards",
+    "snd_cards_list",
+    "snd_ctl_close",
+    "snd_ctl_driver_version",
+    "snd_ctl_file_descriptor",
+    "snd_ctl_hw_info",
+    "snd_ctl_mixer_info",
+    "snd_ctl_mixer_switch_list",
+    "snd_ctl_mixer_switch_read",
+    "snd_ctl_mixer_switch_write",
+    "snd_ctl_open",
+    "snd_ctl_open_name",
+    "snd_ctl_pcm_capture_switch_list",
+    "snd_ctl_pcm_capture_switch_read",
+    "snd_ctl_pcm_capture_switch_write",
+    "snd_ctl_pcm_channel_info",
+    "snd_ctl_pcm_channel_switch_list",
+    "snd_ctl_pcm_channel_switch_read",
+    "snd_ctl_pcm_channel_switch_write",
+    "snd_ctl_pcm_info",
+    "snd_ctl_pcm_playback_switch_list",
+    "snd_ctl_pcm_playback_switch_read",
+    "snd_ctl_pcm_playback_switch_write",
+    "snd_ctl_read",
+    "snd_ctl_switch_list",
+    "snd_ctl_switch_read",
+    "snd_ctl_switch_write"
+   ],
+   "truncated": 112
+  },
+  {
+   "file": "live-ftp-20261215/mnt/EFS_RO/opt/bin/netstat",
+   "role": "strings_only",
+   "count": 3,
+   "symbols": [
+    "snd_scale %d, rcv_scale %d, req_r_scale %d, req_s_scale %d",
+    "snd_una %u, snd_nxt %u, snd_up %u",
+    "snd_wl1 %u, snd_wl2 %u, iss %u, snd_wnd %lu"
+   ]
+  },
+  {
+   "file": "live-ftp-20261215/mnt/EFS_RO/usr/bin/mpegts-transmitter",
+   "role": "imported",
+   "count": 21,
+   "symbols": [
+    "snd_mixer_group_read",
+    "snd_mixer_group_write",
+    "snd_mixer_open",
+    "snd_pcm_close",
+    "snd_pcm_get_format_name",
+    "snd_pcm_info",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_playback_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write",
+    "snd_strerror"
+   ]
+  }
+ ],
+ "snd_ctl_": [
+  {
+   "file": "lib-20261215/lib/libasound.so.2",
+   "role": "defined",
+   "count": 25,
+   "symbols": [
+    "snd_ctl_close",
+    "snd_ctl_driver_version",
+    "snd_ctl_file_descriptor",
+    "snd_ctl_hw_info",
+    "snd_ctl_mixer_info",
+    "snd_ctl_mixer_switch_list",
+    "snd_ctl_mixer_switch_read",
+    "snd_ctl_mixer_switch_write",
+    "snd_ctl_open",
+    "snd_ctl_open_name",
+    "snd_ctl_pcm_capture_switch_list",
+    "snd_ctl_pcm_capture_switch_read",
+    "snd_ctl_pcm_capture_switch_write",
+    "snd_ctl_pcm_channel_info",
+    "snd_ctl_pcm_channel_switch_list",
+    "snd_ctl_pcm_channel_switch_read",
+    "snd_ctl_pcm_channel_switch_write",
+    "snd_ctl_pcm_info",
+    "snd_ctl_pcm_playback_switch_list",
+    "snd_ctl_pcm_playback_switch_read",
+    "snd_ctl_pcm_playback_switch_write",
+    "snd_ctl_read",
+    "snd_ctl_switch_list",
+    "snd_ctl_switch_read",
+    "snd_ctl_switch_write"
+   ]
+  }
+ ],
+ "snd_mixer_": [
+  {
+   "file": "fs0p3@0x70de8c",
+   "role": "imported",
+   "count": 6,
+   "symbols": [
+    "snd_mixer_group_read",
+    "snd_mixer_group_write",
+    "snd_mixer_open"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/libasound.so.2",
+   "role": "defined",
+   "count": 30,
+   "symbols": [
+    "snd_mixer_channel_name",
+    "snd_mixer_close",
+    "snd_mixer_default_weights",
+    "snd_mixer_element_build",
+    "snd_mixer_element_free",
+    "snd_mixer_element_has_control",
+    "snd_mixer_element_has_info",
+    "snd_mixer_element_info",
+    "snd_mixer_element_info_build",
+    "snd_mixer_element_info_free",
+    "snd_mixer_element_read",
+    "snd_mixer_element_write",
+    "snd_mixer_elements",
+    "snd_mixer_file_descriptor",
+    "snd_mixer_get_bit",
+    "snd_mixer_get_filter",
+    "snd_mixer_group_read",
+    "snd_mixer_group_write",
+    "snd_mixer_groups",
+    "snd_mixer_info",
+    "snd_mixer_open",
+    "snd_mixer_open_name",
+    "snd_mixer_read",
+    "snd_mixer_routes",
+    "snd_mixer_set_bit",
+    "snd_mixer_set_filter",
+    "snd_mixer_sort_eid_name_index",
+    "snd_mixer_sort_eid_table",
+    "snd_mixer_sort_gid_name_index",
+    "snd_mixer_sort_gid_table"
+   ]
+  },
+  {
+   "file": "live-ftp-20261215/mnt/EFS_RO/usr/bin/mpegts-transmitter",
+   "role": "imported",
+   "count": 6,
+   "symbols": [
+    "snd_mixer_group_read",
+    "snd_mixer_group_write",
+    "snd_mixer_open"
+   ]
+  }
+ ],
+ "snd_pcm_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libpal_audio.so",
+   "role": "imported",
+   "count": 14,
+   "symbols": [
+    "snd_pcm_capture_go",
+    "snd_pcm_close",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_plugin_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_playback_drain",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 11,
+   "symbols": [
+    "snd_pcm_channel_info",
+    "snd_pcm_channel_params",
+    "snd_pcm_channel_prepare",
+    "snd_pcm_channel_setup",
+    "snd_pcm_close",
+    "snd_pcm_get_format_name",
+    "snd_pcm_open_name",
+    "snd_pcm_read"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libpal_audio.so",
+   "role": "imported",
+   "count": 14,
+   "symbols": [
+    "snd_pcm_capture_go",
+    "snd_pcm_close",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_plugin_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_playback_drain",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write"
+   ]
+  },
+  {
+   "file": "fs0p3@0x70de8c",
+   "role": "imported",
+   "count": 14,
+   "symbols": [
+    "snd_pcm_close",
+    "snd_pcm_get_format_name",
+    "snd_pcm_info",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_playback_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/libasound.so.2",
+   "role": "defined",
+   "count": 81,
+   "symbols": [
+    "snd_pcm_build_linear_format",
+    "snd_pcm_capture_flush",
+    "snd_pcm_capture_go",
+    "snd_pcm_capture_pause",
+    "snd_pcm_capture_prepare",
+    "snd_pcm_capture_resume",
+    "snd_pcm_channel_flush",
+    "snd_pcm_channel_go",
+    "snd_pcm_channel_info",
+    "snd_pcm_channel_params",
+    "snd_pcm_channel_pause",
+    "snd_pcm_channel_prepare",
+    "snd_pcm_channel_resume",
+    "snd_pcm_channel_setup",
+    "snd_pcm_channel_status",
+    "snd_pcm_close",
+    "snd_pcm_file_descriptor",
+    "snd_pcm_find",
+    "snd_pcm_format_big_endian",
+    "snd_pcm_format_linear",
+    "snd_pcm_format_little_endian",
+    "snd_pcm_format_signed",
+    "snd_pcm_format_size",
+    "snd_pcm_format_unsigned",
+    "snd_pcm_format_width",
+    "snd_pcm_get_format_name",
+    "snd_pcm_info",
+    "snd_pcm_mmap",
+    "snd_pcm_munmap",
+    "snd_pcm_nonblock_mode"
+   ],
+   "truncated": 51
+  },
+  {
+   "file": "live-ftp-20261215/mnt/EFS_RO/usr/bin/mpegts-transmitter",
+   "role": "imported",
+   "count": 14,
+   "symbols": [
+    "snd_pcm_close",
+    "snd_pcm_get_format_name",
+    "snd_pcm_info",
+    "snd_pcm_open",
+    "snd_pcm_open_name",
+    "snd_pcm_playback_flush",
+    "snd_pcm_plugin_info",
+    "snd_pcm_plugin_params",
+    "snd_pcm_plugin_prepare",
+    "snd_pcm_plugin_read",
+    "snd_pcm_plugin_set_disable",
+    "snd_pcm_plugin_setup",
+    "snd_pcm_plugin_status",
+    "snd_pcm_plugin_write"
+   ]
+  }
+ ],
+ "sqlite3_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsqlite3.so.1",
+   "role": "defined",
+   "count": 146,
+   "symbols": [
+    "sqlite3_activate_cerod",
+    "sqlite3_aggregate_context",
+    "sqlite3_aggregate_count",
+    "sqlite3_api",
+    "sqlite3_auto_extension",
+    "sqlite3_bind_blob",
+    "sqlite3_bind_double",
+    "sqlite3_bind_int",
+    "sqlite3_bind_int64",
+    "sqlite3_bind_null",
+    "sqlite3_bind_parameter_count",
+    "sqlite3_bind_parameter_index",
+    "sqlite3_bind_parameter_name",
+    "sqlite3_bind_text",
+    "sqlite3_bind_value",
+    "sqlite3_bind_zeroblob",
+    "sqlite3_blob_bytes",
+    "sqlite3_blob_close",
+    "sqlite3_blob_open",
+    "sqlite3_blob_read",
+    "sqlite3_blob_write",
+    "sqlite3_busy_handler",
+    "sqlite3_busy_timeout",
+    "sqlite3_changes",
+    "sqlite3_clear_bindings",
+    "sqlite3_close",
+    "sqlite3_collation_needed",
+    "sqlite3_column_blob",
+    "sqlite3_column_bytes",
+    "sqlite3_column_bytes16"
+   ],
+   "truncated": 115
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libunidb_sqlite3so.so",
+   "role": "imported",
+   "count": 53,
+   "symbols": [
+    "sqlite3_aggregate_count",
+    "sqlite3_bind_blob",
+    "sqlite3_bind_double",
+    "sqlite3_bind_int",
+    "sqlite3_bind_int64",
+    "sqlite3_bind_null",
+    "sqlite3_bind_text",
+    "sqlite3_busy_timeout",
+    "sqlite3_changes",
+    "sqlite3_close",
+    "sqlite3_column_blob",
+    "sqlite3_column_bytes",
+    "sqlite3_column_count",
+    "sqlite3_column_int",
+    "sqlite3_column_int64",
+    "sqlite3_column_name",
+    "sqlite3_column_text",
+    "sqlite3_complete",
+    "sqlite3_create_collation",
+    "sqlite3_create_function",
+    "sqlite3_data_count",
+    "sqlite3_errcode",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_finalize",
+    "sqlite3_free",
+    "sqlite3_free_table",
+    "sqlite3_get_table",
+    "sqlite3_last_insert_rowid",
+    "sqlite3_libversion"
+   ],
+   "truncated": 23
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_sbin/sbin/qdb",
+   "role": "imported",
+   "count": 41,
+   "symbols": [
+    "sqlite3_activate_cerod",
+    "sqlite3_bind_blob",
+    "sqlite3_bind_double",
+    "sqlite3_bind_int64",
+    "sqlite3_bind_null",
+    "sqlite3_bind_text",
+    "sqlite3_busy_handler",
+    "sqlite3_busy_timeout",
+    "sqlite3_changes",
+    "sqlite3_clear_bindings",
+    "sqlite3_close",
+    "sqlite3_collation_needed",
+    "sqlite3_column_blob",
+    "sqlite3_column_bytes",
+    "sqlite3_column_count",
+    "sqlite3_column_double",
+    "sqlite3_column_int",
+    "sqlite3_column_int64",
+    "sqlite3_column_name",
+    "sqlite3_column_text",
+    "sqlite3_column_type",
+    "sqlite3_create_collation",
+    "sqlite3_create_function",
+    "sqlite3_enable_shared_cache",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_finalize",
+    "sqlite3_free",
+    "sqlite3_get_autocommit",
+    "sqlite3_interrupt"
+   ],
+   "truncated": 10,
+   "also_defines": 1
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_sbin/sbin/sqlite_console",
+   "role": "strings_only",
+   "count": 23,
+   "symbols": [
+    "sqlite3_bind_text",
+    "sqlite3_busy_timeout",
+    "sqlite3_close",
+    "sqlite3_column_count",
+    "sqlite3_column_text",
+    "sqlite3_complete",
+    "sqlite3_create_function",
+    "sqlite3_errcode",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_finalize",
+    "sqlite3_free",
+    "sqlite3_free_table",
+    "sqlite3_get_table",
+    "sqlite3_interrupt",
+    "sqlite3_libversion",
+    "sqlite3_mprintf",
+    "sqlite3_open",
+    "sqlite3_prepare",
+    "sqlite3_reset",
+    "sqlite3_result_text",
+    "sqlite3_snprintf",
+    "sqlite3_step"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 57,
+   "symbols": [
+    "sqlite3_bind_blob",
+    "sqlite3_bind_double",
+    "sqlite3_bind_int",
+    "sqlite3_bind_int64",
+    "sqlite3_bind_null",
+    "sqlite3_bind_parameter_count",
+    "sqlite3_bind_parameter_index",
+    "sqlite3_bind_text",
+    "sqlite3_busy_handler",
+    "sqlite3_busy_timeout",
+    "sqlite3_changes",
+    "sqlite3_close",
+    "sqlite3_column_blob",
+    "sqlite3_column_bytes",
+    "sqlite3_column_count",
+    "sqlite3_column_decltype",
+    "sqlite3_column_double",
+    "sqlite3_column_int",
+    "sqlite3_column_int64",
+    "sqlite3_column_name",
+    "sqlite3_column_text",
+    "sqlite3_column_type",
+    "sqlite3_column_value",
+    "sqlite3_create_collation",
+    "sqlite3_create_function",
+    "sqlite3_data_count",
+    "sqlite3_errcode",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_extended_result_codes"
+   ],
+   "truncated": 25
+  },
+  {
+   "file": "fs0p2:usr/lib/libsqlite3.so.1",
+   "role": "defined",
+   "count": 146,
+   "symbols": [
+    "sqlite3_activate_cerod",
+    "sqlite3_aggregate_context",
+    "sqlite3_aggregate_count",
+    "sqlite3_api",
+    "sqlite3_auto_extension",
+    "sqlite3_bind_blob",
+    "sqlite3_bind_double",
+    "sqlite3_bind_int",
+    "sqlite3_bind_int64",
+    "sqlite3_bind_null",
+    "sqlite3_bind_parameter_count",
+    "sqlite3_bind_parameter_index",
+    "sqlite3_bind_parameter_name",
+    "sqlite3_bind_text",
+    "sqlite3_bind_value",
+    "sqlite3_bind_zeroblob",
+    "sqlite3_blob_bytes",
+    "sqlite3_blob_close",
+    "sqlite3_blob_open",
+    "sqlite3_blob_read",
+    "sqlite3_blob_write",
+    "sqlite3_busy_handler",
+    "sqlite3_busy_timeout",
+    "sqlite3_changes",
+    "sqlite3_clear_bindings",
+    "sqlite3_close",
+    "sqlite3_collation_needed",
+    "sqlite3_column_blob",
+    "sqlite3_column_bytes",
+    "sqlite3_column_bytes16"
+   ],
+   "truncated": 115
+  },
+  {
+   "file": "fs0p2:usr/lib/libunidb_sqlite3so.so",
+   "role": "imported",
+   "count": 53,
+   "symbols": [
+    "sqlite3_aggregate_count",
+    "sqlite3_bind_blob",
+    "sqlite3_bind_double",
+    "sqlite3_bind_int",
+    "sqlite3_bind_int64",
+    "sqlite3_bind_null",
+    "sqlite3_bind_text",
+    "sqlite3_busy_timeout",
+    "sqlite3_changes",
+    "sqlite3_close",
+    "sqlite3_column_blob",
+    "sqlite3_column_bytes",
+    "sqlite3_column_count",
+    "sqlite3_column_int",
+    "sqlite3_column_int64",
+    "sqlite3_column_name",
+    "sqlite3_column_text",
+    "sqlite3_complete",
+    "sqlite3_create_collation",
+    "sqlite3_create_function",
+    "sqlite3_data_count",
+    "sqlite3_errcode",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_finalize",
+    "sqlite3_free",
+    "sqlite3_free_table",
+    "sqlite3_get_table",
+    "sqlite3_last_insert_rowid",
+    "sqlite3_libversion"
+   ],
+   "truncated": 23
+  },
+  {
+   "file": "fs0p2:usr/sbin/qdb",
+   "role": "imported",
+   "count": 41,
+   "symbols": [
+    "sqlite3_activate_cerod",
+    "sqlite3_bind_blob",
+    "sqlite3_bind_double",
+    "sqlite3_bind_int64",
+    "sqlite3_bind_null",
+    "sqlite3_bind_text",
+    "sqlite3_busy_handler",
+    "sqlite3_busy_timeout",
+    "sqlite3_changes",
+    "sqlite3_clear_bindings",
+    "sqlite3_close",
+    "sqlite3_collation_needed",
+    "sqlite3_column_blob",
+    "sqlite3_column_bytes",
+    "sqlite3_column_count",
+    "sqlite3_column_double",
+    "sqlite3_column_int",
+    "sqlite3_column_int64",
+    "sqlite3_column_name",
+    "sqlite3_column_text",
+    "sqlite3_column_type",
+    "sqlite3_create_collation",
+    "sqlite3_create_function",
+    "sqlite3_enable_shared_cache",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_finalize",
+    "sqlite3_free",
+    "sqlite3_get_autocommit",
+    "sqlite3_interrupt"
+   ],
+   "truncated": 10,
+   "also_defines": 1
+  },
+  {
+   "file": "fs0p2:usr/sbin/sqlite_console",
+   "role": "strings_only",
+   "count": 23,
+   "symbols": [
+    "sqlite3_bind_text",
+    "sqlite3_busy_timeout",
+    "sqlite3_close",
+    "sqlite3_column_count",
+    "sqlite3_column_text",
+    "sqlite3_complete",
+    "sqlite3_create_function",
+    "sqlite3_errcode",
+    "sqlite3_errmsg",
+    "sqlite3_exec",
+    "sqlite3_finalize",
+    "sqlite3_free",
+    "sqlite3_free_table",
+    "sqlite3_get_table",
+    "sqlite3_interrupt",
+    "sqlite3_libversion",
+    "sqlite3_mprintf",
+    "sqlite3_open",
+    "sqlite3_prepare",
+    "sqlite3_reset",
+    "sqlite3_result_text",
+    "sqlite3_snprintf",
+    "sqlite3_step"
+   ]
+  }
+ ],
+ "src_": [],
+ "sse": [
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libdsr.so",
+   "role": "imported",
+   "count": 7,
+   "symbols": [
+    "sseCreate",
+    "sseDeInit",
+    "sseGetData",
+    "sseInitialize",
+    "sseProcess",
+    "sseReset",
+    "sseSetData"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsaipservice.so",
+   "role": "imported",
+   "count": 23,
+   "symbols": [
+    "sseCreate",
+    "sseDeInit",
+    "sseDeRegisterCallback",
+    "sseGetData",
+    "sseGetDataString",
+    "sseGetErrorMessage",
+    "sseGetParam",
+    "sseGetVersion",
+    "sseInitialize",
+    "sseProcess",
+    "sseRegisterCallback",
+    "sseSetData",
+    "sseSetDataString"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_lib/lib/libsse.so",
+   "role": "defined",
+   "count": 52,
+   "symbols": [
+    "sseCreate",
+    "sseDeInit",
+    "sseDeRegisterCallback",
+    "sseGetData",
+    "sseGetDataString",
+    "sseGetErrorMessage",
+    "sseGetParam",
+    "sseGetVersion",
+    "sseInit",
+    "sseInitialize",
+    "sseProcess",
+    "sseRegisterCallback",
+    "sseReset",
+    "sseSetData",
+    "sseSetDataString",
+    "sseSetParam"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libdsr.so",
+   "role": "imported",
+   "count": 7,
+   "symbols": [
+    "sseCreate",
+    "sseDeInit",
+    "sseGetData",
+    "sseInitialize",
+    "sseProcess",
+    "sseReset",
+    "sseSetData"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libsaipservice.so",
+   "role": "imported",
+   "count": 23,
+   "symbols": [
+    "sseCreate",
+    "sseDeInit",
+    "sseDeRegisterCallback",
+    "sseGetData",
+    "sseGetDataString",
+    "sseGetErrorMessage",
+    "sseGetParam",
+    "sseGetVersion",
+    "sseInitialize",
+    "sseProcess",
+    "sseRegisterCallback",
+    "sseSetData",
+    "sseSetDataString"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/lib/libsse.so",
+   "role": "defined",
+   "count": 52,
+   "symbols": [
+    "sseCreate",
+    "sseDeInit",
+    "sseDeRegisterCallback",
+    "sseGetData",
+    "sseGetDataString",
+    "sseGetErrorMessage",
+    "sseGetParam",
+    "sseGetVersion",
+    "sseInit",
+    "sseInitialize",
+    "sseProcess",
+    "sseRegisterCallback",
+    "sseReset",
+    "sseSetData",
+    "sseSetDataString",
+    "sseSetParam"
+   ]
+  },
+  {
+   "file": "fs0p3@0x78b52c",
+   "role": "strings_only",
+   "count": 2,
+   "symbols": [
+    "sseB",
+    "sseNd"
+   ]
+  }
+ ],
+ "usbd_": [
+  {
+   "file": "CICDUMP-20261215-1321/files/sbin/sbin/devb-umass",
+   "role": "imported",
+   "count": 26,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_urb",
+    "usbd_attach",
+    "usbd_connect",
+    "usbd_detach",
+    "usbd_device_descriptor",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_free",
+    "usbd_free_urb",
+    "usbd_hcd_ext_info",
+    "usbd_interface_descriptor",
+    "usbd_io",
+    "usbd_mphys",
+    "usbd_open_pipe",
+    "usbd_parse_descriptors",
+    "usbd_reset_device",
+    "usbd_reset_pipe",
+    "usbd_set_event_priority",
+    "usbd_setup_bulk",
+    "usbd_setup_interrupt",
+    "usbd_setup_vendor",
+    "usbd_string",
+    "usbd_urb_status"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/sbin/sbin/devc-serusb_prolific",
+   "role": "strings_only",
+   "count": 21,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_urb",
+    "usbd_attach",
+    "usbd_close_pipe",
+    "usbd_connect",
+    "usbd_detach",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_free",
+    "usbd_free_urb",
+    "usbd_io",
+    "usbd_open_pipe",
+    "usbd_parse_descriptors",
+    "usbd_reset_device",
+    "usbd_reset_pipe",
+    "usbd_setup_bulk",
+    "usbd_setup_interrupt",
+    "usbd_setup_vendor",
+    "usbd_urb_status"
+   ]
+  },
+  {
+   "file": "CICDUMP-20261215-1321/files/usr_bin/bin/usbPowerMonitor",
+   "role": "imported",
+   "count": 9,
+   "symbols": [
+    "usbd_alloc",
+    "usbd_attach",
+    "usbd_connect",
+    "usbd_detach",
+    "usbd_feature",
+    "usbd_hcd_ext_info",
+    "usbd_parse_descriptors",
+    "usbd_status",
+    "usbd_topology_ext"
+   ]
+  },
+  {
+   "file": "fs0p2:lib/dll/devn-asix.so",
+   "role": "defined",
+   "count": 45,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_urb",
+    "usbd_args_lookup",
+    "usbd_args_module",
+    "usbd_attach",
+    "usbd_close_pipe",
+    "usbd_configuration_descriptor",
+    "usbd_connect",
+    "usbd_descriptor",
+    "usbd_detach",
+    "usbd_device_descriptor",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_endpoint_descriptor",
+    "usbd_feature",
+    "usbd_free",
+    "usbd_free_urb",
+    "usbd_get_frame",
+    "usbd_hcd_ext_info",
+    "usbd_hcd_info",
+    "usbd_hub_descriptor",
+    "usbd_hub_event",
+    "usbd_interface_descriptor",
+    "usbd_io",
+    "usbd_languages_descriptor",
+    "usbd_mphys",
+    "usbd_open_pipe",
+    "usbd_parse_descriptors"
+   ],
+   "truncated": 15
+  },
+  {
+   "file": "fs0p2:lib/libusbdi.so.2",
+   "role": "defined",
+   "count": 53,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_isochronous_frame_list",
+    "usbd_alloc_sg_list",
+    "usbd_alloc_urb",
+    "usbd_args_lookup",
+    "usbd_args_module",
+    "usbd_attach",
+    "usbd_close_pipe",
+    "usbd_configuration_descriptor",
+    "usbd_connect",
+    "usbd_descriptor",
+    "usbd_detach",
+    "usbd_device_descriptor",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_endpoint_descriptor",
+    "usbd_feature",
+    "usbd_free",
+    "usbd_free_isochronous_frame_list",
+    "usbd_free_sg_list",
+    "usbd_free_urb",
+    "usbd_get_event_priority",
+    "usbd_get_frame",
+    "usbd_hcd_ext_info",
+    "usbd_hcd_info",
+    "usbd_hub_descriptor",
+    "usbd_hub_event",
+    "usbd_interface_descriptor"
+   ],
+   "truncated": 23
+  },
+  {
+   "file": "fs0p2:sbin/devb-umass",
+   "role": "imported",
+   "count": 26,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_urb",
+    "usbd_attach",
+    "usbd_connect",
+    "usbd_detach",
+    "usbd_device_descriptor",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_free",
+    "usbd_free_urb",
+    "usbd_hcd_ext_info",
+    "usbd_interface_descriptor",
+    "usbd_io",
+    "usbd_mphys",
+    "usbd_open_pipe",
+    "usbd_parse_descriptors",
+    "usbd_reset_device",
+    "usbd_reset_pipe",
+    "usbd_set_event_priority",
+    "usbd_setup_bulk",
+    "usbd_setup_interrupt",
+    "usbd_setup_vendor",
+    "usbd_string",
+    "usbd_urb_status"
+   ]
+  },
+  {
+   "file": "fs0p2:sbin/devc-serusb_prolific",
+   "role": "strings_only",
+   "count": 21,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_urb",
+    "usbd_attach",
+    "usbd_close_pipe",
+    "usbd_connect",
+    "usbd_detach",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_free",
+    "usbd_free_urb",
+    "usbd_io",
+    "usbd_open_pipe",
+    "usbd_parse_descriptors",
+    "usbd_reset_device",
+    "usbd_reset_pipe",
+    "usbd_setup_bulk",
+    "usbd_setup_interrupt",
+    "usbd_setup_vendor",
+    "usbd_urb_status"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/HBproject/CicHighEceUsaSecond",
+   "role": "imported",
+   "count": 7,
+   "symbols": [
+    "usbd_attach",
+    "usbd_connect",
+    "usbd_disconnect",
+    "usbd_hcd_ext_info",
+    "usbd_parse_descriptors",
+    "usbd_string",
+    "usbd_topology_ext"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/bin/usbPowerMonitor",
+   "role": "imported",
+   "count": 9,
+   "symbols": [
+    "usbd_alloc",
+    "usbd_attach",
+    "usbd_connect",
+    "usbd_detach",
+    "usbd_feature",
+    "usbd_hcd_ext_info",
+    "usbd_parse_descriptors",
+    "usbd_status",
+    "usbd_topology_ext"
+   ]
+  },
+  {
+   "file": "fs0p2:usr/bin/vdev-medialaunch",
+   "role": "imported",
+   "count": 23,
+   "symbols": [
+    "usbd_alloc",
+    "usbd_alloc_urb",
+    "usbd_attach",
+    "usbd_close_pipe",
+    "usbd_configuration_descriptor",
+    "usbd_connect",
+    "usbd_detach",
+    "usbd_device_descriptor",
+    "usbd_disconnect",
+    "usbd_endpoint_descriptor",
+    "usbd_free",
+    "usbd_free_urb",
+    "usbd_interface_descriptor",
+    "usbd_io",
+    "usbd_open_pipe",
+    "usbd_parse_descriptors",
+    "usbd_reset_device",
+    "usbd_select_config",
+    "usbd_setup_vendor",
+    "usbd_status",
+    "usbd_string",
+    "usbd_topology_ext",
+    "usbd_urb_status"
+   ]
+  },
+  {
+   "file": "lib-20261215/lib/dll/devn-asix.so",
+   "role": "defined",
+   "count": 45,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_urb",
+    "usbd_args_lookup",
+    "usbd_args_module",
+    "usbd_attach",
+    "usbd_close_pipe",
+    "usbd_configuration_descriptor",
+    "usbd_connect",
+    "usbd_descriptor",
+    "usbd_detach",
+    "usbd_device_descriptor",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_endpoint_descriptor",
+    "usbd_feature",
+    "usbd_free",
+    "usbd_free_urb",
+    "usbd_get_frame",
+    "usbd_hcd_ext_info",
+    "usbd_hcd_info",
+    "usbd_hub_descriptor",
+    "usbd_hub_event",
+    "usbd_interface_descriptor",
+    "usbd_io",
+    "usbd_languages_descriptor",
+    "usbd_mphys",
+    "usbd_open_pipe",
+    "usbd_parse_descriptors"
+   ],
+   "truncated": 15
+  },
+  {
+   "file": "lib-20261215/lib/libusbdi.so.2",
+   "role": "defined",
+   "count": 53,
+   "symbols": [
+    "usbd_abort_pipe",
+    "usbd_alloc",
+    "usbd_alloc_isochronous_frame_list",
+    "usbd_alloc_sg_list",
+    "usbd_alloc_urb",
+    "usbd_args_lookup",
+    "usbd_args_module",
+    "usbd_attach",
+    "usbd_close_pipe",
+    "usbd_configuration_descriptor",
+    "usbd_connect",
+    "usbd_descriptor",
+    "usbd_detach",
+    "usbd_device_descriptor",
+    "usbd_device_extra",
+    "usbd_device_lookup",
+    "usbd_disconnect",
+    "usbd_endpoint_descriptor",
+    "usbd_feature",
+    "usbd_free",
+    "usbd_free_isochronous_frame_list",
+    "usbd_free_sg_list",
+    "usbd_free_urb",
+    "usbd_get_event_priority",
+    "usbd_get_frame",
+    "usbd_hcd_ext_info",
+    "usbd_hcd_info",
+    "usbd_hub_descriptor",
+    "usbd_hub_event",
+    "usbd_interface_descriptor"
+   ],
+   "truncated": 23
+  }
+ ]
+}

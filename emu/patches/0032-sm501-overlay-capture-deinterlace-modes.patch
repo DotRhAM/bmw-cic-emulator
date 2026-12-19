@@ -1,0 +1,135 @@
+--- a/hw/display/sm501.c	2026-12-19 00:41:46
++++ b/hw/display/sm501.c	2026-12-19 00:41:46
+@@ -448,12 +448,14 @@
+  * stride, Cb/Cr stride = stride/2), i.e. what the car's DM642 decoder produces.  The writer fills slot (cur+1)%nbuf, then sets
+  * cur, then increments seq.  Everything after decode is done here, as the car does it (0026, emu/aa-notes/aa-video-fidelity.md):
+  * DM642 PAL video port (720-pixel raster, 4:2:0 -> 4:2:2 by chroma line repetition, interlaced fields) -> Carmine video capture
+- * (input viewport = QO_SRC/QO_SSIZE, weave or one field, upscaling with the devg-carmine 11-bit step factors, horizontal 2-tap
++ * (input viewport = QO_SRC/QO_SSIZE, BOB / WEAVE / ODD ONLY, upscaling with the devg-carmine 11-bit step factors, horizontal 2-tap
+  * linear, vertical line repeat) -> Carmine L1 layer (YCbCr 4:2:2 -> RGB with devg-carmine's BT.601 matrix) at QO_DST.
+  * Registers:
+  *   0x040 QO_CTRL  RW bit 0 enable.  On 0->1 the host frame counter is sampled: the overlay shows only frames newer than that
+- *                     (never a stale picture of an earlier session).  bit 1: capture one field only (videoctrl "ODD ONLY")
+- *                     instead of weaving both (default)
++ *                     (never a stale picture of an earlier session).  bits 3..1: the capture flags as dev-videoctrl passes
++ *                     them to gf_vcap_set_flags (bit 1 = flag 1 WEAVE, bit 2 = flag 2 BOB, bit 3 = flag 4 ODD ONLY), decided
++ *                     like carmine_vcap_set_props: WEAVE if flag 1, else ODD ONLY if flag 4, else BOB (so 0 = BOB, the
++ *                     car's state when no client ever set a deinterlace mode)
+  *   0x044 QO_SRC   RW sx | sy << 16 (capture input viewport, DSP raster pixels)  0x048 QO_SSIZE RW sw | sh << 16
+  *   0x04c QO_DST   RW dx | dy << 16 (panel pixels)           0x050 QO_DSIZE RW dw | dh << 16 (capture output size)
+  *   0x054 QO_DEPTH RW composed directly above layer n's place in QL_ORDER (whether or not layer n is enabled); n >= 8: on top
+@@ -474,7 +476,8 @@
+ #define QO_MAGIC                        0x4c564f51  /* "QOVL" */
+ #define QO_HDR                          4096
+ #define QO_KICK_MS                      3000
+-#define QO_CTRL_FIELD                   2
++#define QO_CTRL_FLAGS                   0xe         /* gf_vcap flags << 1: 1 WEAVE, 2 BOB, 4 ODD ONLY */
++#define QO_FIELD_NS                     20000000    /* one PAL field */
+ #define QO_I420                         0x30323449  /* "I420" */
+ #define SM501_QL_SIZE                   0x400       /* layer registers (shadow/active copies) */
+ #define SM501_QL_WINDOW                 0x4000      /* layer registers + 2D banks */
+@@ -702,6 +705,7 @@
+     uint64_t ovl_sig;
+     uint32_t *ovl_rgb;                      /* the car-processed picture (dw x dh, 0x00RRGGBB), rebuilt per frame/geometry */
+     uint64_t ovl_rgb_key;
++    int ovl_parity, ovl_parity_shown;       /* BOB: field shown now (0 first, 1 second), and at the last update */
+ } SM501State;
+ 
+ static uint32_t get_local_mem_size_index(uint32_t size)
+@@ -2133,7 +2137,7 @@
+             s->ovl_seq_on = sm501_ovl_seq(s);
+             s->ovl_kick_ms = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
+         }
+-        s->qo_ctrl = value & (1 | QO_CTRL_FIELD);
++        s->qo_ctrl = value & (1 | QO_CTRL_FLAGS);
+         break;
+     case QO_SRC:
+         s->qo_src = value;
+@@ -2332,7 +2336,9 @@
+  *    (dev-videoctrl default capture input 720x576); the picture sits at the raster origin, columns >= 720 and lines below the
+  *    picture are not shown/black (inferred).  4:2:0 -> 4:2:2 for the BT.656 port by chroma line repetition (inferred).
+  *  - Carmine video capture (devg-carmine.so carmine_vcap_set_props): input viewport in raster pixels; WEAVE captures both
+- *    fields interleaved (start line halved = field coordinates, proven), "ODD ONLY" one field.  Scale factors written to the
++ *    fields interleaved (start line halved = field coordinates, proven), "ODD ONLY" the first field, BOB each field on its own
++ *    (flags 2, or 0: dev-videoctrl's default mode 0 = BOB, proven; Root keeps no default), shown 20 ms each at its own raster
++ *    lines (field position: inferred).  Scale factors written to the
+  *    capture scale register: h = (sw - 2) * 2048 / dw, v = sh * 2048 / dh, truncated, 0x800 = 1:1 nudged to 0x7ff/0x801 when
+  *    only the other axis scales (proven).  Horizontal 2-tap linear (inferred from the sw - 2 margin), vertical line repeat
+  *    (inferred: no margin line), chroma kept 4:2:2 (one Cb/Cr per output pixel pair).
+@@ -2363,9 +2369,20 @@
+     *vf = v;
+ }
+ 
+-/* the decoded frame (I420, fw x fh) through DM642 port -> Carmine capture -> L1 matrix, into s->ovl_rgb (dw x dh) */
++enum { QO_WEAVE, QO_BOB, QO_ODD_ONLY };
++
++/* the capture mode carmine_vcap_set_props derives from the gf_vcap flags (0xa6e6: flag 1 -> weave, else flag 4 -> odd only) */
++static int qo_mode(uint32_t ctrl)
++{
++    uint32_t flags = (ctrl & QO_CTRL_FLAGS) >> 1;
++
++    return (flags & 1) ? QO_WEAVE : (flags & 4) ? QO_ODD_ONLY : QO_BOB;
++}
++
++/* the decoded frame (I420, fw x fh) through DM642 port -> Carmine capture -> L1 matrix, into s->ovl_rgb (dw x dh);
++ * parity: the field BOB shows (0 first, 1 second) */
+ static void qo_car_render(SM501State *s, const uint8_t *yp, uint32_t stride, int fw, int fh,
+-                          int sx, int sy, int sw, int sh, int dw, int dh, bool field)
++                          int sx, int sy, int sw, int sh, int dw, int dh, int mode, int parity)
+ {
+     const uint8_t *up = yp + (size_t)stride * fh, *vp = up + (size_t)(stride / 2) * ((fh + 1) / 2);
+     int vis_w = MIN(fw, QO_RASTER_W), vis_h = MIN(fh, QO_RASTER_H);
+@@ -2378,8 +2395,8 @@
+         const uint8_t *yr, *ur, *vr;
+         int line, cb = 0, cr = 0;                       /* line: the raster (frame) line this output line repeats */
+         bool in;
+-        if (field) {                                    /* one field: field line = Y * v / 2, always the first field */
+-            line = 2 * (sy / 2 + (int)(((uint64_t)Y * vf / 2) >> 11));
++        if (mode != QO_WEAVE) {                         /* one field: field line = Y * v / 2 */
++            line = 2 * (sy / 2 + (int)(((uint64_t)Y * vf / 2) >> 11)) + (mode == QO_BOB ? parity : 0);
+         } else {                                        /* weave: each field scaled on its own, lines interleaved */
+             line = 2 * (sy / 2 + (int)(((uint64_t)(Y >> 1) * vf) >> 11)) + (Y & 1);
+         }
+@@ -2479,7 +2496,7 @@
+     uint32_t fw, fh, stride, nbuf, cur, seq, fbytes;
+     int64_t now = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
+     int sx, sy, sw, sh, dw, dh;
+-    bool field = s->qo_ctrl & QO_CTRL_FIELD;
++    int mode = qo_mode(s->qo_ctrl);
+     uint64_t key;
+ 
+     s->ovl_shown = false;
+@@ -2513,12 +2530,15 @@
+     }
+     O->w = MIN(O->w, pw - O->x0);
+     O->h = MIN(O->h, ph - O->y0);
+-    /* the processed picture changes only with a new frame, the geometry or the capture mode */
++    /* BOB: the capture alternates fields every 20 ms of guest time; the panel shows the newest one */
++    s->ovl_parity = mode == QO_BOB ? (int)((qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) / QO_FIELD_NS) & 1) : 0;
++    /* the processed picture changes only with a new frame, the geometry, the capture mode or the BOB field */
+     key = ((uint64_t)seq << 32) ^ ((uint64_t)s->qo_src << 7) ^ ((uint64_t)s->qo_ssize << 19) ^ s->qo_dsize ^
+-          ((uint64_t)field << 63) ^ ((uint64_t)cur << 61);
++          ((uint64_t)mode << 62) ^ ((uint64_t)s->ovl_parity << 60) ^ ((uint64_t)cur << 57);
+     if (!s->ovl_rgb || key != s->ovl_rgb_key) {
+         s->ovl_rgb = g_renew(uint32_t, s->ovl_rgb, (size_t)dw * dh);
+-        qo_car_render(s, s->ovl_map + QO_HDR + (size_t)cur * fbytes, stride, fw, fh, sx, sy, sw, sh, dw, dh, field);
++        qo_car_render(s, s->ovl_map + QO_HDR + (size_t)cur * fbytes, stride, fw, fh, sx, sy, sw, sh, dw, dh, mode,
++                      s->ovl_parity);
+         s->ovl_rgb_key = key;
+     }
+     O->rgb = s->ovl_rgb;
+@@ -2588,12 +2608,13 @@
+     for (y = 0; y < ph; y++) {
+         dirty[y] = full;
+     }
+-    if (ovl_on && seq != s->ovl_seq_shown) {
++    if (ovl_on && (seq != s->ovl_seq_shown || s->ovl_parity != s->ovl_parity_shown)) {
+         for (y = ovl.y0; y < ovl.y0 + ovl.h; y++) {
+             dirty[y] = true;
+         }
+     }
+     s->ovl_seq_shown = seq;
++    s->ovl_parity_shown = s->ovl_parity;
+     for (i = 0; i < nl && !full; i++) {
+         for (y = 0; y < lay[i].h; y++) {
+             if (!dirty[lay[i].y0 + y] &&

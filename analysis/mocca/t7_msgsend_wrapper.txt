@@ -1,0 +1,54 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0807822c <.data>:
+ 807822c:	86 2f       	mov.l	r8,@-r15
+ 807822e:	96 2f       	mov.l	r9,@-r15
+ 8078230:	73 69       	mov	r7,r9
+ 8078232:	a6 2f       	mov.l	r10,@-r15
+ 8078234:	63 6a       	mov	r6,r10
+ 8078236:	b6 2f       	mov.l	r11,@-r15
+ 8078238:	53 6b       	mov	r5,r11
+ 807823a:	c6 2f       	mov.l	r12,@-r15
+ 807823c:	43 6c       	mov	r4,r12
+ 807823e:	d6 2f       	mov.l	r13,@-r15
+ 8078240:	e6 2f       	mov.l	r14,@-r15
+ 8078242:	22 4f       	sts.l	pr,@-r15
+ 8078244:	f3 6e       	mov	r15,r14
+ 8078246:	e8 5d       	mov.l	@(32,r14),r13
+ 8078248:	0e d0       	mov.l	0x8078284,r0	! 0x8047cf4   ; IMPORT MsgSend
+ 807824a:	fc 7f       	add	#-4,r15
+ 807824c:	d2 2f       	mov.l	r13,@r15
+ 807824e:	b3 65       	mov	r11,r5
+ 8078250:	c2 64       	mov.l	@r12,r4
+ 8078252:	a3 66       	mov	r10,r6
+ 8078254:	0b 40       	jsr	@r0
+ 8078256:	93 67       	mov	r9,r7
+ 8078258:	ff 88       	cmp/eq	#-1,r0
+ 807825a:	03 68       	mov	r0,r8
+ 807825c:	06 8f       	bf.s	0x807826c
+ 807825e:	04 7f       	add	#4,r15
+ 8078260:	09 d0       	mov.l	0x8078288,r0	! 0x804746c   ; IMPORT __get_errno_ptr
+ 8078262:	0b 40       	jsr	@r0
+ 8078264:	09 00       	nop	
+ 8078266:	02 60       	mov.l	@r0,r0
+ 8078268:	04 88       	cmp/eq	#4,r0
+ 807826a:	ed 89       	bt	0x8078248
+ 807826c:	83 60       	mov	r8,r0
+ 807826e:	e3 6f       	mov	r14,r15
+ 8078270:	26 4f       	lds.l	@r15+,pr
+ 8078272:	f6 6e       	mov.l	@r15+,r14
+ 8078274:	f6 6d       	mov.l	@r15+,r13
+ 8078276:	f6 6c       	mov.l	@r15+,r12
+ 8078278:	f6 6b       	mov.l	@r15+,r11
+ 807827a:	f6 6a       	mov.l	@r15+,r10
+ 807827c:	f6 69       	mov.l	@r15+,r9
+ 807827e:	0b 00       	rts	
+ 8078280:	f6 68       	mov.l	@r15+,r8
+ 8078282:	09 00       	nop	
+ 8078284:	f4 7c       	add	#-12,r12
+ 8078286:	04 08       	mov.b	r0,@(r0,r8)
+ 8078288:	6c 74       	add	#108,r4
+ 807828a:	04 08       	mov.b	r0,@(r0,r8)

@@ -1,0 +1,182 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0806c01c <.data>:
+ 806c01c:	86 2f       	mov.l	r8,@-r15
+ 806c01e:	96 2f       	mov.l	r9,@-r15
+ 806c020:	a6 2f       	mov.l	r10,@-r15
+ 806c022:	43 6a       	mov	r4,r10
+ 806c024:	b6 2f       	mov.l	r11,@-r15
+ 806c026:	c6 2f       	mov.l	r12,@-r15
+ 806c028:	d6 2f       	mov.l	r13,@-r15
+ 806c02a:	e6 2f       	mov.l	r14,@-r15
+ 806c02c:	22 4f       	sts.l	pr,@-r15
+ 806c02e:	4f d1       	mov.l	0x806c16c,r1	! 0x8070150   ; text? 0x8070150
+ 806c030:	d0 7f       	add	#-48,r15
+ 806c032:	f3 6e       	mov	r15,r14
+ 806c034:	4e d5       	mov.l	0x806c170,r5	! 0x84b73a8   ; data
+ 806c036:	0b 41       	jsr	@r1
+ 806c038:	e3 64       	mov	r14,r4
+ 806c03a:	a3 51       	mov.l	@(12,r10),r1
+ 806c03c:	18 21       	tst	r1,r1
+ 806c03e:	01 89       	bt	0x806c044
+ 806c040:	85 a0       	bra	0x806c14e
+ 806c042:	09 00       	nop	
+ 806c044:	4b d0       	mov.l	0x806c174,r0	! 0x8047178   ; IMPORT memset
+ 806c046:	e3 6c       	mov	r14,r12
+ 806c048:	04 7c       	add	#4,r12
+ 806c04a:	00 e5       	mov	#0,r5
+ 806c04c:	c3 64       	mov	r12,r4
+ 806c04e:	0b 40       	jsr	@r0
+ 806c050:	0c e6       	mov	#12,r6
+ 806c052:	49 d0       	mov.l	0x806c178,r0	! 0x80781d8   ; text? 0x80781d8
+ 806c054:	a3 64       	mov	r10,r4
+ 806c056:	c3 65       	mov	r12,r5
+ 806c058:	10 74       	add	#16,r4
+ 806c05a:	0b 40       	jsr	@r0
+ 806c05c:	0c e6       	mov	#12,r6
+ 806c05e:	15 40       	cmp/pl	r0
+ 806c060:	6a 8f       	bf.s	0x806c138
+ 806c062:	03 69       	mov	r0,r9
+ 806c064:	e1 50       	mov.l	@(4,r14),r0
+ 806c066:	06 88       	cmp/eq	#6,r0
+ 806c068:	0d 8f       	bf.s	0x806c086
+ 806c06a:	07 88       	cmp/eq	#7,r0
+ 806c06c:	43 d0       	mov.l	0x806c17c,r0   ; IMPORT MsgReply
+ 806c06e:	01 e1       	mov	#1,r1
+ 806c070:	93 64       	mov	r9,r4
+ 806c072:	13 1a       	mov.l	r1,@(12,r10)
+ 806c074:	00 e5       	mov	#0,r5
+ 806c076:	00 e6       	mov	#0,r6
+ 806c078:	0b 40       	jsr	@r0
+ 806c07a:	00 e7       	mov	#0,r7
+ 806c07c:	40 d0       	mov.l	0x806c180,r0   ; IMPORT ChannelDestroy
+ 806c07e:	0b 40       	jsr	@r0
+ 806c080:	a4 54       	mov.l	@(16,r10),r4
+ 806c082:	60 a0       	bra	0x806c146
+ 806c084:	a3 51       	mov.l	@(12,r10),r1
+ 806c086:	51 8b       	bf	0x806c12c
+ 806c088:	a2 54       	mov.l	@(8,r10),r4
+ 806c08a:	3e d0       	mov.l	0x806c184,r0   ; text? 0x807b662
+ 806c08c:	0b 40       	jsr	@r0
+ 806c08e:	c1 55       	mov.l	@(4,r12),r5
+ 806c090:	a6 51       	mov.l	@(24,r10),r1
+ 806c092:	e3 56       	mov.l	@(12,r14),r6
+ 806c094:	12 61       	mov.l	@r1,r1
+ 806c096:	12 36       	cmp/hs	r1,r6
+ 806c098:	11 8f       	bf.s	0x806c0be
+ 806c09a:	03 6d       	mov	r0,r13
+ 806c09c:	3a d0       	mov.l	0x806c188,r0   ; text? 0x806f2a8
+ 806c09e:	e3 68       	mov	r14,r8
+ 806c0a0:	3a d1       	mov.l	0x806c18c,r1   ; data
+ 806c0a2:	10 78       	add	#16,r8
+ 806c0a4:	83 64       	mov	r8,r4
+ 806c0a6:	3a d5       	mov.l	0x806c190,r5   ; "Could not find deserialization function for id %i"
+ 806c0a8:	0b 40       	jsr	@r0
+ 806c0aa:	14 1e       	mov.l	r1,@(16,r14)
+ 806c0ac:	39 d1       	mov.l	0x806c194,r1   ; text? 0x8074cd8
+ 806c0ae:	e4 56       	mov.l	@(16,r14),r6
+ 806c0b0:	5b 94       	mov.w	0x806c16a,r4	! 0x81
+ 806c0b2:	39 d5       	mov.l	0x806c198,r5   ; "CHBReceiverThread.cpp"
+ 806c0b4:	0b 41       	jsr	@r1
+ 806c0b6:	11 76       	add	#17,r6
+ 806c0b8:	38 d1       	mov.l	0x806c19c,r1   ; text? 0x806e378
+ 806c0ba:	0b 41       	jsr	@r1
+ 806c0bc:	83 64       	mov	r8,r4
+ 806c0be:	a6 51       	mov.l	@(24,r10),r1
+ 806c0c0:	d8 2d       	tst	r13,r13
+ 806c0c2:	e3 50       	mov.l	@(12,r14),r0
+ 806c0c4:	11 51       	mov.l	@(4,r1),r1
+ 806c0c6:	08 40       	shll2	r0
+ 806c0c8:	2c db       	mov.l	0x806c17c,r11   ; IMPORT MsgReply
+ 806c0ca:	1e 08       	mov.l	@(r0,r1),r8
+ 806c0cc:	ff e1       	mov	#-1,r1
+ 806c0ce:	1a 62       	negc	r1,r2
+ 806c0d0:	88 28       	tst	r8,r8
+ 806c0d2:	1a 61       	negc	r1,r1
+ 806c0d4:	18 22       	tst	r1,r2
+ 806c0d6:	1d 8d       	bt.s	0x806c114
+ 806c0d8:	00 e7       	mov	#0,r7
+ 806c0da:	93 64       	mov	r9,r4
+ 806c0dc:	00 e5       	mov	#0,r5
+ 806c0de:	0b 4b       	jsr	@r11
+ 806c0e0:	00 e6       	mov	#0,r6
+ 806c0e2:	2f d1       	mov.l	0x806c1a0,r1   ; text? 0x808a92c
+ 806c0e4:	e3 69       	mov	r14,r9
+ 806c0e6:	14 79       	add	#20,r9
+ 806c0e8:	d3 65       	mov	r13,r5
+ 806c0ea:	93 64       	mov	r9,r4
+ 806c0ec:	a3 66       	mov	r10,r6
+ 806c0ee:	0b 41       	jsr	@r1
+ 806c0f0:	14 76       	add	#20,r6
+ 806c0f2:	0b 48       	jsr	@r8
+ 806c0f4:	93 64       	mov	r9,r4
+ 806c0f6:	2b d1       	mov.l	0x806c1a4,r1   ; text? 0x808aaec
+ 806c0f8:	03 68       	mov	r0,r8
+ 806c0fa:	0b 41       	jsr	@r1
+ 806c0fc:	93 64       	mov	r9,r4
+ 806c0fe:	88 28       	tst	r8,r8
+ 806c100:	03 89       	bt	0x806c10a
+ 806c102:	82 61       	mov.l	@r8,r1
+ 806c104:	13 51       	mov.l	@(12,r1),r1
+ 806c106:	0b 41       	jsr	@r1
+ 806c108:	83 64       	mov	r8,r4
+ 806c10a:	27 d1       	mov.l	0x806c1a8,r1   ; text? 0x808a970
+ 806c10c:	0b 41       	jsr	@r1
+ 806c10e:	93 64       	mov	r9,r4
+ 806c110:	19 a0       	bra	0x806c146
+ 806c112:	a3 51       	mov.l	@(12,r10),r1
+ 806c114:	25 d1       	mov.l	0x806c1ac,r1   ; text? 0x80705b8
+ 806c116:	e3 64       	mov	r14,r4
+ 806c118:	25 d5       	mov.l	0x806c1b0,r5   ; "CHBReceiverThread: cannot find transfer area for process %d or deserialization function"
+ 806c11a:	0b 41       	jsr	@r1
+ 806c11c:	c1 56       	mov.l	@(4,r12),r6
+ 806c11e:	93 64       	mov	r9,r4
+ 806c120:	01 e5       	mov	#1,r5
+ 806c122:	00 e6       	mov	#0,r6
+ 806c124:	0b 4b       	jsr	@r11
+ 806c126:	00 e7       	mov	#0,r7
+ 806c128:	0d a0       	bra	0x806c146
+ 806c12a:	a3 51       	mov.l	@(12,r10),r1
+ 806c12c:	1f d1       	mov.l	0x806c1ac,r1   ; text? 0x80705b8
+ 806c12e:	21 d5       	mov.l	0x806c1b4,r5   ; "CHBReceiverThread: unrecognized command received on receive allocation channel"
+ 806c130:	0b 41       	jsr	@r1
+ 806c132:	e3 64       	mov	r14,r4
+ 806c134:	07 a0       	bra	0x806c146
+ 806c136:	a3 51       	mov.l	@(12,r10),r1
+ 806c138:	11 40       	cmp/pz	r0
+ 806c13a:	03 89       	bt	0x806c144
+ 806c13c:	1b d1       	mov.l	0x806c1ac,r1   ; text? 0x80705b8
+ 806c13e:	1e d5       	mov.l	0x806c1b8,r5   ; "CHBReceiverThread: error receiving from receive allocation channel"
+ 806c140:	0b 41       	jsr	@r1
+ 806c142:	e3 64       	mov	r14,r4
+ 806c144:	a3 51       	mov.l	@(12,r10),r1
+ 806c146:	18 21       	tst	r1,r1
+ 806c148:	01 8b       	bf	0x806c14e
+ 806c14a:	7b af       	bra	0x806c044
+ 806c14c:	09 00       	nop	
+ 806c14e:	1b d1       	mov.l	0x806c1bc,r1   ; text? 0x80700fc
+ 806c150:	0b 41       	jsr	@r1
+ 806c152:	e3 64       	mov	r14,r4
+ 806c154:	30 7e       	add	#48,r14
+ 806c156:	e3 6f       	mov	r14,r15
+ 806c158:	26 4f       	lds.l	@r15+,pr
+ 806c15a:	f6 6e       	mov.l	@r15+,r14
+ 806c15c:	f6 6d       	mov.l	@r15+,r13
+ 806c15e:	f6 6c       	mov.l	@r15+,r12
+ 806c160:	f6 6b       	mov.l	@r15+,r11
+ 806c162:	f6 6a       	mov.l	@r15+,r10
+ 806c164:	f6 69       	mov.l	@r15+,r9
+ 806c166:	0b 00       	rts	
+ 806c168:	f6 68       	mov.l	@r15+,r8
+ 806c16a:	81 00       	.word 0x0081
+ 806c16c:	50 01       	.word 0x0150
+ 806c16e:	07 08       	mul.l	r0,r8
+ 806c170:	a8 73       	add	#-88,r3
+ 806c172:	4b 08       	.word 0x084b
+ 806c174:	78 71       	add	#120,r1
+ 806c176:	04 08       	mov.b	r0,@(r0,r8)
+ 806c178:	d8 81       	mov.w	r0,@(16,r13)
+ 806c17a:	07 08       	mul.l	r0,r8

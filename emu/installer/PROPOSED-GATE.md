@@ -1,0 +1,58 @@
+# Proposed CLAUDE.md wording: gate G2b (boot-started HDD supervisor)
+
+**Status: proposal for the user to accept, edit or reject. CLAUDE.md is not edited by this work.**
+Evidence: `emu/installer/README.md` (emulator rehearsal; nothing here ran on the car).
+
+## Why a new gate is needed
+
+G2 (CLAUDE.md §1a) allows one new plugin directory and says "the first install is a no-op plugin". H6 forbids creating
+boot-persistence, with the plugin directory as the only exception. The installer's shim does one thing a no-op plugin does not:
+**about 20 s after HmiMain loads it, on the HMI's own dispatcher thread, it spawns `/bin/ksh` once, and that shell starts the
+HDD supervisor (`cicsup`), which starts `entropy-pool` and `sshd`.** That is boot-started code living on the HDD. H6's exception
+("a plugin directory installed under gate G2") arguably covers the plugin, not what the plugin starts. G2b makes the second step
+explicit, with its own conditions, instead of interpreting H6 past its wording.
+
+## Text to insert after G2 in §1a
+
+> ### G2b — the G2 plugin may start the HDD supervisor at boot
+>
+> - **Prerequisites:** G2 met and used once for the no-op plugin (it survived a full boot, was uninstalled and reinstalled cleanly).
+>   P4: the installer rehearsal in the emulator passed on the installer version being used (`emu/installer/runs/*.json`: full run x2,
+>   fault runs `powercut`, `corrupt`, `nosshd`, `suploop`, `killswitch`, `crashshim`). P5: the power-on → serial-login and
+>   power-on → plugin-load times have been measured on this unit (G2 already asks for them).
+> - **Scope:** the shim (`Plugins/NAP/AppShim.so`, 3 files, frozen after review) may, once per HmiMain process, spawn `/bin/ksh`
+>   with the fixed launcher string in `src/shim.cpp`. Everything it leads to lives under `/mnt/hbuser/cicapps` and
+>   `/mnt/hbuser/openssh` (HDD, PERSISTENT class) and is replaced over ssh/FTP **without any further flash write**.
+> - **Conditions (all must hold in the shim that is installed):**
+>   1. nothing in `create()` but the framework constructor, three handler registrations and a copy of the object's own vtable
+>      whose `start()` slot calls the framework's `start()` and then makes one `PluginApp::post()` (no file, no thread, no
+>      spawn in either; a post made before `start()` is dropped by the framework, proven by disassembly and in the emulator);
+>   2. the spawn happens only from the posted closure, i.e. on the HMI thread after HmiMain is up and dispatching, at least
+>      `BOOT_DELAY_MS` (20 000) after the framework started the app;
+>   3. a single attempt per HmiMain process (no retry loop in HmiMain); the child is `/bin/ksh` from the boot IFS (RAM), with
+>      fds 0–2 closed, `SPAWN_NOZOMBIE`, its own session and an explicit priority below the HMI's;
+>   4. nothing on the HMI thread touches the HDD; "Open" only increments a shared-memory counter;
+>   5. kill switch: `/mnt/hbuser/cicapps/DISABLE` makes the launcher and the supervisor do nothing (checked at start and every
+>      second while running); it can be created over ssh, telnet or FTP;
+>   6. the supervisor never writes outside `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh` (pid/log) and `/dev/shmem`, never touches
+>      `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/EFS_RO`, starter/inetd configuration or a system process;
+>   7. sshd runs only with a fresh one-use entropy pool (a file written by the Mac, handed to `entropy-pool` exactly once and
+>      unlinked by it); no pool left = no sshd, telnet/FTP unchanged.
+> - **Rollback, in order of preference:** (a) `touch /mnt/hbuser/cicapps/DISABLE` (no flash write; the shim stays loaded but idle);
+>   (b) `uninstall.sh` (G2 procedure: removes only `Plugins/NAP`); (c) if the HMI does not come up: serial login (P2), then the G2
+>   removal by hand: `mount -uw /mnt/EFS_RO; rm` the three files; `rm -r` the directory; `sync; mount -ur /mnt/EFS_RO`.
+> - **Still halt-and-ask:** any change to the shim binary (a new G2 install), any boot hook other than this one, any supervisor
+>   feature that writes outside the paths in condition 6.
+> - **After:** the `CIC-CHANGES.md` entry `install.sh` prints.
+
+And in H6, extend the exception: "— the only exceptions are a plugin directory installed under gate G2 (§1a) **and the single
+HDD-supervisor start that plugin performs under gate G2b**".
+
+## What the user decides (not settled by the emulator)
+
+- `REMOTE_HMI` on the car (LEDGER B39): `nicht_aktiv` means no plugin loads; the installer refuses in that case.
+- The HMI watchdog / reset behaviour for a shim that crashes in `create()` is modelled, not measured; P2 (serial console) is the
+  recovery path and must be proven first. The emulator's loop timing (README section 6) is the emulator's, not the car's.
+- The installer's P1 check reads three 1 MiB windows of the running HmiMain's text through `/proc/<pid>/as` (read-only, the
+  `out/p_mem` method used on the car for CicHighEceUsaRoot). It has not run against HmiMain on the car.
+- On the car the en0 address comes up ~24 s after HMIReady; the supervisor waits for it, so sshd comes up after telnet would.

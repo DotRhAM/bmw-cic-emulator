@@ -1,0 +1,63 @@
+Subject: [PATCH 18] r2d: second 128 MiB RAM bank at 0x14000000 (areas 5+6), drop CF/IDE
+
+The CIC needs more than 128 MiB to run HmiMain (emu/m4-notes/hmimain-requirements.md).
+The car's other banks are at 0x40000000/0x50000000, reachable only in 32-bit PMB mode,
+which QEMU does not model. Areas 5+6 are the largest free span of the 29-bit space;
+the board's CF/IDE controller (0x14001000) is unused here and removed. The startup
+program (emu/startup/main.c) adds the bank with add_ram(0x14000000, 128 MiB).
+Plain diff -u against the tree after 0017; apply with patch -p1.
+
+--- a/hw/sh4/r2d.c
++++ b/hw/sh4/r2d.c
+@@ -51,6 +51,15 @@
+ /* CIC emu: RAM at phys 0x08000000 (areas 2+3), matching the car (procnto linked at 0x08020000) */
+ #define SDRAM_BASE 0x08000000
+ #define SDRAM_SIZE 0x08000000 /* 128 MiB */
++/*
++ * CIC emu: second RAM bank in areas 5+6 (0x14000000-0x1BFFFFFF), the largest
++ * free span of the 29-bit space (area 4 = SM501, area 7 = P4 mirror/PCI).
++ * The car's extra banks sit at 0x40000000/0x50000000, reachable only in
++ * 32-bit (PMB) mode, which this model does not implement.  Replaces the
++ * board's CF/IDE controller, which was mapped at 0x14001000.
++ */
++#define SDRAM2_BASE 0x14000000
++#define SDRAM2_SIZE 0x08000000 /* 128 MiB */
+ 
+ #define SM501_VRAM_SIZE 0x800000
+ 
+@@ -244,6 +253,7 @@
+     ResetData *reset_info;
+     struct SH7750State *s;
+     MemoryRegion *sdram = g_new(MemoryRegion, 1);
++    MemoryRegion *sdram2;
+     DriveInfo *dinfo;
+     DeviceState *dev;
+     SysBusDevice *busdev;
+@@ -263,6 +273,9 @@
+     /* Allocate memory space */
+     memory_region_init_ram(sdram, NULL, "r2d.sdram", SDRAM_SIZE, &error_fatal);
+     memory_region_add_subregion(address_space_mem, SDRAM_BASE, sdram);
++    sdram2 = g_new(MemoryRegion, 1);
++    memory_region_init_ram(sdram2, NULL, "r2d.sdram2", SDRAM2_SIZE, &error_fatal);
++    memory_region_add_subregion(address_space_mem, SDRAM2_BASE, sdram2);
+     /* Register peripherals */
+     s = sh7750_init(cpu, address_space_mem);
+     fpga = r2d_fpga_init(address_space_mem, 0x04000000, sh7750_irl(s));
+@@ -288,16 +301,7 @@
+     sysbus_mmio_map(busdev, 1, 0x13e00000);
+     sysbus_connect_irq(busdev, 0, &fpga->irq[SM501]);
+ 
+-    /* onboard CF (True IDE mode, Master only). */
+-    dinfo = drive_get(IF_IDE, 0, 0);
+-    dev = qdev_new("mmio-ide");
+-    busdev = SYS_BUS_DEVICE(dev);
+-    sysbus_connect_irq(busdev, 0, &fpga->irq[CF_IDE]);
+-    qdev_prop_set_uint32(dev, "shift", 1);
+-    sysbus_realize_and_unref(busdev, &error_fatal);
+-    sysbus_mmio_map(busdev, 0, 0x14001000);
+-    sysbus_mmio_map(busdev, 1, 0x1400080c);
+-    mmio_ide_init_drives(dev, dinfo, NULL);
++    /* CIC emu: no onboard CF/IDE; its area-5 window is the second RAM bank. */
+ 
+     /*
+      * Onboard flash memory

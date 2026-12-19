@@ -1,0 +1,22 @@
+
+/work/mocca_enc_iywp93yu.bin:     file format binary
+
+Disassembly of section .data:
+
+0805244a <.data>:
+ 805244a:	86 2f       	mov.l	r8,@-r15
+ 805244c:	04 e6       	mov	#4,r6
+ 805244e:	e6 2f       	mov.l	r14,@-r15
+ 8052450:	43 68       	mov	r4,r8
+ 8052452:	22 4f       	sts.l	pr,@-r15
+ 8052454:	42 61       	mov.l	@r4,r1
+ 8052456:	15 50       	mov.l	@(20,r1),r0
+ 8052458:	0b 40       	jsr	@r0
+ 805245a:	f3 6e       	mov	r15,r14
+ 805245c:	83 60       	mov	r8,r0
+ 805245e:	e3 6f       	mov	r14,r15
+ 8052460:	26 4f       	lds.l	@r15+,pr
+ 8052462:	f6 6e       	mov.l	@r15+,r14
+ 8052464:	0b 00       	rts	
+ 8052466:	f6 68       	mov.l	@r15+,r8
+ 8052468:	86 2f       	mov.l	r8,@-r15

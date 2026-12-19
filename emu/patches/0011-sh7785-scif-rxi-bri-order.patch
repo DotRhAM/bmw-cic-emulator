@@ -1,0 +1,31 @@
+Subject: [PATCH 11] sh7785: SCIF RXI/BRI vectors per the SH7785 hardware manual
+
+Patch 0007 placed BRI at +0x20 and RXI at +0x40 in each SCIF block.
+The SH7785 Hardware Manual (REJ09B0261, INTC interrupt source table,
+PDF p.365) gives ERI +0x00, RXI +0x20, BRI +0x40, TXI +0x60
+(SCIF0 H'700.., SCIF1 H'780..). The car's devc-sersci uses one handler for
+all four vectors, so it was unaffected (emu/m1-notes/qemu-sh7785.md).
+Plain diff -u against the patched tree; apply with patch -p1.
+
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -73,14 +73,14 @@
+ };
+ 
+ #define SCIF_VECTS(n, base) \
+-    INTC_VECT(SCIF##n##_ERI, (base)), INTC_VECT(SCIF##n##_BRI, (base) + 0x20), \
+-    INTC_VECT(SCIF##n##_RXI, (base) + 0x40), \
++    INTC_VECT(SCIF##n##_ERI, (base)), INTC_VECT(SCIF##n##_RXI, (base) + 0x20), \
++    INTC_VECT(SCIF##n##_BRI, (base) + 0x40), \
+     INTC_VECT(SCIF##n##_TXI, (base) + 0x60)
+ 
+ /*
+- * Linux lists the four SCIF0/1 vectors under one source without naming
+- * them.  The ERI/BRI/RXI/TXI order within a block (BRI before RXI) is the
+- * SH7780-family manual order (inferred, not verified on the car).
++ * SCIF vector order within a block is ERI, RXI, BRI, TXI: SH7785 Hardware
++ * Manual (REJ09B0261), INTC interrupt source table -- SCIF0 H'700/720/740/760,
++ * SCIF1 H'780/7A0/7C0/7E0.
+  */
+ static struct intc_vect vectors[] = {
+     INTC_VECT(WDT, 0x560),

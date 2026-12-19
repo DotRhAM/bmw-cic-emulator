@@ -1,0 +1,32 @@
+# usage: ksh /etc/m4.sh   -- full M4 stack: slogger, io-display(qsm501), layermanager, fake-mtp, HmiMain
+export PATH=/proc/boot:/bin:/usr/bin:/usr/Hmi/bin
+export LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/usr/Hmi/otf
+export MALLOC_MMAP_NOZERO=1 SYSNAME=nto TERM=vt100
+# EMULATOR ONLY.  This script erases /dev/fs0p0 (the RAM flash devf-ram creates below).  On the car /dev/fs0p0 is the boot
+# loader (CLAUDE.md H1): if the device already exists we are not on a fresh emulator boot, so stop before doing anything.
+[ -e /dev/fs0p0 ] && { echo "M4-ABORT: /dev/fs0p0 exists before devf-ram was started; not the emulator (or second run). Nothing done."; exit 1; }
+echo M4-START
+/proc/boot/slogger -s128 &
+/usr/bin/qidle &          # B33: idle hook executing sleep, so an idle guest does not hold a host core at 100 % (emu/m3/qidle.c)
+/usr/bin/waitfor /dev/slog 10
+/proc/boot/io-display -c /etc/system/config/display.conf -dvid=0x126f,did=0x0501
+/usr/bin/waitfor /dev/io-display 10
+/proc/boot/layermanager -c /etc/layermanager.cfg $LMARGS &
+/usr/bin/waitfor /dev/layermanager 40
+echo M4-LM-RC=$?
+[ -n "$OTF" ] && { /usr/bin/fake-otf & /usr/bin/waitfor /dev/BMWOTFagent 10; }
+/usr/bin/fake-mtp $MTPARGS -l /dev/shmem/mtp.log &
+/usr/bin/waitfor /dev/name/local/mtp00-out 10
+/usr/bin/waitfor /dev/name/local/mtp00-in 10
+echo M4-MTP-UP
+/sbin/devf-ram -s0,12m &
+/usr/bin/waitfor /dev/fs0p0 10
+/usr/bin/flashctl -p /dev/fs0p0 -e -f -n /hbp -m
+echo M4-RAMFS-RC=$?
+/bin/mkdir /hbp/rw /hbp/rw/RHMI-Cache /hbp/coding
+/bin/cp /etc/coding/* /hbp/coding/
+/bin/cp -R /etc/hmirw/. /hbp/rw/ && echo M4-RW-SEEDED
+[ -n "$EEP" ] && { /usr/bin/fake-eeprom -l /dev/shmem/eeprom.log & /usr/bin/waitfor /dev/eeprom 10; CPARG=-cp=/dev/eeprom/Coding/Cod_Master; }
+/usr/Hmi/bin/HmiMain -c=MTP,mtp00-out,mtp00-in -ro=/usr/Hmi/data/ro -rw=/hbp/rw ${CPARG:--cp=/hbp/coding} -mp=11 -p1=11 -z=2 -p5=9 $HMIARGS &
+echo HMIPID=$!
+echo M4-HMI-LAUNCHED

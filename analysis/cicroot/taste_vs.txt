@@ -1,0 +1,390 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+081b7b10 <.data>:
+ 81b7b10:	14 6f       	mov.b	@r1+,r15
+ 81b7b12:	1b 08       	.word 0x081b
+ 81b7b14:	98 41       	.word 0x4198
+ 81b7b16:	07 08       	mul.l	r0,r8
+ 81b7b18:	86 2f       	mov.l	r8,@-r15
+ 81b7b1a:	43 60       	mov	r4,r0
+ 81b7b1c:	96 2f       	mov.l	r9,@-r15
+ 81b7b1e:	a6 2f       	mov.l	r10,@-r15
+ 81b7b20:	b6 2f       	mov.l	r11,@-r15
+ 81b7b22:	43 6b       	mov	r4,r11
+ 81b7b24:	c6 2f       	mov.l	r12,@-r15
+ 81b7b26:	53 6c       	mov	r5,r12
+ 81b7b28:	d6 2f       	mov.l	r13,@-r15
+ 81b7b2a:	e2 dd       	mov.l	0x81b7eb4,r13
+ 81b7b2c:	e6 2f       	mov.l	r14,@-r15
+ 81b7b2e:	d0 35       	cmp/eq	r13,r5
+ 81b7b30:	29 08       	movt	r8
+ 81b7b32:	01 88       	cmp/eq	#1,r0
+ 81b7b34:	29 01       	movt	r1
+ 81b7b36:	19 28       	and	r1,r8
+ 81b7b38:	22 4f       	sts.l	pr,@-r15
+ 81b7b3a:	88 28       	tst	r8,r8
+ 81b7b3c:	57 8d       	bt.s	0x81b7bee
+ 81b7b3e:	f3 6e       	mov	r15,r14
+ 81b7b40:	dd d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7b42:	de d4       	mov.l	0x81b7ebc,r4   ; data
+ 81b7b44:	de d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7b46:	df d6       	mov.l	0x81b7ec4,r6   ; "processEvent_MOST"
+ 81b7b48:	0b 41       	jsr	@r1
+ 81b7b4a:	09 00       	nop	
+ 81b7b4c:	88 28       	tst	r8,r8
+ 81b7b4e:	4f 8d       	bt.s	0x81b7bf0
+ 81b7b50:	d0 3c       	cmp/eq	r13,r12
+ 81b7b52:	d9 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7b54:	dc d4       	mov.l	0x81b7ec8,r4   ; data
+ 81b7b56:	da d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7b58:	dc d6       	mov.l	0x81b7ecc,r6   ; "handleMostEvent_SET"
+ 81b7b5a:	0b 41       	jsr	@r1
+ 81b7b5c:	09 00       	nop	
+ 81b7b5e:	88 28       	tst	r8,r8
+ 81b7b60:	46 8d       	bt.s	0x81b7bf0
+ 81b7b62:	d0 3c       	cmp/eq	r13,r12
+ 81b7b64:	d4 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7b66:	da d4       	mov.l	0x81b7ed0,r4   ; data
+ 81b7b68:	d5 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7b6a:	da d6       	mov.l	0x81b7ed4,r6   ; "handleMostEvent_GET"
+ 81b7b6c:	0b 41       	jsr	@r1
+ 81b7b6e:	09 00       	nop	
+ 81b7b70:	88 28       	tst	r8,r8
+ 81b7b72:	3d 8d       	bt.s	0x81b7bf0
+ 81b7b74:	d0 3c       	cmp/eq	r13,r12
+ 81b7b76:	d0 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7b78:	d7 d4       	mov.l	0x81b7ed8,r4   ; data
+ 81b7b7a:	d1 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7b7c:	d7 d6       	mov.l	0x81b7edc,r6   ; "handleMostEvent_INCDEC"
+ 81b7b7e:	0b 41       	jsr	@r1
+ 81b7b80:	09 00       	nop	
+ 81b7b82:	88 28       	tst	r8,r8
+ 81b7b84:	34 8d       	bt.s	0x81b7bf0
+ 81b7b86:	d0 3c       	cmp/eq	r13,r12
+ 81b7b88:	cb d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7b8a:	d5 d4       	mov.l	0x81b7ee0,r4   ; data
+ 81b7b8c:	cc d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7b8e:	d5 d6       	mov.l	0x81b7ee4,r6   ; "handleMostEvent_StartResAck"
+ 81b7b90:	0b 41       	jsr	@r1
+ 81b7b92:	09 00       	nop	
+ 81b7b94:	88 28       	tst	r8,r8
+ 81b7b96:	2b 8d       	bt.s	0x81b7bf0
+ 81b7b98:	d0 3c       	cmp/eq	r13,r12
+ 81b7b9a:	c7 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7b9c:	d2 d4       	mov.l	0x81b7ee8,r4   ; data
+ 81b7b9e:	c8 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7ba0:	d2 d6       	mov.l	0x81b7eec,r6   ; "handleMostEvent_AbortAck"
+ 81b7ba2:	0b 41       	jsr	@r1
+ 81b7ba4:	09 00       	nop	
+ 81b7ba6:	88 28       	tst	r8,r8
+ 81b7ba8:	22 8d       	bt.s	0x81b7bf0
+ 81b7baa:	d0 3c       	cmp/eq	r13,r12
+ 81b7bac:	c2 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7bae:	d0 d4       	mov.l	0x81b7ef0,r4   ; data
+ 81b7bb0:	c3 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7bb2:	d0 d6       	mov.l	0x81b7ef4,r6   ; "CONSTRUCTOR"
+ 81b7bb4:	0b 41       	jsr	@r1
+ 81b7bb6:	09 00       	nop	
+ 81b7bb8:	88 28       	tst	r8,r8
+ 81b7bba:	19 8d       	bt.s	0x81b7bf0
+ 81b7bbc:	d0 3c       	cmp/eq	r13,r12
+ 81b7bbe:	be d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7bc0:	cd d4       	mov.l	0x81b7ef8,r4   ; data
+ 81b7bc2:	bf d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7bc4:	cd d6       	mov.l	0x81b7efc,r6   ; "processEventLogdev"
+ 81b7bc6:	0b 41       	jsr	@r1
+ 81b7bc8:	09 00       	nop	
+ 81b7bca:	88 28       	tst	r8,r8
+ 81b7bcc:	10 8d       	bt.s	0x81b7bf0
+ 81b7bce:	d0 3c       	cmp/eq	r13,r12
+ 81b7bd0:	b9 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7bd2:	cb d4       	mov.l	0x81b7f00,r4   ; data
+ 81b7bd4:	ba d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7bd6:	cb d6       	mov.l	0x81b7f04,r6   ; "processEventCSGVideoManagementNotificationEvent"
+ 81b7bd8:	0b 41       	jsr	@r1
+ 81b7bda:	09 00       	nop	
+ 81b7bdc:	88 28       	tst	r8,r8
+ 81b7bde:	07 8d       	bt.s	0x81b7bf0
+ 81b7be0:	d0 3c       	cmp/eq	r13,r12
+ 81b7be2:	b5 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7be4:	c8 d4       	mov.l	0x81b7f08,r4   ; data
+ 81b7be6:	b6 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7be8:	c8 d6       	mov.l	0x81b7f0c,r6   ; "makeVideoDisplayable"
+ 81b7bea:	0b 41       	jsr	@r1
+ 81b7bec:	09 00       	nop	
+ 81b7bee:	d0 3c       	cmp/eq	r13,r12
+ 81b7bf0:	b3 60       	mov	r11,r0
+ 81b7bf2:	29 08       	movt	r8
+ 81b7bf4:	01 88       	cmp/eq	#1,r0
+ 81b7bf6:	29 01       	movt	r1
+ 81b7bf8:	19 28       	and	r1,r8
+ 81b7bfa:	88 28       	tst	r8,r8
+ 81b7bfc:	59 8d       	bt.s	0x81b7cb2
+ 81b7bfe:	d0 3c       	cmp/eq	r13,r12
+ 81b7c00:	ad d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c02:	c3 d4       	mov.l	0x81b7f10,r4   ; data
+ 81b7c04:	ae d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c06:	c3 d6       	mov.l	0x81b7f14,r6   ; "initMostProperties"
+ 81b7c08:	0b 41       	jsr	@r1
+ 81b7c0a:	09 00       	nop	
+ 81b7c0c:	88 28       	tst	r8,r8
+ 81b7c0e:	4f 8d       	bt.s	0x81b7cb0
+ 81b7c10:	d0 3c       	cmp/eq	r13,r12
+ 81b7c12:	a9 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c14:	c0 d4       	mov.l	0x81b7f18,r4   ; data
+ 81b7c16:	aa d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c18:	c0 d6       	mov.l	0x81b7f1c,r6   ; "setProperty"
+ 81b7c1a:	0b 41       	jsr	@r1
+ 81b7c1c:	09 00       	nop	
+ 81b7c1e:	88 28       	tst	r8,r8
+ 81b7c20:	46 8d       	bt.s	0x81b7cb0
+ 81b7c22:	d0 3c       	cmp/eq	r13,r12
+ 81b7c24:	a4 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c26:	be d4       	mov.l	0x81b7f20,r4   ; data
+ 81b7c28:	a5 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c2a:	be d6       	mov.l	0x81b7f24,r6   ; "startVideoGrabbing"
+ 81b7c2c:	0b 41       	jsr	@r1
+ 81b7c2e:	09 00       	nop	
+ 81b7c30:	88 28       	tst	r8,r8
+ 81b7c32:	3d 8d       	bt.s	0x81b7cb0
+ 81b7c34:	d0 3c       	cmp/eq	r13,r12
+ 81b7c36:	a0 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c38:	bb d4       	mov.l	0x81b7f28,r4   ; data
+ 81b7c3a:	a1 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c3c:	bb d6       	mov.l	0x81b7f2c,r6   ; "stopVideoGrabbing"
+ 81b7c3e:	0b 41       	jsr	@r1
+ 81b7c40:	09 00       	nop	
+ 81b7c42:	88 28       	tst	r8,r8
+ 81b7c44:	34 8d       	bt.s	0x81b7cb0
+ 81b7c46:	d0 3c       	cmp/eq	r13,r12
+ 81b7c48:	9b d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c4a:	b9 d4       	mov.l	0x81b7f30,r4   ; data
+ 81b7c4c:	9c d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c4e:	b9 d6       	mov.l	0x81b7f34,r6   ; "getProperty"
+ 81b7c50:	0b 41       	jsr	@r1
+ 81b7c52:	09 00       	nop	
+ 81b7c54:	88 28       	tst	r8,r8
+ 81b7c56:	2b 8d       	bt.s	0x81b7cb0
+ 81b7c58:	d0 3c       	cmp/eq	r13,r12
+ 81b7c5a:	97 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c5c:	b6 d4       	mov.l	0x81b7f38,r4   ; data
+ 81b7c5e:	98 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c60:	b6 d6       	mov.l	0x81b7f3c,r6   ; "requestInfo"
+ 81b7c62:	0b 41       	jsr	@r1
+ 81b7c64:	09 00       	nop	
+ 81b7c66:	88 28       	tst	r8,r8
+ 81b7c68:	22 8d       	bt.s	0x81b7cb0
+ 81b7c6a:	d0 3c       	cmp/eq	r13,r12
+ 81b7c6c:	92 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c6e:	b4 d4       	mov.l	0x81b7f40,r4   ; data
+ 81b7c70:	93 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c72:	b4 d6       	mov.l	0x81b7f44,r6   ; "requestStartVideoSource"
+ 81b7c74:	0b 41       	jsr	@r1
+ 81b7c76:	09 00       	nop	
+ 81b7c78:	88 28       	tst	r8,r8
+ 81b7c7a:	19 8d       	bt.s	0x81b7cb0
+ 81b7c7c:	d0 3c       	cmp/eq	r13,r12
+ 81b7c7e:	8e d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c80:	b1 d4       	mov.l	0x81b7f48,r4   ; data
+ 81b7c82:	8f d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c84:	b1 d6       	mov.l	0x81b7f4c,r6   ; "requestStopVideoSource"
+ 81b7c86:	0b 41       	jsr	@r1
+ 81b7c88:	09 00       	nop	
+ 81b7c8a:	88 28       	tst	r8,r8
+ 81b7c8c:	10 8d       	bt.s	0x81b7cb0
+ 81b7c8e:	d0 3c       	cmp/eq	r13,r12
+ 81b7c90:	89 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7c92:	af d4       	mov.l	0x81b7f50,r4   ; data
+ 81b7c94:	8a d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7c96:	af d6       	mov.l	0x81b7f54,r6   ; "requestDelayVideoSource"
+ 81b7c98:	0b 41       	jsr	@r1
+ 81b7c9a:	09 00       	nop	
+ 81b7c9c:	88 28       	tst	r8,r8
+ 81b7c9e:	07 8d       	bt.s	0x81b7cb0
+ 81b7ca0:	d0 3c       	cmp/eq	r13,r12
+ 81b7ca2:	85 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7ca4:	ac d4       	mov.l	0x81b7f58,r4   ; data
+ 81b7ca6:	86 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7ca8:	ac d6       	mov.l	0x81b7f5c,r6   ; "requestErrorVideoSource"
+ 81b7caa:	0b 41       	jsr	@r1
+ 81b7cac:	09 00       	nop	
+ 81b7cae:	d0 3c       	cmp/eq	r13,r12
+ 81b7cb0:	b3 60       	mov	r11,r0
+ 81b7cb2:	29 08       	movt	r8
+ 81b7cb4:	01 88       	cmp/eq	#1,r0
+ 81b7cb6:	29 01       	movt	r1
+ 81b7cb8:	19 28       	and	r1,r8
+ 81b7cba:	88 28       	tst	r8,r8
+ 81b7cbc:	5b 8d       	bt.s	0x81b7d76
+ 81b7cbe:	d0 3c       	cmp/eq	r13,r12
+ 81b7cc0:	7d d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7cc2:	a7 d4       	mov.l	0x81b7f60,r4   ; data
+ 81b7cc4:	a7 d5       	mov.l	0x81b7f64,r5   ; "project_mostdev_collect_videosink_callback"
+ 81b7cc6:	a8 d6       	mov.l	0x81b7f68,r6   ; "callback"
+ 81b7cc8:	0b 41       	jsr	@r1
+ 81b7cca:	09 00       	nop	
+ 81b7ccc:	88 28       	tst	r8,r8
+ 81b7cce:	52 8d       	bt.s	0x81b7d76
+ 81b7cd0:	d0 3c       	cmp/eq	r13,r12
+ 81b7cd2:	79 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7cd4:	a5 d4       	mov.l	0x81b7f6c,r4   ; data
+ 81b7cd6:	7a d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7cd8:	a5 d6       	mov.l	0x81b7f70,r6   ; "getFbasInput"
+ 81b7cda:	0b 41       	jsr	@r1
+ 81b7cdc:	09 00       	nop	
+ 81b7cde:	88 28       	tst	r8,r8
+ 81b7ce0:	49 8d       	bt.s	0x81b7d76
+ 81b7ce2:	d0 3c       	cmp/eq	r13,r12
+ 81b7ce4:	74 d1       	mov.l	0x81b7eb8,r1   ; text? 0x806fefc
+ 81b7ce6:	a3 d4       	mov.l	0x81b7f74,r4   ; data
+ 81b7ce8:	75 d5       	mov.l	0x81b7ec0,r5   ; "project_mostdev_collect_videosink_CPVideoSinkDevImpl"
+ 81b7cea:	a3 d6       	mov.l	0x81b7f78,r6   ; "videoSinkTimerEvent"
+ 81b7cec:	0b 41       	jsr	@r1
+ 81b7cee:	09 00       	nop	
+ 81b7cf0:	88 28       	tst	r8,r8
+ 81b7cf2:	40 8d       	bt.s	0x81b7d76
+ 81b7cf4:	d0 3c       	cmp/eq	r13,r12
+ 81b7cf6:	a1 d1       	mov.l	0x81b7f7c,r1   ; text? 0x81b20f0
+ 81b7cf8:	a1 d4       	mov.l	0x81b7f80,r4   ; data
+ 81b7cfa:	0b 41       	jsr	@r1
+ 81b7cfc:	09 00       	nop	
+ 81b7cfe:	88 28       	tst	r8,r8
+ 81b7d00:	39 8d       	bt.s	0x81b7d76
+ 81b7d02:	d0 3c       	cmp/eq	r13,r12
+ 81b7d04:	9f d1       	mov.l	0x81b7f84,r1   ; text? 0x8072ac0
+ 81b7d06:	a0 d4       	mov.l	0x81b7f88,r4   ; data
+ 81b7d08:	a0 d5       	mov.l	0x81b7f8c,r5   ; text? 0x81b68c8
+ 81b7d0a:	a1 d6       	mov.l	0x81b7f90,r6   ; "project_mostdev_collect_videosink_enableVideoDTC"
+ 81b7d0c:	a1 d7       	mov.l	0x81b7f94,r7   ; "Enable/Disable Video DTC writing for the HU Video Sink. 0 = disable; 1-enable"
+ 81b7d0e:	0b 41       	jsr	@r1
+ 81b7d10:	09 00       	nop	
+ 81b7d12:	88 28       	tst	r8,r8
+ 81b7d14:	2f 8d       	bt.s	0x81b7d76
+ 81b7d16:	d0 3c       	cmp/eq	r13,r12
+ 81b7d18:	9a d1       	mov.l	0x81b7f84,r1   ; text? 0x8072ac0
+ 81b7d1a:	9f d4       	mov.l	0x81b7f98,r4   ; data
+ 81b7d1c:	9f d5       	mov.l	0x81b7f9c,r5   ; text? 0x81b6ccc
+ 81b7d1e:	a0 d6       	mov.l	0x81b7fa0,r6   ; "project_mostdev_collect_videosink_startvideograbbing"
+ 81b7d20:	a0 d7       	mov.l	0x81b7fa4,r7   ; "Start Video Grabbing. param = ESink [HU=0x01; RSE_left=0x02; RSE_right=0x03]"
+ 81b7d22:	0b 41       	jsr	@r1
+ 81b7d24:	09 00       	nop	
+ 81b7d26:	88 28       	tst	r8,r8
+ 81b7d28:	25 8d       	bt.s	0x81b7d76
+ 81b7d2a:	d0 3c       	cmp/eq	r13,r12
+ 81b7d2c:	95 d1       	mov.l	0x81b7f84,r1   ; text? 0x8072ac0
+ 81b7d2e:	9e d4       	mov.l	0x81b7fa8,r4   ; data
+ 81b7d30:	9e d5       	mov.l	0x81b7fac,r5   ; text? 0x81b6c68
+ 81b7d32:	9f d6       	mov.l	0x81b7fb0,r6   ; "project_mostdev_collect_videosink_stopvideograbbing"
+ 81b7d34:	9f d7       	mov.l	0x81b7fb4,r7   ; "Stop Video Grabbing. param = ESink [HU=0x01; RSE_left=0x02; RSE_right=0x03]"
+ 81b7d36:	0b 41       	jsr	@r1
+ 81b7d38:	09 00       	nop	
+ 81b7d3a:	88 28       	tst	r8,r8
+ 81b7d3c:	1b 8d       	bt.s	0x81b7d76
+ 81b7d3e:	d0 3c       	cmp/eq	r13,r12
+ 81b7d40:	90 d1       	mov.l	0x81b7f84,r1   ; text? 0x8072ac0
+ 81b7d42:	9d d4       	mov.l	0x81b7fb8,r4   ; data
+ 81b7d44:	9d d5       	mov.l	0x81b7fbc,r5   ; text? 0x81b6be4
+ 81b7d46:	9e d6       	mov.l	0x81b7fc0,r6   ; "project_mostdev_collect_videosink_setbrightness"
+ 81b7d48:	9e d7       	mov.l	0x81b7fc4,r7   ; "Set brightness(sink (1 = CiC), contrast = 0...100)"
+ 81b7d4a:	0b 41       	jsr	@r1
+ 81b7d4c:	09 00       	nop	
+ 81b7d4e:	88 28       	tst	r8,r8
+ 81b7d50:	11 8d       	bt.s	0x81b7d76
+ 81b7d52:	d0 3c       	cmp/eq	r13,r12
+ 81b7d54:	9c d1       	mov.l	0x81b7fc8,r1   ; text? 0x807203c
+ 81b7d56:	9d d4       	mov.l	0x81b7fcc,r4   ; data
+ 81b7d58:	97 d5       	mov.l	0x81b7fb8,r5   ; data
+ 81b7d5a:	9d d6       	mov.l	0x81b7fd0,r6   ; "brightness"
+ 81b7d5c:	0b 41       	jsr	@r1
+ 81b7d5e:	01 e7       	mov	#1,r7
+ 81b7d60:	88 28       	tst	r8,r8
+ 81b7d62:	08 8d       	bt.s	0x81b7d76
+ 81b7d64:	d0 3c       	cmp/eq	r13,r12
+ 81b7d66:	87 d1       	mov.l	0x81b7f84,r1   ; text? 0x8072ac0
+ 81b7d68:	9a d4       	mov.l	0x81b7fd4,r4   ; data
+ 81b7d6a:	9b d5       	mov.l	0x81b7fd8,r5   ; text? 0x81b6b60
+ 81b7d6c:	9b d6       	mov.l	0x81b7fdc,r6   ; "project_mostdev_collect_videosink_setcontrast"
+ 81b7d6e:	9c d7       	mov.l	0x81b7fe0,r7   ; "Set contrast(sink (1 = CiC), contrast = 0...100)"
+ 81b7d70:	0b 41       	jsr	@r1
+ 81b7d72:	09 00       	nop	
+ 81b7d74:	d0 3c       	cmp/eq	r13,r12
+ 81b7d76:	b3 60       	mov	r11,r0
+ 81b7d78:	29 09       	movt	r9
+ 81b7d7a:	01 88       	cmp/eq	#1,r0
+ 81b7d7c:	29 08       	movt	r8
+ 81b7d7e:	99 28       	and	r9,r8
+ 81b7d80:	88 28       	tst	r8,r8
+ 81b7d82:	1a 8d       	bt.s	0x81b7dba
+ 81b7d84:	b8 2b       	tst	r11,r11
+ 81b7d86:	90 d1       	mov.l	0x81b7fc8,r1   ; text? 0x807203c
+ 81b7d88:	96 d4       	mov.l	0x81b7fe4,r4   ; data
+ 81b7d8a:	92 d5       	mov.l	0x81b7fd4,r5   ; data
+ 81b7d8c:	96 d6       	mov.l	0x81b7fe8,r6   ; "contrast"
+ 81b7d8e:	0b 41       	jsr	@r1
+ 81b7d90:	01 e7       	mov	#1,r7
+ 81b7d92:	88 28       	tst	r8,r8
+ 81b7d94:	11 8d       	bt.s	0x81b7dba
+ 81b7d96:	b8 2b       	tst	r11,r11
+ 81b7d98:	7a d1       	mov.l	0x81b7f84,r1   ; text? 0x8072ac0
+ 81b7d9a:	94 d4       	mov.l	0x81b7fec,r4   ; data
+ 81b7d9c:	94 d5       	mov.l	0x81b7ff0,r5   ; text? 0x81b6ab4
+ 81b7d9e:	95 d6       	mov.l	0x81b7ff4,r6   ; "project_mostdev_collect_videosink_videoviewport"
+ 81b7da0:	95 d7       	mov.l	0x81b7ff8,r7   ; "Set additive Video Viewport offsets(xoffsetoffset, yoffsetoffset)"
+ 81b7da2:	0b 41       	jsr	@r1
+ 81b7da4:	09 00       	nop	
+ 81b7da6:	88 28       	tst	r8,r8
+ 81b7da8:	07 8d       	bt.s	0x81b7dba
+ 81b7daa:	b8 2b       	tst	r11,r11
+ 81b7dac:	86 d1       	mov.l	0x81b7fc8,r1   ; text? 0x807203c
+ 81b7dae:	93 d4       	mov.l	0x81b7ffc,r4   ; data
+ 81b7db0:	8e d5       	mov.l	0x81b7fec,r5   ; data
+ 81b7db2:	93 d6       	mov.l	0x81b8000,r6   ; "yoffsetoffset"
+ 81b7db4:	0b 41       	jsr	@r1
+ 81b7db6:	01 e7       	mov	#1,r7
+ 81b7db8:	b8 2b       	tst	r11,r11
+ 81b7dba:	93 68       	mov	r9,r8
+ 81b7dbc:	29 0a       	movt	r10
+ 81b7dbe:	a9 28       	and	r10,r8
+ 81b7dc0:	88 28       	tst	r8,r8
+ 81b7dc2:	2f 8d       	bt.s	0x81b7e24
+ 81b7dc4:	d0 3c       	cmp/eq	r13,r12
+ 81b7dc6:	8f d1       	mov.l	0x81b8004,r1   ; text? 0x80720c8
+ 81b7dc8:	8c d4       	mov.l	0x81b7ffc,r4   ; data
+ 81b7dca:	0b 41       	jsr	@r1
+ 81b7dcc:	09 00       	nop	
+ 81b7dce:	88 28       	tst	r8,r8
+ 81b7dd0:	28 8d       	bt.s	0x81b7e24
+ 81b7dd2:	d0 3c       	cmp/eq	r13,r12
+ 81b7dd4:	8c d1       	mov.l	0x81b8008,r1   ; text? 0x8072bf4
+ 81b7dd6:	85 d4       	mov.l	0x81b7fec,r4   ; data
+ 81b7dd8:	0b 41       	jsr	@r1
+ 81b7dda:	09 00       	nop	
+ 81b7ddc:	88 28       	tst	r8,r8
+ 81b7dde:	21 8d       	bt.s	0x81b7e24
+ 81b7de0:	d0 3c       	cmp/eq	r13,r12
+ 81b7de2:	88 d1       	mov.l	0x81b8004,r1   ; text? 0x80720c8
+ 81b7de4:	7f d4       	mov.l	0x81b7fe4,r4   ; data
+ 81b7de6:	0b 41       	jsr	@r1
+ 81b7de8:	09 00       	nop	
+ 81b7dea:	88 28       	tst	r8,r8
+ 81b7dec:	1a 8d       	bt.s	0x81b7e24
+ 81b7dee:	d0 3c       	cmp/eq	r13,r12
+ 81b7df0:	85 d1       	mov.l	0x81b8008,r1   ; text? 0x8072bf4
+ 81b7df2:	78 d4       	mov.l	0x81b7fd4,r4   ; data
+ 81b7df4:	0b 41       	jsr	@r1
+ 81b7df6:	09 00       	nop	
+ 81b7df8:	88 28       	tst	r8,r8
+ 81b7dfa:	13 8d       	bt.s	0x81b7e24
+ 81b7dfc:	d0 3c       	cmp/eq	r13,r12
+ 81b7dfe:	81 d1       	mov.l	0x81b8004,r1   ; text? 0x80720c8
+ 81b7e00:	72 d4       	mov.l	0x81b7fcc,r4   ; data
+ 81b7e02:	0b 41       	jsr	@r1
+ 81b7e04:	09 00       	nop	
+ 81b7e06:	88 28       	tst	r8,r8
+ 81b7e08:	0c 8d       	bt.s	0x81b7e24
+ 81b7e0a:	d0 3c       	cmp/eq	r13,r12
+ 81b7e0c:	7e d1       	mov.l	0x81b8008,r1   ; text? 0x8072bf4
+ 81b7e0e:	6a d4       	mov.l	0x81b7fb8,r4   ; data

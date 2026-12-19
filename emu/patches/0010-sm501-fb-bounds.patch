@@ -1,0 +1,29 @@
+Subject: [PATCH 10/10] sm501: do not abort when the guest programs a frame buffer larger than local memory
+
+sm501_update_display() trusted the guest-programmed panel/CRT frame buffer
+address and size: offset + width*height*bpp beyond local memory (8 MB here)
+reached memory_region_snapshot_and_clear_dirty() and ended in
+"Bad ram offset" -> abort() of the whole emulator (found in emu M3a when a
+guest bug programmed a 4096-wide, absurd-stride mode).  A guest must not be
+able to kill QEMU: log LOG_GUEST_ERROR ("-d guest_errors") and skip the
+update instead.
+
+---
+--- a/hw/display/sm501.c
++++ b/hw/display/sm501.c
+@@ -1837,6 +1837,15 @@
+ 
+     /* draw each line according to conditions */
+     offset = get_fb_addr(s, crt);
++    if ((uint64_t)offset + (uint64_t)width * height * src_bpp >
++        memory_region_size(&s->local_mem_region)) {
++        /* guest programmed a frame buffer that does not fit in local memory */
++        qemu_log_mask(LOG_GUEST_ERROR, "sm501: frame buffer 0x%" PRIx64
++                      " + %dx%dx%d exceeds local memory (0x%" PRIx64 ")\n",
++                      (uint64_t)offset, width, height, src_bpp,
++                      (uint64_t)memory_region_size(&s->local_mem_region));
++        return true;
++    }
+     snap = memory_region_snapshot_and_clear_dirty(&s->local_mem_region,
+               offset, width * height * src_bpp, DIRTY_MEMORY_VGA);
+     for (y = 0; y < height; y++, offset += width * src_bpp) {

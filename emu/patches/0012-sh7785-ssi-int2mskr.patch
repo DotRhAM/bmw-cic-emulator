@@ -1,0 +1,18 @@
+Subject: [PATCH 12] sh7785: INT2MSKR/INT2A0 bit order of SSI0 and SSI1
+
+INT2MSKR (and INT2MSKCR, INT2A0, INT2A1) bit 26 is SSI channel 1 and bit 25
+is SSI channel 0 (SH7785 Hardware Manual REJ09B0261, tables 10.6, 10.8, 10.9,
+10.10, PDF pp. 334-345). The table in sh7785.c had them the other way round.
+Plain diff -u against the tree after 0011; apply with patch -p1.
+
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -195,7 +195,7 @@
+ 
+ #define INT2MSKR_IDX 3
+     { 0xffd40038, 0xffd4003c, 32, /* INT2MSKR / INT2MSKCR */
+-      { 0, 0, 0, GDTA, DU, SSI0, SSI1, GPIO,
++      { 0, 0, 0, GDTA, DU, SSI1, SSI0, GPIO,
+         FLCTL, MMCIF, HSPI, SIOF, PCIC5, PCIINTD, PCIINTC, PCIINTB,
+         PCIINTA, PCISERR, HAC1, HAC0, DMAC1, DMAC0, HUDI, WDT,
+         SCIF5, SCIF4, SCIF3, SCIF2, SCIF1, SCIF0, TMU345, TMU012 } },

@@ -1,0 +1,150 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+0808cb90 <.data>:
+ 808cb90:	06 8d       	bt.s	0x808cba0
+ 808cb92:	44 e4       	mov	#68,r4
+ 808cb94:	05 d5       	mov.l	0x808cbac,r5	! 0x83b13bc   ; "HBMutexAccessQNX.cpp"
+ 808cb96:	06 d1       	mov.l	0x808cbb0,r1	! 0x807c050   ; text? 0x807c050
+ 808cb98:	e3 6f       	mov	r14,r15
+ 808cb9a:	26 4f       	lds.l	@r15+,pr
+ 808cb9c:	2b 41       	jmp	@r1
+ 808cb9e:	f6 6e       	mov.l	@r15+,r14
+ 808cba0:	e3 6f       	mov	r14,r15
+ 808cba2:	26 4f       	lds.l	@r15+,pr
+ 808cba4:	0b 00       	rts	
+ 808cba6:	f6 6e       	mov.l	@r15+,r14
+ 808cba8:	44 77       	add	#68,r7
+ 808cbaa:	04 08       	mov.b	r0,@(r0,r8)
+ 808cbac:	bc 13       	mov.l	r11,@(48,r3)
+ 808cbae:	3b 08       	.word 0x083b
+ 808cbb0:	50 c0       	mov.b	r0,@(80,gbr)
+ 808cbb2:	07 08       	mul.l	r0,r8
+ 808cbb4:	86 2f       	mov.l	r8,@-r15
+ 808cbb6:	96 2f       	mov.l	r9,@-r15
+ 808cbb8:	43 69       	mov	r4,r9
+ 808cbba:	a6 2f       	mov.l	r10,@-r15
+ 808cbbc:	b6 2f       	mov.l	r11,@-r15
+ 808cbbe:	53 6b       	mov	r5,r11
+ 808cbc0:	c6 2f       	mov.l	r12,@-r15
+ 808cbc2:	e6 2f       	mov.l	r14,@-r15
+ 808cbc4:	22 4f       	sts.l	pr,@-r15
+ 808cbc6:	45 d0       	mov.l	0x808ccdc,r0   ; IMPORT sigfillset
+ 808cbc8:	ac 7f       	add	#-84,r15
+ 808cbca:	f3 6e       	mov	r15,r14
+ 808cbcc:	e3 64       	mov	r14,r4
+ 808cbce:	0b 40       	jsr	@r0
+ 808cbd0:	44 74       	add	#68,r4
+ 808cbd2:	08 20       	tst	r0,r0
+ 808cbd4:	72 8f       	bf.s	0x808ccbc
+ 808cbd6:	e3 64       	mov	r14,r4
+ 808cbd8:	41 d0       	mov.l	0x808cce0,r0   ; IMPORT sigemptyset
+ 808cbda:	0b 40       	jsr	@r0
+ 808cbdc:	4c 74       	add	#76,r4
+ 808cbde:	08 20       	tst	r0,r0
+ 808cbe0:	6c 8b       	bf	0x808ccbc
+ 808cbe2:	fc 7f       	add	#-4,r15
+ 808cbe4:	3f dc       	mov.l	0x808cce4,r12   ; IMPORT SignalProcmask_r
+ 808cbe6:	e3 61       	mov	r14,r1
+ 808cbe8:	4c 71       	add	#76,r1
+ 808cbea:	12 2f       	mov.l	r1,@r15
+ 808cbec:	00 e4       	mov	#0,r4
+ 808cbee:	00 e5       	mov	#0,r5
+ 808cbf0:	00 e6       	mov	#0,r6
+ 808cbf2:	e3 67       	mov	r14,r7
+ 808cbf4:	0b 4c       	jsr	@r12
+ 808cbf6:	44 77       	add	#68,r7
+ 808cbf8:	08 20       	tst	r0,r0
+ 808cbfa:	5f 8f       	bf.s	0x808ccbc
+ 808cbfc:	04 7f       	add	#4,r15
+ 808cbfe:	3a d0       	mov.l	0x808cce8,r0   ; IMPORT getpid
+ 808cc00:	0b 40       	jsr	@r0
+ 808cc02:	11 e8       	mov	#17,r8
+ 808cc04:	03 6a       	mov	r0,r10
+ 808cc06:	92 60       	mov.l	@r9,r0
+ 808cc08:	ff 88       	cmp/eq	#-1,r0
+ 808cc0a:	21 8b       	bf	0x808cc50
+ 808cc0c:	37 d0       	mov.l	0x808ccec,r0   ; text? 0x807467c
+ 808cc0e:	01 e5       	mov	#1,r5
+ 808cc10:	37 d4       	mov.l	0x808ccf0,r4   ; data
+ 808cc12:	0b 40       	jsr	@r0
+ 808cc14:	00 e8       	mov	#0,r8
+ 808cc16:	03 67       	mov	r0,r7
+ 808cc18:	36 d0       	mov.l	0x808ccf4,r0   ; IMPORT sprintf
+ 808cc1a:	e3 64       	mov	r14,r4
+ 808cc1c:	36 d5       	mov.l	0x808ccf8,r5   ; "/HarmanBecker.MoCCAV2.%d.%d"
+ 808cc1e:	0b 40       	jsr	@r0
+ 808cc20:	a3 66       	mov	r10,r6
+ 808cc22:	36 d0       	mov.l	0x808ccfc,r0   ; IMPORT shm_open
+ 808cc24:	58 95       	mov.w	0x808ccd8,r5
+ 808cc26:	58 96       	mov.w	0x808ccda,r6
+ 808cc28:	0b 40       	jsr	@r0
+ 808cc2a:	e3 64       	mov	r14,r4
+ 808cc2c:	ff 88       	cmp/eq	#-1,r0
+ 808cc2e:	04 8f       	bf.s	0x808cc3a
+ 808cc30:	02 29       	mov.l	r0,@r9
+ 808cc32:	33 d0       	mov.l	0x808cd00,r0   ; text? 0x8077fe8
+ 808cc34:	0b 40       	jsr	@r0
+ 808cc36:	09 00       	nop	
+ 808cc38:	03 68       	mov	r0,r8
+ 808cc3a:	92 60       	mov.l	@r9,r0
+ 808cc3c:	ff 88       	cmp/eq	#-1,r0
+ 808cc3e:	29 01       	movt	r1
+ 808cc40:	83 60       	mov	r8,r0
+ 808cc42:	11 88       	cmp/eq	#17,r0
+ 808cc44:	29 02       	movt	r2
+ 808cc46:	29 21       	and	r2,r1
+ 808cc48:	18 21       	tst	r1,r1
+ 808cc4a:	df 8b       	bf	0x808cc0c
+ 808cc4c:	92 60       	mov.l	@r9,r0
+ 808cc4e:	ff 88       	cmp/eq	#-1,r0
+ 808cc50:	0b 8d       	bt.s	0x808cc6a
+ 808cc52:	88 28       	tst	r8,r8
+ 808cc54:	2b d0       	mov.l	0x808cd04,r0   ; IMPORT shm_unlink
+ 808cc56:	0b 40       	jsr	@r0
+ 808cc58:	e3 64       	mov	r14,r4
+ 808cc5a:	ff 88       	cmp/eq	#-1,r0
+ 808cc5c:	05 8f       	bf.s	0x808cc6a
+ 808cc5e:	88 28       	tst	r8,r8
+ 808cc60:	27 d0       	mov.l	0x808cd00,r0   ; text? 0x8077fe8
+ 808cc62:	0b 40       	jsr	@r0
+ 808cc64:	09 00       	nop	
+ 808cc66:	03 68       	mov	r0,r8
+ 808cc68:	88 28       	tst	r8,r8
+ 808cc6a:	18 8f       	bf.s	0x808cc9e
+ 808cc6c:	01 e5       	mov	#1,r5
+ 808cc6e:	26 d8       	mov.l	0x808cd08,r8   ; IMPORT fcntl
+ 808cc70:	0b 48       	jsr	@r8
+ 808cc72:	92 64       	mov.l	@r9,r4
+ 808cc74:	11 40       	cmp/pz	r0
+ 808cc76:	0d 8f       	bf.s	0x808cc94
+ 808cc78:	fe e1       	mov	#-2,r1
+ 808cc7a:	03 66       	mov	r0,r6
+ 808cc7c:	92 64       	mov.l	@r9,r4
+ 808cc7e:	02 e5       	mov	#2,r5
+ 808cc80:	0b 48       	jsr	@r8
+ 808cc82:	19 26       	and	r1,r6
+ 808cc84:	ff 88       	cmp/eq	#-1,r0
+ 808cc86:	05 8d       	bt.s	0x808cc94
+ 808cc88:	b3 65       	mov	r11,r5
+ 808cc8a:	20 d0       	mov.l	0x808cd0c,r0   ; IMPORT ftruncate
+ 808cc8c:	0b 40       	jsr	@r0
+ 808cc8e:	92 64       	mov.l	@r9,r4
+ 808cc90:	08 20       	tst	r0,r0
+ 808cc92:	09 89       	bt	0x808cca8
+ 808cc94:	1a d0       	mov.l	0x808cd00,r0   ; text? 0x8077fe8
+ 808cc96:	0b 40       	jsr	@r0
+ 808cc98:	09 00       	nop	
+ 808cc9a:	08 20       	tst	r0,r0
+ 808cc9c:	04 89       	bt	0x808cca8
+ 808cc9e:	1c d0       	mov.l	0x808cd10,r0   ; IMPORT close
+ 808cca0:	0b 40       	jsr	@r0
+ 808cca2:	92 64       	mov.l	@r9,r4
+ 808cca4:	ff e1       	mov	#-1,r1
+ 808cca6:	12 29       	mov.l	r1,@r9
+ 808cca8:	fc 7f       	add	#-4,r15
+ 808ccaa:	00 e1       	mov	#0,r1
+ 808ccac:	00 e4       	mov	#0,r4
+ 808ccae:	12 2f       	mov.l	r1,@r15

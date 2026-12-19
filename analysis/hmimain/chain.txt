@@ -1,0 +1,1214 @@
+### chain.txt - annotated disassembly excerpts for docs/HMIMAIN-CLIENT-IDIOM.md
+### regenerate: python3 dis.py <start> <end>   (see analysis/hmimain/README.md)
+
+---- CSvcFunctionProxy::sendMsg -> node vtable slot4 (jsr @r0 at 0x8d1b8c2)  [0x8d1b858..0x8d1b900]
+08d1b858:  mov.l	r8,@-r15
+08d1b85a:  mov.l	r9,@-r15
+08d1b85c:  mov.l	r12,@-r15
+08d1b85e:  mov.l	r14,@-r15
+08d1b860:  fmov	fr12,@-r15
+08d1b862:  sts.l	pr,@-r15
+08d1b864:  mova	0x8d1b900,r0
+08d1b866:  mov.l	0x8d1b900,r12
+08d1b868:  add	r0,r12
+08d1b86a:  add	#-4,r15
+08d1b86c:  mov	r15,r14
+08d1b86e:  mov	r4,r8
+08d1b870:  mov	r5,r9
+08d1b872:  mov	r14,r4
+08d1b874:  mov.l	0x8d1b904,r0
+08d1b876:  mov.l	0x8d1b908,r1
+08d1b878:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseC1EPK17tagOTF_ScopeEntry
+08d1b87a:  mov.l	@(r0,r12),r5  => slot __OTFHmiServices_CSvcFunctionProxy_sendMsg
+08d1b87c:  mov.l	@(20,r8),r1
+08d1b87e:  tst	r1,r1
+08d1b880:  bf.s	0x8d1b8b0
+08d1b882:  mov	r12,r4
+08d1b884:  mov.l	0x8d1b90c,r1
+08d1b886:  add	r1,r4
+08d1b888:  mov.l	0x8d1b910,r1
+08d1b88a:  mov	r12,r5
+08d1b88c:  add	r1,r5
+08d1b88e:  mov.w	0x8d1b8fe,r6	! 0x1b4
+08d1b890:  mov.l	0x8d1b914,r1
+08d1b892:  bsrf	r1  => CALL 0x08d76490
+08d1b894:  mov	#0,r7
+08d1b896:  mov	r8,r4
+08d1b898:  mov	#4,r5
+08d1b89a:  mov.l	0x8d1b918,r1
+08d1b89c:  bsrf	r1  => CALL 0x08d1a704
+08d1b89e:  mov	#0,r6
+08d1b8a0:  lds	r0,fpul
+08d1b8a2:  fsts	fpul,fr12
+08d1b8a4:  mov.l	0x8d1b91c,r1
+08d1b8a6:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseD1Ev
+08d1b8a8:  mov	r14,r4
+08d1b8aa:  flds	fr12,fpul
+08d1b8ac:  bra	0x8d1b8ec
+08d1b8ae:  sts	fpul,r0
+08d1b8b0:  mov.l	@(20,r8),r4
+08d1b8b2:  mov	r4,r1
+08d1b8b4:  add	#64,r1
+08d1b8b6:  mov.l	@(24,r1),r0
+08d1b8b8:  cmp/eq	#2,r0
+08d1b8ba:  bf.s	0x8d1b8d6
+08d1b8bc:  mov	#24,r5
+08d1b8be:  mov.l	@r4,r1
+08d1b8c0:  mov.l	@(24,r1),r0
+08d1b8c2:  jsr	@r0
+08d1b8c4:  mov	r9,r5
+08d1b8c6:  lds	r0,fpul
+08d1b8c8:  fsts	fpul,fr12
+08d1b8ca:  mov.l	0x8d1b920,r1
+08d1b8cc:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseD1Ev
+08d1b8ce:  mov	r14,r4
+08d1b8d0:  flds	fr12,fpul
+08d1b8d2:  bra	0x8d1b8ec
+08d1b8d4:  sts	fpul,r0
+08d1b8d6:  mov	r9,r4
+08d1b8d8:  mov.l	0x8d1b924,r1
+08d1b8da:  bsrf	r1  => CALL 0x08d1ef68
+08d1b8dc:  mov	#0,r6
+08d1b8de:  lds	r0,fpul
+08d1b8e0:  fsts	fpul,fr12
+08d1b8e2:  mov.l	0x8d1b928,r1
+08d1b8e4:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseD1Ev
+08d1b8e6:  mov	r14,r4
+08d1b8e8:  flds	fr12,fpul
+08d1b8ea:  sts	fpul,r0
+08d1b8ec:  add	#4,r14
+08d1b8ee:  mov	r14,r15
+08d1b8f0:  lds.l	@r15+,pr
+08d1b8f2:  fmov	@r15+,fr12
+08d1b8f4:  mov.l	@r15+,r14
+08d1b8f6:  mov.l	@r15+,r12
+08d1b8f8:  mov.l	@r15+,r9
+08d1b8fa:  rts
+08d1b8fc:  mov.l	@r15+,r8
+08d1b8fe:  mov.b	r11,@(r0,r1)
+
+---- sendMsg tail: state check + jsr slot4, else 0x8d1ef68  [0x8d1b8b0..0x8d1b8d6]
+08d1b8b0:  mov.l	@(20,r8),r4
+08d1b8b2:  mov	r4,r1
+08d1b8b4:  add	#64,r1
+08d1b8b6:  mov.l	@(24,r1),r0
+08d1b8b8:  cmp/eq	#2,r0
+08d1b8ba:  bf.s	0x8d1b8d6
+08d1b8bc:  mov	#24,r5
+08d1b8be:  mov.l	@r4,r1
+08d1b8c0:  mov.l	@(24,r1),r0
+08d1b8c2:  jsr	@r0
+08d1b8c4:  mov	r9,r5
+08d1b8c6:  lds	r0,fpul
+08d1b8c8:  fsts	fpul,fr12
+08d1b8ca:  mov.l	0x8d1b920,r1
+08d1b8cc:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseD1Ev
+08d1b8ce:  mov	r14,r4
+08d1b8d0:  flds	fr12,fpul
+08d1b8d2:  bra	0x8d1b8ec
+08d1b8d4:  sts	fpul,r0
+
+---- CLocalCommAdapter vtable slot4 thunk (this+80)  [0x8e5eee4..0x8e5ef40]
+08e5eee4:  mov.l	r12,@-r15
+08e5eee6:  mov.l	r14,@-r15
+08e5eee8:  sts.l	pr,@-r15
+08e5eeea:  mova	0x8e5ef04,r0
+08e5eeec:  mov.l	0x8e5ef04,r12	! 0x401e90
+08e5eeee:  add	r0,r12
+08e5eef0:  mov	r15,r14
+08e5eef2:  add	#80,r4
+08e5eef4:  mov.l	0x8e5ef08,r1	! 0xa06
+08e5eef6:  bsrf	r1  => CALL 0x08e5f900
+08e5eef8:  extu.w	r5,r5
+08e5eefa:  mov	r14,r15
+08e5eefc:  lds.l	@r15+,pr
+08e5eefe:  mov.l	@r15+,r14
+08e5ef00:  rts
+08e5ef02:  mov.l	@r15+,r12
+08e5ef04:  mov.l	r9,@(0,r14)
+08e5ef06:  .word 0x0040
+08e5ef08:  mov.l	r0,@(r0,r10)
+08e5ef0a:  .word 0x0000
+08e5ef0c:  mov.l	r12,@-r15
+08e5ef0e:  mov.l	r14,@-r15
+08e5ef10:  sts.l	pr,@-r15
+08e5ef12:  mova	0x8e5ef2c,r0
+08e5ef14:  mov.l	0x8e5ef2c,r12	! 0x401e68
+08e5ef16:  add	r0,r12
+08e5ef18:  mov	r15,r14
+08e5ef1a:  add	#80,r4
+08e5ef1c:  mov.l	0x8e5ef30,r1	! 0x12ae
+08e5ef1e:  bsrf	r1  => CALL 0x08e601d0
+08e5ef20:  extu.w	r5,r5
+08e5ef22:  mov	r14,r15
+08e5ef24:  lds.l	@r15+,pr
+08e5ef26:  mov.l	@r15+,r14
+08e5ef28:  rts
+08e5ef2a:  mov.l	@r15+,r12
+08e5ef2c:  mov.l	r6,@(32,r14)
+08e5ef2e:  .word 0x0040
+08e5ef30:  mov.l	r10,@(56,r2)
+08e5ef32:  .word 0x0000
+08e5ef34:  mov.l	r14,@-r15
+08e5ef36:  sts.l	pr,@-r15
+08e5ef38:  mov	r15,r14
+08e5ef3a:  mov	#1,r0
+08e5ef3c:  mov	r14,r15
+08e5ef3e:  lds.l	@r15+,pr
+
+---- CLocalCommAdapter slot4 body: CSvcStream + fill  [0x8e5f900..0x8e5f950]
+08e5f900:  mov.l	r8,@-r15
+08e5f902:  mov.l	r9,@-r15
+08e5f904:  mov.l	r10,@-r15
+08e5f906:  mov.l	r11,@-r15
+08e5f908:  mov.l	r12,@-r15
+08e5f90a:  mov.l	r14,@-r15
+08e5f90c:  fmov	fr12,@-r15
+08e5f90e:  sts.l	pr,@-r15
+08e5f910:  mova	0x8e5f968,r0
+08e5f912:  mov.l	0x8e5f968,r12
+08e5f914:  add	r0,r12
+08e5f916:  add	#-24,r15
+08e5f918:  mov	r15,r14
+08e5f91a:  mov	r4,r9
+08e5f91c:  mov	r5,r10
+08e5f91e:  mov	r6,r11
+08e5f920:  mov	r7,r8
+08e5f922:  mov.l	0x8e5f96c,r1
+08e5f924:  bsrf	r1  => CALL 0x08d2b3f0
+08e5f926:  mov	r14,r4
+08e5f928:  mov	r8,r4
+08e5f92a:  mov	r14,r5
+08e5f92c:  mov	#1,r6
+08e5f92e:  mov.l	0x8e5f970,r1
+08e5f930:  bsrf	r1  => CALL 0x08f3c668
+08e5f932:  mov	#0,r7
+08e5f934:  add	#-4,r15
+08e5f936:  mov.l	r8,@r15
+08e5f938:  mov	r9,r4
+08e5f93a:  mov	r10,r5
+08e5f93c:  mov	r11,r6
+08e5f93e:  mov.l	0x8e5f974,r1
+08e5f940:  bsrf	r1  => CALL 0x08e5f97c
+08e5f942:  mov	r14,r7
+08e5f944:  lds	r0,fpul
+08e5f946:  fsts	fpul,fr12
+08e5f948:  mov.l	0x8e5f978,r1
+08e5f94a:  bsrf	r1  => CALL 0x081f4848
+08e5f94c:  mov	r14,r4
+08e5f94e:  flds	fr12,fpul
+
+---- CLocalCommAdapter: Parcel(const uchar*,uint) @0x8e5fa72, Message(uint,Parcel&) @0x8e5fa80, setMap @0x8e5fa88  [0x8e5f97c..0x8e5faa0]
+08e5f97c:  mov.l	r8,@-r15
+08e5f97e:  mov.l	r9,@-r15
+08e5f980:  mov.l	r10,@-r15
+08e5f982:  mov.l	r11,@-r15
+08e5f984:  mov.l	r12,@-r15
+08e5f986:  mov.l	r13,@-r15
+08e5f988:  mov.l	r14,@-r15
+08e5f98a:  fmov	fr12,@-r15
+08e5f98c:  sts.l	pr,@-r15
+08e5f98e:  mova	0x8e5fab0,r0
+08e5f990:  mov.l	0x8e5fab0,r12
+08e5f992:  add	r0,r12
+08e5f994:  mov.w	0x8e5faa6,r1
+08e5f996:  sub	r1,r15
+08e5f998:  mov	r15,r14
+08e5f99a:  mov	r4,r11
+08e5f99c:  mov	r5,r9
+08e5f99e:  mov	r6,r10
+08e5f9a0:  mov	r7,r13
+08e5f9a2:  mov	r14,r4
+08e5f9a4:  mov.l	0x8e5fab4,r0
+08e5f9a6:  bsrf	r0  => CALL _ZN3bmw3MapIjNS_7VariantEEC1Ei
+08e5f9a8:  mov	#10,r5
+08e5f9aa:  mov.w	0x8e5faa8,r0
+08e5f9ac:  mov.l	@(r0,r14),r4
+08e5f9ae:  mov.l	0x8e5fab8,r2
+08e5f9b0:  bsrf	r2  => CALL 0x08f3d15c
+08e5f9b2:  mov	r14,r5
+08e5f9b4:  mov	r10,r0
+08e5f9b6:  cmp/eq	#4,r0
+08e5f9b8:  bt	0x8e5f9be
+08e5f9ba:  bra	0x8e5fbc4
+08e5f9bc:  cmp/eq	#3,r0
+08e5f9be:  mov	r14,r10
+08e5f9c0:  add	#24,r10
+08e5f9c2:  mov.l	0x8e5fabc,r1
+08e5f9c4:  bsrf	r1  => CALL 0x081f98f8
+08e5f9c6:  mov	r10,r4
+08e5f9c8:  mov	r13,r4
+08e5f9ca:  mov	#0,r5
+08e5f9cc:  mov.l	0x8e5fac0,r2
+08e5f9ce:  bsrf	r2  => CALL 0x08d73f50
+08e5f9d0:  mov	#0,r6
+08e5f9d2:  mov.w	0x8e5faaa,r1
+08e5f9d4:  mov	r14,r5
+08e5f9d6:  add	r1,r5
+08e5f9d8:  mov.l	0x8e5fac4,r1
+08e5f9da:  bsrf	r1  => CALL _Z10readUInt32P10IHmiStreamRj
+08e5f9dc:  mov	r13,r4
+08e5f9de:  tst	r0,r0
+08e5f9e0:  bf.s	0x8e5fa30
+08e5f9e2:  mov	r14,r8
+08e5f9e4:  add	#28,r8
+08e5f9e6:  mov.l	0x8e5fac8,r2
+08e5f9e8:  bsrf	r2  => CALL _ZN3bmw11BasicStringItEC1Ev
+08e5f9ea:  mov	r8,r4
+08e5f9ec:  mov.l	0x8e5facc,r1
+08e5f9ee:  mov	r12,r5
+08e5f9f0:  add	r1,r5
+08e5f9f2:  mov.l	0x8e5fad0,r1
+08e5f9f4:  bsrf	r1  => CALL _ZN3bmw13formatWStringERNS_11BasicStringItEEPKcz
+08e5f9f6:  mov	r8,r4
+08e5f9f8:  mov	r14,r0
+08e5f9fa:  add	#32,r0
+08e5f9fc:  mov.w	0x8e5faac,r2
+08e5f9fe:  add	r14,r2
+08e5fa00:  mov.l	r0,@(40,r2)
+08e5fa02:  mov	r0,r2
+08e5fa04:  mov.l	0x8e5fad4,r0
+08e5fa06:  bsrf	r0  => CALL _ZN3bmw8toStringERKNS_11BasicStringItEE
+08e5fa08:  mov	r8,r4
+08e5fa0a:  mov.w	0x8e5faae,r0
+08e5fa0c:  mov.l	0x8e5fad8,r2
+08e5fa0e:  bsrf	r2  => CALL 0x08e5bc64
+08e5fa10:  mov.l	@(r0,r14),r4
+08e5fa12:  mov.w	0x8e5faae,r0
+08e5fa14:  mov.l	0x8e5fadc,r1
+08e5fa16:  bsrf	r1  => CALL _ZN3bmw11BasicStringIcED1Ev
+08e5fa18:  mov.l	@(r0,r14),r4
+08e5fa1a:  mov.l	0x8e5fae0,r2
+08e5fa1c:  bsrf	r2  => CALL _ZN3bmw11BasicStringItED1Ev
+08e5fa1e:  mov	r8,r4
+08e5fa20:  mov.l	0x8e5fae4,r0
+08e5fa22:  bsrf	r0  => CALL 0x081f9430
+08e5fa24:  mov	r10,r4
+08e5fa26:  mov.l	0x8e5fae8,r1
+08e5fa28:  bsrf	r1  => CALL _ZN3bmw3MapIjNS_7VariantEED1Ev
+08e5fa2a:  mov	r14,r4
+08e5fa2c:  bra	0x8e60168
+08e5fa2e:  mov	#0,r0
+08e5fa30:  add	#32,r8
+08e5fa32:  mov	r14,r4
+08e5fa34:  mov.l	0x8e5faec,r2
+08e5fa36:  bsrf	r2  => CALL 0x081fdebc
+08e5fa38:  add	#24,r4
+08e5fa3a:  mov	r0,r5
+08e5fa3c:  mov.l	0x8e5faf0,r0
+08e5fa3e:  bsrf	r0  => CALL _ZN3bmw11BasicStringItEC1EPKt
+08e5fa40:  mov	r8,r4
+08e5fa42:  mov	r14,r2
+08e5fa44:  add	#28,r2
+08e5fa46:  mov.l	0x8e5faf4,r1
+08e5fa48:  bsrf	r1  => CALL _ZN3bmw8toStringERKNS_11BasicStringItEE
+08e5fa4a:  mov	r8,r4
+08e5fa4c:  mov.l	0x8e5faf8,r2
+08e5fa4e:  bsrf	r2  => CALL _ZN3bmw11BasicStringItED1Ev
+08e5fa50:  mov	r8,r4
+08e5fa52:  mov	r11,r1
+08e5fa54:  add	#64,r1
+08e5fa56:  mov.l	@(20,r1),r1
+08e5fa58:  tst	r1,r1
+08e5fa5a:  bt.s	0x8e5fb14
+08e5fa5c:  mov	r14,r6
+08e5fa5e:  mov.l	@(12,r13),r8
+08e5fa60:  mov	r14,r10
+08e5fa62:  add	#36,r10
+08e5fa64:  mov.l	@r13,r1
+08e5fa66:  mov.l	@(24,r1),r0
+08e5fa68:  jsr	@r0
+08e5fa6a:  mov	r13,r4
+08e5fa6c:  mov	r10,r4
+08e5fa6e:  mov	r0,r5
+08e5fa70:  mov.l	0x8e5fafc,r0
+08e5fa72:  bsrf	r0  => CALL _ZN3bmw6ParcelC1EPKhj
+08e5fa74:  mov	r8,r6
+08e5fa76:  mov	r14,r8
+08e5fa78:  add	#56,r8
+08e5fa7a:  mov	r8,r4
+08e5fa7c:  mov.l	0x8e5fb00,r5
+08e5fa7e:  mov.l	0x8e5fb04,r1
+08e5fa80:  bsrf	r1  => CALL _ZN3bmw7MessageC1EjRKNS_6ParcelE
+08e5fa82:  mov	r10,r6
+08e5fa84:  mov	r8,r4
+08e5fa86:  mov.l	0x8e5fb08,r2
+08e5fa88:  bsrf	r2  => CALL _ZN3bmw7Message6setMapERKNS_3MapIjNS_7VariantEEE
+08e5fa8a:  mov	r14,r5
+08e5fa8c:  mov.l	@(4,r11),r4
+08e5fa8e:  mov.l	@r4,r1
+08e5fa90:  mov.l	@(32,r1),r1
+08e5fa92:  jsr	@r1
+08e5fa94:  mov	r8,r5
+08e5fa96:  mov.l	0x8e5fb0c,r0
+08e5fa98:  bsrf	r0  => CALL _ZN3bmw7MessageD1Ev
+08e5fa9a:  mov	r8,r4
+08e5fa9c:  mov.l	0x8e5fb10,r1
+08e5fa9e:  bsrf	r1  => CALL _ZN3bmw6VectorIhED1Ev
+
+---- CLocalCommAdapter vtable slot9: Parcel()+writeUInt16+writeData, Message(0x40000000) @0x8e5f0c0, setDoneCallback @0x8e5f0fc, post slot6 @0x8e5f10a  [0x8e5efec..0x8e5f140]
+08e5efec:  mov.l	r8,@-r15
+08e5efee:  mov.l	r9,@-r15
+08e5eff0:  mov.l	r10,@-r15
+08e5eff2:  mov.l	r11,@-r15
+08e5eff4:  mov.l	r12,@-r15
+08e5eff6:  mov.l	r13,@-r15
+08e5eff8:  mov.l	r14,@-r15
+08e5effa:  sts.l	pr,@-r15
+08e5effc:  mova	0x8e5f1b0,r0
+08e5effe:  mov.l	0x8e5f1b0,r12
+08e5f000:  add	r0,r12
+08e5f002:  add	#-72,r15
+08e5f004:  add	#-72,r15
+08e5f006:  mov	r15,r14
+08e5f008:  mov	r4,r10
+08e5f00a:  mov	r5,r11
+08e5f00c:  mov	r6,r13
+08e5f00e:  mov	r14,r4
+08e5f010:  mov.l	0x8e5f1b4,r0
+08e5f012:  mov.l	0x8e5f1b8,r1
+08e5f014:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseC1EPK17tagOTF_ScopeEntry
+08e5f016:  mov.l	@(r0,r12),r5  => slot __OTFHmiGen_CLocalCommAdapter_onCallAction
+08e5f018:  mov	r10,r2
+08e5f01a:  add	#80,r2
+08e5f01c:  mov	r2,r1
+08e5f01e:  add	#64,r1
+08e5f020:  mov.l	@(16,r1),r1
+08e5f022:  tst	r1,r1
+08e5f024:  bf	0x8e5f02a
+08e5f026:  bra	0x8e5f24a
+08e5f028:  mov	r10,r4
+08e5f02a:  mov.l	@(4,r2),r1
+08e5f02c:  tst	r1,r1
+08e5f02e:  bf.s	0x8e5f048
+08e5f030:  mov	r14,r8
+08e5f032:  mov.l	0x8e5f1bc,r1
+08e5f034:  mov	r12,r4
+08e5f036:  add	r1,r4
+08e5f038:  mov.l	0x8e5f1c0,r1
+08e5f03a:  mov	r12,r5
+08e5f03c:  add	r1,r5
+08e5f03e:  mov.w	0x8e5f1aa,r6
+08e5f040:  mov.l	0x8e5f1c4,r1
+08e5f042:  bsrf	r1  => CALL __assert
+08e5f044:  mov	#0,r7
+08e5f046:  mov	r14,r8
+08e5f048:  add	#4,r8
+08e5f04a:  mov.l	0x8e5f1c8,r1
+08e5f04c:  bsrf	r1  => CALL 0x08d2b3f0
+08e5f04e:  mov	r8,r4
+08e5f050:  mov	r13,r4
+08e5f052:  mov	r8,r5
+08e5f054:  mov	#0,r6
+08e5f056:  mov.l	0x8e5f1cc,r1
+08e5f058:  bsrf	r1  => CALL 0x08f3c668
+08e5f05a:  mov	#0,r7
+08e5f05c:  mov	r10,r2
+08e5f05e:  add	#80,r2
+08e5f060:  mov	r2,r1
+08e5f062:  add	#64,r1
+08e5f064:  mov.l	@(20,r1),r1
+08e5f066:  tst	r1,r1
+08e5f068:  bf	0x8e5f06e
+08e5f06a:  bra	0x8e5f15c
+08e5f06c:  mov.l	@(16,r14),r1
+08e5f06e:  mov.l	@(4,r2),r1
+08e5f070:  tst	r1,r1
+08e5f072:  bf.s	0x8e5f08c
+08e5f074:  mov	r14,r8
+08e5f076:  mov.l	0x8e5f1bc,r1
+08e5f078:  mov	r12,r4
+08e5f07a:  add	r1,r4
+08e5f07c:  mov.l	0x8e5f1c0,r1
+08e5f07e:  mov	r12,r5
+08e5f080:  add	r1,r5
+08e5f082:  mov.w	0x8e5f1ac,r6
+08e5f084:  mov.l	0x8e5f1d0,r1
+08e5f086:  bsrf	r1  => CALL __assert
+08e5f088:  mov	#0,r7
+08e5f08a:  mov	r14,r8
+08e5f08c:  add	#28,r8
+08e5f08e:  mov.l	0x8e5f1d4,r1
+08e5f090:  bsrf	r1  => CALL _ZN3bmw6ParcelC1Ev
+08e5f092:  mov	r8,r4
+08e5f094:  mov	r8,r4
+08e5f096:  mov.l	0x8e5f1d8,r1
+08e5f098:  bsrf	r1  => CALL _ZN3bmw6Parcel11writeUInt16Et
+08e5f09a:  extu.w	r11,r5
+08e5f09c:  mov.l	@(16,r14),r1
+08e5f09e:  tst	r1,r1
+08e5f0a0:  bt.s	0x8e5f0aa
+08e5f0a2:  mov	#0,r5
+08e5f0a4:  mov	r14,r1
+08e5f0a6:  add	#4,r1
+08e5f0a8:  mov.l	@(4,r1),r5
+08e5f0aa:  mov	r14,r8
+08e5f0ac:  add	#28,r8
+08e5f0ae:  mov	r8,r4
+08e5f0b0:  mov.l	0x8e5f1dc,r1
+08e5f0b2:  bsrf	r1  => CALL _ZN3bmw6Parcel9writeDataEPKhj
+08e5f0b4:  mov.l	@(16,r14),r6
+08e5f0b6:  mov	r14,r9
+08e5f0b8:  add	#48,r9
+08e5f0ba:  mov	r9,r4
+08e5f0bc:  mov.l	0x8e5f1e0,r5
+08e5f0be:  mov.l	0x8e5f1e4,r1
+08e5f0c0:  bsrf	r1  => CALL _ZN3bmw7MessageC1EjRKNS_6ParcelE
+08e5f0c2:  mov	r8,r6
+08e5f0c4:  add	#92,r8
+08e5f0c6:  mov	r8,r4
+08e5f0c8:  mov.l	0x8e5f1e8,r1
+08e5f0ca:  bsrf	r1  => CALL _ZN3bmw3MapIjNS_7VariantEEC1Ei
+08e5f0cc:  mov	#10,r5
+08e5f0ce:  mov	r13,r4
+08e5f0d0:  mov.l	0x8e5f1ec,r1
+08e5f0d2:  bsrf	r1  => CALL 0x08f3d15c
+08e5f0d4:  mov	r8,r5
+08e5f0d6:  mov	r9,r4
+08e5f0d8:  mov.l	0x8e5f1f0,r1
+08e5f0da:  bsrf	r1  => CALL _ZN3bmw7Message6setMapERKNS_3MapIjNS_7VariantEEE
+08e5f0dc:  mov	r8,r5
+08e5f0de:  mov.l	0x8e5f1f4,r0
+08e5f0e0:  mov.l	@(r0,r12),r5  => slot _ZN17CLocalCommAdapter10ackCommandEttt
+08e5f0e2:  mov	#0,r6
+08e5f0e4:  add	#-8,r15
+08e5f0e6:  mov	#0,r1
+08e5f0e8:  mov.l	r1,@r15
+08e5f0ea:  extu.w	r11,r1
+08e5f0ec:  mov.l	r1,@(4,r15)
+08e5f0ee:  mov	r10,r4
+08e5f0f0:  mov.l	0x8e5f1f8,r1
+08e5f0f2:  bsrf	r1  => CALL 0x08e5f30c
+08e5f0f4:  mov	#0,r7
+08e5f0f6:  add	#8,r15
+08e5f0f8:  mov	r9,r4
+08e5f0fa:  mov.l	0x8e5f1fc,r1
+08e5f0fc:  bsrf	r1  => CALL _ZN3bmw7Message15setDoneCallbackEPNS_8RunnableE
+08e5f0fe:  mov	r0,r5
+08e5f100:  mov	r10,r1
+08e5f102:  add	#80,r1
+08e5f104:  mov.l	@(4,r1),r4
+08e5f106:  mov.l	@r4,r1
+08e5f108:  mov.l	@(32,r1),r1
+08e5f10a:  jsr	@r1
+08e5f10c:  mov	r9,r5
+08e5f10e:  mov.l	0x8e5f200,r1
+08e5f110:  bsrf	r1  => CALL 0x081f517c
+08e5f112:  mov	r14,r4
+08e5f114:  add	#20,r0
+08e5f116:  mov.b	@r0,r0
+08e5f118:  shlr2	r0
+08e5f11a:  and	#1,r0
+08e5f11c:  tst	r0,r0
+08e5f11e:  bt	0x8e5f132
+08e5f120:  mov.l	0x8e5f204,r1
+08e5f122:  bsrf	r1  => CALL 0x081f3cb4
+08e5f124:  mov	r14,r4
+08e5f126:  mov.l	0x8e5f208,r1
+08e5f128:  mov	r12,r5
+08e5f12a:  add	r1,r5
+08e5f12c:  mov.l	0x8e5f20c,r1
+08e5f12e:  bsrf	r1  => CALL OTF_trace
+08e5f130:  mov	r0,r4
+08e5f132:  mov	r14,r4
+08e5f134:  mov.l	0x8e5f210,r1
+08e5f136:  bsrf	r1  => CALL _ZN3bmw3MapIjNS_7VariantEED1Ev
+08e5f138:  add	#120,r4
+08e5f13a:  mov	r14,r4
+08e5f13c:  mov.l	0x8e5f214,r1
+08e5f13e:  bsrf	r1  => CALL _ZN3bmw7MessageD1Ev
+
+---- CLocalCommAdapter vtable slot10 (returns 1)  [0x8e5f2d0..0x8e5f2e0]
+08e5f2d0:  mov.l	r14,@-r15
+08e5f2d2:  sts.l	pr,@-r15
+08e5f2d4:  mov	r15,r14
+08e5f2d6:  mov	#1,r0
+08e5f2d8:  mov	r14,r15
+08e5f2da:  lds.l	@r15+,pr
+08e5f2dc:  rts
+08e5f2de:  mov.l	@r15+,r14
+
+---- CSvcFunctionProxy::notificationRetry (writes 0x3e80 = 16000 ms at this+108)  [0x8d1bb84..0x8d1bbf0]
+08d1bb84:  mov.l	r8,@-r15
+08d1bb86:  mov.l	r12,@-r15
+08d1bb88:  mov.l	r14,@-r15
+08d1bb8a:  sts.l	pr,@-r15
+08d1bb8c:  mova	0x8d1bbc0,r0
+08d1bb8e:  mov.l	0x8d1bbc0,r12	! 0x5451d4
+08d1bb90:  add	r0,r12
+08d1bb92:  mov	r15,r14
+08d1bb94:  mov	r4,r8
+08d1bb96:  mov.l	0x8d1bbc4,r1	! 0xfffffa24
+08d1bb98:  bsrf	r1  => CALL 0x08d1b5c0
+08d1bb9a:  add	#80,r4
+08d1bb9c:  tst	r0,r0
+08d1bb9e:  bt.s	0x8d1bbb0
+08d1bba0:  mov	r8,r2
+08d1bba2:  add	#64,r2
+08d1bba4:  mov.w	0x8d1bbbc,r1	! 0x3e80
+08d1bba6:  mov.l	r1,@(44,r2)
+08d1bba8:  mov.l	@r8,r1
+08d1bbaa:  mov.l	@(52,r1),r0
+08d1bbac:  jsr	@r0
+08d1bbae:  mov	r8,r4
+08d1bbb0:  mov	r14,r15
+08d1bbb2:  lds.l	@r15+,pr
+08d1bbb4:  mov.l	@r15+,r14
+08d1bbb6:  mov.l	@r15+,r12
+08d1bbb8:  rts
+08d1bbba:  mov.l	@r15+,r8
+08d1bbbc:  cmp/eq	r8,r14
+08d1bbbe:  nop
+08d1bbc0:  mov.l	@(16,r13),r1
+08d1bbc2:  mov.b	r5,@(r0,r0)
+08d1bbc4:  fcmp/eq	fr2,fr10
+08d1bbc6:  .word 0xffff
+08d1bbc8:  mov.l	r12,@-r15
+08d1bbca:  mov.l	r14,@-r15
+08d1bbcc:  sts.l	pr,@-r15
+08d1bbce:  mova	0x8d1bbe8,r0
+08d1bbd0:  mov.l	0x8d1bbe8,r12	! 0x5451ac
+08d1bbd2:  add	r0,r12
+08d1bbd4:  mov	r15,r14
+08d1bbd6:  mov.l	0x8d1bbec,r1	! 0xfffff544
+08d1bbd8:  bsrf	r1  => CALL 0x08d1b120
+08d1bbda:  mov	#0,r5
+08d1bbdc:  mov	r14,r15
+08d1bbde:  lds.l	@r15+,pr
+08d1bbe0:  mov.l	@r15+,r14
+08d1bbe2:  rts
+08d1bbe4:  mov.l	@r15+,r12
+08d1bbe6:  nop
+08d1bbe8:  mov.l	@(48,r10),r1
+08d1bbea:  mov.b	r5,@(r0,r0)
+08d1bbec:  fcmp/eq	fr4,fr5
+08d1bbee:  .word 0xffff
+
+---- CSvcFunctionProxy::onNotificationTimeout  [0x8d1bbf0..0x8d1bcc0]
+08d1bbf0:  mov.l	r8,@-r15
+08d1bbf2:  mov.l	r9,@-r15
+08d1bbf4:  mov.l	r10,@-r15
+08d1bbf6:  mov.l	r11,@-r15
+08d1bbf8:  mov.l	r12,@-r15
+08d1bbfa:  mov.l	r14,@-r15
+08d1bbfc:  sts.l	pr,@-r15
+08d1bbfe:  mova	0x8d1bce4,r0
+08d1bc00:  mov.l	0x8d1bce4,r12
+08d1bc02:  add	r0,r12
+08d1bc04:  add	#-4,r15
+08d1bc06:  mov	r15,r14
+08d1bc08:  mov	r4,r11
+08d1bc0a:  mov	r14,r4
+08d1bc0c:  mov.l	0x8d1bce8,r0
+08d1bc0e:  mov.l	0x8d1bcec,r1
+08d1bc10:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseC1EPK17tagOTF_ScopeEntry
+08d1bc12:  mov.l	@(r0,r12),r5  => slot __OTFHmiServices_CSvcFunctionProxy_notificationRetry
+08d1bc14:  mov	r11,r2
+08d1bc16:  add	#64,r2
+08d1bc18:  mov	#-1,r1
+08d1bc1a:  mov.l	r1,@(40,r2)
+08d1bc1c:  mov	r11,r4
+08d1bc1e:  mov.l	0x8d1bcf0,r1
+08d1bc20:  bsrf	r1  => CALL 0x08d1b5c0
+08d1bc22:  add	#80,r4
+08d1bc24:  tst	r0,r0
+08d1bc26:  bt	0x8d1bcc8
+08d1bc28:  mov.l	@(20,r11),r1
+08d1bc2a:  tst	r1,r1
+08d1bc2c:  bf.s	0x8d1bc58
+08d1bc2e:  add	#64,r1
+08d1bc30:  mov.l	0x8d1bcf4,r1
+08d1bc32:  mov	r12,r4
+08d1bc34:  add	r1,r4
+08d1bc36:  mov.l	0x8d1bcf8,r1
+08d1bc38:  mov	r12,r5
+08d1bc3a:  add	r1,r5
+08d1bc3c:  mov.w	0x8d1bce2,r6
+08d1bc3e:  mov.l	0x8d1bcfc,r1
+08d1bc40:  bsrf	r1  => CALL 0x08d76490
+08d1bc42:  mov	#0,r7
+08d1bc44:  mov	r11,r4
+08d1bc46:  mov	#4,r5
+08d1bc48:  mov.l	0x8d1bd00,r1
+08d1bc4a:  bsrf	r1  => CALL 0x08d1a704
+08d1bc4c:  mov	#0,r6
+08d1bc4e:  mov.l	0x8d1bd04,r1
+08d1bc50:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseD1Ev
+08d1bc52:  mov	r14,r4
+08d1bc54:  bra	0x8d1bcd0
+08d1bc56:  add	#4,r14
+08d1bc58:  mov.l	@(24,r1),r0
+08d1bc5a:  cmp/eq	#2,r0
+08d1bc5c:  bf	0x8d1bcc8
+08d1bc5e:  mov.l	0x8d1bd08,r1
+08d1bc60:  bsrf	r1  => CALL 0x08d1b26c
+08d1bc62:  mov	r11,r4
+08d1bc64:  tst	r0,r0
+08d1bc66:  bf	0x8d1bcc8
+08d1bc68:  mov.l	0x8d1bd0c,r1
+08d1bc6a:  bsrf	r1  => CALL 0x081f517c
+08d1bc6c:  mov	r14,r4
+08d1bc6e:  add	#20,r0
+08d1bc70:  mov.b	@r0,r0
+08d1bc72:  shlr2	r0
+08d1bc74:  and	#1,r0
+08d1bc76:  tst	r0,r0
+08d1bc78:  bt	0x8d1bcae
+08d1bc7a:  mov.l	@(20,r11),r1
+08d1bc7c:  mov	r1,r2
+08d1bc7e:  add	#58,r2
+08d1bc80:  mov.b	@r2,r10
+08d1bc82:  extu.b	r10,r10
+08d1bc84:  add	#59,r1
+08d1bc86:  mov.b	@r1,r9
+08d1bc88:  extu.b	r9,r9
+08d1bc8a:  mov	r11,r1
+08d1bc8c:  add	#28,r1
+08d1bc8e:  mov.w	@r1,r8
+08d1bc90:  extu.w	r8,r8
+08d1bc92:  add	#-4,r15
+08d1bc94:  mov.l	0x8d1bd10,r1
+08d1bc96:  bsrf	r1  => CALL 0x081f3cb4
+08d1bc98:  mov	r14,r4
+08d1bc9a:  mov.l	r8,@r15
+08d1bc9c:  mov	r0,r4
+08d1bc9e:  mov.l	0x8d1bd14,r1
+08d1bca0:  mov	r12,r5
+08d1bca2:  add	r1,r5
+08d1bca4:  mov	r10,r6
+08d1bca6:  mov.l	0x8d1bd18,r1
+08d1bca8:  bsrf	r1  => CALL OTF_trace
+08d1bcaa:  mov	r9,r7
+08d1bcac:  add	#4,r15
+08d1bcae:  mov.l	@r11,r1
+08d1bcb0:  mov.l	@(48,r1),r1
+08d1bcb2:  jsr	@r1  => CALL 0xff4d5e44
+08d1bcb4:  mov	r11,r4
+08d1bcb6:  mov	r11,r2
+08d1bcb8:  add	#64,r2
+08d1bcba:  mov.l	@(44,r2),r3
+08d1bcbc:  mov.l	0x8d1bd1c,r1
+08d1bcbe:  cmp/hi	r1,r3
+
+---- CSvcNotificationEventHandler::onNotificationEvent (dynamic_cast to CSvcNotificationEvent)  [0x8d246f8..0x8d24750]
+08d246f8:  mov.l	r12,@-r15
+08d246fa:  mov.l	r14,@-r15
+08d246fc:  sts.l	pr,@-r15
+08d246fe:  mova	0x8d24730,r0
+08d24700:  mov.l	0x8d24730,r12	! 0x53c664
+08d24702:  add	r0,r12
+08d24704:  mov	r15,r14
+08d24706:  mov	r5,r4
+08d24708:  tst	r5,r5
+08d2470a:  bt.s	0x8d2471c
+08d2470c:  mov	#0,r0
+08d2470e:  mov.l	0x8d24734,r0	! 0x1014
+08d24710:  mov.l	@(r0,r12),r5  => slot _ZTI9CHmiEvent
+08d24712:  mov.l	0x8d24738,r0	! 0x5858
+08d24714:  mov.l	@(r0,r12),r6  => slot _ZTI21CSvcNotificationEvent
+08d24716:  mov.l	0x8d2473c,r1	! 0xff4cf23c
+08d24718:  bsrf	r1  => CALL __dynamic_cast
+08d2471a:  mov	#0,r7
+08d2471c:  tst	r0,r0
+08d2471e:  bt	0x8d24726
+08d24720:  mov.l	0x8d24740,r1	! 0x2f2
+08d24722:  bsrf	r1  => CALL 0x08d24a18
+08d24724:  mov	r0,r4
+08d24726:  mov	r14,r15
+08d24728:  lds.l	@r15+,pr
+08d2472a:  mov.l	@r15+,r14
+08d2472c:  rts
+08d2472e:  mov.l	@r15+,r12
+08d24730:  mov.l	@(400,gbr),r0
+08d24732:  .word 0x0053
+08d24734:  mov.l	r1,@(16,r0)
+08d24736:  .word 0x0000
+08d24738:  mov.l	@(32,r5),r8
+08d2473a:  .word 0x0000
+08d2473c:  fmov	fr3,fr2
+08d2473e:  fmov	fr4,fr15
+08d24740:  stc	r7_bank,r2
+08d24742:  .word 0x0000
+08d24744:  mov.l	r8,@-r15
+08d24746:  mov.l	r12,@-r15
+08d24748:  mov.l	r14,@-r15
+08d2474a:  sts.l	pr,@-r15
+08d2474c:  mova	0x8d24778,r0
+08d2474e:  mov.l	0x8d24778,r12
+
+---- COSSocket::openServer (socket() @0x8d6d3ba, setsockopt @0x8d6d2a6)  [0x8d6d268..0x8d6d300]
+08d6d268:  mov.l	r8,@-r15
+08d6d26a:  mov.l	r9,@-r15
+08d6d26c:  mov.l	r10,@-r15
+08d6d26e:  mov.l	r11,@-r15
+08d6d270:  mov.l	r12,@-r15
+08d6d272:  mov.l	r14,@-r15
+08d6d274:  sts.l	pr,@-r15
+08d6d276:  mova	0x8d6d2fc,r0
+08d6d278:  mov.l	0x8d6d2fc,r12	! 0x4f3a98
+08d6d27a:  add	r0,r12
+08d6d27c:  add	#-4,r15
+08d6d27e:  mov	r15,r14
+08d6d280:  mov	r4,r9
+08d6d282:  mov	r5,r11
+08d6d284:  mov	r6,r10
+08d6d286:  mov	#1,r8
+08d6d288:  mov	r7,r5
+08d6d28a:  mov	#0,r6
+08d6d28c:  mov.l	0x8d6d300,r1
+08d6d28e:  bsrf	r1  => CALL 0x08d6d37c
+08d6d290:  mov	#2,r7
+08d6d292:  tst	r0,r0
+08d6d294:  bt	0x8d6d2d4
+08d6d296:  mov.l	r8,@r14
+08d6d298:  add	#-4,r15
+08d6d29a:  mov.l	@(4,r9),r4
+08d6d29c:  mov	#4,r1
+08d6d29e:  mov.l	r1,@r15
+08d6d2a0:  mov.l	0x8d6d304,r5
+08d6d2a2:  mov.w	0x8d6d2f8,r6	! 0x200
+08d6d2a4:  mov.l	0x8d6d308,r1
+08d6d2a6:  bsrf	r1  => CALL setsockopt
+08d6d2a8:  mov	r14,r7
+08d6d2aa:  cmp/eq	#-1,r0
+08d6d2ac:  mov	#-1,r1
+08d6d2ae:  negc	r1,r0
+08d6d2b0:  tst	r0,r0
+08d6d2b2:  subc	r1,r1
+08d6d2b4:  not	r1,r1
+08d6d2b6:  and	r1,r8
+08d6d2b8:  mov.l	@(32,r14),r1
+08d6d2ba:  tst	r1,r1
+08d6d2bc:  bt.s	0x8d6d2d6
+08d6d2be:  add	#4,r15
+08d6d2c0:  mov	r9,r4
+08d6d2c2:  mov	r10,r5
+08d6d2c4:  mov.l	0x8d6d30c,r1
+08d6d2c6:  bsrf	r1  => CALL 0x08d6d414
+08d6d2c8:  mov	r11,r6
+08d6d2ca:  tst	r0,r0
+08d6d2cc:  bf	0x8d6d2d6
+08d6d2ce:  mov	#0,r8
+08d6d2d0:  bra	0x8d6d2d8
+08d6d2d2:  tst	r8,r8
+08d6d2d4:  mov	#0,r8
+08d6d2d6:  tst	r8,r8
+08d6d2d8:  bf	0x8d6d2e2
+08d6d2da:  mov.l	@r9,r1
+08d6d2dc:  mov.l	@(12,r1),r1
+08d6d2de:  jsr	@r1
+08d6d2e0:  mov	r9,r4
+08d6d2e2:  mov	r8,r0
+08d6d2e4:  add	#4,r14
+08d6d2e6:  mov	r14,r15
+08d6d2e8:  lds.l	@r15+,pr
+08d6d2ea:  mov.l	@r15+,r14
+08d6d2ec:  mov.l	@r15+,r12
+08d6d2ee:  mov.l	@r15+,r11
+08d6d2f0:  mov.l	@r15+,r10
+08d6d2f2:  mov.l	@r15+,r9
+08d6d2f4:  rts
+08d6d2f6:  mov.l	@r15+,r8
+08d6d2f8:  .word 0x0200
+08d6d2fa:  nop
+08d6d2fc:  sub	r9,r10
+08d6d2fe:  mac.l	@r4+,@r0+
+
+---- COSSocket::bind: sockaddr_in built, htons(port) with port as parameter  [0x8d6d414..0x8d6d4d0]
+08d6d414:  mov.l	r8,@-r15
+08d6d416:  mov.l	r9,@-r15
+08d6d418:  mov.l	r10,@-r15
+08d6d41a:  mov.l	r12,@-r15
+08d6d41c:  mov.l	r14,@-r15
+08d6d41e:  sts.l	pr,@-r15
+08d6d420:  mova	0x8d6d4a4,r0
+08d6d422:  mov.l	0x8d6d4a4,r12	! 0x4f38f0
+08d6d424:  add	r0,r12
+08d6d426:  add	#-16,r15
+08d6d428:  mov	r15,r14
+08d6d42a:  mov	r4,r10
+08d6d42c:  mov	r5,r9
+08d6d42e:  mov	r6,r8
+08d6d430:  mov	r14,r4
+08d6d432:  mov	#0,r5
+08d6d434:  mov.l	0x8d6d4a8,r1	! 0xff4856e6
+08d6d436:  bsrf	r1  => CALL memset
+08d6d438:  mov	#16,r6
+08d6d43a:  mov	#2,r1
+08d6d43c:  mov	r14,r2
+08d6d43e:  add	#1,r2
+08d6d440:  mov.b	r1,@r2
+08d6d442:  mov.l	0x8d6d4ac,r1	! 0xff499544
+08d6d444:  bsrf	r1  => CALL 0x0820698c
+08d6d446:  mov	r8,r4
+08d6d448:  tst	r0,r0
+08d6d44a:  bt	0x8d6d456
+08d6d44c:  mov.l	0x8d6d4b0,r1	! 0xff485316
+08d6d44e:  bsrf	r1  => CALL htonl
+08d6d450:  mov	#0,r4
+08d6d452:  bra	0x8d6d474
+08d6d454:  mov.l	r0,@(4,r14)
+08d6d456:  mov.l	0x8d6d4b4,r1	! 0xff48bf6c
+08d6d458:  bsrf	r1  => CALL 0x081f93c8
+08d6d45a:  mov	r8,r4
+08d6d45c:  mov.l	0x8d6d4b8,r1	! 0xff484d3a
+08d6d45e:  bsrf	r1  => CALL inet_addr
+08d6d460:  mov	r0,r4
+08d6d462:  cmp/eq	#-1,r0
+08d6d464:  bf	0x8d6d472
+08d6d466:  mov.l	0x8d6d4bc,r1	! 0x4bc
+08d6d468:  bsrf	r1  => CALL 0x08d6d928
+08d6d46a:  mov	r8,r4
+08d6d46c:  cmp/eq	#-1,r0
+08d6d46e:  bt.s	0x8d6d490
+08d6d470:  mov	#0,r1
+08d6d472:  mov.l	r0,@(4,r14)
+08d6d474:  mov.l	0x8d6d4c0,r1	! 0xff485d36
+08d6d476:  bsrf	r1  => CALL htons
+08d6d478:  extu.w	r9,r4
+08d6d47a:  mov	r14,r1
+08d6d47c:  add	#2,r1
+08d6d47e:  mov.w	r0,@r1
+08d6d480:  mov.l	@(4,r10),r4
+08d6d482:  mov	r14,r5
+08d6d484:  mov.l	0x8d6d4c4,r1	! 0xff483f12
+08d6d486:  bsrf	r1  => CALL bind
+08d6d488:  mov	#16,r6
+08d6d48a:  cmp/eq	#-1,r0
+08d6d48c:  mov	#-1,r1
+08d6d48e:  negc	r1,r1
+08d6d490:  mov	r1,r0
+08d6d492:  add	#16,r14
+08d6d494:  mov	r14,r15
+08d6d496:  lds.l	@r15+,pr
+08d6d498:  mov.l	@r15+,r14
+08d6d49a:  mov.l	@r15+,r12
+08d6d49c:  mov.l	@r15+,r10
+08d6d49e:  mov.l	@r15+,r9
+08d6d4a0:  rts
+08d6d4a2:  mov.l	@r15+,r8
+08d6d4a4:  cmp/eq	r15,r8
+08d6d4a6:  mac.l	@r4+,@r0+
+08d6d4a8:  mov.l	@(24,r14),r6
+08d6d4aa:  fmov	@r4,fr15
+08d6d4ac:  mov.w	0x8d6d538,r5
+08d6d4ae:  fmov	@r4+,fr15
+08d6d4b0:  mov.l	@(24,r1),r3
+08d6d4b2:  fmov	@r4,fr15
+08d6d4b4:  bsr	0x8d6d390
+08d6d4b6:  fmov	@r4,fr15
+08d6d4b8:  .word 0x4d3a
+08d6d4ba:  fmov	@r4,fr15
+08d6d4bc:  mov.b	@(r0,r11),r4
+08d6d4be:  .word 0x0000
+08d6d4c0:  mov.l	@(24,r3),r13
+08d6d4c2:  fmov	@r4,fr15
+08d6d4c4:  cmp/hs	r1,r15
+08d6d4c6:  fmov	@r4,fr15
+08d6d4c8:  mov.l	r8,@-r15
+08d6d4ca:  mov.l	r9,@-r15
+08d6d4cc:  mov.l	r12,@-r15
+08d6d4ce:  mov.l	r14,@-r15
+
+---- CA4AProxy::StartProxy (listens); OTF slot at 0x8d92528  [0x8d9250c..0x8d92560]
+08d9250c:  sts.l	pr,@-r15
+08d9250e:  mova	0x8d92718,r0
+08d92510:  mov.l	0x8d92718,r12
+08d92512:  add	r0,r12
+08d92514:  add	#-20,r15
+08d92516:  mov	r15,r14
+08d92518:  mov	r4,r11
+08d9251a:  lds	r5,fpul
+08d9251c:  fsts	fpul,fr12
+08d9251e:  mov	r6,r13
+08d92520:  mov	r14,r4
+08d92522:  mov.l	0x8d9271c,r0
+08d92524:  mov.l	0x8d92720,r1
+08d92526:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseC1EPK17tagOTF_ScopeEntry
+08d92528:  mov.l	@(r0,r12),r5  => slot __OTFA4A_A4AProxy_StartProxy
+08d9252a:  mov.l	0x8d92724,r1
+08d9252c:  bsrf	r1  => CALL 0x081f517c
+08d9252e:  mov	r14,r4
+08d92530:  add	#20,r0
+08d92532:  mov.b	@r0,r0
+08d92534:  shlr2	r0
+08d92536:  and	#1,r0
+08d92538:  tst	r0,r0
+08d9253a:  bt.s	0x8d92552
+08d9253c:  mov	r14,r8
+08d9253e:  mov.l	0x8d92728,r1
+08d92540:  bsrf	r1  => CALL 0x081f3cb4
+08d92542:  mov	r14,r4
+08d92544:  mov.l	0x8d9272c,r1
+08d92546:  mov	r12,r5
+08d92548:  add	r1,r5
+08d9254a:  mov.l	0x8d92730,r1
+08d9254c:  bsrf	r1  => CALL OTF_trace
+08d9254e:  mov	r0,r4
+08d92550:  mov	r14,r8
+08d92552:  add	#4,r8
+08d92554:  mov.l	0x8d92734,r1
+08d92556:  mov	r12,r5
+08d92558:  add	r1,r5
+08d9255a:  mov.l	0x8d92738,r1
+08d9255c:  bsrf	r1  => CALL 0x081f3e88
+08d9255e:  mov	r8,r4
+
+---- A4AProxy::CreateNewSocket -> openServer  [0x8d93e80..0x8d93ef0]
+08d93e80:  mov.l	r8,@-r15
+08d93e82:  mov.l	r9,@-r15
+08d93e84:  mov.l	r10,@-r15
+08d93e86:  mov.l	r11,@-r15
+08d93e88:  mov.l	r12,@-r15
+08d93e8a:  mov.l	r13,@-r15
+08d93e8c:  mov.l	r14,@-r15
+08d93e8e:  sts.l	pr,@-r15
+08d93e90:  mova	0x8d94018,r0
+08d93e92:  mov.l	0x8d94018,r12
+08d93e94:  add	r0,r12
+08d93e96:  add	#-12,r15
+08d93e98:  mov	r15,r14
+08d93e9a:  mov	r4,r10
+08d93e9c:  mov	r5,r9
+08d93e9e:  mov	r6,r11
+08d93ea0:  mov	r14,r4
+08d93ea2:  mov.l	0x8d9401c,r0
+08d93ea4:  mov.l	0x8d94020,r1
+08d93ea6:  bsrf	r1  => CALL _ZN15OTF_CppScopeUseC1EPK17tagOTF_ScopeEntry
+08d93ea8:  mov.l	@(r0,r12),r5  => slot __OTFA4A_A4AProxy_CreateNewSocket
+08d93eaa:  mov	r10,r4
+08d93eac:  mov.l	0x8d94024,r1
+08d93eae:  bsrf	r1  => CALL 0x08d9451c
+08d93eb0:  mov	r9,r5
+08d93eb2:  mov	#0,r1
+08d93eb4:  cmp/pz	r0
+08d93eb6:  bf.s	0x8d93ebe
+08d93eb8:  mov.l	r1,@(8,r14)
+08d93eba:  bra	0x8d93ff6
+08d93ebc:  nop
+08d93ebe:  mov.l	0x8d94028,r1
+08d93ec0:  bsrf	r1  => CALL _Znwj
+08d93ec2:  mov	#16,r4
+08d93ec4:  tst	r0,r0
+08d93ec6:  bt.s	0x8d93ed4
+08d93ec8:  mov	r0,r8
+08d93eca:  mov	r0,r4
+08d93ecc:  mov	r9,r5
+08d93ece:  mov.l	0x8d9402c,r1
+08d93ed0:  bsrf	r1  => CALL 0x08d95f50
+08d93ed2:  mov	r11,r6
+08d93ed4:  mov.l	r8,@(4,r14)
+08d93ed6:  add	#-4,r15
+08d93ed8:  mov	#0,r1
+08d93eda:  mov.l	r1,@r15
+08d93edc:  mov	r8,r4
+08d93ede:  mov.w	0x8d94012,r1
+08d93ee0:  mov	r10,r5
+08d93ee2:  add	r1,r5
+08d93ee4:  mov	r11,r6
+08d93ee6:  mov.l	0x8d94030,r1
+08d93ee8:  bsrf	r1  => CALL 0x08d6d268
+08d93eea:  mov	#1,r7
+08d93eec:  add	#4,r15
+08d93eee:  mov.l	0x8d94034,r1
+
+---- plugin-host ctor: bmw::Dispatcher(4,4) @0x8e576e6, global @0x926c71c  [0x8e57660..0x8e576f0]
+08e57660:  mov.l	r8,@-r15
+08e57662:  mov.l	r9,@-r15
+08e57664:  mov.l	r10,@-r15
+08e57666:  mov.l	r11,@-r15
+08e57668:  mov.l	r12,@-r15
+08e5766a:  mov.l	r13,@-r15
+08e5766c:  mov.l	r14,@-r15
+08e5766e:  sts.l	pr,@-r15
+08e57670:  mova	0x8e57710,r0
+08e57672:  mov.l	0x8e57710,r12
+08e57674:  add	r0,r12
+08e57676:  add	#-4,r15
+08e57678:  mov	r15,r14
+08e5767a:  mov	r4,r13
+08e5767c:  mov	r5,r10
+08e5767e:  mov	r6,r11
+08e57680:  mov.l	r7,@r14
+08e57682:  mov.l	0x8e57714,r0
+08e57684:  mov.l	@(r0,r12),r1  => slot _ZTV11CAppManager
+08e57686:  add	#8,r1
+08e57688:  mov.l	r1,@r4
+08e5768a:  mov.l	0x8e57718,r1
+08e5768c:  bsrf	r1  => CALL 0x08e58340
+08e5768e:  add	#4,r4
+08e57690:  mov	r13,r9
+08e57692:  add	#20,r9
+08e57694:  mov.l	0x8e5771c,r1
+08e57696:  bsrf	r1  => CALL _ZN3bmw11BasicStringIcEC1Ev
+08e57698:  mov	r9,r4
+08e5769a:  mov	r13,r8
+08e5769c:  add	#24,r8
+08e5769e:  mov.l	0x8e57720,r1
+08e576a0:  bsrf	r1  => CALL _ZN3bmw11BasicStringIcEC1Ev
+08e576a2:  mov	r8,r4
+08e576a4:  mov	r13,r4
+08e576a6:  mov.l	0x8e57724,r1
+08e576a8:  bsrf	r1  => CALL 0x08e5bbac
+08e576aa:  add	#32,r4
+08e576ac:  mov.l	r10,@(40,r13)
+08e576ae:  mov	#0,r1
+08e576b0:  mov.l	r1,@(44,r13)
+08e576b2:  mov.l	r11,@(48,r13)
+08e576b4:  mov	r13,r4
+08e576b6:  mov.l	0x8e57728,r1
+08e576b8:  bsrf	r1  => CALL _ZN3bmw4LockC1Ev
+08e576ba:  add	#52,r4
+08e576bc:  mov.l	0x8e5772c,r1
+08e576be:  mov	r12,r5
+08e576c0:  add	r1,r5
+08e576c2:  mov.l	0x8e57730,r1
+08e576c4:  bsrf	r1  => CALL _ZN3bmw11BasicStringIcEaSEPKc
+08e576c6:  mov	r8,r4
+08e576c8:  mov.l	0x8e57734,r1
+08e576ca:  mov	r12,r5
+08e576cc:  add	r1,r5
+08e576ce:  mov.l	0x8e57738,r1
+08e576d0:  bsrf	r1  => CALL _ZN3bmw11BasicStringIcEaSEPKc
+08e576d2:  mov	r9,r4
+08e576d4:  mov.l	0x8e5773c,r1
+08e576d6:  bsrf	r1  => CALL _Znwj
+08e576d8:  mov	#60,r4
+08e576da:  tst	r0,r0
+08e576dc:  bt.s	0x8e576ea
+08e576de:  mov	r0,r8
+08e576e0:  mov	r0,r4
+08e576e2:  mov	#4,r5
+08e576e4:  mov.l	0x8e57740,r1
+08e576e6:  bsrf	r1  => CALL _ZN3bmw10DispatcherC1Ejj
+08e576e8:  mov	#4,r6
+08e576ea:  mov.l	r8,@(28,r13)
+08e576ec:  mov.l	@r14,r1
+08e576ee:  tst	r1,r1
+
+---- A4A_TerminalUIApp_init head (OTF slot at 0x8e2dc14)  [0x8e2dbf4..0x8e2dc30]
+08e2dbf4:  mov.l	r8,@-r15
+08e2dbf6:  mov.l	r9,@-r15
+08e2dbf8:  mov.l	r10,@-r15
+08e2dbfa:  mov.l	r11,@-r15
+08e2dbfc:  mov.l	r12,@-r15
+08e2dbfe:  mov.l	r13,@-r15
+08e2dc00:  mov.l	r14,@-r15
+08e2dc02:  sts.l	pr,@-r15
+08e2dc04:  mova	0x8e2dc5c,r0
+08e2dc06:  mov.l	0x8e2dc5c,r12
+08e2dc08:  add	r0,r12
+08e2dc0a:  mov.w	0x8e2dc52,r1
+08e2dc0c:  sub	r1,r15
+08e2dc0e:  mov	r15,r14
+08e2dc10:  mov	r4,r13
+08e2dc12:  mov.l	0x8e2dc60,r0
+08e2dc14:  mov.l	@(r0,r12),r5  => slot __OTFA4A_TerminalUIApp_init
+08e2dc16:  mov.l	0x8e2dc64,r0
+08e2dc18:  bsrf	r0  => CALL _ZN15OTF_CppScopeUseC1EPK17tagOTF_ScopeEntry
+08e2dc1a:  mov	r14,r4
+08e2dc1c:  mov.w	0x8e2dc54,r1
+08e2dc1e:  mov	r13,r8
+08e2dc20:  add	r1,r8
+08e2dc22:  mov.l	0x8e2dc68,r1
+08e2dc24:  bsrf	r1  => CALL 0x0890cf08
+08e2dc26:  nop
+08e2dc28:  mov	r0,r4
+08e2dc2a:  mov.l	0x8e2dc6c,r2
+08e2dc2c:  bsrf	r2  => CALL 0x08915214
+08e2dc2e:  mov	#12,r5
+
+---- A4A_TerminalUIApp_init: addHandlerWithMap registrations  [0x8e2d990..0x8e2da20]
+08e2d990:  mov.l	0x8e2db64,r2
+08e2d992:  bsrf	r2  => CALL 0x08e31fd4
+08e2d994:  mov	r4,r8
+08e2d996:  mov.l	r0,@r14
+08e2d998:  mov.l	r1,@(4,r14)
+08e2d99a:  mov	r8,r4
+08e2d99c:  mov	#15,r5
+08e2d99e:  mov.l	0x8e2db68,r1
+08e2d9a0:  bsrf	r1  => CALL _ZN3bmw9PluginApp17addHandlerWithMapEjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+08e2d9a2:  mov	r14,r6
+08e2d9a4:  mov.l	0x8e2db6c,r2
+08e2d9a6:  bsrf	r2  => CALL 0x08e32014
+08e2d9a8:  mov	r8,r4
+08e2d9aa:  mov.l	r0,@(8,r14)
+08e2d9ac:  mov.l	r1,@(12,r14)
+08e2d9ae:  mov	r8,r4
+08e2d9b0:  mov	#3,r5
+08e2d9b2:  mov	#7,r6
+08e2d9b4:  mov	r14,r7
+08e2d9b6:  mov.l	0x8e2db70,r1
+08e2d9b8:  bsrf	r1  => CALL _ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+08e2d9ba:  add	#8,r7
+08e2d9bc:  mov.l	0x8e2db74,r2
+08e2d9be:  bsrf	r2  => CALL 0x08e32054
+08e2d9c0:  mov	r8,r4
+08e2d9c2:  mov.l	r0,@(16,r14)
+08e2d9c4:  mov.l	r1,@(20,r14)
+08e2d9c6:  mov	r8,r4
+08e2d9c8:  mov	#3,r5
+08e2d9ca:  mov	#1,r6
+08e2d9cc:  mov	r14,r7
+08e2d9ce:  mov.l	0x8e2db78,r1
+08e2d9d0:  bsrf	r1  => CALL _ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+08e2d9d2:  add	#16,r7
+08e2d9d4:  mov.l	0x8e2db7c,r2
+08e2d9d6:  bsrf	r2  => CALL 0x08e32094
+08e2d9d8:  mov	r8,r4
+08e2d9da:  mov.l	r0,@(24,r14)
+08e2d9dc:  mov.l	r1,@(28,r14)
+08e2d9de:  mov	r8,r4
+08e2d9e0:  mov	#3,r5
+08e2d9e2:  mov	#6,r6
+08e2d9e4:  mov	r14,r7
+08e2d9e6:  mov.l	0x8e2db80,r1
+08e2d9e8:  bsrf	r1  => CALL _ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+08e2d9ea:  add	#24,r7
+08e2d9ec:  mov.l	0x8e2db84,r2
+08e2d9ee:  bsrf	r2  => CALL 0x08e320d4
+08e2d9f0:  mov	r8,r4
+08e2d9f2:  mov.l	r0,@(32,r14)
+08e2d9f4:  mov.l	r1,@(36,r14)
+08e2d9f6:  mov	r8,r4
+08e2d9f8:  mov	#3,r5
+08e2d9fa:  mov	#5,r6
+08e2d9fc:  mov	r14,r7
+08e2d9fe:  mov.l	0x8e2db88,r1
+08e2da00:  bsrf	r1  => CALL _ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+08e2da02:  add	#32,r7
+08e2da04:  mov.l	0x8e2db8c,r2
+08e2da06:  bsrf	r2  => CALL 0x08e32114
+08e2da08:  mov	r8,r4
+08e2da0a:  mov.l	r0,@(40,r14)
+08e2da0c:  mov.l	r1,@(44,r14)
+08e2da0e:  mov	r8,r4
+08e2da10:  mov	#3,r5
+08e2da12:  mov	#14,r6
+08e2da14:  mov	r14,r7
+08e2da16:  mov.l	0x8e2db90,r1
+08e2da18:  bsrf	r1  => CALL _ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE
+08e2da1a:  add	#40,r7
+08e2da1c:  mov.l	0x8e2db94,r2
+08e2da1e:  bsrf	r2  => CALL 0x08e32154
+
+---- A4A_TerminalUIApp_init: setProperty(19, 3, Parcel(true))  [0x8e2e19a..0x8e2e1c0]
+08e2e19a:  mov	r14,r8
+08e2e19c:  add	#52,r8
+08e2e19e:  mov	r8,r4
+08e2e1a0:  mov.l	0x8e2e264,r2
+08e2e1a2:  bsrf	r2  => CALL _ZN3bmw6ParcelC1Eb
+08e2e1a4:  mov	#1,r5
+08e2e1a6:  mov	r13,r4
+08e2e1a8:  mov	#19,r5
+08e2e1aa:  mov	#3,r6
+08e2e1ac:  mov.l	0x8e2e268,r1
+08e2e1ae:  bsrf	r1  => CALL _ZN3bmw9PluginApp11setPropertyEjjRKNS_6ParcelE
+08e2e1b0:  mov	r8,r7
+08e2e1b2:  mov.l	0x8e2e26c,r2
+08e2e1b4:  bsrf	r2  => CALL _ZN3bmw6VectorIhED1Ev
+08e2e1b6:  mov	r8,r4
+08e2e1b8:  mov	r8,r4
+08e2e1ba:  mov.l	0x8e2e270,r0
+08e2e1bc:  bsrf	r0  => CALL _ZN3bmw6ParcelC1Eb
+08e2e1be:  mov	#1,r5

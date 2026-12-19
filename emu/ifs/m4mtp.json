@@ -1,0 +1,164 @@
+{
+  "_comment": "M4 fake-mtp: m1 + fake-mtp server + mtp-client. Build: emu/fakes/mtp/build.sh. Then: python3 -I mkifs.py m4mtp.json out/m4mtp.ifs",
+  "image_vaddr": "0x88010000",
+  "paddr_bias": "-0x80000000",
+  "machine": 42,
+  "flags1": 1,
+  "startup": {
+    "elf": "../startup/build/startup-qemu-r2d.elf"
+  },
+  "bootargs": {
+    "argv": [
+      "startup-qemu-r2d",
+      "-v",
+      "-Nl6target"
+    ],
+    "env": []
+  },
+  "dirs": [],
+  "links": [
+    {
+      "path": "usr/lib/ldqnx.so.2",
+      "target": "/proc/boot/libc.so.2"
+    },
+    {
+      "path": "bin/sh",
+      "target": "/bin/ksh"
+    }
+  ],
+  "bootstrap": [
+    {
+      "path": "proc/boot/procnto-instr",
+      "src": "../carfs/ifs/procnto-instr",
+      "env": [
+        "PATH=/proc/boot:/bin:/usr/bin",
+        "LD_LIBRARY_PATH=/proc/boot"
+      ]
+    }
+  ],
+  "script": [
+    {
+      "type": "display_msg",
+      "msg": "CIC-EMU: procnto is up"
+    },
+    {
+      "type": "external",
+      "path": "/proc/boot/devc-sersci",
+      "argv": [
+        "devc-sersci",
+        "-e",
+        "-F",
+        "-H",
+        "-t0,48",
+        "-r60",
+        "-b57600",
+        "-c49500000/16",
+        "scif1",
+        "-e",
+        "-F",
+        "-H",
+        "-t0,48",
+        "-r60",
+        "-b57600",
+        "-c49500000/16",
+        "scif0"
+      ],
+      "env": [
+        "PATH=/proc/boot:/bin:/usr/bin",
+        "LD_LIBRARY_PATH=/proc/boot"
+      ]
+    },
+    {
+      "type": "waitfor",
+      "path": "/dev/ser1",
+      "checks": 50
+    },
+    {
+      "type": "reopen",
+      "path": "/dev/ser1",
+      "checks": 50
+    },
+    {
+      "type": "display_msg",
+      "msg": "CIC-EMU: /dev/ser1 up, starting ksh"
+    },
+    {
+      "type": "external",
+      "path": "/bin/ksh",
+      "argv": [
+        "ksh"
+      ],
+      "flags": [
+        "session"
+      ],
+      "env": [
+        "PATH=/proc/boot:/bin:/usr/bin",
+        "LD_LIBRARY_PATH=/proc/boot",
+        "TERM=vt100",
+        "HOME=/"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "proc/boot/libc.so.2",
+      "src": "../carfs/ifs/libc.so.2",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "proc/boot/devc-sersci",
+      "src": "../carfs/ifs/devc-sersci",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "bin/ksh",
+      "src": "../carfs/ifs/ksh",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "bin/echo",
+      "src": "../carfs/ifs/echo",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/pidin",
+      "src": "../carfs/ifs/pidin",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/uname",
+      "src": "../carfs/sdk-uname",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/hello",
+      "src": "../m2/build/hello",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/waitfor",
+      "src": "../carfs/ifs/waitfor",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/fake-mtp",
+      "src": "../fakes/mtp/build/fake-mtp",
+      "mode": "0o555",
+      "align": 4096
+    },
+    {
+      "path": "usr/bin/mtp-client",
+      "src": "../fakes/mtp/build/mtp-client",
+      "mode": "0o555",
+      "align": 4096
+    }
+  ]
+}

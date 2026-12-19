@@ -1,0 +1,31 @@
+libbmwqkcp.so.1: 30 named symbols, 30 shown
+  0x00001e64 OBJ   _DYNAMIC
+  0x00001f2c OBJ   _GLOBAL_OFFSET_TABLE_
+  0x00001f7c t0  __bss_start
+  0x00000860 t0  _btext
+  0x00001f7c t0  _edata
+  0x0000212c t0  _end
+  0x00000d60 FUNC  _fini
+  0x00000758 FUNC  _init
+  0x00001f7c OBJ   ext_from
+  0x00001ff0 OBJ   ext_to
+  0x00000000 FUNC UND  fclose
+  0x00000000 FUNC UND  fopen
+  0x00000000 FUNC UND  fscanf
+  0x00000000 FUNC UND  memcpy
+  0x00001fe8 OBJ   num_exts
+  0x00001e58 OBJ   optEncrypt
+  0x00001e5c OBJ   optSkipLarge
+  0x00001e54 OBJ   optx
+  0x00000b60 FUNC  parse_cmdline
+  0x00000b00 FUNC  qkcp_filedata
+  0x000009e0 FUNC  qkcp_filename
+  0x00000860 FUNC  qkcp_init
+  0x00000000 FUNC UND  sscanf
+  0x00000000 FUNC UND  strcasecmp
+  0x00000000 FUNC UND  strcpy
+  0x00000000 FUNC UND  strlen
+  0x00000000 FUNC UND  strncmp
+  0x00000000 FUNC UND  strrchr
+  0x00002059 OBJ   suffixes
+  0x00001fec OBJ   xlfile_fd

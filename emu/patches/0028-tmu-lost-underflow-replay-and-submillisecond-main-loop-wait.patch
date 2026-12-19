@@ -1,0 +1,132 @@
+--- a/hw/timer/sh_timer.c	2026-12-18 22:23:45
++++ b/hw/timer/sh_timer.c	2026-12-18 22:23:45
+@@ -44,9 +44,24 @@
+     int old_level;
+     int feat;
+     int enabled;
++    /*
++     * Underflows that happened while UNF was still pending.  Silicon cannot
++     * lose them at a 1 ms period (the guest clears UNF within microseconds),
++     * but the host can deliver two expiries of the QEMUTimer back to back
++     * (late main loop: poll() granularity, BQL held by a display update or a
++     * screendump) or the vCPU can take longer than one period to reach the
++     * handler.  A guest that counts ticks (QNX: one tick per TMU0 underflow)
++     * then runs its clock slow.  Each missed underflow is delivered again as
++     * soon as the guest clears UNF, like the lost-tick "slew" policy of the
++     * PC timers.
++     */
++    uint32_t missed;
+     qemu_irq irq;
+ } SHTimerState;
+ 
++/* at most this many underflows are replayed (bounds an interrupt burst) */
++#define SH_TIMER_MAX_MISSED 1000
++
+ /* Check all active timers, and schedule the next timer interrupt. */
+ 
+ static void sh_timer_update(SHTimerState *s)
+@@ -165,7 +180,19 @@
+         }
+         if ((value & TIMER_TCR_UNF) == 0) {
+             s->int_level = 0;
++            if (s->missed && s->enabled && (value & TIMER_TCR_UNIE)) {
++                /*
++                 * Replay one missed underflow: UNF reads as set again and the
++                 * interrupt line stays asserted, as if the counter had
++                 * underflowed right after this write.
++                 */
++                s->missed--;
++                s->int_level = 1;
++            }
+         }
++        if (!(value & TIMER_TCR_UNIE)) {
++            s->missed = 0;
++        }
+ 
+         value &= ~TIMER_TCR_UNF;
+ 
+@@ -210,6 +237,7 @@
+     ptimer_transaction_begin(s->timer);
+     if (s->enabled && !enable) {
+         ptimer_stop(s->timer);
++        s->missed = 0;
+     }
+     if (!s->enabled && enable) {
+         ptimer_run(s->timer, 0);
+@@ -221,6 +249,11 @@
+ static void sh_timer_tick(void *opaque)
+ {
+     SHTimerState *s = opaque;
++
++    if (s->enabled && s->int_level && (s->tcr & TIMER_TCR_UNIE) &&
++        s->missed < SH_TIMER_MAX_MISSED) {
++        s->missed++;
++    }
+     s->int_level = s->enabled;
+     sh_timer_update(s);
+ }
+--- a/util/qemu-timer.c	2026-12-18 22:23:45
++++ b/util/qemu-timer.c	2026-12-18 22:23:45
+@@ -343,6 +343,62 @@
+         return ppoll((struct pollfd *)fds, nfds, &ts, NULL);
+     }
+ #else
++    /*
++     * No ppoll() (macOS): g_poll() takes milliseconds and the timeout is
++     * rounded up, so a timer due in 0.2 ms fires 0.8 ms late and a guest
++     * timer with a 1 ms period (QNX tick on the SH7785 TMU) is serviced at
++     * about 0.8 of its rate.  Wait the whole milliseconds with g_poll() and
++     * the sub-millisecond rest with pselect() (nanosecond timeout) on the
++     * same descriptors, then let g_poll() report the events, so the result
++     * semantics (G_IO_HUP, G_IO_ERR, ...) are unchanged.
++     */
++    if (timeout > 0 && nfds <= FD_SETSIZE) {
++        int64_t ms = timeout / SCALE_MS, rem = timeout % SCALE_MS;
++        fd_set rfds, wfds, xfds;
++        struct timespec ts;
++        int maxfd = -1, ret;
++        guint i;
++
++        if (ms > 0) {
++            int64_t t0 = get_clock();
++
++            ret = g_poll(fds, nfds, ms > INT32_MAX ? INT32_MAX : (int)ms);
++            if (ret != 0) {
++                return ret;
++            }
++            rem = timeout - (get_clock() - t0);
++        }
++        if (rem <= 0) {
++            return 0;
++        }
++        FD_ZERO(&rfds);
++        FD_ZERO(&wfds);
++        FD_ZERO(&xfds);
++        for (i = 0; i < nfds; i++) {
++            int fd = fds[i].fd;
++
++            if (fd < 0) {
++                continue;
++            }
++            if (fd >= FD_SETSIZE) {
++                return g_poll(fds, nfds, qemu_timeout_ns_to_ms(rem));
++            }
++            if (fds[i].events & G_IO_IN) {
++                FD_SET(fd, &rfds);
++            }
++            if (fds[i].events & G_IO_OUT) {
++                FD_SET(fd, &wfds);
++            }
++            if (fds[i].events & G_IO_PRI) {
++                FD_SET(fd, &xfds);
++            }
++            maxfd = MAX(maxfd, fd);
++        }
++        ts.tv_sec = rem / NANOSECONDS_PER_SECOND;
++        ts.tv_nsec = rem % NANOSECONDS_PER_SECOND;
++        pselect(maxfd + 1, &rfds, &wfds, &xfds, &ts, NULL);
++        return g_poll(fds, nfds, 0);
++    }
+     return g_poll(fds, nfds, qemu_timeout_ns_to_ms(timeout));
+ #endif
+ }

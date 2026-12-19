@@ -1,0 +1,25 @@
+
+Dynamic segment at offset 0x33d28 contains 23 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libsocket.so.2]
+ 0x00000001 (NEEDED)                     Shared library: [libgf.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libimg.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libecpp-ne.so.4]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.2]
+ 0x0000000c (INIT)                       0x8043160
+ 0x0000000d (FINI)                       0x8063040
+ 0x00000004 (HASH)                       0x80400e8
+ 0x00000005 (STRTAB)                     0x8041624
+ 0x00000006 (SYMTAB)                     0x80407a4
+ 0x0000000a (STRSZ)                      5244 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x00000015 (DEBUG)                      0x0
+ 0x00000003 (PLTGOT)                     0x80751a4
+ 0x00000002 (PLTRELSZ)                   1368 (bytes)
+ 0x00000014 (PLTREL)                     RELA
+ 0x00000017 (JMPREL)                     0x8042c08
+ 0x00000007 (RELA)                       0x8042aa0
+ 0x00000008 (RELASZ)                     360 (bytes)
+ 0x00000009 (RELAENT)                    12 (bytes)
+ 0x00000018 (BIND_NOW)                    0x6ffffffb (FLAGS_1)                    Flags: NOW
+ 0x00000000 (NULL)                       0x0

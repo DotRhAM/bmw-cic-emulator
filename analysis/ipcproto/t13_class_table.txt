@@ -1,0 +1,38 @@
+
+/work/cr_slice.bin:     file format binary
+
+Disassembly of section .data:
+
+08396988 <.data>:
+ 8396988:	ff ff       	.word 0xffff
+ 839698a:	00 00       	.word 0x0000
+ 839698c:	fc fe       	fmov	fr15,fr14
+ 839698e:	06 08       	mov.l	r0,@(r0,r8)
+ 8396990:	24 0a       	mov.b	r2,@(r0,r10)
+ 8396992:	4f 08       	mac.l	@r4+,@r8+
+ 8396994:	20 51       	mov.l	@(0,r2),r1
+ 8396996:	4a 08       	.word 0x084a
+ 8396998:	4c 51       	mov.l	@(48,r4),r1
+ 839699a:	4a 08       	.word 0x084a
+ 839699c:	14 0a       	mov.b	r1,@(r0,r10)
+ 839699e:	4f 08       	mac.l	@r4+,@r8+
+ 83969a0:	54 51       	mov.l	@(16,r5),r1
+ 83969a2:	4a 08       	.word 0x084a
+ 83969a4:	04 0a       	mov.b	r0,@(r0,r10)
+ 83969a6:	4f 08       	mac.l	@r4+,@r8+
+ 83969a8:	68 51       	mov.l	@(32,r6),r1
+ 83969aa:	4a 08       	.word 0x084a
+ 83969ac:	f4 09       	mov.b	r15,@(r0,r9)
+ 83969ae:	4f 08       	mac.l	@r4+,@r8+
+ 83969b0:	74 51       	mov.l	@(16,r7),r1
+ 83969b2:	4a 08       	.word 0x084a
+ 83969b4:	e4 09       	mov.b	r14,@(r0,r9)
+ 83969b6:	4f 08       	mac.l	@r4+,@r8+
+ 83969b8:	84 51       	mov.l	@(16,r8),r1
+ 83969ba:	4a 08       	.word 0x084a
+ 83969bc:	d4 09       	mov.b	r13,@(r0,r9)
+ 83969be:	4f 08       	mac.l	@r4+,@r8+
+ 83969c0:	94 51       	mov.l	@(16,r9),r1
+ 83969c2:	4a 08       	.word 0x084a
+ 83969c4:	9c ff       	fmov	fr9,fr15
+ 83969c6:	06 08       	mov.l	r0,@(r0,r8)

@@ -32,6 +32,9 @@ class WdCic(Cic):
                          (b'Received first message', 'mtp_first_msg'), (b'Watchdog failure 1.', 'wd_fail1'),
                          (b'onNoClientDisconnectsUpdate', 'disconnect'), (b'performing reset', 'performing_reset')):
             if key in b and tag not in s.boots[-1]: s.boots[-1][tag] = time.time()
+    def snap_facts(s): return {'boot0': rel(s.boots[0])}        # boot snapshot: the cold boot's milestones (emu/play-notes/snapshots.md)
+    def snap_restore_facts(s, extra):
+        s.boots[0] = dict({k: s.t_start + v for k, v in extra.get('boot0', {}).items()}, power_on=s.t_start, from_snapshot=s.t_start)
     def boot_cic(s, hmiargs='', script='cic.sh', start=0):
         ok = Cic.boot_cic(s, hmiargs, script, start)
         if getattr(s.a, 'mode', '') == 'crash':     # plugin create() writes the log first thing (emu/plugin/nop.cpp)
@@ -49,11 +52,15 @@ def main():
     ap.add_argument('--ifs'); ap.add_argument('--tag', default='W1'); ap.add_argument('--secs', type=int, default=600)
     ap.add_argument('--resets', type=int, default=3); ap.add_argument('--no-hmi-watchdog', action='store_true')
     ap.add_argument('--wd-tick', type=int, default=30000); ap.add_argument('--wd-grace', type=int, default=60000)
+    ap.add_argument('--snapshot', choices=['auto', 'off', 'refresh'], default=None,
+                    help='boot snapshot for the FIRST boot (default auto for idle/suspend/kill: the subject is the reset after HMI-ready, '
+                         'which is always a real reboot; off for crash/late: their subject is the boot loop)')
     ap.add_argument('--qemu', default=os.path.join(HERE, '../qemu-build/qemu-system-sh4'))
     a = ap.parse_args()
     a.ifs = os.path.abspath(a.ifs or os.path.join(HERE, '../ifs/out', 'cic-wdplug.ifs' if a.mode == 'crash' else 'cic-wd.ifs'))
     a.qemu = os.path.abspath(a.qemu); a.out = HERE; a.tag = 'wd-' + a.tag; a.script = 'cic.sh'; a.state = None; a.hmi_wd = 'car'
     a.menu_wait = 300; a.reg_extra = []; a.aa = False; a.doomargs = ''
+    if a.snapshot is None: a.snapshot = 'off' if a.mode in ('crash', 'late') else 'auto'
     qemu_slot(4)
     emu = WdCic(a); res = {'mode': a.mode, 'ifs': os.path.basename(a.ifs), 'no_hmi_watchdog': a.no_hmi_watchdog}
     if a.mode in ('crash', 'late'): emu.rebringup_menu = False

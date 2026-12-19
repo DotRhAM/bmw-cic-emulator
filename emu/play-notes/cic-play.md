@@ -6,13 +6,15 @@ HBpersistence, equalizing, logistics) from byte copies of the dumps, a persisten
 network (netinit.sh, inetd: ftp + telnet; ssh once the installer is on the unit). Its state (flash, HDD, settings) lives in
 `emu/run/cic-state/units/car/` and survives quitting. It opens ONE QEMU window (type into it), prints the unit's forwarded ports
 (ftp/ssh/telnet/7331/console, unique per unit, up to 4 QEMUs on the Mac), the console (`nc localhost <port>`) and the control socket,
-runs the m5 `nm_bootstrap` once the menu is drawn (~1-2 min), then F1 / D starts Doom over the running HMI; Backspace quits Doom.
+runs the m5 `nm_bootstrap` once the menu is drawn (~1-2 min cold; ~1 s from a boot snapshot, below), then F1 / D starts Doom over
+the running HMI; Backspace quits Doom.
 
 | option | what |
 |---|---|
 | `--unit NAME` | another unit (own disks, own ports); `--fresh` wipes it to the factory state; `--ephemeral` = throwaway (every `--test` default) |
 | `--headless` | no window at all; drive it with the control socket |
 | `--netdelay S` | network comes up S s after the HMI launch (default 45; the car: ~24 s after HMIReady) |
+| `--snapshot auto\|off\|refresh` | boot snapshots (`emu/play-notes/snapshots.md`): auto = start from the HMI-ready snapshot of this exact configuration when one is valid, else cold boot and save one; off = always cold; refresh = cold boot and save again |
 
 **Control socket** (on by default, windowed and headless): `python3 emu/run/cic-ctl.py [--unit NAME] CMD` with `key NAME..`
 (keybridge names), `hold NAME SECS`, `rot N`, `shot NAME` (png path), `wait-quiet`, `sh CMD` (guest shell, output back),
@@ -34,6 +36,17 @@ One key event, both paths (as on the car): host key -> `/dev/ser2` frame -> `fak
 Doom pixel format: the single driver (`emu/m3`, patch 0023) converts Doom's RGBA canvas per surface type, so HMI and Doom colours are both right in this image (LEDGER B44 closed 2026-12-18). Doom starts with `DOOM_REASSERT_MS=500`.
 
 Acceptance: `./cic-play.py --test accept` (see result section below).
+
+## Boot snapshots and the test suite (2026-12-19, `emu/play-notes/snapshots.md`)
+- `./cic-play.py --test boot` is THE boot test: a cold boot from scratch (checks launch, menu, health at HMI-ready, rotate, HMI
+  watchdog heartbeat answered, HmiMain alive) that saves the snapshot every other test of that configuration starts from
+  (`var/snapshots/`, restore ~0.2 s instead of ~50-100 s). `--test boot --naa` for the native-AA image, `--test boot --netdelay 20`
+  for the installer rehearsal's configuration.
+- A unit restores only while it is pristine (new or `--fresh`, never booted); the user's unit `car` after its first session cold
+  boots (it says why). Reboots that are a test's subject (watchdog reset, settings restart, rehearsal resets) are real boots.
+- Every run with snapshots on prints `[snapshot] restore|create|cold: why`, a health line at HMI-ready (console + guest timer,
+  host pipes connected) and, at the end, heartbeats answered / watchdog failures / IOC resets since HMI-ready.
+- `python3 emu/run/suite.py` runs the whole non-phone suite that way (boot tests first, then up to 4 tests at a time).
 
 ## HMI fidelity (2026-12-18, emu/m4-notes/hmi-fidelity.md)
 - Renderer breaking after Navigation / a few screens (yellow bars, stuck frames): the driver's VRAM bump allocator never reused freed

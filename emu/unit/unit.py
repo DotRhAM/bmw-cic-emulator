@@ -101,6 +101,7 @@ class Unit:
     # ---- factory: state files from the profile ----
     def _create(s):
         fl = s.p['flash']
+        nv_existed = all(os.path.exists(s.nv[w]) for w in fl['windows'])
         for w, wd in fl['windows'].items():
             if os.path.exists(s.nv[w]): continue
             with open(s.nv[w] + '.tmp', 'wb') as o:
@@ -116,6 +117,7 @@ class Unit:
         if not os.path.exists(s.hdd) and os.path.exists(tpl):
             subprocess.run(['cp', '-c', tpl, s.hdd], check=True)                    # APFS clone: instant, sparse
             s.meta['factory_done'] = True; s.meta['hdd_from'] = 'profile factory image'
+            s.meta['pristine'] = not nv_existed     # disks exactly as the profile makes them, never booted: a boot snapshot can stand in for the boot
         if not os.path.exists(s.hdd):
             with open(s.hdd + '.tmp', 'wb') as f:
                 f.truncate(h['sectors'] * 512)                                       # sparse
@@ -172,9 +174,22 @@ class Unit:
              '-nic', 'user,model=smc91c111,net=169.254.0.0/16,host=%s,dhcpstart=169.254.199.100,%s' % (HOST_IP, fw)]
         if factory: a += ['-drive', 'if=ide,index=1,format=raw,file=%s' % s.seed]
         return a
+    # ---- boot snapshots (emu/run/snapshot.py, emu/play-notes/snapshots.md) ----
+    def snap_inputs(s):
+        """what a pristine unit of this profile looks like before its first boot (part of the snapshot key)"""
+        sys.path.insert(0, os.path.join(EMU, 'run')); import snapshot
+        fl = s.p['flash']; tpl = s.hdd_template(); st = os.stat(tpl)
+        return {'profile': s.meta['profile'], 'profile_json': open(os.path.join(s.p['_dir'], 'profile.json')).read(),
+                'flash': {img: snapshot.file_id(os.path.join(ROOT, fl['dir'], img)) for wd in fl['windows'].values() for img, _ in wd['parts']},
+                'hdd_factory': [st.st_ino, st.st_size, st.st_mtime_ns], 'factory_done': s.meta['factory_done']}
+    def snap_files(s):
+        """the unit's disk files captured with a snapshot: NV windows (mmap'ed by QEMU: plain copy), HDD (clone)"""
+        return [('nv-%s' % w, p, 'mmap') for w, p in sorted(s.nv.items())] + [('hdd', s.hdd, 'clone')]
     def start(s):
         """claim the unit for this process: port slot, pid, tripwire baseline.  Returns the ports."""
         s._check_not_running()
+        s.pristine = bool(s.meta.get('pristine')) and s.meta.get('factory_done') and os.path.exists(s.hdd_template())
+        s.meta['pristine'] = False          # this session boots it: from now on its disks are its own
         s.ports = ports_of(s.pick_slot()); s.meta['pid'] = os.getpid(); s.meta['session_start'] = time.time(); s.save()
         for w in s.nv: shutil.copyfile(s.nv[w], s.nv[w][:-4] + '.base')
         sys.path.insert(0, HERE); import guard; s.monitor = guard.Monitor(s)

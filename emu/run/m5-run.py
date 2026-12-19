@@ -26,6 +26,7 @@ ap.add_argument('--rot-cmd', default='rot 1')
 ap.add_argument('--back-cmd', default='', help="optional 4th step: inject command expected to leave the opened entry (e.g. 'key 2')")
 ap.add_argument('--charms', type=float, default=0.02, help='console seconds per typed char for inject commands')
 ap.add_argument('--qemu-args', default='', help='extra QEMU arguments (shell-split), e.g. a -plugin')
+ap.add_argument('--snapshot', choices=['auto', 'off', 'refresh'], default='auto', help='boot snapshot at HMI-ready (emu/play-notes/snapshots.md)')
 ap.add_argument('--prof', default='', help='pcprof plugin output prefix: adds the plugin and snapshots at menu/rot/press/back (emu/tools/pcprof)')
 a = ap.parse_args()
 INJ = '/dev/shmem/inj'
@@ -95,6 +96,13 @@ def prof_snap(label):
     for _ in range(100):
         if not os.path.exists(a.prof + '.trig'): break
         time.sleep(0.05)
+import snapshot as cicsnap          # emu/run/snapshot.py: start from the HMI-ready state of an earlier cold boot of the same inputs
+snap = cicsnap.Snap('m5', {'qemu': cicsnap.file_id(a.qemu), 'ifs': cicsnap.file_id(a.ifs), 'qemu_args': a.qemu_args, 'guest': a.guest, 'hmiargs': a.hmiargs,
+                           'nm_wait': a.nm_wait, 'prime_wait': a.prime_wait, 'charms': a.charms,
+                           'sources': cicsnap.sources_id([os.path.join(HERE, f) for f in ('m5-run.py', 'snapshot.py', 'ifsentry.py')])},
+                    mode=a.snapshot, eligible=not a.prof, why='--prof: the profiler must see the boot')
+if snap.mode != 'off': print('[snapshot] %s: %s' % (snap.action, snap.why), flush=True)
+cmd += snap.qemu_args()
 q = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 out = bytearray()
 def rd():
@@ -143,21 +151,25 @@ def section(b, e):
 
 res = {}
 t0 = time.time()
-res['ksh'] = wait_for(b'starting ksh', 60); time.sleep(3)
-typ('export HMIARGS="%s" LMARGS="" MTPARGS="-q /etc/mtp-queue.txt -i %s" OTF="1" EEP="1"' % (a.hmiargs, INJ)); time.sleep(1)
-typ(a.guest)
-res['launched'] = wait_for(b'M4-HMI-LAUNCHED', 400)
-tl = time.time()
-# wait for the menu: screen has content and stops changing
-prev = None; menu = None; first = os.path.join(a.out, 'm5-boot.ppm')
-while time.time() - tl < a.menu_wait + 10 and q.poll() is None:
-    time.sleep(3)
-    if time.time() - tl < 8: continue
-    p = shot('boot'); nb = nonblack(p)
-    if nb > 50000: menu = p; res['t_menu_s'] = round(time.time() - tl, 1); break
-res['menu_nonblack_px'] = nonblack(shot('boot')) if q.poll() is None else 0
-time.sleep(4)   # let transient drawing finish
-p0 = shot('menu'); res['menu_nonblack_px'] = nonblack(p0)
+if snap.action == 'restore':
+    facts, con = snap.restore(lambda c: qmp(sock, c)); out.extend(con); res.update(facts['res']); qmp(sock, [{'execute': 'cont'}])
+    print('[snapshot] restored in %.1f s (cold boot to HMI-ready was %.0f s)' % (time.time() - t0, facts['ready_s']), flush=True)
+def boot():
+  res['ksh'] = wait_for(b'starting ksh', 60); time.sleep(3)
+  typ('export HMIARGS="%s" LMARGS="" MTPARGS="-q /etc/mtp-queue.txt -i %s" OTF="1" EEP="1"' % (a.hmiargs, INJ)); time.sleep(1)
+  typ(a.guest)
+  res['launched'] = wait_for(b'M4-HMI-LAUNCHED', 400)
+  tl = time.time()
+  # wait for the menu: screen has content and stops changing
+  prev = None; menu = None; first = os.path.join(a.out, 'm5-boot.ppm')
+  while time.time() - tl < a.menu_wait + 10 and q.poll() is None:
+      time.sleep(3)
+      if time.time() - tl < 8: continue
+      p = shot('boot'); nb = nonblack(p)
+      if nb > 50000: menu = p; res['t_menu_s'] = round(time.time() - tl, 1); break
+  res['menu_nonblack_px'] = nonblack(shot('boot')) if q.poll() is None else 0
+  time.sleep(4)   # let transient drawing finish
+  p0 = shot('menu'); res['menu_nonblack_px'] = nonblack(p0)
 def nm_bootstrap():
     """NetworkMaster is FBlock 02.00 here (proven: proxy id bytes). Send CentralRegistry (0xA01) then Configuration=2 (OK) so that
     CSvcProxyManager activates the remote proxies (E5.01 -> state 2)."""
@@ -193,7 +205,17 @@ results = []
 try:
     if True:
         # acceptance
-        nm_bootstrap(); p0 = shot('menu')
+        if snap.action != 'restore':
+            boot(); nm_bootstrap()
+            if snap.action == 'create':
+                try:
+                    snap.save(lambda c: qmp(sock, c), {'res': dict(res), 'ready_s': round(time.time() - t0, 1)}, bytes(out))
+                    print('[snapshot] saved %s in %.1f s' % (snap.saved, snap.save_s), flush=True)
+                except Exception as e: print('[snapshot] save failed: %s' % e, flush=True)
+        if snap.mode != 'off':           # same on the cold and the restored path: console + guest timer answer at HMI-ready
+            m = len(out); th = time.time(); typ('/bin/sleep 1; echo SNAPH""OK', 0.02); okh = wait_for(b'SNAPHOK', 60, m)
+            print('[snapshot] health at HMI-ready (%s): console + guest timer %s (%.2f s)' % ('restored' if snap.restored else 'cold', 'ok' if okh else 'FAILED', time.time() - th), flush=True)
+        p0 = shot('menu')
         dump_logs('pre')
         ok1 = res['menu_nonblack_px'] > 50000
         results.append(('menu drawn (nonblack px %d)' % res['menu_nonblack_px'], ok1))

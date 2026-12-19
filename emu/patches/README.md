@@ -294,3 +294,33 @@ Notes: `emu/unit-notes/unit.md`.
   MMIO access that started it (`blk_drain`), because devb-eide reads the status once after its interrupt wait and under
   single-thread TCG the request was still BUSY (data words dropped, every mount "Corrupted file system detected").
 - Debug aid: `CICEMU_IRL_TRACE=1` prints every FPGA IRL change (irlmon/irlmsk/cicmask) on stderr. Off by default.
+
+## 0035 - sh4 / r2d: migratable machine state (2026-12-19, boot snapshots)
+
+Upstream marks the SH-4 CPU `unmigratable` and the sh7750/sh7785 on-chip blocks, the TMU, the SCIF, the r2d FPGA and the
+SH PCIC have no `VMStateDescription` at all, so neither `savevm` nor `migrate` could save this machine. This patch makes it
+migratable; `emu/run/snapshot.py` uses it (QMP `migrate` to `file:` at HMI-ready, `-incoming defer` + `migrate-incoming` to
+start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against the tree after 0034; apply with `patch -p1`.
+- `target/sh4/cpu.c/.h`: `vmstate_sh_cpu` = `vmstate_cpu_common` + every `CPUSH4State` field the translator and helpers read
+  (general/banked/FP registers, SR split bits, MAC, MMU registers, ASID slots of patch 0027, LDST lock, `in_sleep`). The
+  bit-field TLBs (`itlb`/`utlb`) and the `movca.l` backup list are packed into `mig_*` arrays in `pre_save`/`post_load`;
+  `fp_status` is rebuilt from FPSCR (`cpu_load_fpscr`); softmmu TLB/TB flush come from `cpu_common_post_load`.
+- `hw/intc/sh_intc.c`: per source `asserted`/`enable_count`/`pending`, `desc->pending`, every mask and priority register value
+  (`vmstate_register_any` from `sh_intc_init`; the pending CPU interrupt is in the CPU's migrated `interrupt_request`).
+- `hw/timer/sh_timer.c`: per channel registers, levels, `enabled`, the 0028 `missed` count and the ptimer (`VMSTATE_PTIMER`:
+  the deadline on QEMU_CLOCK_VIRTUAL); per TMU block TSTR/TOCR.
+- `hw/char/sh_serial.c`: SCI/SCIF registers, RX FIFO, flags, RTRG, both timers, 0009 `tx_unseen` (`dc->vmsd`).
+- `hw/sh4/sh7750.c`, `sh7785.c`, `r2d.c`, `hw/pci-host/sh_pci.c`: BSC/port/CCR registers; SH7785 ICR0/1, NMIFCR, USERIMASK,
+  INT2GPIC, FRQCR; FPGA IRLMSK/IRLMON/OUTPORT + the 0033 Harman IRL mask; PCIC PAR/MBR/IOBR.
+- `hw/display/sm501.c`: subsection `sm501-state/cic-ext` with the QEMU-extension registers (0023 host layer compositor shadow +
+  active registers and control, 0029 2D banks + busy mask, 0025 overlay QO_* registers); `post_load` forces a full redraw. The
+  overlay file mapping and its frame bookkeeping are host-side and start over in the restored process.
+- `hw/net/smc91c111.c`: subsection with the 0033 MII management and PHY registers.
+- `hw/sh4/cic-hostpipe.c`: counters, `connected`, `gen`, the RX ring (saved linearised, only the bytes held). After a restore the
+  first `CHR_EVENT_OPENED` (the runner's host end reconnecting) keeps the restored FIFO, connection state and generation instead
+  of looking like a new peer (`mig_reopen`), so the guest cannot tell a restored run from the original.
+- Not migrated (no guest-visible state, or unused by our guests, inferred): `cic-keys` (host input -> chardev only), r2d
+  `pflash_cfi02` command state (its contents are a RAM region and are migrated), the NV windows' `memory-backend-file share=on`
+  RAM (left out of the stream with `x-ignore-shared`; the runner copies the files with the snapshot).
+- Proven: `cic-play.py --test boot` saves (0.8 s, ~100 MB stream) and `--test accept|nav|displayoff|naaroute|...` restore it
+  (0.2 s) and pass; see `emu/play-notes/snapshots.md` for the full list.

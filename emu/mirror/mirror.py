@@ -195,7 +195,9 @@ class Feeder:
                     try: s.conn.close()
                     except OSError: pass
                 s.conn = c; s.connected_ev.set()
-                for l in s.lines: s._w(l)              # replay the backlog to the new connection (the guest's files start empty)
+                if getattr(s, 'skip_backlog_once', False): s.skip_backlog_once = False      # restored from a boot snapshot: the guest has it
+                else:
+                    for l in s.lines: s._w(l)          # replay the backlog to the new connection (the guest's files start empty)
     def _w(s, l):
         try: s.conn.sendall(l.encode() + b'\n'); s.sent += 1
         except OSError: s.conn = None

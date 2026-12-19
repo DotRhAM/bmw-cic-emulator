@@ -1,0 +1,747 @@
+--- a/target/sh4/cpu.h
++++ b/target/sh4/cpu.h
+@@ -221,6 +221,12 @@
+     int in_sleep;               /* SR_BL ignored during sleep */
+     memory_content *movcal_backup;
+     memory_content **movcal_backup_tail;
++
++    /* CIC emu (patch 0035): migration images of the bit-field TLBs and the movca.l backup list */
++#define SH4_MIG_MOVCAL_MAX 32
++    uint32_t mig_tlb[(ITLB_SIZE + UTLB_SIZE) * 4];
++    uint32_t mig_movcal[SH4_MIG_MOVCAL_MAX * 2];
++    uint32_t mig_movcal_n;
+ } CPUSH4State;
+ 
+ /**
+--- a/target/sh4/cpu.c
++++ b/target/sh4/cpu.c
+@@ -272,9 +272,143 @@
+ }
+ 
+ #ifndef CONFIG_USER_ONLY
++/*
++ * CIC emu (patch 0035): the SH-4 CPU state is migratable (boot snapshots, emu/play-notes/snapshots.md).
++ * Upstream marks it unmigratable.  Everything the translator and the helpers read from CPUSH4State is saved;
++ * fp_status is rebuilt from FPSCR; the softmmu TLB and the TB cache are flushed by cpu_common_post_load.
++ */
++static void sh4_tlb_pack(const tlb_t *t, uint32_t *w)
++{
++    w[0] = t->vpn; w[1] = t->ppn; w[2] = t->size;
++    w[3] = t->asid | (t->v << 8) | (t->sz << 9) | (t->sh << 11) | (t->c << 12) | (t->pr << 13) |
++           (t->d << 15) | (t->wt << 16) | (t->sa << 17) | (t->tc << 20);
++}
++
++static void sh4_tlb_unpack(tlb_t *t, const uint32_t *w)
++{
++    t->vpn = w[0]; t->ppn = w[1]; t->size = w[2];
++    t->asid = w[3] & 0xff; t->v = (w[3] >> 8) & 1; t->sz = (w[3] >> 9) & 3; t->sh = (w[3] >> 11) & 1;
++    t->c = (w[3] >> 12) & 1; t->pr = (w[3] >> 13) & 3; t->d = (w[3] >> 15) & 1; t->wt = (w[3] >> 16) & 1;
++    t->sa = (w[3] >> 17) & 7; t->tc = (w[3] >> 20) & 1;
++}
++
++static int sh4_cpu_pre_save(void *opaque)
++{
++    SuperHCPU *cpu = opaque;
++    CPUSH4State *env = &cpu->env;
++    memory_content *m;
++    int i, n = 0;
++
++    for (i = 0; i < ITLB_SIZE; i++) {
++        sh4_tlb_pack(&env->itlb[i], &env->mig_tlb[i * 4]);
++    }
++    for (i = 0; i < UTLB_SIZE; i++) {
++        sh4_tlb_pack(&env->utlb[i], &env->mig_tlb[(ITLB_SIZE + i) * 4]);
++    }
++    for (m = env->movcal_backup; m; m = m->next) {
++        if (n == SH4_MIG_MOVCAL_MAX) {
++            return -EINVAL;     /* never seen: the list holds the movca.l lines of one cache block sequence */
++        }
++        env->mig_movcal[2 * n] = m->address;
++        env->mig_movcal[2 * n + 1] = m->value;
++        n++;
++    }
++    env->mig_movcal_n = n;
++    return 0;
++}
++
++static int sh4_cpu_post_load(void *opaque, int version_id)
++{
++    SuperHCPU *cpu = opaque;
++    CPUSH4State *env = &cpu->env;
++    uint32_t i;
++
++    for (i = 0; i < ITLB_SIZE; i++) {
++        sh4_tlb_unpack(&env->itlb[i], &env->mig_tlb[i * 4]);
++    }
++    for (i = 0; i < UTLB_SIZE; i++) {
++        sh4_tlb_unpack(&env->utlb[i], &env->mig_tlb[(ITLB_SIZE + i) * 4]);
++    }
++    cpu_load_fpscr(env, env->fpscr);
++    while (env->movcal_backup) {
++        memory_content *next = env->movcal_backup->next;
++        g_free(env->movcal_backup);
++        env->movcal_backup = next;
++    }
++    env->movcal_backup_tail = &env->movcal_backup;
++    if (env->mig_movcal_n > SH4_MIG_MOVCAL_MAX) {
++        return -EINVAL;
++    }
++    for (i = 0; i < env->mig_movcal_n; i++) {
++        memory_content *r = g_new(memory_content, 1);
++        r->address = env->mig_movcal[2 * i];
++        r->value = env->mig_movcal[2 * i + 1];
++        r->next = NULL;
++        *(env->movcal_backup_tail) = r;
++        env->movcal_backup_tail = &(r->next);
++    }
++    return 0;
++}
++
++static const VMStateDescription vmstate_sh_env = {
++    .name = "env",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32(flags, CPUSH4State),
++        VMSTATE_UINT32_ARRAY(gregs, CPUSH4State, 24),
++        VMSTATE_UINT32_ARRAY(fregs, CPUSH4State, 32),
++        VMSTATE_UINT32(sr, CPUSH4State),
++        VMSTATE_UINT32(sr_m, CPUSH4State),
++        VMSTATE_UINT32(sr_q, CPUSH4State),
++        VMSTATE_UINT32(sr_t, CPUSH4State),
++        VMSTATE_UINT32(ssr, CPUSH4State),
++        VMSTATE_UINT32(spc, CPUSH4State),
++        VMSTATE_UINT32(gbr, CPUSH4State),
++        VMSTATE_UINT32(vbr, CPUSH4State),
++        VMSTATE_UINT32(sgr, CPUSH4State),
++        VMSTATE_UINT32(dbr, CPUSH4State),
++        VMSTATE_UINT32(pc, CPUSH4State),
++        VMSTATE_UINT32(delayed_pc, CPUSH4State),
++        VMSTATE_UINT32(delayed_cond, CPUSH4State),
++        VMSTATE_UINT32(pr, CPUSH4State),
++        VMSTATE_UINT32(fpscr, CPUSH4State),
++        VMSTATE_UINT32(fpul, CPUSH4State),
++        VMSTATE_UINT64(mac, CPUSH4State),
++        VMSTATE_UINT32(mmucr, CPUSH4State),
++        VMSTATE_UINT32(pteh, CPUSH4State),
++        VMSTATE_UINT32(ptel, CPUSH4State),
++        VMSTATE_UINT32(ptea, CPUSH4State),
++        VMSTATE_UINT32(ttb, CPUSH4State),
++        VMSTATE_UINT32(tea, CPUSH4State),
++        VMSTATE_UINT32(tra, CPUSH4State),
++        VMSTATE_UINT32(expevt, CPUSH4State),
++        VMSTATE_UINT32(intevt, CPUSH4State),
++        VMSTATE_UINT32(asid_slot, CPUSH4State),
++        VMSTATE_UINT16_ARRAY(slot_asid, CPUSH4State, SH4_ASID_SLOTS),
++        VMSTATE_UINT32_ARRAY(slot_used, CPUSH4State, SH4_ASID_SLOTS),
++        VMSTATE_UINT32(slot_clock, CPUSH4State),
++        VMSTATE_UINT32(lock_addr, CPUSH4State),
++        VMSTATE_UINT32(lock_value, CPUSH4State),
++        VMSTATE_INT32(in_sleep, CPUSH4State),
++        VMSTATE_UINT32_ARRAY(mig_tlb, CPUSH4State, (ITLB_SIZE + UTLB_SIZE) * 4),
++        VMSTATE_UINT32_ARRAY(mig_movcal, CPUSH4State, SH4_MIG_MOVCAL_MAX * 2),
++        VMSTATE_UINT32(mig_movcal_n, CPUSH4State),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static const VMStateDescription vmstate_sh_cpu = {
+     .name = "cpu",
+-    .unmigratable = 1,
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .pre_save = sh4_cpu_pre_save,
++    .post_load = sh4_cpu_post_load,
++    .fields = (const VMStateField[]) {
++        VMSTATE_STRUCT(parent_obj, SuperHCPU, 0, vmstate_cpu_common, CPUState),
++        VMSTATE_STRUCT(env, SuperHCPU, 1, vmstate_sh_env, CPUSH4State),
++        VMSTATE_END_OF_LIST()
++    }
+ };
+ 
+ #include "hw/core/sysemu-cpu-ops.h"
+--- a/include/hw/sh4/sh_intc.h
++++ b/include/hw/sh4/sh_intc.h
+@@ -58,6 +58,12 @@
+     struct intc_prio_reg *prio_regs;
+     int nr_prio_regs;
+     int pending; /* number of interrupt sources that has pending set */
++    /* CIC emu (patch 0035): migration images (sources: asserted, enable_count, pending; register values) */
++#define SH_INTC_MIG_SOURCES 256
++#define SH_INTC_MIG_REGS 64
++    int32_t mig_src[SH_INTC_MIG_SOURCES * 3];
++    uint32_t mig_mask[SH_INTC_MIG_REGS];
++    uint32_t mig_prio[SH_INTC_MIG_REGS];
+ };
+ 
+ /* true if the source, or (for a group) any of its members, is signalled */
+--- a/hw/intc/sh_intc.c
++++ b/hw/intc/sh_intc.c
+@@ -15,6 +15,7 @@
+ #include "hw/core/irq.h"
+ #include "hw/sh4/sh.h"
+ #include "trace.h"
++#include "migration/vmstate.h"
+ 
+ void sh_intc_toggle_source(struct intc_source *source,
+                            int enable_adj, int assert_adj)
+@@ -441,8 +442,62 @@
+ 
+     /* used to increment aliases index */
+     return 2;
++}
++
++/* CIC emu (patch 0035): INTC state for migration (boot snapshots) */
++static int sh_intc_pre_save(void *opaque)
++{
++    struct intc_desc *d = opaque;
++    int i;
++
++    for (i = 0; i < d->nr_sources; i++) {
++        d->mig_src[3 * i] = d->sources[i].asserted;
++        d->mig_src[3 * i + 1] = d->sources[i].enable_count;
++        d->mig_src[3 * i + 2] = d->sources[i].pending;
++    }
++    for (i = 0; i < d->nr_mask_regs; i++) {
++        d->mig_mask[i] = d->mask_regs[i].value;
++    }
++    for (i = 0; i < d->nr_prio_regs; i++) {
++        d->mig_prio[i] = d->prio_regs[i].value;
++    }
++    return 0;
+ }
+ 
++static int sh_intc_post_load(void *opaque, int version_id)
++{
++    struct intc_desc *d = opaque;
++    int i;
++
++    for (i = 0; i < d->nr_sources; i++) {
++        d->sources[i].asserted = d->mig_src[3 * i];
++        d->sources[i].enable_count = d->mig_src[3 * i + 1];
++        d->sources[i].pending = d->mig_src[3 * i + 2];
++    }
++    for (i = 0; i < d->nr_mask_regs; i++) {
++        d->mask_regs[i].value = d->mig_mask[i];
++    }
++    for (i = 0; i < d->nr_prio_regs; i++) {
++        d->prio_regs[i].value = d->mig_prio[i];
++    }
++    return 0;   /* CPU_INTERRUPT_HARD is in the CPU's own migrated interrupt_request */
++}
++
++static const VMStateDescription vmstate_sh_intc = {
++    .name = "sh-intc",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .pre_save = sh_intc_pre_save,
++    .post_load = sh_intc_post_load,
++    .fields = (const VMStateField[]) {
++        VMSTATE_INT32(pending, struct intc_desc),
++        VMSTATE_INT32_ARRAY(mig_src, struct intc_desc, SH_INTC_MIG_SOURCES * 3),
++        VMSTATE_UINT32_ARRAY(mig_mask, struct intc_desc, SH_INTC_MIG_REGS),
++        VMSTATE_UINT32_ARRAY(mig_prio, struct intc_desc, SH_INTC_MIG_REGS),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ int sh_intc_init(MemoryRegion *sysmem,
+                  struct intc_desc *desc,
+                  int nr_sources,
+@@ -463,6 +518,8 @@
+     desc->iomem_aliases = g_new0(MemoryRegion,
+                                  (nr_mask_regs + nr_prio_regs) * 4);
+     desc->sources = g_new0(struct intc_source, nr_sources);
++    assert(nr_sources <= SH_INTC_MIG_SOURCES && nr_mask_regs <= SH_INTC_MIG_REGS && nr_prio_regs <= SH_INTC_MIG_REGS);
++    vmstate_register_any(NULL, &vmstate_sh_intc, desc);
+     for (i = 0; i < nr_sources; i++) {
+         desc->sources[i].parent = desc;
+     }
+--- a/hw/timer/sh_timer.c
++++ b/hw/timer/sh_timer.c
+@@ -16,6 +16,7 @@
+ #include "hw/timer/tmu012.h"
+ #include "hw/core/ptimer.h"
+ #include "trace.h"
++#include "migration/vmstate.h"
+ 
+ #define TIMER_TCR_TPSC          (7 << 0)
+ #define TIMER_TCR_CKEG          (3 << 3)
+@@ -258,6 +259,26 @@
+     sh_timer_update(s);
+ }
+ 
++/* CIC emu (patch 0035): channel state for migration (boot snapshots); the ptimer keeps its own deadline */
++static const VMStateDescription vmstate_sh_timer = {
++    .name = "sh-timer",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_PTIMER(timer, SHTimerState),
++        VMSTATE_UINT32(tcnt, SHTimerState),
++        VMSTATE_UINT32(tcor, SHTimerState),
++        VMSTATE_UINT32(tcr, SHTimerState),
++        VMSTATE_UINT32(tcpr, SHTimerState),
++        VMSTATE_INT32(freq, SHTimerState),
++        VMSTATE_INT32(int_level, SHTimerState),
++        VMSTATE_INT32(old_level, SHTimerState),
++        VMSTATE_INT32(enabled, SHTimerState),
++        VMSTATE_UINT32(missed, SHTimerState),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static void *sh_timer_init(uint32_t freq, int feat, qemu_irq irq)
+ {
+     SHTimerState *s;
+@@ -286,7 +307,7 @@
+         sh_timer_write(s, OFFSET_TCPR << 2, s->tcpr);
+     }
+     sh_timer_write(s, OFFSET_TCR  << 2, 0);
+-    /* ??? Save/restore.  */
++    vmstate_register_any(NULL, &vmstate_sh_timer, s);
+     return s;
+ }
+ 
+@@ -301,6 +322,18 @@
+     int feat;
+ } tmu012_state;
+ 
++static const VMStateDescription vmstate_tmu012 = {
++    .name = "sh-tmu012",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_INT32_ARRAY(level, tmu012_state, 3),
++        VMSTATE_UINT32(tocr, tmu012_state),
++        VMSTATE_UINT32(tstr, tmu012_state),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static uint64_t tmu012_read(void *opaque, hwaddr offset, unsigned size)
+ {
+     tmu012_state *s = opaque;
+@@ -412,5 +445,5 @@
+     memory_region_init_alias(&s->iomem_a7, NULL, "timer-a7",
+                              &s->iomem, 0, memory_region_size(&s->iomem));
+     memory_region_add_subregion(sysmem, A7ADDR(base), &s->iomem_a7);
+-    /* ??? Save/restore.  */
++    vmstate_register_any(NULL, &vmstate_tmu012, s);
+ }
+--- a/hw/char/sh_serial.c
++++ b/hw/char/sh_serial.c
+@@ -37,6 +37,7 @@
+ #include "qemu/timer.h"
+ #include "qemu/log.h"
+ #include "trace.h"
++#include "migration/vmstate.h"
+ 
+ #define SH_SERIAL_FLAG_TEND (1 << 0)
+ #define SH_SERIAL_FLAG_TDE  (1 << 1)
+@@ -549,12 +550,40 @@
+     DEFINE_PROP_UINT8("features", SHSerialState, feat, 0),
+ };
+ 
++/* CIC emu (patch 0035): SCI/SCIF state for migration (boot snapshots) */
++static const VMStateDescription vmstate_sh_serial = {
++    .name = "sh-serial",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT8(smr, SHSerialState),
++        VMSTATE_UINT8(brr, SHSerialState),
++        VMSTATE_UINT8(scr, SHSerialState),
++        VMSTATE_UINT8(dr, SHSerialState),
++        VMSTATE_UINT8(sr, SHSerialState),
++        VMSTATE_UINT16(fcr, SHSerialState),
++        VMSTATE_UINT8(sptr, SHSerialState),
++        VMSTATE_UINT8_ARRAY(rx_fifo, SHSerialState, SH_RX_FIFO_LENGTH),
++        VMSTATE_UINT8(rx_cnt, SHSerialState),
++        VMSTATE_UINT8(rx_tail, SHSerialState),
++        VMSTATE_UINT8(rx_head, SHSerialState),
++        VMSTATE_INT32(flags, SHSerialState),
++        VMSTATE_INT32(rtrg, SHSerialState),
++        VMSTATE_TIMER(fifo_timeout_timer, SHSerialState),
++        VMSTATE_BOOL(tx_unseen, SHSerialState),
++        VMSTATE_TIMER(tx_timer, SHSerialState),
++        VMSTATE_UINT64(etu, SHSerialState),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static void sh_serial_class_init(ObjectClass *oc, const void *data)
+ {
+     DeviceClass *dc = DEVICE_CLASS(oc);
+ 
+     device_class_set_props(dc, sh_serial_properties);
+     dc->realize = sh_serial_realize;
++    dc->vmsd = &vmstate_sh_serial;
+     dc->unrealize = sh_serial_unrealize;
+     device_class_set_legacy_reset(dc, sh_serial_reset);
+     /* Reason: part of SuperH CPU/SoC, needs to be wired up */
+--- a/hw/sh4/sh7750.c
++++ b/hw/sh4/sh7750.c
+@@ -39,6 +39,7 @@
+ #include "hw/timer/tmu012.h"
+ #include "exec/cputlb.h"
+ #include "trace.h"
++#include "migration/vmstate.h"
+ 
+ typedef struct SH7750State {
+     MemoryRegion iomem;
+@@ -728,6 +729,36 @@
+     .read = sh7750_mmct_read,
+     .write = sh7750_mmct_write,
+     .endianness = DEVICE_NATIVE_ENDIAN,
++};
++
++/* CIC emu (patch 0035): on-chip register state for migration (boot snapshots) */
++static const VMStateDescription vmstate_sh7750 = {
++    .name = "sh7750",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32(bcr1, SH7750State),
++        VMSTATE_UINT16(bcr2, SH7750State),
++        VMSTATE_UINT16(bcr3, SH7750State),
++        VMSTATE_UINT32(bcr4, SH7750State),
++        VMSTATE_UINT16(rfcr, SH7750State),
++        VMSTATE_UINT16(pcr, SH7750State),
++        VMSTATE_UINT16(gpioic, SH7750State),
++        VMSTATE_UINT32(pctra, SH7750State),
++        VMSTATE_UINT32(pctrb, SH7750State),
++        VMSTATE_UINT16(portdira, SH7750State),
++        VMSTATE_UINT16(portpullupa, SH7750State),
++        VMSTATE_UINT16(portdirb, SH7750State),
++        VMSTATE_UINT16(portpullupb, SH7750State),
++        VMSTATE_UINT16(pdtra, SH7750State),
++        VMSTATE_UINT16(pdtrb, SH7750State),
++        VMSTATE_UINT16(periph_pdtra, SH7750State),
++        VMSTATE_UINT16(periph_portdira, SH7750State),
++        VMSTATE_UINT16(periph_pdtrb, SH7750State),
++        VMSTATE_UINT16(periph_portdirb, SH7750State),
++        VMSTATE_UINT32(ccr, SH7750State),
++        VMSTATE_END_OF_LIST()
++    }
+ };
+ 
+ SH7750State *sh7750_init(SuperHCPU *cpu, MemoryRegion *sysmem)
+@@ -740,6 +771,7 @@
+     s = g_new0(SH7750State, 1);
+     s->cpu = cpu;
+     s->periph_freq = 60000000; /* 60MHz */
++    vmstate_register_any(NULL, &vmstate_sh7750, s);
+     memory_region_init_io(&s->iomem, NULL, &sh7750_mem_ops, s,
+                           "memory", 0x1fc01000);
+ 
+--- a/hw/sh4/sh7785.c
++++ b/hw/sh4/sh7785.c
+@@ -20,6 +20,7 @@
+ #include "hw/timer/tmu012.h"
+ #include "system/system.h"
+ #include "target/sh4/cpu.h"
++#include "migration/vmstate.h"
+ 
+ /* Peripheral clock (Pck) of the car's SH7785: 594 MHz / 12 */
+ #define SH7785_PCLK_HZ 49500000
+@@ -439,10 +440,28 @@
+     qdev_connect_gpio_out_named(dev, "txi", 0, intc->irqs[txi]);
+ }
+ 
++/* CIC emu (patch 0035): INTC control registers + CPG FRQCR for migration (boot snapshots) */
++static const VMStateDescription vmstate_sh7785 = {
++    .name = "sh7785",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32(icr0, SH7785State),
++        VMSTATE_UINT32(icr1, SH7785State),
++        VMSTATE_UINT32(nmifcr, SH7785State),
++        VMSTATE_UINT32(userimask, SH7785State),
++        VMSTATE_UINT32(int2gpic, SH7785State),
++        VMSTATE_UINT32(frqcr, SH7785State),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ void sh7785_init(SuperHCPU *cpu, MemoryRegion *sysmem, struct intc_desc *intc)
+ {
+     SH7785State *s = g_new0(SH7785State, 1);
+ 
++    vmstate_register_any(NULL, &vmstate_sh7785, s);
++
+     s->intc = intc;
+ 
+     /* Unmodelled on-chip registers: log, read 0, ignore writes */
+--- a/hw/sh4/r2d.c
++++ b/hw/sh4/r2d.c
+@@ -47,6 +47,7 @@
+ #include "system/hostmem.h"
+ #include "qom/object.h"
+ #include "exec/tswap.h"
++#include "migration/vmstate.h"
+ 
+ #define FLASH_BASE 0x00000000
+ #define FLASH_SIZE (16 * MiB)
+@@ -229,6 +230,20 @@
+     .impl.min_access_size = 4,
+     .impl.max_access_size = 4,
+     .endianness = DEVICE_NATIVE_ENDIAN,
++};
++
++/* CIC emu (patch 0035): FPGA interrupt state for migration (boot snapshots) */
++static const VMStateDescription vmstate_r2d_fpga = {
++    .name = "r2d-fpga",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT16(irlmsk, r2d_fpga_t),
++        VMSTATE_UINT16(irlmon, r2d_fpga_t),
++        VMSTATE_UINT16(outport, r2d_fpga_t),
++        VMSTATE_UINT32(cicmask, r2d_fpga_t),
++        VMSTATE_END_OF_LIST()
++    }
+ };
+ 
+ static r2d_fpga_t *r2d_fpga_init(MemoryRegion *sysmem,
+@@ -237,6 +252,7 @@
+     r2d_fpga_t *s;
+ 
+     s = g_new0(r2d_fpga_t, 1);
++    vmstate_register_any(NULL, &vmstate_r2d_fpga, s);
+ 
+     s->irl = irl;
+ 
+--- a/hw/pci-host/sh_pci.c
++++ b/hw/pci-host/sh_pci.c
+@@ -30,6 +30,7 @@
+ #include "hw/pci/pci_host.h"
+ #include "qemu/module.h"
+ #include "qom/object.h"
++#include "migration/vmstate.h"
+ 
+ #define TYPE_SH_PCI_HOST_BRIDGE "sh_pci"
+ 
+@@ -167,11 +168,25 @@
+     dc->user_creatable = false;
+ }
+ 
++/* CIC emu (patch 0035): PCIC registers for migration (boot snapshots) */
++static const VMStateDescription vmstate_sh_pcic = {
++    .name = "sh-pcic",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32(par, SHPCIState),
++        VMSTATE_UINT32(mbr, SHPCIState),
++        VMSTATE_UINT32(iobr, SHPCIState),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static void sh_pcic_host_class_init(ObjectClass *klass, const void *data)
+ {
+     DeviceClass *dc = DEVICE_CLASS(klass);
+ 
+     dc->realize = sh_pcic_host_realize;
++    dc->vmsd = &vmstate_sh_pcic;
+ }
+ 
+ static const TypeInfo sh_pcic_types[] = {
+--- a/hw/display/sm501.c
++++ b/hw/display/sm501.c
+@@ -2977,12 +2977,56 @@
+ 
+     /* create qemu graphic console */
+     s->con = qemu_graphic_console_create(dev, 0, &sm501_ops, s);
++}
++
++/*
++ * CIC emu (patch 0035): the QEMU extensions' guest-visible state (host layer compositor QL_*, host 2D banks, host
++ * overlay QO_* registers) for migration (boot snapshots).  The overlay file mapping and its frame bookkeeping are
++ * host-side and start over in the restored process (the file is re-mapped from the command line's path).
++ */
++static bool sm501_cicext_needed(void *opaque)
++{
++    return true;
++}
++
++static int sm501_post_load(void *opaque, int version_id)
++{
++    SM501State *s = opaque;
++
++    s->do_full_update = true;
++    return 0;
+ }
++
++static const VMStateDescription vmstate_sm501_cicext = {
++    .name = "sm501-state/cic-ext",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .needed = sm501_cicext_needed,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32_ARRAY(ql_shadow, SM501State, SM501_QL_SIZE / 4),
++        VMSTATE_UINT32_ARRAY(ql_active, SM501State, SM501_QL_SIZE / 4),
++        VMSTATE_UINT32(ql_ctrl, SM501State),
++        VMSTATE_BUFFER_UNSAFE(q2_bank, SM501State, 0, sizeof(uint32_t) * 64 * 16),
++        VMSTATE_UINT64(q2_busy, SM501State),
++        VMSTATE_UINT32(qo_ctrl, SM501State),
++        VMSTATE_UINT32(qo_src, SM501State),
++        VMSTATE_UINT32(qo_ssize, SM501State),
++        VMSTATE_UINT32(qo_dst, SM501State),
++        VMSTATE_UINT32(qo_dsize, SM501State),
++        VMSTATE_UINT32(qo_depth, SM501State),
++        VMSTATE_END_OF_LIST()
++    }
++};
+ 
+ static const VMStateDescription vmstate_sm501_state = {
+     .name = "sm501-state",
+     .version_id = 1,
+     .minimum_version_id = 1,
++    .post_load = sm501_post_load,
++    .subsections = (const VMStateDescription * const []) {
++        &vmstate_sm501_cicext,
++        NULL
++    },
+     .fields = (const VMStateField[]) {
+         VMSTATE_UINT32(local_mem_size_index, SM501State),
+         VMSTATE_UINT32(system_control, SM501State),
+--- a/hw/net/smc91c111.c
++++ b/hw/net/smc91c111.c
+@@ -79,10 +79,37 @@
+     uint16_t phy_regs[32];
+ };
+ 
++/* CIC emu (patch 0035): MII management + PHY state (patch 0033) for migration (boot snapshots) */
++static bool smc91c111_mii_needed(void *opaque)
++{
++    return true;
++}
++
++static const VMStateDescription vmstate_smc91c111_mii = {
++    .name = "smc91c111/cic-mii",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .needed = smc91c111_mii_needed,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT8(mii_mgmt, smc91c111_state),
++        VMSTATE_INT32(mii_ones, smc91c111_state),
++        VMSTATE_INT32(mii_state, smc91c111_state),
++        VMSTATE_INT32(mii_n, smc91c111_state),
++        VMSTATE_UINT32(mii_sr, smc91c111_state),
++        VMSTATE_UINT32(mii_out, smc91c111_state),
++        VMSTATE_UINT16_ARRAY(phy_regs, smc91c111_state, 32),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static const VMStateDescription vmstate_smc91c111 = {
+     .name = "smc91c111",
+     .version_id = 1,
+     .minimum_version_id = 1,
++    .subsections = (const VMStateDescription * const []) {
++        &vmstate_smc91c111_mii,
++        NULL
++    },
+     .fields = (const VMStateField[]) {
+         VMSTATE_UINT16(tcr, smc91c111_state),
+         VMSTATE_UINT16(rcr, smc91c111_state),
+--- a/hw/sh4/cic-hostpipe.c
++++ b/hw/sh4/cic-hostpipe.c
+@@ -27,6 +27,7 @@
+ #include "qom/object.h"
+ #include "system/address-spaces.h"
+ #include "system/memory.h"
++#include "migration/vmstate.h"
+ 
+ #define TYPE_CIC_HOSTPIPE "cic-hostpipe"
+ OBJECT_DECLARE_SIMPLE_TYPE(CicHostPipe, CIC_HOSTPIPE)
+@@ -45,6 +46,7 @@
+     uint32_t rd, cnt;                   /* ring read index, bytes held */
+     uint32_t got, gen, tx_total, rx_total;
+     bool connected, overflow;
++    bool mig_reopen;                    /* patch 0035: restored from a snapshot, the host end reconnects without a "new peer" */
+ };
+ 
+ static void hp_flush(CicHostPipe *s)
+@@ -81,7 +83,15 @@
+ static void hp_event(void *opaque, QEMUChrEvent ev)
+ {
+     CicHostPipe *s = opaque;
+-    if (ev == CHR_EVENT_OPENED) {
++    if (ev == CHR_EVENT_OPENED && s->mig_reopen) {
++        /*
++         * patch 0035: the first connection of a process restored from a snapshot is the same host peer the guest
++         * was talking to when the snapshot was taken (the runner starts it before QEMU): keep the restored FIFO,
++         * connection state and generation, so the guest cannot tell a restored run from the original one.
++         */
++        s->mig_reopen = false;
++        s->connected = true;
++    } else if (ev == CHR_EVENT_OPENED) {
+         hp_flush(s);
+         s->connected = true;
+         s->gen++;
+@@ -155,6 +165,53 @@
+     .endianness = DEVICE_NATIVE_ENDIAN,
+ };
+ 
++/* patch 0035: migration (boot snapshots).  The ring is saved linearised (rd = 0), only the bytes it holds. */
++static int hp_pre_save(void *opaque)
++{
++    CicHostPipe *s = opaque;
++    if (s->rd && s->cnt) {
++        uint8_t *t = g_malloc(s->cnt);
++        uint32_t k = MIN(s->cnt, HP_FIFO - s->rd);
++        memcpy(t, s->fifo + s->rd, k);
++        memcpy(t + k, s->fifo, s->cnt - k);
++        memcpy(s->fifo, t, s->cnt);
++        g_free(t);
++    }
++    s->rd = 0;
++    return 0;
++}
++
++static int hp_post_load(void *opaque, int version_id)
++{
++    CicHostPipe *s = opaque;
++    if (s->cnt > HP_FIFO) {
++        return -EINVAL;
++    }
++    s->rd = 0;
++    s->mig_reopen = s->connected && !qemu_chr_fe_backend_open(&s->chr);
++    return 0;
++}
++
++static const VMStateDescription vmstate_cic_hostpipe = {
++    .name = "cic-hostpipe",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .pre_save = hp_pre_save,
++    .post_load = hp_post_load,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32(rd, CicHostPipe),
++        VMSTATE_UINT32(cnt, CicHostPipe),
++        VMSTATE_UINT32(got, CicHostPipe),
++        VMSTATE_UINT32(gen, CicHostPipe),
++        VMSTATE_UINT32(tx_total, CicHostPipe),
++        VMSTATE_UINT32(rx_total, CicHostPipe),
++        VMSTATE_BOOL(connected, CicHostPipe),
++        VMSTATE_BOOL(overflow, CicHostPipe),
++        VMSTATE_VBUFFER_UINT32(fifo, CicHostPipe, 0, NULL, cnt),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static void hp_realize(DeviceState *dev, Error **errp)
+ {
+     CicHostPipe *s = CIC_HOSTPIPE(dev);
+@@ -189,6 +246,7 @@
+     DeviceClass *dc = DEVICE_CLASS(oc);
+ 
+     dc->realize = hp_realize;
++    dc->vmsd = &vmstate_cic_hostpipe;
+     device_class_set_props(dc, hp_props);
+     set_bit(DEVICE_CATEGORY_MISC, dc->categories);
+ }

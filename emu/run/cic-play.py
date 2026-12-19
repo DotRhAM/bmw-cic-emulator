@@ -9,6 +9,8 @@ fake-eeprom coding) in a visible QEMU window, driven from the Mac keyboard, with
   cic-play.py --headless         no window: drive it with emu/run/cic-ctl.py (control socket, path printed at start)
   cic-ctl.py key enter | rot +1 | hold BACK 1 | shot NAME | sh CMD | mtplog | wait-quiet | quit     (any running cic-play, any mode)
   CIC_TARGET=emu python3 probes/connect.py run ...   car tools against the running unit (probes/cictarget.py)
+  cic-play.py --test boot        THE boot test: cold boot from scratch, checks the boot, saves the boot snapshot every other test of
+                                 this configuration starts from (--snapshot auto|off|refresh; emu/play-notes/snapshots.md)
   cic-play.py --test accept      automated acceptance (headless): HMI menu, rotate moves exactly one row, press opens Radio, BACK
                                  returns, Doom over the HMI, BACK hold quits Doom and the HMI frame returns, HmiMain still alive
   cic-play.py --aa               the same CIC with Android Auto (emu/ifs/out/cic-aa.ifs from emu/aa/mkimg-cic-aa.sh):
@@ -64,6 +66,7 @@ from keybridge import Keys, KeyWindow, QemuKeySource, SerialSink, KEYMAP
 import subprocess, tempfile, shutil
 from ifsentry import ifs_entry
 sys.path.insert(0, os.path.join(HERE, '../unit')); import unit as cicunit       # emu/unit/unit.py: profile + state of an emulated car
+import snapshot as cicsnap                                                          # emu/run/snapshot.py: boot snapshots (emu/play-notes/snapshots.md)
 
 def read_ppm(p):
     d = open(p, 'rb').read(); m = re.match(rb'P6\s+(\d+)\s+(\d+)\s+(\d+)\s', d)
@@ -124,11 +127,58 @@ def load_state(path):
     except OSError: pass
     return st
 
+# ---- boot snapshots (emu/run/snapshot.py, emu/play-notes/snapshots.md) ----
+SNAP_SOURCES = [os.path.join(HERE, f) for f in ('cic-play.py', 'doom-play.py', 'keybridge.py', 'snapshot.py', 'ifsentry.py')] + \
+               [os.path.join(HERE, '..', f) for f in ('unit/unit.py', 'naa/naaconf.py', 'mirror/mirror.py')]
+def _norm_qextra(a):
+    """QEMU arguments without what differs between two runs of the same configuration (unit dir, host ports, temp paths)"""
+    u = getattr(a, 'unit', None); out = []
+    for x in getattr(a, 'qextra', []):
+        x = str(x)
+        if u: x = x.replace(u.dir, '<UNIT>')
+        x = re.sub(r'hostfwd=tcp:127\.0\.0\.1:\d+-', 'hostfwd=tcp:127.0.0.1:P-', x); x = re.sub(r'port=\d+', 'port=P', x)
+        x = re.sub(r'host-overlay=.*', 'host-overlay=<OVL>', x)
+        out.append(x)
+    return out
+def _mirror_sources_id(spec):
+    ids = []
+    for it in [x for x in (spec or '').split(',') if x]:
+        path = it.split(':', 1)[-1].split('@', 1)[0]
+        ids.append((it, cicsnap.file_id(path) if os.path.isfile(path) else None))
+    return ids
+def snap_plan(a, state):
+    """what this boot does with snapshots: restore / create / cold (emu/play-notes/snapshots.md)"""
+    mode = getattr(a, 'snapshot', 'off'); u = getattr(a, 'unit', None); ok, why = True, ''
+    if getattr(a, 'mirror', '') == 'car': ok, why = False, 'live mirror of the car: its inputs cannot be reproduced'
+    if u and not u.meta['factory_done']: ok, why = False, 'factory boot of unit %s (formats the HDD)' % u.name
+    elif u and not getattr(u, 'pristine', False):
+        ok, why = False, 'unit %s has been booted before: its disks are its own, a snapshot cannot stand in for this boot (cold boot; --fresh = pristine unit)' % u.name
+    if mode == 'off' or not ok: return cicsnap.Snap('cic', {}, mode=mode, eligible=ok, why=why)
+    nc_lines = _naaconf().lines_for(a) if getattr(a, 'script', '') == 'cic-naa.sh' else None
+    inputs = {'qemu': cicsnap.file_id(a.qemu), 'ifs': cicsnap.file_id(a.ifs), 'qextra': _norm_qextra(a), 'script': a.script,
+              'netdelay': getattr(a, 'netdelay', 45), 'state': sorted(state.values()), 'aa': bool(getattr(a, 'aa', False)),
+              'aa_auto': bool(getattr(a, 'aa_auto', False)), 'hmi_wd': getattr(a, 'hmi_wd', 'car'), 'no_hmi_watchdog': bool(getattr(a, 'no_hmi_watchdog', False)),
+              'wd': [getattr(a, 'wd_tick', 30000), getattr(a, 'wd_grace', 60000)], 'mirror': _mirror_sources_id(a.mirror) if getattr(a, 'mirror_on', False) else None,
+              'naa_conf': nc_lines, 'reg_extra': [list(x) for x in getattr(a, 'reg_extra', [])], 'sources': cicsnap.sources_id(SNAP_SOURCES),
+              'unit': u.snap_inputs() if u else None}
+    return cicsnap.Snap('cic', inputs, files=u.snap_files() if u else [], mode=mode)
+
 class Cic(dp.Emu):
     def __init__(s, a, window, console_port):
-        dp.Emu.__init__(s, a, window)
-        s.clients = []; s.cl = threading.Lock(); s.on_out = s._fan; s._lb = b''
         s.state_path = getattr(a, 'state', None); s.state = load_state(s.state_path) if s.state_path and not getattr(a, 'state_fresh', False) else {}
+        s.t_created = time.time(); s.snap = snap_plan(a, s.state); s._skip_menu = s._skip_nm = s._ready_done = False; s._boot_ok = None
+        u = getattr(a, 'unit', None)
+        if u: u.pristine = False               # this boot (cold or restored) makes the unit's disks its own
+        if s.snap.mode != 'off': print('[snapshot] %s: %s' % (s.snap.action, s.snap.why), flush=True)
+        qx = list(getattr(a, 'qextra', []))
+        if s.snap.action == 'restore':
+            s.snap.prepare_restore()
+            ms = getattr(a, '_mirror_session_obj', None)
+            if ms: ms.br.feeder.skip_backlog_once = True     # the restored guest already has the backlog (in its pipe FIFO or consumed)
+            a.qextra = qx + s.snap.qemu_args()
+        try: dp.Emu.__init__(s, a, window)
+        finally: a.qextra = qx
+        s.clients = []; s.cl = threading.Lock(); s.on_out = s._fan; s._lb = b''
         if console_port: s._serve(console_port)
         if not hasattr(a, '_emus'): a._emus = []
         a._emus.append(s)                     # the unit's guard report reads every console of the session (UNIT-TRIP lines)
@@ -177,6 +227,63 @@ class Cic(dp.Emu):
             if c in s.clients: s.clients.remove(c)
     # ---- boot ----
     def boot_cic(s, hmiargs='', script='cic.sh', start=0):
+        if s.snap.action == 'restore' and not s._ready_done: return s._snap_restore()
+        ok = s._boot_cic(hmiargs, script, start); s._boot_ok = ok; return ok
+    # ---- boot snapshots: restore at boot_cic, save at the first HMI-ready (end of the first nm_bootstrap) ----
+    def snap_facts(s): return {}                # subclasses: more host-side facts to keep with the snapshot
+    def snap_restore_facts(s, extra): pass
+    def _snap_restore(s):
+        facts, con = s.snap.restore(s.qmp)
+        s.out.extend(con); s.tl = facts.get('tl', []) + s.tl
+        for ln in con.replace(b'\r', b'\n').split(b'\n'):        # host files the cold run wrote from these lines (settings state)
+            if ln.lstrip().startswith(b'CIC-STATE stat'): s._state_line(ln.decode('latin1').strip())
+        now = time.time(); s.t_start = now - facts['ready_rel']; s.launch_t = s.t_start + facts['launch_rel']; s.boot_s = facts['boot_s']
+        s._nm_prepared = True; s._skip_menu = s._skip_nm = True; s._boot_ok = facts['launched']
+        s.connect_keys(); ch = s._chardevs_connected()
+        s.qmp([{'execute': 'cont'}])
+        s.snap_restore_facts(facts.get('extra', {}))
+        print('[snapshot] restored in %.1f s (state load %.2f s; cold boot to HMI-ready was %.0f s)' % (time.time() - s.t_created, s.snap.load_s, facts['ready_rel']), flush=True)
+        s._at_ready(chardevs=ch)
+        return facts['launched']
+    def _chardevs_connected(s, secs=15):
+        """every client socket chardev (host pipes: AA relay, video sink, mirror feeder) connected to its host end"""
+        end = time.time() + secs; bad = []
+        while time.time() < end:
+            r = s.qmp([{'execute': 'query-chardev'}])[0].get('return', [])
+            bad = [c['label'] for c in r if c.get('filename', '').startswith('disconnected:')]
+            if not bad: return True
+            time.sleep(0.1)
+        print('[snapshot] WARNING: chardevs not connected: %s' % bad, flush=True); return False
+    def _at_ready(s, chardevs=None):
+        """first HMI-ready of this process: save the snapshot (cold boot), then the same health check on every path"""
+        s._ready_done = True
+        if s.snap.action == 'create':
+            if not s._boot_ok or b'CIC-IOC-RESET' in bytes(s.out) or getattr(s, 'resets', None):
+                print('[snapshot] not saved: the boot was not clean (launched %s, resets %s)' % (s._boot_ok, len(getattr(s, 'resets', []))), flush=True)
+            else:
+                now = time.time()
+                facts = {'launched': s._boot_ok, 'boot_s': s.boot_s, 'launch_rel': s.launch_t - s.t_start, 'ready_rel': now - s.t_start,
+                         'tl': s.tl[-300:], 'extra': s.snap_facts()}
+                try:
+                    s.snap.save(s.qmp, facts, bytes(s.out))
+                    print('[snapshot] saved %s in %.1f s (cold boot to HMI-ready %.0f s)' % (s.snap.saved, s.snap.save_s, facts['ready_rel']), flush=True)
+                except Exception as e: print('[snapshot] save failed: %s' % e, flush=True)
+        if s.snap.mode == 'off': return
+        s._ready_mark = len(s.out)
+        if chardevs is None: chardevs = s._chardevs_connected()
+        t = time.time(); s.gsh('/bin/sleep 1', 60); dt = time.time() - t
+        s.snap_health = {'console_and_timer': bool(s.typ_wait), 'sleep1_host_s': round(dt, 2), 'chardevs': chardevs, 'restored': s.snap.restored}
+        print('[snapshot] health at HMI-ready (%s): console + guest timer %s (guest sleep 1 took %.2f s host), host pipes/chardevs %s' % (
+            'restored' if s.snap.restored else 'cold', 'ok' if s.typ_wait else 'FAILED', dt, 'connected' if chardevs else 'NOT connected'), flush=True)
+    def stop(s):
+        m = getattr(s, '_ready_mark', None)
+        if m is not None and s.q.poll() is None:
+            t = bytes(s.out[m:]).decode('latin1')
+            s.snap_after = {'heartbeats_answered': t.count('Processed Heartbeat Response Message'), 'watchdog_failures': t.count('Watchdog failure '),
+                            'ioc_resets': t.count('CIC-IOC-RESET')}
+            print('[snapshot] after HMI-ready (%s run, %.0f s): %s' % ('restored' if s.snap.restored else 'cold', time.time() - s.t_start - 0, s.snap_after), flush=True)
+        dp.Emu.stop(s)
+    def _boot_cic(s, hmiargs='', script='cic.sh', start=0):
         t0 = time.time(); ok = s.wait_for('starting ksh', 90, start); time.sleep(3)
         aa = script == 'cic-aa.sh'
         u = getattr(s.a, 'unit', None)
@@ -241,6 +348,7 @@ class Cic(dp.Emu):
                    {'execute': 'screendump', 'arguments': {'filename': p + '.png', 'format': 'png'}}]); return p + '.ppm'
         except Exception: return None
     def wait_menu(s, secs=240):
+        if s._skip_menu: s._skip_menu = False; return True      # restored: the menu was drawn when the snapshot was taken
         s.nm_prepare()              # typed while the menu is still loading, so the bootstrap itself is one short line
         end = time.time() + secs
         while time.time() < end and s.q.poll() is None:
@@ -274,9 +382,11 @@ class Cic(dp.Emu):
         for i, l in enumerate(seq): s._typ_fast('echo "%s" %s %s' % (l, '>>' if i else '>', s.NMBOOT))
     def nm_bootstrap(s, prime_wait=2.5):
         """as m5-run.py: NetworkMaster 02.00 registry + Configuration=2, then Monitor 6F.01 / D1.02 status (screen enable)"""
+        if s._skip_nm: s._skip_nm = False; return                # restored: the bootstrap ran before the snapshot was taken
         s.nm_prepare()
         s._typ_fast('while read -r l; do echo "$l"; done < %s >> /dev/shmem/inj' % s.NMBOOT)
         time.sleep(1.0 + prime_wait)        # 1.0 s = the 'wait' lines; prime_wait lets the enableScreen redraw finish before a test's first shot
+        if not s._ready_done: s._at_ready()
     def gsh(s, cmd, secs=60):
         """run a guest shell command on the console, return its output (text between two markers)"""
         s.nsh = getattr(s, 'nsh', 0) + 1; m = 'GSH%dEND' % s.nsh; mark = len(s.out)
@@ -443,7 +553,7 @@ def mirror_session(a):
     out = a.mirror_out or os.path.join(HERE, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '-%s.mirror' % ('car' if a.mirror == 'car' else 'replay'))
     ms = _mirror().Session(a.mirror, port=a.mirror_port, out=out, knob=a.mirror_knob, speed=a.mirror_speed, seconds=a.mirror_seconds,
                            trace=a.mirror_trace)
-    a.qextra = list(getattr(a, 'qextra', [])) + ms.qemu_args(); a.mirror_on = True
+    a.qextra = list(getattr(a, 'qextra', [])) + ms.qemu_args(); a.mirror_on = True; a._mirror_session_obj = ms
     return ms
 def _mirror_manual(a):
     """--mirror car|FILE: the emulator in shadow mode, in the window; the iDrive keys of the window still work"""
@@ -517,6 +627,39 @@ def run_accept(a):
         res['speed_ratio'] = round(emu.speed(), 2)
         emu.stop()
     print(json.dumps(res, indent=1)); print('%d/%d' % (sum(1 for _, o, _ in chk if o), 8)); return 0 if res['ok'] else 1
+
+def run_boot(a):
+    """THE definitive boot test (emu/play-notes/snapshots.md): cold boot from scratch to HMI-ready, check the boot itself, save the
+    snapshot every other test of this configuration starts from.  Checks: launched, menu drawn, snapshot saved, health at HMI-ready
+    (console + guest timer), input-ready (rotate +1 moves exactly one row), HMI watchdog armed (a heartbeat answered after HMI-ready,
+    no watchdog failure, no reset), HmiMain alive."""
+    a.snapshot = 'refresh'
+    emu = Cic(a, window=a.window, console_port=0); res = {'ok': False, 'test': 'boot', 'tag': a.tag}; chk = []
+    def C(name, ok, extra=''): chk.append((name, bool(ok), extra)); print('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra), flush=True)
+    try:
+        t0 = time.time(); res['launched'] = emu.boot_cic(script=a.script); res['boot_to_launch_s'] = emu.boot_s
+        C('cold boot: HMI launched', res['launched'], 'boot to launch %s s' % emu.boot_s)
+        res['menu_seen'] = emu.wait_menu(a.menu_wait); keys = Keys(SerialSink(emu.write), emu.speed)
+        emu.nm_bootstrap(); res['boot_to_ready_s'] = round(time.time() - t0); p0 = emu.shotp('menu'); r0 = sel_row(p0)
+        C('HMI menu drawn', res['menu_seen'] and nonblack(p0) > 50000, 'row %s, %d s to HMI-ready' % (r0, res['boot_to_ready_s']))
+        C('snapshot saved', emu.snap.saved, '%s (%s s)' % (emu.snap.saved, getattr(emu.snap, 'save_s', None)))
+        h = getattr(emu, 'snap_health', {})
+        C('health at HMI-ready: console answers, guest timer runs (sleep 1)', h.get('console_and_timer') and 0.8 < h.get('sleep1_host_s', 0) < 15, str(h))
+        keys.sink('rot', 1); p1 = settle(emu, 'rot', p0); r1 = sel_row(p1)
+        C('input-ready: rotate +1 moves exactly one row', r0 is not None and r1 == r0 + 1, 'row %s -> %s' % (r0, r1))
+        armed = emu.has('Watchdog restart (or first start!)')
+        if armed:
+            n0 = emu.out.count(b'Processed Heartbeat Response Message', emu._ready_mark); end = time.time() + 75
+            while time.time() < end and emu.out.count(b'Processed Heartbeat Response Message', emu._ready_mark) <= n0: time.sleep(1)
+        hb = emu.out.count(b'Processed Heartbeat Response Message', emu._ready_mark)
+        t = bytes(emu.out[emu._ready_mark:]).decode('latin1')
+        C('HMI watchdog armed: heartbeat answered after HMI-ready, no failure, no reset', armed and hb > 0 and 'Watchdog failure ' not in t and 'CIC-IOC-RESET' not in t,
+          'armed %s, heartbeats answered %d' % (armed, hb))
+        m2 = len(emu.out); emu.typ('/usr/bin/pidin; echo PIDIN-DONE'); emu.wait_for('HmiMain', 150, m2); time.sleep(1)
+        C('HmiMain still alive', 'HmiMain' in bytes(emu.out[m2:]).decode('latin1'))
+    finally:
+        res['checks'] = chk; res['ok'] = bool(chk) and all(o for _, o, _ in chk); emu.stop()
+    print(json.dumps(res, indent=1)); print('%d/%d' % (sum(1 for _, o, _ in chk if o), len(chk))); return 0 if res['ok'] else 1
 
 def ovl_match(ppm, path, geo=(0, 0, 720, 360, 256, 0, 960, 480), step=6, tol=40):
     """fraction of sampled pixels of the AA destination rectangle in a CIC screendump that equal (within tol) the newest decoded
@@ -848,7 +991,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('KEYS')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog='KEYS' + __doc__.split('KEYS', 1)[1])
     ap.add_argument('--ifs', default=os.path.join(HERE, '../ifs/out/cic.ifs'))
     ap.add_argument('--qemu', default=os.path.join(HERE, '../qemu-build/qemu-system-sh4'))
-    ap.add_argument('--test', choices=['accept', 'aa', 'nav', 'settings', 'displayoff', 'naa', 'naaroute', 'naaconf', 'naaui', 'aacpu', 'mirror'], default='')
+    ap.add_argument('--snapshot', choices=['auto', 'off', 'refresh'], default='auto',
+                    help='boot snapshots (emu/play-notes/snapshots.md): auto = start from the snapshot of this configuration when one is valid '
+                         '(else cold boot and save one); off = always cold boot; refresh = cold boot and save the snapshot again')
+    ap.add_argument('--test', choices=['boot', 'accept', 'aa', 'nav', 'settings', 'displayoff', 'naa', 'naaroute', 'naaconf', 'naaui', 'aacpu', 'mirror'], default='')
     ap.add_argument('--mirror', default='', help='shadow mode (emu/mirror-notes/mirror.md): "car" = live READ-ONLY tap on the car over ssh '
                     '(emu/mirror-notes/live-runbook.md), or comma-separated recorded sources (session file, :7331 log, p_ch4 dump; see emu/mirror/mirror.py)')
     ap.add_argument('--mirror-port', type=int, default=15302); ap.add_argument('--mirror-out', default='')
@@ -916,7 +1062,7 @@ def main():
     try:
         if a.unit:
             ports = a.unit.start()
-            if a.test not in ('accept', 'nav', 'displayoff', 'aa', 'naa', 'naaroute', 'naaconf', 'naaui', 'aacpu'): a.state = a.unit.state   # settings state lives in the unit
+            if a.test not in ('boot', 'accept', 'nav', 'displayoff', 'aa', 'naa', 'naaroute', 'naaconf', 'naaui', 'aacpu'): a.state = a.unit.state   # settings state lives in the unit
             if not a.unit.meta['factory_done'] and not os.path.exists(a.unit.seed): a.unit.build_seed()
             a.qextra = list(getattr(a, 'qextra', [])) + a.unit.qemu_args(factory=not a.unit.meta['factory_done'])
             if a.script == 'cic.sh': a.script = 'unit-boot.sh'
@@ -931,7 +1077,7 @@ def main():
     sys.exit(rc)
 
 def _dispatch(a):
-    tests = {'aa': run_aa, 'accept': run_accept, 'nav': run_nav, 'settings': run_settings, 'displayoff': run_displayoff,
+    tests = {'boot': run_boot, 'aa': run_aa, 'accept': run_accept, 'nav': run_nav, 'settings': run_settings, 'displayoff': run_displayoff,
              'naa': lambda a: _naatest().run_naa(a, globals()), 'naaroute': lambda a: _naatest().run_naaroute(a, globals()), 'aacpu': lambda a: _naatest().run_aacpu(a, globals()),
              'naaconf': lambda a: _naatest().run_naaconf(a, globals()), 'naaui': lambda a: _naatest().run_naaui(a, globals()),
              'mirror': lambda a: _mirrortest().run_mirror(a, globals())}

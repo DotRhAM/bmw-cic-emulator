@@ -91,8 +91,8 @@ class TestReceiveOnly(unittest.TestCase):
 class TestModel(unittest.TestCase):
     def test_replay_knob_window_and_state(self):
         br = mirror.Bridge()
-        rp = mirror.Replay(['most:' + os.path.join(ROOT, 'captures/cic7331-km.log') + '@1:19:33.0-1:19:37.0',
-                            'most:' + os.path.join(ROOT, 'captures/cic7331-idle.log')], br, speed=1e6)
+        rp = mirror.Replay(['most:' + os.path.join(ROOT, 'private/captures/cic7331-km.log') + '@1:19:33.0-1:19:37.0',
+                            'most:' + os.path.join(ROOT, 'private/captures/cic7331-idle.log')], br, speed=1e6)
         br.prime(rp.initial_most()); br.go_live(); rp.start(); rp.done.wait(10)
         self.assertEqual(sum(d for _, d in br.model.rot_events), 4)
         self.assertIn((5, 0, 0x220), br.model.state)

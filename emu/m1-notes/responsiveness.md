@@ -1,7 +1,7 @@
 # Responsiveness of the emulated CIC: where the wall time goes (2026-12-18)
 
 Labels: **proven** = observed in a run named here (artefacts in `$TMPDIR/opencode/resp/`, scratch), **inferred**, **untested**.
-Emulator only; the car was not touched. Car evidence = `captures/cic7331-*.log` (MOST telegram timestamps of the running car).
+Emulator only; the car was not touched. Car evidence = `private/captures/cic7331-*.log` (MOST telegram timestamps of the running car).
 QEMU patch: `emu/patches/0028-tmu-lost-underflow-replay-and-submillisecond-main-loop-wait.patch`.
 
 ## 1. Method (no screendump polling)

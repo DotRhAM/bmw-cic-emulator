@@ -2,7 +2,7 @@
  * sh7785_board.c -- SH7785 board support for our QEMU startup, reproducing the
  * BMW CIC's own startup-sh7785 (PL_qnx_startup-sh7785_08253A) syspage layout.
  *
- * Source of truth: static analysis of the car's startup (dumps/flash-20261215/
+ * Source of truth: static analysis of the car's startup (private/dumps/flash-20261215/
  * fs0p2.img @0x100, VA 0x88010100), documented in emu/m1-notes/sh7785-callouts.md.
  * Every function names the car address it mirrors.  Nothing here has been run
  * yet (QEMU SH7785 INTC2/SCIF model is being written separately): all

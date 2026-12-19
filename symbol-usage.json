@@ -15,7 +15,7 @@
    "strings_only = prefix appears only as text (log/dlsym name/junk)"
   ],
   "symbols_field": "imported symbols; for defined/strings_only rows the defined or raw-only names, capped at 30",
-  "fs0p2": "files named fs0p2:<unit path> live inside dumps/flash-20261215/fs0p2.img (QNX IFS); HmiMain, CicHighEceUsaSecond and mme exist nowhere else in the dump set"
+  "fs0p2": "files named fs0p2:<unit path> live inside private/dumps/flash-20261215/fs0p2.img (QNX IFS); HmiMain, CicHighEceUsaSecond and mme exist nowhere else in the dump set"
  },
  "AmxSvcComp_": [
   {

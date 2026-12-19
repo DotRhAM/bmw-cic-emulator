@@ -7,8 +7,8 @@ docs/          prose: knowledge, decisions, assessments  (entry point: docs/INDE
 config/        settings and credentials (cic.env, chmod 600, gitignored — never prose)
 probes/        probe scripts and host-side tools
 out/           SH4 sources, build scripts, built binaries
-captures/      raw logs and traces kept as evidence
-dumps/         dumps of the unit — read-only, never committed
+private/captures/      raw logs and traces kept as evidence
+private/dumps/         dumps of the unit — read-only, never committed
 tools/         third-party clones under study (read-only)
 ```
 

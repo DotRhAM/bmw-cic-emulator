@@ -24,7 +24,7 @@ Labels: **PROVEN** = instruction quoted with its address; **INFERRED** = reasoni
 
 | fact | value | label |
 |---|---|---|
-| boot IFS | `dumps/flash-20261215/fs0p2.img`, hdr at offset 0, machine 42, LZO block stream → 10,923,608 B | **PROVEN** |
+| boot IFS | `private/dumps/flash-20261215/fs0p2.img`, hdr at offset 0, machine 42, LZO block stream → 10,923,608 B | **PROVEN** |
 | ELF object | `0x4CAEF8`, `e_entry 0x8048000`; PT_LOAD `0x8040000+4,613,188`, `0x84A7444+333,604`; extent 4,946,792 B; sha256 `a3eb30d3d5b8c6e646fb9c0629e0aae15cf89a488fe864e5be8245d1360c7d4a` | **PROVEN** |
 | MoCCAv2 version in this build | `MoCCAv2 version is %s` `0x83ac9b8`, value `D2_5_R10_1042` `0x805c686` | **PROVEN** |
 
@@ -209,4 +209,4 @@ channels, mappings), `t7_receiver.txt` (doorbell, dispatch, reply order), `t7_re
 (`+24` = table), `t7_event_ctor.txt` + `t7_event_refill.txt` (the stream), `t7_reply_wait.txt`,
 `t7_cmd_send_1/2/3.txt`, `t7_app_start.txt` (the only caller), `t7_pulse_mssnal.txt`.
 
-Nothing else in `dumps/` holds this protocol: `HmiMain.elf` has neither `/HarmanBecker.MoCCAV2` nor `CHBReceiverThread` and imports no `ChannelCreate`/`ConnectAttach`/`MsgReceive` (only `MsgSend`), so the **client half is in no artifact we hold**. **PROVEN** (exhaustive grep)
+Nothing else in `private/dumps/` holds this protocol: `HmiMain.elf` has neither `/HarmanBecker.MoCCAV2` nor `CHBReceiverThread` and imports no `ChannelCreate`/`ConnectAttach`/`MsgReceive` (only `MsgSend`), so the **client half is in no artifact we hold**. **PROVEN** (exhaustive grep)

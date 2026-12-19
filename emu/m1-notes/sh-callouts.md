@@ -1,6 +1,6 @@
 # QNX 6.3.2 SH libstartup.a -- callout / startup analysis for QEMU r2d
 
-Method: `ar x libstartup.a` (GNU long-name archive; extracted in a Docker debian scratch dir, not in `_dl/`),
+Method: `ar x libstartup.a` (GNU long-name archive; extracted in a Docker debian scratch dir, not in `third_party/downloads/`),
 `sh4-linux-gnu-objdump -dr -m sh4`. Static analysis only; nothing run. Labels: **proven** = read from object
 code/data; **inferred** = follows from code; **untested** = not executed anywhere.
 

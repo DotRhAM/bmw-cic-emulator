@@ -15,7 +15,7 @@ pixel-identical to the no-plugin baseline. **Proven, 2/2 runs** (`aa-rhA2`, `aa-
 
 - Reimplements upstream `tools/build.py` compile/link lines for `libcicaa.so` and `AAPlugin.so` only
   (no cicaalive, dspload, aapsplash). Plus `aadl` (our 20-line dlopen diagnostic, `emu/aa/aadl.c`).
-- mbedTLS: `tools/mbedtls-3.6.7` = `github.com/Mbed-TLS/mbedtls` at **068ff080b369adfac81509f9b57b2afabaf82dc5**,
+- mbedTLS: `third_party/mbedtls-3.6.7` = `github.com/Mbed-TLS/mbedtls` at **068ff080b369adfac81509f9b57b2afabaf82dc5**,
   the commit pinned by the AA repo's submodule (`git ls-tree HEAD third_party/mbedtls`; = tag v3.6.7). Generated
   sources are in the tree at that commit; the `framework` submodule is not needed. Upstream's
   `patches/mbedtls-3.6.7-x509-utc-offset.patch` is applied to a copy in `emu/aa/build/patched/`. 0 mbedTLS warnings.

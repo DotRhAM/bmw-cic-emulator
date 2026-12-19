@@ -1,7 +1,7 @@
 # BMW CIC / Harman "BMW L6" — Forensic Dump Review
 
-> **Provenance:** verbatim output of a read-only analysis subagent (`ses_d848491e5ffepE9i3SVDVcvQMt`), dispatched 2026-12-15, over `/Users/isaacrivas10/Personal/bmw/dumps/`.
-> **Scope:** read-only; nothing modified, mounted, or executed. No files were written into `dumps/`.
+> **Provenance:** verbatim output of a read-only analysis subagent (`ses_d848491e5ffepE9i3SVDVcvQMt`), dispatched 2026-12-15, over `/Users/isaacrivas10/Personal/bmw/private/dumps/`.
+> **Scope:** read-only; nothing modified, mounted, or executed. No files were written into `private/dumps/`.
 > **Note:** Section numbering is the subagent's own. A follow-up section on inter-ECU connectivity (MOST / K-CAN / KOMBI / HUD) was requested but is **not** part of this output.
 
 ---
@@ -13,18 +13,18 @@ The report below is preserved verbatim. The following points were later **proven
 | # | Report said | Verified reality | Evidence |
 |---|---|---|---|
 | 1 | `fs0p2.img` is one IFS with 172 ELFs | **Two imagefs regions.** LZO boot IFS at `0x0` (4.86 MB stored → 10.9 MB, 135 dir entries); **uncompressed** imagefs at **`0x4c0000`** (73.4 MB, 368 entries). 503 dir entries total; 172 ELF magics, of which 67 are `ET_EXEC` | `dd skip=0x4c0000` → ASCII `imagefs`; `readelf` on both regions |
-| 2 | `libm.so.2` / `libsocket.so.2` are **absent** — "the #1 gap" | **Never missing.** Both are in the boot IFS, mounted at `/lib` on the running unit, and **byte-identical** to the `dumps/lib-20261215/` FTP copy (`cmp` clean). `libsocket` exports 132 symbols (`socket`/`connect`/`gethostbyname`); `libm` exports 383 (`sin`/`sqrt`/`pow`) | `ifs.tsv` dir table; `cmp` |
+| 2 | `libm.so.2` / `libsocket.so.2` are **absent** — "the #1 gap" | **Never missing.** Both are in the boot IFS, mounted at `/lib` on the running unit, and **byte-identical** to the `private/dumps/lib-20261215/` FTP copy (`cmp` clean). `libsocket` exports 132 symbols (`socket`/`connect`/`gethostbyname`); `libm` exports 383 (`sin`/`sqrt`/`pow`) | `ifs.tsv` dir table; `cmp` |
 | 3 | `bin/ln` listed in a `NEEDED` table | **Does not exist** anywhere in the firmware (0 hits) | `grep -a -o 'bin/ln' fs0p2.img` → 0 |
-| 4 | §7 gap 1: `/lib` never captured | **Captured** — `dumps/lib-20261215/` (62 files, 4.9 MB) via FTP, plus it was always present inside the boot IFS | `lib_listing.txt` |
+| 4 | §7 gap 1: `/lib` never captured | **Captured** — `private/dumps/lib-20261215/` (62 files, 4.9 MB) via FTP, plus it was always present inside the boot IFS | `lib_listing.txt` |
 | 5 | §7 gap 3: `srv-starter-QNX` missing | **Still missing, and confirmed absent from `fs0p2`** (0 hits) — it must come from `fs0p0` or an unimaged fs. Re-scanning `fs0p2` will not find it | `grep -a -o 'srv-starter' fs0p2.img` → 0 |
-| 6 | §6.3: "headers: none exist in the dump — you must supply an SDP" | SUPERSEDED. The real QNX 6.3.2 SDP was sourced, verified and extracted: headers, `shle` sysroot, GCC 3.3.5 | see `_dl/qnx632-sdk`, `tools/qnx632-openssh` |
+| 6 | §6.3: "headers: none exist in the dump — you must supply an SDP" | SUPERSEDED. The real QNX 6.3.2 SDP was sourced, verified and extracted: headers, `shle` sysroot, GCC 3.3.5 | see `third_party/downloads/qnx632-sdk`, `third_party/qnx632-openssh` |
 | 7 | §6.1: `e_flags` compatibility is a live concern | **Not a loader requirement.** The unit itself ships ten distinct values (`0x1`×4, `0x2`×21, `0x3`×4, `0x8`×27, `0x9`×87, `0xb`×3, `0xc`×6, `0x16`×4, `0x17`×6, `0x18`×10) | per-file `readelf -h` across the carve |
 | 8 | iOS "Bottom line": `/lib` never captured blocks stub work | Superseded by #4 | — |
 | 9 | Implicit: SDK libs are a drop-in for the unit's | **They are different builds.** Unit `libm.so.2` = `630SP2-1200` (2008-09-02), `libsocket.so.2` = `6.3.0SP1` (2004-10-28), `libc.so.2` = `632-1539`. The userland is a **mixture** of 6.3.0-SPx and 6.3.2 components | `QNX_info` strings per lib |
 | 10 | #5 above, §5.4 bullet 1, §7 gap 3, Bottom line (c): `srv-starter-QNX` absent from every artefact / "confirmed absent from `fs0p2`" | **Wrong (correction added 2026-12-18).** It **is** in `fs0p2`, inside the LZO-compressed boot IFS: offset `0x4ac000`, 180,224 B, carved to `analysis/boot/`. The "0 hits" came from `grep` on the *compressed* image, which cannot match. Its restart semantics are now documented from code: `HmiMain` is `OnTerminate=IGNORE_ALL` (never restarted by the starter); `CicHighEceUsaRoot` is `RESTART_ALWAYS` + `FinalAction=SHUTDOWN_SYSTEM` | `docs/BOOT-CHAIN.md` §0, §4; `docs/DECOMPILATION-CAMPAIGN.md` T14 |
 | 11 | §7 gap 4, Bottom line (c): `/usr/HBproject/CicHighEceUsaRoot` absent | **Wrong (correction added 2026-12-18).** Carved from the same `fs0p2` boot IFS: 4,946,792 B, sha256 `a3eb30d3…1360c7d4a` | `analysis/cicroot/README.md`, `analysis/cicroot/carve.py` |
-| 12 | §5.4 conclusion: a filesystem backing the live `/usr` was never captured | **Still open** (checked 2026-12-18). `dumps/hdd-20261217/` holds `EFS_RO` and `hbdata` but no boot image: both `.boot` directories are empty | `docs/BOOT-CHAIN.md` §1, §8 |
-| 13 | Row 12 above, and §5.4's evidence ("IFS has `inetd, multicored, ndr, …`; the live copy has `flashctl, dev-spi-hbfpga, dev-ssi-hbfpga, devc-ser8250hb, nice, on, pidin` and lacks those") | **§5.4's evidence is wrong; row 12 is withdrawn (correction added 2026-12-18).** Every file §5.4 lists as live-only is in the `fs0p2` boot IFS `usr/bin`: `pidin` (`0x74000`), `flashctl` (`0x336000`), `nice` (`0x354000`), `dev-spi-hbfpga` (`0x3ff000`), and `inetd` is there too (`0x4c6000`). The "live copy" is `files/usr_bin/bin/`: 25 files from `copie_scr.sh`'s `cp -R /usr/bin` to the USB stick, a copy that hit symlink errors on the way (`_LOG.txt:39`). A **partial copy** explains the missing names (INFERRED). Nothing here shows a second filesystem behind `/usr` (PROVEN: the listed files are in the IFS). `CicHighEceUsaRoot` is byte-identical live vs carve over 681,028 B (`CICROOT-LIVE.md`, PROVEN). Whether the running HmiMain matches the carve is still open: it is strongly indicated, and a read-only `/proc/<pid>/as` compare would settle it | `analysis/boot/ifs-directory-listing.txt:216,289,292,305,347`; `dumps/CICDUMP-20261215-1321/_LOG.txt:38-39` |
+| 12 | §5.4 conclusion: a filesystem backing the live `/usr` was never captured | **Still open** (checked 2026-12-18). `private/dumps/hdd-20261217/` holds `EFS_RO` and `hbdata` but no boot image: both `.boot` directories are empty | `docs/BOOT-CHAIN.md` §1, §8 |
+| 13 | Row 12 above, and §5.4's evidence ("IFS has `inetd, multicored, ndr, …`; the live copy has `flashctl, dev-spi-hbfpga, dev-ssi-hbfpga, devc-ser8250hb, nice, on, pidin` and lacks those") | **§5.4's evidence is wrong; row 12 is withdrawn (correction added 2026-12-18).** Every file §5.4 lists as live-only is in the `fs0p2` boot IFS `usr/bin`: `pidin` (`0x74000`), `flashctl` (`0x336000`), `nice` (`0x354000`), `dev-spi-hbfpga` (`0x3ff000`), and `inetd` is there too (`0x4c6000`). The "live copy" is `files/usr_bin/bin/`: 25 files from `copie_scr.sh`'s `cp -R /usr/bin` to the USB stick, a copy that hit symlink errors on the way (`_LOG.txt:39`). A **partial copy** explains the missing names (INFERRED). Nothing here shows a second filesystem behind `/usr` (PROVEN: the listed files are in the IFS). `CicHighEceUsaRoot` is byte-identical live vs carve over 681,028 B (`CICROOT-LIVE.md`, PROVEN). Whether the running HmiMain matches the carve is still open: it is strongly indicated, and a read-only `/proc/<pid>/as` compare would settle it | `analysis/boot/ifs-directory-listing.txt:216,289,292,305,347`; `private/dumps/CICDUMP-20261215-1321/_LOG.txt:38-39` |
 
 **Not superseded, and still load-bearing:** the ELF/SONAME inventory (§2), the `QNX_info` build provenance (§4), the boot chain and `LD_LIBRARY_PATH` (§5.1), the absent-signature-check finding, and the conclusion that the framework libraries export a usable mangled C++ `bmw`-namespace API.
 
@@ -32,7 +32,7 @@ The report below is preserved verbatim. The following points were later **proven
 
 # FORENSIC REVIEW — BMW CIC / Harman "BMW L6" head-unit dump set
 
-**Scope:** read-only analysis of `dumps/CICDUMP-20261215-1321`, `dumps/flash-20261215`, `dumps/live-ftp-20261215`. Nothing was modified, mounted, or executed. Scratch output went to `$TMPDIR/opencode/carve/` only.
+**Scope:** read-only analysis of `private/dumps/CICDUMP-20261215-1321`, `private/dumps/flash-20261215`, `private/dumps/live-ftp-20261215`. Nothing was modified, mounted, or executed. Scratch output went to `$TMPDIR/opencode/carve/` only.
 
 **Tooling caveat up front:** this macOS box has **no `readelf`** and **no GNU objdump**. `/usr/bin/objdump` is Apple LLVM 21 (`llvm-objdump`), which *does* parse SH4 ELF headers, program headers, `PT_DYNAMIC` (`-p` → SONAME/NEEDED) and section tables. It **cannot** read `.dynsym` on these files because the Harman libraries ship **without a `.dynsym` section header** (only the dynamic-segment `DT_SYMTAB`/`DT_HASH`). For dynamic-symbol counts I walked the hash table with a Python ELF reader (snippets given). No `eu-readelf`/`binutils` was installed.
 
@@ -526,7 +526,7 @@ What I would ask for next, in priority order: (a) `tar` of `/lib` and `/lib/dll`
 
 ```python
 # $TMPDIR/opencode/carve/extract.py  (core loop)
-data = open("dumps/flash-20261215/fs0p2.img","rb").read()
+data = open("private/dumps/flash-20261215/fs0p2.img","rb").read()
 off = 0
 while True:
     i = data.find(b"\x7fELF", off)
@@ -576,8 +576,8 @@ names = [cstr(st + struct.unpack_from('<I', d, sym + k*16)[0]) for k in range(1,
 **Missing-library proof:**
 
 ```bash
-grep -a -o -E 'lib[A-Za-z0-9_+.-]+\.so(\.[0-9]+)?' dumps/flash-20261215/fs0p2.img | sort | uniq -c | sort -rn
-grep -n 'grab ' dumps/CICDUMP-20261215-1321/files/HBpersistence/HBpersistence/copie_scr.sh
+grep -a -o -E 'lib[A-Za-z0-9_+.-]+\.so(\.[0-9]+)?' private/dumps/flash-20261215/fs0p2.img | sort | uniq -c | sort -rn
+grep -n 'grab ' private/dumps/CICDUMP-20261215-1321/files/HBpersistence/HBpersistence/copie_scr.sh
 ```
 
 ---

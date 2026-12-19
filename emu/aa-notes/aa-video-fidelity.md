@@ -1,9 +1,9 @@
 # AA video fidelity: the car's chain after the H.264 decoder, and the emulator model of it (2026-12-18)
 
-Static analysis of the car's own artefacts in `dumps/` (copied out read-only to `$TMPDIR/opencode/vfid/`); the car was not touched.
-Source rule: **the dumps are authoritative**. No AA file exists in the dumps (the car never ran AA): `tools/bmw-cic-androidauto`
+Static analysis of the car's own artefacts in `private/dumps/` (copied out read-only to `$TMPDIR/opencode/vfid/`); the car was not touched.
+Source rule: **the dumps are authoritative**. No AA file exists in the dumps (the car never ran AA): `third_party/bmw-cic-androidauto`
 (PolyForm NC) is only "the code that would run if installed"; its statements about car behaviour are marked **repo claim
-(untrusted)**. `tools/bmw-cic-mmi` (GPL) was not used. Labels: **proven** (bytes/instructions quoted or a logged run),
+(untrusted)**. `third_party/bmw-cic-mmi` (GPL) was not used. Labels: **proven** (bytes/instructions quoted or a logged run),
 **inferred**, **unknown**.
 
 ## 1. Car artefacts used
@@ -109,7 +109,7 @@ defaults, DSP raster placement and 4:2:0->4:2:2 method, decoder conformance, exa
 
 Static only; nothing ran on the car. Inputs (copied out read-only): `analysis/cicroot/CicHighEceUsaRoot.elf` (carve of fs0p2, see its
 README), dev-videoctrl (carve, `$TMPDIR/opencode/vfid/dev-videoctrl`, vaddr = file offset + 0x8040000, data LOAD 0x8049fac),
-`dumps/lib-20261215/lib/dll/devg-carmine.so`, `dumps/hdd-20261217/usr/lib/libgf.so.1` (= the CICDUMP copy), `/etc/videoctrl-L6.cfg`
+`private/dumps/lib-20261215/lib/dll/devg-carmine.so`, `private/dumps/hdd-20261217/usr/lib/libgf.so.1` (= the CICDUMP copy), `/etc/videoctrl-L6.cfg`
 (hdd and CICDUMP identical), `analysis/hmimain/HmiMain.elf` (strings only). Register names from the Linux `carminefb_regs.h` (GPL,
 public kernel header: documentation of the chip, not of the car) are marked **(kernel name)**. Disassembly: SDK objdump in `sh4qnx`.
 

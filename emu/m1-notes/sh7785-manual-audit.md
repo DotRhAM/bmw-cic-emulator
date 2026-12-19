@@ -1,11 +1,11 @@
 # SH7785 model vs. the SH7785 Hardware Manual (audit, 2026-12-18)
 
-Manual: `tools/rej09b0261_7785hm.pdf` (REJ09B0261-0100, Rev. 1.00 Jan. 10 2008). **All page numbers are PDF
+Manual: `third_party/rej09b0261_7785hm.pdf` (REJ09B0261-0100, Rev. 1.00 Jan. 10 2008). **All page numbers are PDF
 pages** (printed page = PDF page - 32; e.g. the INTC source table is PDF 300-303 = printed 268-271; patch 0011 and
 `qemu-sh7785.md` cite "PDF p. 365" for it, which is wrong - that page is in the INTC exception-flow text; the
 content they quote is right, and is on PDF p. 301). Model state audited: `emu/qemu-src` after patches 0001-0011;
 fixes are patches 0012-0017. Labels: **PROVEN (manual page)** = read in the manual text; **PROVEN (car)** =
-`captures/syspage-20261217/syspage.txt`, `dumps/runtime-20261217/pidin-irqs.txt`; **INFERRED** = deduced.
+`private/captures/syspage-20261217/syspage.txt`, `private/dumps/runtime-20261217/pidin-irqs.txt`; **INFERRED** = deduced.
 Verdicts: MATCH / WRONG (fixed in the patch named) / NOT-IN-MANUAL / MODEL-OMITS (hardware the model lacks and
 QNX or our drivers could plausibly touch) / MANUAL-INCONSISTENT.
 

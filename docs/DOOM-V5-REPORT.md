@@ -42,7 +42,7 @@ Nothing in this work touched the car. All results below are host / cross-build r
   attr_setinheritsched,attr_setschedpolicy,attr_setschedparam,create,join,self,equal,getschedparam,sigmask,
   mutex_init,mutex_destroy,mutex_lock,mutex_unlock,cond_init,cond_wait,cond_timedwait,cond_broadcast},
   sigemptyset, sigaddset, times, sysconf, _exit. None on the forbidden list. All 81 non-gf/lmgr imports verified
-  present in the UNIT's libc.so.2 (dumps/CICDUMP-20261215-1321/files/proc_boot/boot/libc.so.2, dynsym via DT_HASH,
+  present in the UNIT's libc.so.2 (private/dumps/CICDUMP-20261215-1321/files/proc_boot/boot/libc.so.2, dynsym via DT_HASH,
   read-only). PROVEN.
 - Scaler: SH4 asm for rows_k2 n==2 is now one loop: load, shll8, or #255, 4 stores, 2 adds, dt/bf (11 insns per
   source pixel, no inner loops). The old version had two nested inner loops per pixel. PROVEN (asm). On-car speedup

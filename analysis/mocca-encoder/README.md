@@ -1,6 +1,6 @@
 # analysis/mocca-encoder/ — encoder-by-inversion artifact set (T10, local only)
 
-Material **derived from the unit's firmware** — do not commit (same class as `dumps/`).
+Material **derived from the unit's firmware** — do not commit (same class as `private/dumps/`).
 No VIN, no credentials, no key material. Basis of `docs/MOCCA-ENCODER.md`.
 
 Carve used: `analysis/cicroot/CicHighEceUsaRoot.elf`, 4,946,792 B,
@@ -15,7 +15,7 @@ sh analysis/mocca-encoder/gen.sh
 Requires python3, the `sh4qnx` docker container with
 `/opt/QNXsdk/host/linux/x86/usr/bin/sh-unknown-nto-qnx6.3.0-objdump`, and the carve above
 (itself reproducible with `python3 analysis/cicroot/carve.py`, which reads only
-`dumps/flash-20261215/fs0p2.img`).
+`private/dumps/flash-20261215/fs0p2.img`).
 
 ## Tools
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Synthesise the /dev/eeprom/Coding/Cod_Master files for the emulator (NOT car data: invented values).
-Sizes are the car's (captures/syspage-20261217/dev-ls.txt); contents are zero except the HMI block, where the bytes
+Sizes are the car's (private/captures/syspage-20261217/dev-ls.txt); contents are zero except the HMI block, where the bytes
 come from HmiMain's own feature table (descriptor words [offset, (value<<8)|mask, id]): see emu/m4-notes/hmimain-boot.md.
 usage: mkcoding.py OUTDIR"""
 import os, sys

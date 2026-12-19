@@ -5,12 +5,12 @@ Static analysis only. Nothing here was executed on a vehicle. Scratch work in
 
 | symbol | path |
 |---|---|
-| **IMG2** | `dumps/flash-20261215/fs0p2.img` |
-| **IMG3** | `dumps/flash-20261215/fs0p3.img` |
-| **LIB** | `dumps/CICDUMP-20261215-1321/files/usr_lib/lib/` |
+| **IMG2** | `private/dumps/flash-20261215/fs0p2.img` |
+| **IMG3** | `private/dumps/flash-20261215/fs0p3.img` |
+| **LIB** | `private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/` |
 | **SECOND** | `$TMPDIR/opencode/carve/Second.elf` (= `CicHighEceUsaSecond`, IMG2 @ `0x56d000`) |
 | **HMI** | `$TMPDIR/opencode/carve/HmiMain.elf` (IMG2 @ `0x2989000`) |
-| **CFG** | `dumps/CICDUMP-20261215-1321/files/etc/etc/starter.cfg` |
+| **CFG** | `private/dumps/CICDUMP-20261215-1321/files/etc/etc/starter.cfg` |
 
 ---
 
@@ -36,7 +36,7 @@ Static analysis only. Nothing here was executed on a vehicle. Scratch work in
 
 ### 1.1 Nobody imports it (PROVEN)
 
-Full binary-safe scan of every file under `dumps/` (937 files, 237 of them ELF)
+Full binary-safe scan of every file under `private/dumps/` (937 files, 237 of them ELF)
 for the literals `libpal_bt` and `StarRec_PAL_BT_`:
 
 ```
@@ -61,7 +61,7 @@ Both hits in IMG2 are accounted for and **neither is a consumer**:
    (`md5 8e65b2e3fe95eb4e0ebba51a15d60672`, 28672 bytes).
 
 Also checked and negative: `HMI` and `SECOND` (0 hits each), and the shared
-libraries in `dumps/lib-20261215/` (0 hits).
+libraries in `private/dumps/lib-20261215/` (0 hits).
 
 `libpal_bt.so`'s own `DT_SONAME` / `DT_NEEDED`:
 
@@ -125,7 +125,7 @@ daemon would have to appear as `… -d /dev/serfpga1` and does not.
 though `serfpga1` implies unit 1. The shim re-programs the bit rate anyway via
 `SerialPortSetBitRate`, so the driver's value is only a starting point.)*
 
-**Note on a decoy:** `dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/pci` contains
+**Note on a decoy:** `private/dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/pci` contains
 the string `Combox` — but the context is the PCI vendor-ID table:
 
 ```
@@ -919,7 +919,7 @@ layer can address any FBlock on the ring.
 | **Control an A2DP source** (play/pause/skip/select source) | `AM: requestStartAudioSource / requestStopAudioSource / requestPauseAudioSource / requestSetAudibleAudioSource(Src, Sink)`; AVRCP explicitly in the tree (`Requests the capabilities of an AVRCP device`, `AVRCP playlist content update user message received`, `[RAND] AVRCP 1.4`). | PROVEN the control verbs exist; INFERRED reachability. |
 | **Inject/replace the phonebook** | `CPxyGeneralPhoneBook::m_FactoryInstID_COMBOXMAIN_01`, `CContactBookDevImpl` in `Second.elf`, `libsqlite3.so.1` + `CREATE TABLE bluetooth`, `INSERT INTO bluetooth (BT_address)`, `FROM bluetooth`, `phonemerge_selectbluetooth`, and `HBpersistence/phonebooks/`. | PROVEN: the CIC stores a phonebook in SQLite and serves a `ContactBook` FBlock. |
 | **Use the car microphone** | `cap_name=FACBMIC` in `drv-ctrl-hb_fpga`, `/dev/snd/FACBMIC` opened with `snd_pcm_open_name`/`snd_pcm_read` in `Second.elf`, `SAIP_1_AmxRecognition.DeviceIDs = FACBMIC`, plus `eSRC_MIC`/`eSNK_MIC` and `fMIC_OVER_MOST`. | PROVEN: one capture device, already used by SDS. |
-| **Take over the display for a call screen** | `HmiMain` is the HMI; `tools/cic-plugin-framework` (CFW) already builds native HMI pages with LVGL via `layermanager`, and its `include/cicfw/gfx.h` owns "exclusive per process, overlay ownership/recovery" on the virtual framebuffer. | PROVEN for CFW (host + emulated QNX + SH4 build), vehicle-pending. |
+| **Take over the display for a call screen** | `HmiMain` is the HMI; `third_party/cic-plugin-framework` (CFW) already builds native HMI pages with LVGL via `layermanager`, and its `include/cicfw/gfx.h` owns "exclusive per process, overlay ownership/recovery" on the virtual framebuffer. | PROVEN for CFW (host + emulated QNX + SH4 build), vehicle-pending. |
 | **Place a telematics / service call** | `CTeleXVoiceServiceTrigger`, `CTeleServicesCallTrigger`, `CTeleserviceDealerServiceCallStatus`, `CPxyTelematikTCU::m_FactoryInstID_COMBOXMAIN`. | PROVEN the API exists; UNKNOWN whether a second client may invoke it (see §7.5). |
 | **Reuse the Combox's modem / data bearer** | `bpc: acm: CurrentConnectionStatus: NADID: %i, IP: %s, …`, `NADType`, `UsedSIMType`, `isEcallActive`, `isPersonalCallActive`, `isTelexActive`, `CPxyDataComIP::m_FactoryInstID_COMBOXMAIN`, `CPDataComIPDevImpl`. | PROVEN the CIC manages NAD selection; the ACM layer arbitrates per-app fairly (`ConnectionAvailability[%d]: appId: %d`) — **so there is already an app-ID-based arbitration scheme**, which is a good sign for a third party. |
 
@@ -1007,4 +1007,4 @@ before a car.
 - **Wrong:** "`libsocket.so.2` is **missing from the dump**".
 - **Correct (PROVEN-STATIC):** it is in the boot IFS (`analysis/boot/ifs-directory-listing.txt` line 241,
   `lib/libsocket.so.2`, plus the `lib/libsocket.so` symlink) and in the HDD export
-  (`dumps/hdd-20261217/root/lib/libsocket.so.2`, 139,264 B).
+  (`private/dumps/hdd-20261217/root/lib/libsocket.so.2`, 139,264 B).

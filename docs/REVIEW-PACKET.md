@@ -15,7 +15,7 @@ writes, no reboots, no state changes.
 | label | means |
 |---|---|
 | **PROVEN-HW** | observed on the car with a logged test |
-| **PROVEN-STATIC** | an exported symbol, a disassembled instruction, or a shipped config — deterministic and reproducible from files in `dumps/` |
+| **PROVEN-STATIC** | an exported symbol, a disassembled instruction, or a shipped config — deterministic and reproducible from files in `private/dumps/` |
 | **INFERRED** | follows from what was seen, but not directly observed |
 | **UNTESTED** | nobody has run it; do not build on it as fact |
 
@@ -27,15 +27,15 @@ Three checks cover almost everything:
 
 ```sh
 # 1. a symbol/export claim: does the name really exist in that library?
-./probes/elf_exports.py dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1 --grep vcap
+./probes/elf_exports.py private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1 --grep vcap
 
 # 2. a prototype claim: do our declarations match the real argument counts?
 ./probes/decl-check.py
 
 # 3. a disassembly claim: reproduce the instruction range quoted below
 cd /Users/isaacrivas10/Personal/bmw && docker run --rm --platform linux/386 \
-  --entrypoint /bin/sh -v "$PWD/_dl/qnx632-sdk:/sdk:ro" \
-  -v "$PWD/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" \
+  --entrypoint /bin/sh -v "$PWD/third_party/downloads/qnx632-sdk:/sdk:ro" \
+  -v "$PWD/private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" \
   bmw-cic-sh4-sdk:qnx632 -c '
 sh /usr/local/bin/setup-sdk.sh >/tmp/s >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"
@@ -78,8 +78,8 @@ on the host side.
 | 21 | **EGL 1.0 is implemented inside `libgf.so.1`** (40 `egl*` exports); no `libEGL` exists on the unit | PROVEN-STATIC | `NATIVE-API-RECOVERY.md` §2.6 | `elf_exports.py libgf.so.1 --grep '^egl'` | GLES availability |
 | 22 | GLES/EGL is used in production by the **navigation app** (`CicHighEceUsaSecond`: 15 EGL + 67 `gl[A-Z]*`); `HmiMain` imports neither | PROVEN-STATIC | `SYMBOL-USAGE-AUDIT.md` | `symbol-usage.json` | whether GLES is proven exercised |
 | 23 | `snd_mixer_*` **is** used (`mpegts-transmitter`, 3 imports) — an earlier "nothing imports it" claim was wrong | PROVEN-STATIC | `SYMBOL-USAGE-AUDIT.md` | same | reopens the audio-gate question |
-| 24 | No QNX runtime is reachable locally (no IDEmu in the SDK; no x86 target tree; QEMU SH4 not viable) → host-side fakes are the dev loop | PROVEN-STATIC | `EMULATION-AND-DEV-LOOP.md` | `find _dl/qnx632-sdk -iname '*idemu*'`; `ls target/qnx6` | the whole test strategy |
-| 25 | AA's own protocol core is transport-independent (2-function `aa_transport_t`), so the AA stack is developable off-car | PROVEN-STATIC | `EMULATION-AND-DEV-LOOP.md` §3 | `tools/bmw-cic-androidauto/src/libcicaa/aa_core.h:13-20` | emulation plan |
+| 24 | No QNX runtime is reachable locally (no IDEmu in the SDK; no x86 target tree; QEMU SH4 not viable) → host-side fakes are the dev loop | PROVEN-STATIC | `EMULATION-AND-DEV-LOOP.md` | `find third_party/downloads/qnx632-sdk -iname '*idemu*'`; `ls target/qnx6` | the whole test strategy |
+| 25 | AA's own protocol core is transport-independent (2-function `aa_transport_t`), so the AA stack is developable off-car | PROVEN-STATIC | `EMULATION-AND-DEV-LOOP.md` §3 | `third_party/bmw-cic-androidauto/src/libcicaa/aa_core.h:13-20` | emulation plan |
 | 26 | AA ships **BT Audio mode as the default** (media not announced; phone uses A2DP) and documents why: normal keys/volume/source handling | PROVEN-STATIC | `NATIVE-API-RECOVERY.md` § audio part 3 | `aa_audio.h:95-108` | audio off the critical path |
 | 27 | A session needs ≥1 announced audio sink or some phones drop it ("No audio playback service") | INFERRED (other implementation's field note) | same | `aa_audio.h:97-100` | minimum viable audio config |
 | 28 | `HmiMain` is carveable from `fs0p2.img` at `0x02989000`, extent `0x12b23a0`, DT_NEEDED 10/10 match | PROVEN-STATIC | `HMIMAIN-VIDEO-PATH.md` | `dd` + `elf_exports.py --needed` | availability of the reference binary |

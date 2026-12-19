@@ -4,11 +4,11 @@ Static analysis only. QEMU was not run, the car was not touched, and no third-pa
 No certificate or key file was opened. Labels: **proven** = read from a file or from a logged emulator
 run named here; **inferred**; **untested**.
 
-Sources: `tools/bmw-cic-androidauto` (local, HEAD `79cc3bc` 2026-12-13); `tools/bmw-cic-mmi` (cloned
+Sources: `third_party/bmw-cic-androidauto` (local, HEAD `79cc3bc` 2026-12-13); `third_party/bmw-cic-mmi` (cloned
 `--depth 1` today, HEAD `8fbff78` 2026-12-18 15:59, never commit); `emu/plugin-notes/plugin-loop.md`;
 `docs/AA-INTEGRATION-BLUEPRINT.md`, `docs/F13-PROFILE.md`, `docs/LEDGER.md` (D26, B23, B29, B30),
 `docs/PXY-VIDEO-SERVICE.md`, `docs/CIC-VEHICLE-NETWORK-REVIEW.md`, `docs/EMULATION-AND-DEV-LOOP.md` §1a;
-`dumps/runtime-20261217/pci-v.txt`; `analysis/boot/ifs-directory-listing.txt`; `emu/qemu-src/hw/sh4/r2d.c`.
+`private/dumps/runtime-20261217/pci-v.txt`; `analysis/boot/ifs-directory-listing.txt`; `emu/qemu-src/hw/sh4/r2d.c`.
 
 ## 0. Short answer
 
@@ -62,7 +62,7 @@ emulator today.
   - **`com/wireless/realtek/`**: the RTL8821CU firmware.
 - **Coverage of our unit:** cpl's supported list includes **`CIC_L6_1107 B1107-501-1123S Build 46`**
   with DSP image 2363004 (`cpl/README.md`). Our unit is exactly that build and DSP size (2,363,004 B,
-  `dumps/live-ftp-20261215/.../dvd_dm642.bin`). Claimed by them; untested by us.
+  `private/dumps/live-ftp-20261215/.../dvd_dm642.bin`). Claimed by them; untested by us.
 - README requirement: **coding `REMOTE_HMI = aktiv`** for any plugin to load. This matches our proven
   predicate (`plugin-loop.md` §1.3).
 - Recency: the shallow clone shows one commit dated today. The history depth is unknown.
@@ -126,7 +126,7 @@ What the emulator has today (proven, `EMULATION-AND-DEV-LOOP.md` §1a):
 
 It has **no** io-usb, PCI bus server, NIC driver, io-audio, dev-dspipc/DM642 or HDD (`/mnt/hbdebug`).
 
-Car PCI facts (proven, `dumps/runtime-20261217/pci-v.txt`):
+Car PCI facts (proven, `private/dumps/runtime-20261217/pci-v.txt`):
 
 | Device | PCI id |
 |---|---|
@@ -146,7 +146,7 @@ QEMU r2d (proven, `r2d.c:283-323`):
 - has an SM501 UART0 wired to `serial_hd(2)`.
 
 The SDK ships shle `devn-rtl.so`, `devn-ne2000.so`, `io-net`, `npm-tcpip-v4.so`, `devu-ehci/ohci.so`,
-`devc-ser8250` and `libusbdi.so.2` (proven, `_dl/qnx632-sdk/target/qnx6/shle/`). The car image has
+`devc-ser8250` and `libusbdi.so.2` (proven, `third_party/downloads/qnx632-sdk/target/qnx6/shle/`). The car image has
 `io-usb`, `io-net`, `ifconfig`, `npm-tcpip-v4.so`, `devu-ehci.so`, `devu-ohci.so` and `devn-asix.so`
 (proven, ifs listing).
 
@@ -295,7 +295,7 @@ A copy of `emu/plugin/run.sh` (for example `emu/aa/run.sh`) using `M4V_EXTRA` wi
 - `mnt/EFS_RO/Hmi/data/ro/Plugins/AAP/{AAPlugin.manifest,AAPlugin.xml,AAPlugin.so}`
   (upstream manifest as is);
 - `etc/aa/{libcicaa.so,hu.crt,hu.key}`;
-- the car's `sbin/io-usb` and `lib/libusbdi.so.2` from the fs0p2 carve (read-only copy out of `dumps/`).
+- the car's `sbin/io-usb` and `lib/libusbdi.so.2` from the fs0p2 carve (read-only copy out of `private/dumps/`).
 
 Guest script additions, before HmiMain starts:
 

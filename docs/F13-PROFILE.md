@@ -1,6 +1,6 @@
 # F13 profile — would the Android Auto plugin's client code run on this build?
 
-Campaign target **T11**. Offline, read-only on `dumps/`. Labels: **PROVEN** = byte/instruction
+Campaign target **T11**. Offline, read-only on `private/dumps/`. Labels: **PROVEN** = byte/instruction
 read in the carve; **INFERRED** = reasoning past that; **UNKNOWN** = not recoverable offline.
 
 **Question.** `AAPlugin.cpp` calls six HmiMain functions by raw address, translated per build by

@@ -39,7 +39,7 @@ content: kept local in `emu/run/`, not described here. Labels: **proven** (run n
 | File | What |
 |---|---|
 | `emu/fakes/mtp/fake-mtp.c` | new `-R FILE` answer rules (`stat`, `echo`, `res` incl. `*`, `cm`); no behaviour change without `-R` |
-| `emu/aa/aa-most.txt` (new) | the rules: idle statuses for D8.01/D7.01, ResultAck echo for D7/D8 methods, Set -> Status echo, `cm 03 00` = audio ConnectionMaster model (0x053/0x054 + connection list 0xC03 in the layout of `captures/cic7331-*.log` 03:00) |
+| `emu/aa/aa-most.txt` (new) | the rules: idle statuses for D8.01/D7.01, ResultAck echo for D7/D8 methods, Set -> Status echo, `cm 03 00` = audio ConnectionMaster model (0x053/0x054 + connection list 0xC03 in the layout of `private/captures/cic7331-*.log` 03:00) |
 | `emu/aa/cicaalive-tap.c` | `cicaalive live [log]` mode: pipe 0x06200000, exits on `/dev/shmem/aap.stop` or parent change, clears reader_pid |
 | `emu/m4/etc/cic-aa.sh` (new) | `cic.sh` + AA staging (hbdebug in RAM, libcicaa-pipe, cert/key copy, tap as `cicaalive`, io-usb); `/dev/fs0p0` guard and qidle line kept; `AA_NOAUTO` honoured |
 | `emu/aa/mkimg-cic-aa.sh` (new) | `emu/ifs/out/cic-aa.ifs` = cic-play image + SYNTHETIC coding us-best + `REMOTE_HMI=-` + Plugins/AAP + AA staging files |

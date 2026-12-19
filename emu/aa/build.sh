@@ -1,9 +1,9 @@
 #!/bin/sh
-# emu/aa/build.sh -- build the UNMODIFIED AAPlugin.so + libcicaa.so (tools/bmw-cic-androidauto, AAP 1.1.2)
+# emu/aa/build.sh -- build the UNMODIFIED AAPlugin.so + libcicaa.so (third_party/bmw-cic-androidauto, AAP 1.1.2)
 # with our SH-4 QNX 6.3.2 SDK container (same ntosh-gcc-3.3.5 as upstream). Reimplements the compile/link
 # steps of upstream tools/build.py (their script is not run). cicaalive, dspload, aapsplash are NOT built
 # (the emulator probe leaves the DSP alone).
-# mbedTLS: tools/mbedtls-3.6.7 = github.com/Mbed-TLS/mbedtls @ 068ff080 (the commit pinned by the AA repo's
+# mbedTLS: third_party/mbedtls-3.6.7 = github.com/Mbed-TLS/mbedtls @ 068ff080 (the commit pinned by the AA repo's
 # submodule; tag v3.6.7). Upstream's x509 UTC-offset patch is applied to a copy in build/patched/.
 # Sources are mounted read-only. Outputs: emu/aa/build/{AAPlugin.so,libcicaa.so,libcicaa-pipe.so,aadl,hpbench,cicaalive-tap,vtapfeed}.
 # libcicaa-pipe.so = libcicaa + emu/aa/aa_pipe_qnx.c (cic-hostpipe transport, EMULATOR ONLY; see aa-notes/aa-transport.md).
@@ -11,8 +11,8 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
-AA=$ROOT/tools/bmw-cic-androidauto
-MB=$ROOT/tools/mbedtls-3.6.7
+AA=$ROOT/third_party/bmw-cic-androidauto
+MB=$ROOT/third_party/mbedtls-3.6.7
 B=$HERE/build
 mkdir -p "$B/patched/library" "$B/obj" "$B/stubs"
 [ -f "$MB/library/ssl_tls.c" ] || { echo "mbedTLS missing at $MB"; exit 1; }
@@ -30,7 +30,7 @@ for p in json.load(open(sys.argv[1])):
     print(p['soname'])
 EOF
 docker run --rm --platform linux/386 --entrypoint sh \
-    -v "$ROOT/_dl/qnx632-sdk:/sdk:ro" -v "$AA:/aa:ro" -v "$MB:/mb:ro" -v "$B:/b" -v "$HERE/../naa/include:/naainc:ro" -v "$HERE/aadl.c:/w/aadl.c:ro" -v "$HERE/aa_pipe_qnx.c:/w/aa_pipe_qnx.c:ro" -v "$HERE/hpbench.c:/w/hpbench.c:ro" -v "$HERE/cicaalive-tap.c:/w/cicaalive-tap.c:ro" -v "$HERE/vtapfeed.c:/w/vtapfeed.c:ro" bmw-cic-sh4-sdk:qnx632 -c '
+    -v "$ROOT/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$AA:/aa:ro" -v "$MB:/mb:ro" -v "$B:/b" -v "$HERE/../naa/include:/naainc:ro" -v "$HERE/aadl.c:/w/aadl.c:ro" -v "$HERE/aa_pipe_qnx.c:/w/aa_pipe_qnx.c:ro" -v "$HERE/hpbench.c:/w/hpbench.c:ro" -v "$HERE/cicaalive-tap.c:/w/cicaalive-tap.c:ro" -v "$HERE/vtapfeed.c:/w/vtapfeed.c:ro" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
 sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"

@@ -1,7 +1,7 @@
 # CIC (BMW L6) — Vehicle-Network / Inter-ECU Layer
 
 > **Provenance:** §0 is the analyst's answer to a follow-up question, written against the subagent report below. The remainder is the **verbatim** output of a read-only analysis subagent (`ses_d84799766ffe7Ov7ZMGYkpfyKT`), dispatched 2026-12-15.
-> **Scope:** read-only over `/Users/isaacrivas10/Personal/bmw/dumps/`. Nothing in `dumps/` was written, moved, chmod'ed or executed.
+> **Scope:** read-only over `/Users/isaacrivas10/Personal/bmw/private/dumps/`. Nothing in `private/dumps/` was written, moved, chmod'ed or executed.
 > **Companion:** see `CIC-DUMP-FORENSIC-REVIEW.md` for inventory, ELF/SONAME tables, dependency graphs, build provenance and the boot chain.
 
 ---
@@ -34,7 +34,7 @@ So "the CIC is connected via Ethernet" is *half* true in a way that is easy to m
 
 # CIC (BMW L6) — Vehicle-Network / Inter-ECU Layer
 
-**Scope:** read-only analysis of `/Users/isaacrivas10/Personal/bmw/dumps/`. Nothing in `dumps/` was written, moved, chmod'ed or executed. All scratch work in `/private/var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/cic2/` and `.../carve/`. ELF symbol extraction reuses the prior pass's `DT_HASH`/`DT_SYMTAB` walk (no `readelf`, no binutils).
+**Scope:** read-only analysis of `/Users/isaacrivas10/Personal/bmw/private/dumps/`. Nothing in `private/dumps/` was written, moved, chmod'ed or executed. All scratch work in `/private/var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/cic2/` and `.../carve/`. ELF symbol extraction reuses the prior pass's `DT_HASH`/`DT_SYMTAB` walk (no `readelf`, no binutils).
 
 **This section does not repeat** the inventory, ELF/SONAME tables, dependency graphs, `QNX_info` provenance, boot chain or `LD_LIBRARY_PATH` — see `CIC-DUMP-FORENSIC-REVIEW.md`.
 
@@ -50,7 +50,7 @@ So "the CIC is connected via Ethernet" is *half* true in a way that is easy to m
 ```bash
 python3 - <<'EOF'   # per-<Process> XML extraction, verbatim
 import re
-d=open('dumps/CICDUMP-20261215-1321/info/starter.cfg',encoding='utf-8',errors='replace').read()
+d=open('private/dumps/CICDUMP-20261215-1321/info/starter.cfg',encoding='utf-8',errors='replace').read()
 pt=re.search(r'<ProcessTable>(.*?)</ProcessTable>',d,re.S).group(1)
 for b in re.findall(r'<Process>(.*?)</Process>',pt,re.S):
     print(re.search(r'<Name>(.*?)</Name>',b).group(1),
@@ -1387,4 +1387,4 @@ cat  .../mnt/EFS_RO/opt/bin/iocecho.ipc     # open(0,/dev/ipc/ioc/ch2,RDWR) + wr
 strings -a .../mnt/EFS_RO/opt/bin/ipc-test | grep -E 'open|write|read|Script file'
 ```
 
-**Nothing under `dumps/` was created, modified, moved, chmod'ed or deleted. No binary was executed or emulated. Nothing was installed.**
+**Nothing under `private/dumps/` was created, modified, moved, chmod'ed or deleted. No binary was executed or emulated. Nothing was installed.**

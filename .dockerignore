@@ -1,9 +1,9 @@
 # Docker build context is the repo root, but images must never receive these:
 # they are hundreds of megabytes, they are this car's data, or they are secrets.
-dumps/
-_dl/
+private/dumps/
+third_party/downloads/
 tools/
-captures/
+private/captures/
 .venv/
 config/
 *.env

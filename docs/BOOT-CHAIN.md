@@ -47,7 +47,7 @@ Labels: **PROVEN** = byte/instruction/config/log line read and quoted; **INFERRE
 The root tree is **read-only and RAM-backed** (`/etc`, `/usr`, `/bin` come from the IFS), so an
 `/etc/starter.cfg` edit is lost at the next boot; the HDD copy has the same `EFS_RO` tree but **no boot
 image** (`/mnt/hbdata/.boot` empty). Because `fs0p2` is LZO-compressed, **a raw `grep -a` over `fs0p*.img`
-proves nothing** — carve with `tools/dump_hbcifs`, never `dd` (`analysis/boot/README.md`). **PROVEN**
+proves nothing** — carve with `third_party/dump_hbcifs`, never `dd` (`analysis/boot/README.md`). **PROVEN**
 
 ## 2. Power-on → HMI, in order
 
@@ -64,7 +64,7 @@ proves nothing** — carve with `tools/dump_hbcifs`, never `dd` (`analysis/boot/
 
 ### 2b. The same sequence as *observed* — two live boot logs agree
 
-`dumps/runtime-20261217/sloginfo.txt` and `…/post-reboot/sloginfo.txt` are full captures of real boots;
+`private/dumps/runtime-20261217/sloginfo.txt` and `…/post-reboot/sloginfo.txt` are full captures of real boots;
 order is log order, times are the app's own `t:<ms>: STRT_MP:` markers. **PROVEN**
 
 | t (ms) | event | package |

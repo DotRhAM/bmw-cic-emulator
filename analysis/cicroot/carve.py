@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Carve CicHighEceUsaRoot from the fs0p2 boot IFS. Read-only on dumps/."""
+"""Carve CicHighEceUsaRoot from the fs0p2 boot IFS. Read-only on private/dumps/."""
 import struct, sys, os, hashlib
-sys.path.insert(0, '/Users/isaacrivas10/Personal/bmw/tools/PCM-Forge/PCM4/tools')
+sys.path.insert(0, '/Users/isaacrivas10/Personal/bmw/third_party/PCM-Forge/PCM4/tools')
 import lzo1x
 
-IMG = '/Users/isaacrivas10/Personal/bmw/dumps/flash-20261215/fs0p2.img'
+IMG = '/Users/isaacrivas10/Personal/bmw/private/dumps/flash-20261215/fs0p2.img'
 data = open(IMG, 'rb').read()
 
 SIG = b'\xEB\x7E\xFF\x00'

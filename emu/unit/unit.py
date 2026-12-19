@@ -105,7 +105,7 @@ class Unit:
             if os.path.exists(s.nv[w]): continue
             with open(s.nv[w] + '.tmp', 'wb') as o:
                 for img, mp in wd['parts']:
-                    d = open(os.path.join(ROOT, fl['dir'], img), 'rb').read()      # dumps/ read-only: copied, never written
+                    d = open(os.path.join(ROOT, fl['dir'], img), 'rb').read()      # private/dumps/ read-only: copied, never written
                     if len(d) % fl['unit_size']: raise SystemExit('%s: not a whole number of %d B units' % (img, fl['unit_size']))
                     o.write(d)
                 n = o.tell()

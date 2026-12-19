@@ -1,6 +1,6 @@
 # HMI / MTP watchdog — period, trigger, absent-vs-hung
 
-**PROVEN** = byte/instruction quoted from the carve. **INFERRED** = conclusion from quoted bytes, not independently confirmed. **UNKNOWN** = said so, with the reason. Watcher = `analysis/cicroot/CicHighEceUsaRoot.elf`; petter = `analysis/hmimain/HmiMain.elf`. Scratch `$TMPDIR/opencode/boot/`. No car, no network, nothing read from `dumps/`.
+**PROVEN** = byte/instruction quoted from the carve. **INFERRED** = conclusion from quoted bytes, not independently confirmed. **UNKNOWN** = said so, with the reason. Watcher = `analysis/cicroot/CicHighEceUsaRoot.elf`; petter = `analysis/hmimain/HmiMain.elf`. Scratch `$TMPDIR/opencode/boot/`. No car, no network, nothing read from `private/dumps/`.
 
 **Answers.** (1) No attributable *pet period* exists in either binary — **UNKNOWN** (§4). The only timer on this path is the state machine's own, built with `0xea60` = 60 000 (**PROVEN** §1.3; unit "ms" and role "grace window" **INFERRED**); HmiMain's internal alive probe uses `0x2af8` = 11 000 (**PROVEN** §3.2). (2) Trigger = a **counter/property event on the MTP device**, never a process-status check (**PROVEN** §2). (3) Absent vs alive-but-not-petting is **not distinguished** (**PROVEN by absence**, §5).
 

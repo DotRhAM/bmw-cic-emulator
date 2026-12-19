@@ -429,7 +429,7 @@ static void post_registration(void)
  *   cm   FB INST                        audio ConnectionMaster: 0x053 BuildSyncConnection / 0x054 RemoveSyncConnection (StartResultAck,
  *                                       payload 'handle16 conn16') keep a set of active connections; each change sends Status 0xC03
  *                                       '00 00' + {conn16, 00} per connection, then ResultAck 'handle16' (order and layout as in
- *                                       captures/cic7331-*.log 03:00); Notification.Set of 0xC03 gets the current list
+ *                                       private/captures/cic7331-*.log 03:00); Notification.Set of 0xC03 gets the current list
  *   set  FB INST FKTIN FKTOUT PAYLOAD.. Set (op 0) / SetGet (op 2) of FKTIN -> Status (op C) FKTOUT PAYLOAD, where token Pn is byte n of
  *                                       the request payload; the value sent becomes the payload of every 'stat FB INST FKTOUT' rule,
  *                                       so later notifications/Gets report it (a device that keeps a setting, e.g. the CID monitor:
@@ -775,7 +775,7 @@ static void *thr_out(void *arg)
  * File (-i path) is polled every INJ_POLL_MS (10 ms) for appended lines; each line is one command:
  *   rot N | press | release | click | pad up|right|down|left | pad0 | key K | hex AA BB.. | wait MS | at MS CMD
  *   (# comments).  'at MS' waits until MS after fake-mtp start; 'wait MS' sleeps.  Telegram layouts (docs/CH4-WIRE-FORMAT.md,
- *   captures/cic7331-*.log, E5:01 -> HMI, OpType 0xC): C10 knob position 01 1D cnt posHi posLo 1E 00 (absolute, 0x8000 = zero),
+ *   private/captures/cic7331-*.log, E5:01 -> HMI, OpType 0xC): C10 knob position 01 1D cnt posHi posLo 1E 00 (absolute, 0x8000 = zero),
  *   C20 knob press 01 1D cnt s 00 1E 01, pad 01 1D cnt s MASK 1D 01, key 01 1D cnt s 00 00 K. */
 static void send_most(unsigned fb, unsigned inst, unsigned fkt, const unsigned char *pl, unsigned pn)
 {
@@ -825,7 +825,7 @@ static void inj_cmd(char *l)
 }
 /* Inject poll (reply scheduling / latency, emu/m1-notes/responsiveness.md section 5): the file stays open and is read every
  * INJ_POLL_MS.  It used to be reopened every 50 ms, which put up to 50 ms (25 ms mean) between a key event and its telegram; the car
- * delivers a controller telegram to HmiMain within 1-2 ms (captures/cic7331-*.log).  A partial last line is re-read at the next poll. */
+ * delivers a controller telegram to HmiMain within 1-2 ms (private/captures/cic7331-*.log).  A partial last line is re-read at the next poll. */
 #define INJ_POLL_MS 10
 static void *thr_inj(void *arg)
 {

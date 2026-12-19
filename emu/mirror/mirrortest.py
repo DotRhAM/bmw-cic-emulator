@@ -9,10 +9,10 @@ import json, os, re, time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
 DEFAULT_SPEC = ','.join([
-    'most:' + os.path.join(ROOT, 'captures/cic7331-idle.log') + '@1:04:08.0-1:05:08.0',      # first 60 s of the idle capture: car statuses (05.00, E0.00 clock, ...)
-    'most:' + os.path.join(ROOT, 'captures/cic7331-km.log') + '@1:19:33.0-1:19:37.0',        # 4 recorded knob detents (0x8000..0x8003)
+    'most:' + os.path.join(ROOT, 'private/captures/cic7331-idle.log') + '@1:04:08.0-1:05:08.0',      # first 60 s of the idle capture: car statuses (05.00, E0.00 clock, ...)
+    'most:' + os.path.join(ROOT, 'private/captures/cic7331-km.log') + '@1:19:33.0-1:19:37.0',        # 4 recorded knob detents (0x8000..0x8003)
     'ch4:' + os.path.join(ROOT, 'tests/ch4/hex-knob-20261216.out'),                          # 177 recorded ch4 reads (12 s)
-    'ch2:' + os.path.join(ROOT, 'dumps/hdd-20261217/hbuser/tmp/a26-ch2-act.out'),           # 15 recorded ch2 reads (decode only)
+    'ch2:' + os.path.join(ROOT, 'private/dumps/hdd-20261217/hbuser/tmp/a26-ch2-act.out'),           # 15 recorded ch2 reads (decode only)
 ])
 
 def run_mirror(a, g):

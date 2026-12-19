@@ -1,7 +1,7 @@
 /*
  * main_skeleton.c -- QNX 6.3.2 SH startup main() for QEMU "r2d" (SH7751R).
  *
- * Derived by static analysis of _dl/qnx632-sdk/.../shle/usr/lib/libstartup.a
+ * Derived by static analysis of third_party/downloads/qnx632-sdk/.../shle/usr/lib/libstartup.a
  * (see emu/m1-notes/sh-callouts.md).  Self-contained on purpose: every struct
  * and prototype below was verified against the 6.3.2 objects (register use /
  * field offsets) rather than taken from the 6.5 header.  Items that could not

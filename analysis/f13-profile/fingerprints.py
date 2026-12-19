@@ -2,15 +2,15 @@
 """Emit the full 47-row fingerprint record for the F13 carve, using profile.out's chosen map."""
 import re, sys, importlib.util
 from pathlib import Path
-TP = Path("/Users/isaacrivas10/Personal/bmw/tools/bmw-cic-androidauto/tools/hmi_profile.py")
+TP = Path("/Users/isaacrivas10/Personal/bmw/third_party/bmw-cic-androidauto/tools/hmi_profile.py")
 spec = importlib.util.spec_from_file_location("hp", TP); hp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hp)
 img = hp.Image(Path("/Users/isaacrivas10/Personal/bmw/analysis/hmimain/HmiMain.elf").read_bytes())
 sigs, _ = hp.plugin_inputs()
 out = Path(sys.argv[1]).read_text()
 XL = {int(a,16): int(b,16) for a,b in re.findall(r"\{0x([0-9a-f]+)UL, 0x([0-9a-f]+)UL\}", out)}
-hdr_f = (Path("/Users/isaacrivas10/Personal/bmw/tools/bmw-cic-androidauto/src/plugin/iba_firmware.h").read_text())
-mar_f = (Path("/Users/isaacrivas10/Personal/bmw/tools/bmw-cic-androidauto/src/plugin/iba_marshal.h").read_text())
+hdr_f = (Path("/Users/isaacrivas10/Personal/bmw/third_party/bmw-cic-androidauto/src/plugin/iba_firmware.h").read_text())
+mar_f = (Path("/Users/isaacrivas10/Personal/bmw/third_party/bmw-cic-androidauto/src/plugin/iba_marshal.h").read_text())
 def src_of(a):
     pat = "0x%07xUL" % a if a >= 0x09000000 else "0x%07xUL" % a
     return "anchor" if ("0x%xUL" % a) in hdr_f.replace("UL,{","UL,{") else "marshal"

@@ -99,7 +99,7 @@ writes. The shim is the only frozen piece.
 - **The installer never replaces** an existing `/mnt/hbuser/openssh` file, `cicsup.conf`, host key or `authorized_keys`; never
   modifies an existing EFS_RO file; is idempotent (second run: no flash write).
 - **P1 check on the unit = the running image, read-only.** `/usr/Hmi/bin/HmiMain` is NOT readable at runtime (proven twice:
-  car `dumps/CICDUMP-20261215-1321/_LOG.txt`, `cp -R /usr/Hmi` copied only `data/` and `otf/`; emulator, `/usr/Hmi/bin` vanishes
+  car `private/dumps/CICDUMP-20261215-1321/_LOG.txt`, `cp -R /usr/Hmi` copied only `data/` and `otf/`; emulator, `/usr/Hmi/bin` vanishes
   once HmiMain runs). So `cicprobe asfnv PID VADDR LEN` hashes three 1 MiB windows (start, middle, end) of the running HmiMain's
   text segment (PT_LOAD 0x08040000, 0x1139924 B) through `/proc/PID/as` opened O_RDONLY, the `out/p_mem` method already used on
   the car for CicHighEceUsaRoot (`docs/CICROOT-LIVE.md`); `stage.py` computes the same hashes from `analysis/hmimain/HmiMain.elf`.
@@ -116,8 +116,8 @@ evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless mark
 
 | piece | how |
 |---|---|
-| flash | byte copies of the car's `fs0p3` (`/mnt/EFS_RO`, 32 MiB) and `fs0p1/p5/p6` (`/mnt/equalizing`, `/mnt/HBpersistence`, `/mnt/logistics`) from `dumps/flash-20261215`, in two host-backed NV windows (QEMU patches 0033/0034) under the SDK's `devf-ram -i9/-i10` (arrays 9/10: never `/dev/fs0*`). FFS3 mounts them by their stored names. EFS_RO is `mount -ur` at boot; `mount -uw`/`-ur` work; a write while ro is refused |
-| HDD | a sparse 80 GB image on QEMU mmio-IDE (patch 0034), the car's MBR layout (type 77, `hd0t77`..`hd0t77.5`), qnx6 via the car's `io-blk`/`fs-qnx6` and the SDK `devb-eide`; mounted as `/mnt/hbnavi`(ro) `hbcddb`(ro) `hbdata`(ro) `hbuser` `hbmedia` `hbdebug` per the car's `/etc/hddmgr.conf`; partitions are 1-4 GiB, not the car's sizes; seeded from `dumps/hdd-20261217` (skips listed in the profile) |
+| flash | byte copies of the car's `fs0p3` (`/mnt/EFS_RO`, 32 MiB) and `fs0p1/p5/p6` (`/mnt/equalizing`, `/mnt/HBpersistence`, `/mnt/logistics`) from `private/dumps/flash-20261215`, in two host-backed NV windows (QEMU patches 0033/0034) under the SDK's `devf-ram -i9/-i10` (arrays 9/10: never `/dev/fs0*`). FFS3 mounts them by their stored names. EFS_RO is `mount -ur` at boot; `mount -uw`/`-ur` work; a write while ro is refused |
+| HDD | a sparse 80 GB image on QEMU mmio-IDE (patch 0034), the car's MBR layout (type 77, `hd0t77`..`hd0t77.5`), qnx6 via the car's `io-blk`/`fs-qnx6` and the SDK `devb-eide`; mounted as `/mnt/hbnavi`(ro) `hbcddb`(ro) `hbdata`(ro) `hbuser` `hbmedia` `hbdebug` per the car's `/etc/hddmgr.conf`; partitions are 1-4 GiB, not the car's sizes; seeded from `private/dumps/hdd-20261217` (skips listed in the profile) |
 | network | SMC91C111 + the car's io-net/npm-tcpip, `netinit.sh -i en0 -d -a 169.254.199.99` as the car's starter runs it, then devc-pty + inetd (ftp/telnet as the car's `inetd.conf`); QEMU user net: the Mac reaches the unit on per-unit forwarded ports printed at start and written to `<unit>/target.env` (`CIC_TARGET=emu[:unit]` makes `stage.py`, `probes/connect.py` and this rehearsal use them) |
 | accounts | emulator-only `/etc/passwd`+`/etc/shadow` (`emu/unit/emu.env`) — never the car's |
 | reboot / power | `cic-ctl reset` = QMP `system_reset` (IOC reset, state kept); `cic-ctl quit` = power off; the watchdog model (fake-mtp -W) resets on a dead HmiMain |

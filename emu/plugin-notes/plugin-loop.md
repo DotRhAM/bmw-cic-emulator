@@ -118,7 +118,7 @@ CD/Multimedia (`m5-run.py --script`, image `cod-plug-rhA-nop1`) shows Music sear
 Top 50 / "Please wait…"; no `NOP` row (`emu/plugin/shots/plugC-multimedia*.png`). Where an RHMI
 `pluginApp` of a given `applicationType` surfaces (probably a list that stays at "Please wait…" until
 its data arrives, or behind ConnectedDrive / BMW Apps) is not determined. Next step: the CFW notes
-(`tools/cic-plugin-framework/docs/hmi-routes.md`) describe entries appearing under Multimedia with
+(`third_party/cic-plugin-framework/docs/hmi-routes.md`) describe entries appearing under Multimedia with
 `REMOTE_HMI=aktiv` in their emulator; compare their XML (`applicationWeight`, `hmiAction` targets) and
 open the list long enough for "Please wait…" to resolve.
 

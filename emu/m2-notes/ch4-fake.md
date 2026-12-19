@@ -60,7 +60,7 @@ Run: `cd emu/run && python3 m2-console.py m2-console.log && python3 m2-compare.p
 - Stretch (live injection from the host via SCIF0 `/dev/ser2`) **not done**: SCIF0 is wired to `-serial null` in the runner and
   devc-sersci scif0 is not attached to a host channel; a cheap follow-up is a second `-serial` backend plus a `-s /dev/ser2`
   line reader in `fake-ch4` feeding `Grp`s into the same release path.
-- No as-recorded timing (no timestamps in raw captures). The text traces (`captures/knob-rot.log` etc.) have timestamps but are a
+- No as-recorded timing (no timestamps in raw captures). The text traces (`private/captures/knob-rot.log` etc.) have timestamps but are a
   different capture without raw bytes; synthesising bytes from them would be inventing data, so it was not done.
 - Multiple concurrent clients with different read pacing, partial reads, the message-straddling case and `devctl` blocking mode
   semantics are **untested** against any car behaviour.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3 -I
 """Compare the callout blobs assembled from callouts_sh7785.S with the car's
-startup bytes (READ-ONLY read of dumps/flash-20261215/fs0p2.img).  Header words
+startup bytes (READ-ONLY read of private/dumps/flash-20261215/fs0p2.img).  Header words
 are compared except `patcher`, which is a relocation (0 in the unlinked .o)."""
 import struct, sys, os, re
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))

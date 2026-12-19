@@ -1,6 +1,6 @@
 # Intermittent SIGSEGV of layermanager (lm car-cfg mode) - root cause and fix
 
-Labels: proven / inferred / untested. No car access; dumps/ untouched.
+Labels: proven / inferred / untested. No car access; private/dumps/ untouched.
 
 ## Symptom
 `m3c-run.py --mode lm --cfg car`: `Process N (layermanager) terminated SIGSEGV code=2 fltno=6 ip=88048e9a mapaddr=00000000. ref=88048e9c`, clients then get rc=3. Seen once in 7 parent runs.

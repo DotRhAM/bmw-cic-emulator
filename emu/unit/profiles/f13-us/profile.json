@@ -3,9 +3,9 @@
  "name": "f13-us",
  "image": "emu/ifs/out/cic.ifs",
  "firmware": {
-  "root": "dumps/hdd-20261217/root",
-  "usr": "dumps/hdd-20261217/usr",
-  "efs": "dumps/hdd-20261217/EFS_RO",
+  "root": "private/dumps/hdd-20261217/root",
+  "usr": "private/dumps/hdd-20261217/usr",
+  "efs": "private/dumps/hdd-20261217/EFS_RO",
   "installer_carfs": "emu/installer/carfs"
  },
  "coding": {
@@ -17,7 +17,7 @@
  },
  "flash": {
   "_comment": "the car's four flash FILE SYSTEMS, byte copies of the 2026-12-15 dump, in QEMU's two host-backed NV windows (patch 0034): window 'efs' (32 MiB at 0x06000000, devf-ram array 9) = fs0p3; window 'sys' (16 MiB at 0x05000000, array 10) = fs0p1 + fs0p5 + fs0p6, the rest erased (0xFF).  256 KiB units.  fs0p0 (IPL), fs0p2 (boot IFS), fs0p4 (blank), fs0p7 (BIOSCTRL) are not mapped: the emulator boots its own IFS.",
-  "dir": "dumps/flash-20261215",
+  "dir": "private/dumps/flash-20261215",
   "unit_size": 262144,
   "windows": {
    "efs": {
@@ -51,7 +51,7 @@
   }
  },
  "hdd": {
-  "_comment": "car: TOSHIBA MK8050GAC (80 GB class, 156301488 sectors inferred from the model) on devb-eide-hbfpga; six qnx6 partitions of type 77 mounted by srv-hddmgr per /etc/hddmgr.conf (dumps/runtime-20261217/sloginfo.txt, dumps/CICDUMP-20261215-1321/info/mount.txt).  Partition SIZES are not in any dump: chosen here.  Sizes here are SMALL on purpose (14 GiB of the 80 GB disk, rest unpartitioned): mkqnx6fs runs at roughly 5 GiB/min... in the emulator only once per profile (the formatted HDD is kept as the profile's factory image), but a 74 GiB layout took > 30 min; sizes do not change the file system's behaviour.",
+  "_comment": "car: TOSHIBA MK8050GAC (80 GB class, 156301488 sectors inferred from the model) on devb-eide-hbfpga; six qnx6 partitions of type 77 mounted by srv-hddmgr per /etc/hddmgr.conf (private/dumps/runtime-20261217/sloginfo.txt, private/dumps/CICDUMP-20261215-1321/info/mount.txt).  Partition SIZES are not in any dump: chosen here.  Sizes here are SMALL on purpose (14 GiB of the 80 GB disk, rest unpartitioned): mkqnx6fs runs at roughly 5 GiB/min... in the emulator only once per profile (the formatted HDD is kept as the profile's factory image), but a 74 GiB layout took > 30 min; sizes do not change the file system's behaviour.",
   "model": "TOSHIBA MK8050GAC",
   "sectors": 156301488,
   "parts": [
@@ -94,7 +94,7 @@
   ],
   "seed": {
    "_comment": "copied into a fresh unit's partitions from the 2026-12-17 HDD copy.  Skipped: bulk data the emulated HMI does not read (Gracenote, speech, IBA iso/CicHighEceUsaRoot), the car's core dumps, and what WE put on the car (openssh = the installer's job, tmp, t_* test files).",
-   "src": "dumps/hdd-20261217",
+   "src": "private/dumps/hdd-20261217",
    "dirs": [
     "hbuser",
     "hbdata",

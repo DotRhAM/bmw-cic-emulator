@@ -3,7 +3,7 @@
 Static analysis of the car's dumps + emulator experiments. **The car was not touched.** Labels: **proven** = read from a dump
 file / disassembly named here, or seen in an emulator run named here; **inferred**; **untested**. "Emulator" always means the
 car's unmodified `HmiMain`, `layermanager` and client library running in QEMU with fake MOST/coding; nothing here is a car
-result. Third-party repos (`tools/bmw-cic-androidauto`, `tools/cic-plugin-framework`) are quoted only as *repo code (untrusted)*.
+result. Third-party repos (`third_party/bmw-cic-androidauto`, `third_party/cic-plugin-framework`) are quoted only as *repo code (untrusted)*.
 
 ## 0. Verdict
 
@@ -26,7 +26,7 @@ result. Third-party repos (`tools/bmw-cic-androidauto`, `tools/cic-plugin-framew
 Directory scan of `/usr/Hmi/data/ro/Plugins`, `.manifest` → `dlopen` → `pluginAppInfo.create()`. Gate for any plugin not
 named `PIM`: coding `REMOTE_HMI != nicht_aktiv`. No signature. The car's value of `REMOTE_HMI` is unknown (LEDGER B39).
 All three stock manifests in the dump carry `<autoStart>true</autoStart>` (proven,
-`dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/{PIM,A4AApp,TerminalUIApp}`).
+`private/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/{PIM,A4AApp,TerminalUIApp}`).
 
 New observation (emulator, runs X1/X2): a plugin directory named `APPSHIM` was **never searched** (OTF log: only
 `Searching in subDir … /PIM`); the same files in a directory named `APS` load. Together with plugin-loop.md §1.1
@@ -112,7 +112,7 @@ Safety notes for A (CLAUDE.md):
 - HMI thread: handlers write a few words of shared memory. The one heavier call is `spawn()` on "Open" when the app is not
   running (inferred: milliseconds). The child gets fds 0–2 only (`spawn` fd map) and `SPAWN_NOZOMBIE`, so nothing of HmiMain
   (MOST channel, layermanager connection) leaks into the app and HmiMain never waits for it.
-- App death while it owns the screen: the layermanager keeps a dead client's displayable shown (proven-HW, `docs/FINDINGS.md`),
+- App death while it owns the screen: the layermanager keeps a dead client's displayable shown (proven-HW, `private/FINDINGS.md`),
   so a **supervisor process** (`appd`, 4.9 KB) waits for the app and runs the proven restore (connect, show 256, unregister
   301). It also kills an app whose heartbeat stops for 3 s. If the supervisor itself is lost the shim still leaves the page
   at the next key, but the picture stays until something shows 256 (residual risk; a reassert-free restore inside the shim
@@ -140,7 +140,7 @@ priority (emulator: `napp` at 11r) — on the car the supervisor should lower it
 | `emu/app/build.sh`, `mkimg.sh` | SDK container build; image `emu/ifs/out/cic-app.ifs` (cic-play image + synthetic coding us-best + `REMOTE_HMI` aktiv). Guest script: unchanged `/etc/cic.sh` |
 | `emu/run/app-play.py` | runner (reuses `cic-play.py` without modifying it): `--test handoff`, `--steps '…'`, or play in the window |
 
-Shim imports were checked against the car's libraries (`dumps/hdd-20261217/root/lib/dll/libAppFramework.A.so`,
+Shim imports were checked against the car's libraries (`private/dumps/hdd-20261217/root/lib/dll/libAppFramework.A.so`,
 `libCoreFramework.A.so`): all 10 `bmw::` symbols present (proven).
 
 Flow: "Open" → shim spawns `appd napp` if not running, `triggerEvent(202)` → HmiMain opens page 210 → focus event field 4 = 1
@@ -204,7 +204,7 @@ Known gaps of the prototype:
    static work on `CTerminalUIService` / `TerminalUIApp_init` (`setProperty(19, 3, true)`, `docs/HMIMAIN-CLIENT-IDIOM.md` §4),
    then an emulator run with the D7/D8 rules of `emu/aa/aa-most.txt`; (b) else keep the route calls as a small, separately
    reviewed "route" part of the shim, signature-checked as the repo does. Showing the video cid from outside works
-   (`lmgrShowDisplayables` cid 28 rc 0, proven-HW `docs/FINDINGS.md`), the MOST side does not.
+   (`lmgrShowDisplayables` cid 28 rc 0, proven-HW `private/FINDINGS.md`), the MOST side does not.
 4. **Car prerequisites before any of this is installed** (all READ-ONLY, user present; nothing here was run):
    - coding read (plugin-loop.md §4): `mkdir /tmp/cod; cp /dev/eeprom/Coding/Cod_Master/* /tmp/cod/` then FTP GET; offline
      `REMOTE_HMI = (HMI[19] & 0x38) >> 3`. 0 → no plugin loads, architecture A needs a coding change (outside G2).

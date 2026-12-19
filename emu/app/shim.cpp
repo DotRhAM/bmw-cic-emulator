@@ -7,7 +7,7 @@
  *   3. page 210 focus events: focus word in the shared memory (the app shows / hides its displayable on it).
  * create() only constructs the framework PluginApp and registers the handlers: no file, no thread, no spawn at boot.
  * ABI: the framework classes of the car's libAppFramework.A.so / libCoreFramework.A.so (symbols checked against
- * dumps/hdd-20261217/root/lib/dll/, see the notes); delegate = {object, stub}; 20-byte pluginAppInfo (HmiMain 0x8e597ec). */
+ * private/dumps/hdd-20261217/root/lib/dll/, see the notes); delegate = {object, stub}; 20-byte pluginAppInfo (HmiMain 0x8e597ec). */
 #include <fcntl.h>
 #include <unistd.h>
 #include <signal.h>

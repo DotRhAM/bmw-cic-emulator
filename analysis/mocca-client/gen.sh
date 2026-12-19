@@ -1,6 +1,6 @@
 #!/bin/sh
 # Regenerate every dump in analysis/mocca-client/ from the carved ELF.
-# Offline, read-only on dumps/. Requires: python3 + docker container 'sh4qnx'
+# Offline, read-only on private/dumps/. Requires: python3 + docker container 'sh4qnx'
 # with /sdk mounted (see analysis/cicroot/README.md).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)

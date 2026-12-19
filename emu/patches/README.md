@@ -65,7 +65,7 @@ Not a patch: display backends. `emu/qemu-build` is now configured with `--enable
 ## 0011 — SCIF RXI/BRI vector order (2026-12-18)
 
 `hw/sh4/sh7785.c`: RXI is at block +0x20 and BRI at +0x40. Patch 0007 had them swapped. Source:
-SH7785 Hardware Manual (`tools/rej09b0261_7785hm.pdf`, INTC tables, PDF pp. 301 and 365).
+SH7785 Hardware Manual (`third_party/rej09b0261_7785hm.pdf`, INTC tables, PDF pp. 301 and 365).
 No effect on the car's `devc-sersci`, which uses one handler for all four vectors. A plain
 `diff -u` against the tree after 0010; apply with `patch -p1`.
 

@@ -1,6 +1,6 @@
 # lib.sh -- shared by install.sh / uninstall.sh / verify.sh.  POSIX ksh (QNX 6.3.2 ksh), run as root from a telnet or ssh shell.
 # Absolute tool paths only: the unit's PATH is effectively empty (bench/SSH-HANDOFF.md section 0).  Car paths, all proven present
-# on this unit (docs/SSH-ON-CIC.md C6, analysis/boot/ifs-directory-listing.txt, dumps/live-ftp-20261215/mnt/EFS_RO).
+# on this unit (docs/SSH-ON-CIC.md C6, analysis/boot/ifs-directory-listing.txt, private/dumps/live-ftp-20261215/mnt/EFS_RO).
 CAT=/bin/cat; CP=/bin/cp; MV=/bin/mv; MKDIR=/bin/mkdir; MOUNT=/bin/mount; SYNC=/bin/sync; KSH=/bin/ksh
 RM=/usr/bin/rm; TOUCH=/usr/bin/touch; PIDIN=/usr/bin/pidin
 LS=/mnt/EFS_RO/bin/ls; SLEEP=/mnt/EFS_RO/bin/sleep

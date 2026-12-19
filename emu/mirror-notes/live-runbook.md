@@ -95,7 +95,7 @@ are then decoded from ch4, which carries the same E5:01 bytes (`FINDINGS.md` §0
 
 - Re-run the session in the emulator: `python3 emu/run/cic-play.py --mirror emu/run/mirror-sessions/<file>.mirror` (original timing; `--mirror-speed 2` doubles it).
 - Report only: `python3 emu/mirror/mirror.py report emu/run/mirror-sessions/<file>.mirror --json out.json`.
-- Session files hold car data (no VIN is decoded or printed by the tools, but MOST payloads can carry names, e.g. the paired phone). Keep them local, like `captures/`.
+- Session files hold car data (no VIN is decoded or printed by the tools, but MOST payloads can carry names, e.g. the paired phone). Keep them local, like `private/captures/`.
 
 ## If something goes wrong
 

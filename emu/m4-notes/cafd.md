@@ -1,8 +1,8 @@
 # CAFD (PSdZData coding data) for the CIC: what could and could not be decoded (2026-12-18)
 
 Labels: **proven** = from a file / real command output this session; **inferred**; **untested**.
-Analysis only. No car access. `dumps/` untouched. No VIN/cert/key/FSC content below (paths only). Nothing committed.
-Artifacts: `emu/m4v/coding/cafd/` (tool, model, rules, outputs), raw CAFs in `_dl/psdz-cafd/` (local, uncommitted).
+Analysis only. No car access. `private/dumps/` untouched. No VIN/cert/key/FSC content below (paths only). Nothing committed.
+Artifacts: `emu/m4v/coding/cafd/` (tool, model, rules, outputs), raw CAFs in `third_party/downloads/psdz-cafd/` (local, uncommitted).
 
 ## 0. Headline
 
@@ -31,7 +31,7 @@ Artifacts: `emu/m4v/coding/cafd/` (tool, model, rules, outputs), raw CAFs in `_d
 
 ## 1. Car's CAFD id/version (step 1)
 
-- `fs0p6` / `dumps/live-ftp-20261215/mnt/logistics/`: entries `SVK02/04/05/06` hold `000000F8.bst` (512 B), plus 396/512 B
+- `fs0p6` / `private/dumps/live-ftp-20261215/mnt/logistics/`: entries `SVK02/04/05/06` hold `000000F8.bst` (512 B), plus 396/512 B
   `.bst` for the other SWE ids and an 8-byte `20101000.bst` style. Layout is signature-wrapped: 12-byte header, 128-byte
   block, short trailer, 0xFF padding (proven by hexdump). `000000F8.bst` starts `06 00 00 03`; the first byte 0x06
   differs from the SWFL-like entries (0x08) which fits "process class 6 = CAFD" (**inferred**). The trailer text
@@ -44,7 +44,7 @@ Artifacts: `emu/m4v/coding/cafd/` (tool, model, rules, outputs), raw CAFs in `_d
   may be an ECE/US or navigation-generation split; unknown).
 - Extraction cost, measured: v4.51.11 `swe/cafd/cafd_000000f9*` sits at ~12.57 GB of the solid stream; one pass took
   **107 s**; v4.40.21 offset would be ~17.03 GB (~110 s). Copy on the laptop: `/tmp/psdz-cafd/psdzdata/swe/cafd/`; on the Mac:
-  `_dl/psdz-cafd/` (110 files, 6.4 MB). Listing of 4.51.11 at `wsl:/tmp/psdz-check/list451.txt`.
+  `third_party/downloads/psdz-cafd/` (110 files, 6.4 MB). Listing of 4.51.11 at `wsl:/tmp/psdz-check/list451.txt`.
 
 ## 2. What the CAF file is (step 2) and what is NOT decoded
 
@@ -114,7 +114,7 @@ Offline, no car touch:
    **untested from here**). A decoded dump gives defaults + rules; then rewrite `rules-*.json` from it.
 2. **Supply the real FA** as the E-Sys vehicle-order file (`FA` XML) or an ISTA vehicle-order export, and, best, the
    car's coded NCD/FDL from an earlier E-Sys session if it exists (it carries the actual Cod_Master bytes; coding-review §2).
-   Put them under `_dl/` (uncommitted); `order.json` needs only series, type key, market/country, SA list: do **not** pass
+   Put them under `third_party/downloads/` (uncommitted); `order.json` needs only series, type key, market/country, SA list: do **not** pass
    the VIN.
 3. If the user explicitly wants key-based decryption of the CAFs outside E-Sys, that is a separate decision (it means
    obtaining a vendor private key from installed software); I did not do or try it.

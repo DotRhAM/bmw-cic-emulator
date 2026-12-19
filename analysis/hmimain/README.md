@@ -1,10 +1,10 @@
 # analysis/hmimain/ — HmiMain carve and the T2 client-idiom evidence
 
-Material **derived from the unit's firmware**. Local only — same handling class as `dumps/`
+Material **derived from the unit's firmware**. Local only — same handling class as `private/dumps/`
 (see `analysis/README.md` and `CLAUDE.md` §7). No VIN, no key material, no credentials.
 
 Supports `docs/HMIMAIN-CLIENT-IDIOM.md`. Input is read-only:
-`dumps/flash-20261215/fs0p2.img` @ `0x02989000`, exact ELF extent **19,604,384 B**
+`private/dumps/flash-20261215/fs0p2.img` @ `0x02989000`, exact ELF extent **19,604,384 B**
 (sha256 `6ce5033b0c34034a962c3e3638802c526aab0db997c09b9afff67dd7712ec92f`).
 
 ## Tooling prerequisite

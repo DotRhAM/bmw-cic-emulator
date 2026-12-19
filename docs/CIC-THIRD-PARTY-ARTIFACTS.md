@@ -1,8 +1,8 @@
 # Third-party artifacts — what they prove, what we adopt, what we reject
 
 **Date:** 2026-12-16
-**Source:** SpoolStreet thread artifacts, supplied by the user: `tools/cicinput/`
-(input library), `tools/BMWDoom_0.2/` (Doom port), and the author's `ipc-test`
+**Source:** SpoolStreet thread artifacts, supplied by the user: `third_party/cicinput/`
+(input library), `third_party/BMWDoom_0.2/` (Doom port), and the author's `ipc-test`
 notes. Author did this in 2017; unknown to us personally.
 
 **Provenance labels.** These findings are **PROVEN-STATIC-FROM-ARTIFACT** —
@@ -195,7 +195,7 @@ Reject / correct:
 
 ## 6. `miDrive v06.5` — an external CAN device for F-series (Arduino + Tellymate)
 
-**Provenance.** `tools/miDrive v06.5.txt` — an Arduino sketch (`miDrive.ino` essentially)
+**Provenance.** `third_party/miDrive v06.5.txt` — an Arduino sketch (`miDrive.ino` essentially)
 by the same 2012-era SpoolStreet author. It is **not** CIC software: it is a separate
 device wired **directly to the car's CAN buses**, driving a Tellymate character-video
 overlay. Version string says `0.6.4` while the filename says `06.5`; the 06.5 notes

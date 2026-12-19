@@ -26,7 +26,7 @@ def send(sock, line):
     s.close(); return '\n'.join(out)
 
 def replay(sock, path, speed=1.0):
-    """capture lines ('[E5:01=>HMI hh:mm:ss.sss] 0xFKT 0xOP - (len) bytes', captures/cic7331-*.log) -> fake-mtp hex inject lines
+    """capture lines ('[E5:01=>HMI hh:mm:ss.sss] 0xFKT 0xOP - (len) bytes', private/captures/cic7331-*.log) -> fake-mtp hex inject lines
     with the recorded spacing (moved from the retired m5-input.py; untested against a real capture, as before)"""
     last = None; n = 0
     for l in open(path, errors='replace'):

@@ -136,9 +136,9 @@ Verdict on the brief's question: **rate, not content.** The only content differe
 field in 1 of 15 frames. That is not enough to call a correlation, and ch2 carries no other channel of
 expression.
 
-### Offline corroboration from `dumps/` (read-only, no certs touched)
+### Offline corroboration from `private/dumps/` (read-only, no certs touched)
 
-`dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/iocecho.ipc` is a vendor diagnostic script:
+`private/dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/iocecho.ipc` is a vendor diagnostic script:
 
 ```
 open(0, /dev/ipc/ioc/ch2, RDWR)
@@ -171,7 +171,7 @@ command/poll channel whose observed frames are one direction of a request/reply 
 
 ### What would settle it (ordered, cheapest first)
 
-1. **Offline, no car:** grep the HMI/resource-manager binaries in `dumps/` for the string
+1. **Offline, no car:** grep the HMI/resource-manager binaries in `private/dumps/` for the string
    `/dev/ipc/ioc/ch5`, then disassemble the call site to recover the flags argument passed to `open()`.
    `O_RDONLY` vs `O_WRONLY`/`O_RDWR` decides direction without touching the vehicle.
 2. **Offline, no car:** scan `/proc/<pid>/fd` style info already captured (`pidin`, `ls -l /proc/*/fd`)

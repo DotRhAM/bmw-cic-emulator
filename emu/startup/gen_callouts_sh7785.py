@@ -1,7 +1,7 @@
 #!/usr/bin/env python3 -I
 """Generate emu/startup/callouts_sh7785.S from the car's own startup program.
 
-Reads (READ-ONLY) dumps/flash-20261215/fs0p2.img.  The startup occupies the
+Reads (READ-ONLY) private/dumps/flash-20261215/fs0p2.img.  The startup occupies the
 start of that image: file offset 0x100 == VA 0x88010100 (startup_vaddr base),
 i.e. VA = 0x88010000 + file_offset.  Every callout_rtn blob below is copied
 byte for byte (header words are regenerated: rw_size=0, patcher, rtn_size).

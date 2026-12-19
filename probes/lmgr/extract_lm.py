@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Extract usr/bin/layermanager from the compressed boot IFS at the start of fs0p2.img.
 
-Usage: extract_lm.py dumps/flash-20261215/fs0p2.img OUT.elf
-Reads the image only (dumps/ is read-only); writes OUT.elf. Uses the pure-python
-LZO1X decompressor from tools/PCM-Forge/PCM4/tools/lzo1x.py (local clone, not committed).
+Usage: extract_lm.py private/dumps/flash-20261215/fs0p2.img OUT.elf
+Reads the image only (private/dumps/ is read-only); writes OUT.elf. Uses the pure-python
+LZO1X decompressor from third_party/PCM-Forge/PCM4/tools/lzo1x.py (local clone, not committed).
 IFS entry offset/size (4501240 / 237568) were found with probes/lmgr/ifs_list.py."""
 import sys, struct, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools', 'PCM-Forge', 'PCM4', 'tools'))

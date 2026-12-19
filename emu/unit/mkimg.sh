@@ -27,7 +27,7 @@ printf 'root:x:0:0:Superuser:/:/bin/ksh\nnobody:x:99:99:nobody:/:\n' > "$B/passw
 printf 'root:%s:0:0:0\n' "$(perl -e 'print crypt($ARGV[0],"em")' "$PW")" > "$B/shadow"
 printf 'root:x:0:root\nnobody:x:99:\n' > "$B/group"
 rel() { python3 -I -c "import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))" "$1" "$EMU/ifs"; }
-R=$(rel "$ROOT/$IC/root"); E=$(rel "$ROOT/$IC/efs"); S=$(rel "$ROOT/_dl/qnx632-sdk/target/qnx6/shle")
+R=$(rel "$ROOT/$IC/root"); E=$(rel "$ROOT/$IC/efs"); S=$(rel "$ROOT/third_party/downloads/qnx632-sdk/target/qnx6/shle")
 DR=$(rel "$ROOT/$FR"); DU=$(rel "$ROOT/$FU"); DE=$(rel "$ROOT/$FE"); BB=$(rel "$B"); G=$(rel "$HERE/guest")
 X=""
 add() { X="$X${X:+,}$1=$2"; }

@@ -1,6 +1,6 @@
 /* emu/aa/cicaalive-tap.c -- EMULATOR ONLY stand-in for upstream cicaalive's video side.
  *
- * Consumes the libcicaa LIVE1 ring (/cicaa_live, tools/bmw-cic-androidauto/src/libcicaa/aa_ring.h) exactly as
+ * Consumes the libcicaa LIVE1 ring (/cicaa_live, third_party/bmw-cic-androidauto/src/libcicaa/aa_ring.h) exactly as
  * cicaalive's live_once() does (reader_pid, want_idr, cfg_gen/avcC, REC_FRAME/REC_WRAP records, rpos advance),
  * converts avcC + length4 frames to an H.264 Annex-B elementary stream and writes it to a cic-hostpipe device
  * (emu/patches/0024) whose QEMU chardev goes to emu/aa/vidsink.py on the host, which decodes it into the SM501 host video

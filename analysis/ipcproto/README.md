@@ -1,6 +1,6 @@
 # analysis/ipcproto/ — T13 evidence: `CHBIpcProtocol` / `CGIpcProtocol`, and the peer channel
 
-Material **derived from the unit's firmware**. Local only — same handling class as `dumps/`
+Material **derived from the unit's firmware**. Local only — same handling class as `private/dumps/`
 (`analysis/README.md`, `CLAUDE.md` §7). No VIN, no credentials, no key material.
 Basis of `docs/IPC-PROTOCOL.md` (campaign target **T13**).
 

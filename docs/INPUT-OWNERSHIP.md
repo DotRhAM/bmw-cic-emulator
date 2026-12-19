@@ -41,7 +41,7 @@ performs all four carves and the header checks (`ALL CHECKS PASSED`).
 flavour the QNX objdump refuses, so disassembly goes through `objdump -D -b binary -m sh4` on a
 slice (`analysis/inputown/dis.py`). Only imports and `main` have symbols; every else is address-only.
 
-Runtime configuration, from `dumps/CICDUMP-20261215-1321/info/starter.cfg` (PROVEN):
+Runtime configuration, from `private/dumps/CICDUMP-20261215-1321/info/starter.cfg` (PROVEN):
 `/usr/bin/dev-ipc -V 0x10EE -D 0x7534 -A 0xB0000 -I 0x0A -c 7 -n ipc/ioc -i 1` → **7 channels**,
 device tree **`ipc/ioc`**, IRQ 0x0A. Nodes created (PROVEN, `0x804763e`/`0x8047728`/`0x804776c`):
 `/dev/ipc/ioc/onoff`, `/dev/ipc/ioc/watchdog`, `/dev/ipc/ioc/ch2 … ch8`. The table index *is* the
@@ -121,7 +121,7 @@ channel nodes.
 Three independent sources agree, so none of these is guessed:
 
 1. **dev-ipc itself** — the comparison chain and the branch bodies (addresses above).
-2. **The vendor's own client** — `dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/ipc-test`: `devctl(fd,
+2. **The vendor's own client** — `private/dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/ipc-test`: `devctl(fd,
    0x40010501, &b, 1, NULL)` at `0x8041690` for `getPriority`, `0x80010502` at `0x80416d2` for
    `setPriority`, `0x503`/`0x504` at `0x8041852`/`0x80418c6` for `startup`/`shutdown`.
 3. **The vendor's documentation, shipped as a script** — `opt/bin/iocecho.ipc` documents

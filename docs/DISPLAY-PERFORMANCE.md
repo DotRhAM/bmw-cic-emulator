@@ -7,7 +7,7 @@ tools, overlays). Doom was the stress test that produced these numbers; Doom wor
 at this point (see §6).
 
 **Evidence labels** follow CLAUDE.md §8: **PROVEN-HW** = measured on this unit with a logged run
-in `captures/bench/`; **PROVEN** = read from code or binaries; **INFERRED** = follows from
+in `private/captures/bench/`; **PROVEN** = read from code or binaries; **INFERRED** = follows from
 measurements but not directly observed; **UNTESTED**.
 
 **Bottom line.**
@@ -34,7 +34,7 @@ measurements but not directly observed; **UNTESTED**.
 
 ## 2. Measured cost of every operation (PROVEN-HW)
 
-Sources: `captures/bench/20261217T061446Z-pbench-v2.log`, `…061926Z-pbench-v3.log`,
+Sources: `private/captures/bench/20261217T061446Z-pbench-v2.log`, `…061926Z-pbench-v3.log`,
 `…062132Z-pbench-v4.log`, `…065041Z-pfmt.log`.
 
 | Operation | Cost | Runs on | Usable? |

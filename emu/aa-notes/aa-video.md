@@ -3,7 +3,7 @@
 Emulator only; the car was not touched. The phone was reached only through `adb forward tcp:5277 tcp:5277` + hprelay (adb used:
 `devices`, `forward --list`, `forward tcp:5277 tcp:5277`). HU cert/key by path only. Labels: **proven** (run/file named), **inferred**, **untested**.
 
-## 1. Ring protocol (from source, tools/bmw-cic-androidauto)
+## 1. Ring protocol (from source, third_party/bmw-cic-androidauto)
 
 - Producer: libcicaa `aa_video.c` turns each AA video message (8-byte BE pts + Annex-B) into `AV_CONFIG` (avcC: `01 p c l ff e1 <sps16> 01 <pps16>`)
   and `AV_FRAME` (length4 NAL units, SPS/PPS stripped); `aa_video_native.c` thread writes them to shm `/cicaa_live` (`aa_ring.h`):

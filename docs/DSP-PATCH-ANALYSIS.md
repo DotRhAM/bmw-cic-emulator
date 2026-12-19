@@ -16,7 +16,7 @@
 
 ## 1. The three patches, verbatim
 
-From `tools/bmw-cic-androidauto/src/dspload/dspload.c` (`:15-23` comment, `:49-53` table). Words in the file are big-endian of a little-endian C64x memory; the value *as written in the file* is the instruction word (see §3.1).
+From `third_party/bmw-cic-androidauto/src/dspload/dspload.c` (`:15-23` comment, `:49-53` table). Words in the file are big-endian of a little-endian C64x memory; the value *as written in the file* is the instruction word (see §3.1).
 
 | # | file offset | DSP address | original | patched | `dspload.c` comment (intent) |
 |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ Verification logic in the loader is a plain compare-and-refuse: if the word is n
 
 ## 2. Verification against the image
 
-Source: `dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin` (2,363,004 B). **PROVEN-STATIC: all three original words are present at the stated offsets and match exactly** — no mismatch, no already-patched image.
+Source: `private/dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin` (2,363,004 B). **PROVEN-STATIC: all three original words are present at the stated offsets and match exactly** — no mismatch, no already-patched image.
 
 The image is a TI boot table: entry word `0x819de0a0` at file `0`, then `{size, addr, data}` records in big-endian words.
 Parsing it independently of `dspload.c` (our parser maps 29 sections cleanly, then desynchronises at file `0x17ef39` where a zero-size record appears) gives:
@@ -157,7 +157,7 @@ None of the three steps reboots the DSP or writes anything.
 # 1. the three words, and their context
 python3 - <<'EOF'
 import struct
-d=open('dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin','rb').read()
+d=open('private/dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin','rb').read()
 for off in (0x094518,0x1ddcfc,0x09ba68):
     print(hex(off),'%08x'%struct.unpack('>I',d[off:off+4])[0],d[off-16:off+16].hex(' '))
 EOF
@@ -165,7 +165,7 @@ EOF
 # 2. boot-table section map (file offset -> RAM address); reproduces 0x81f147e4 and 0x81f1bd34
 python3 - <<'EOF'
 import struct
-d=open('dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin','rb').read()
+d=open('private/dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin','rb').read()
 p=4; secs=[]
 while p+8<=len(d):
     sz,ad=struct.unpack('>II',d[p:p+8])
@@ -179,7 +179,7 @@ EOF
 # 3. codec evidence: strings live word-reversed
 python3 - <<'EOF'
 import re
-d=open('dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin','rb').read()
+d=open('private/dumps/live-ftp-20261215/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin','rb').read()
 rev=b''.join(d[i:i+4][::-1] for i in range(0,len(d)-3,4))
 for m in re.finditer(rb'(IS_H264[A-Za-z0-9_.$: ]{0,40}|BufAPI\(H264\)|ITT_DEC_STR_[A-Z0-9_]+)',rev):
     print('%08x'%m.start(), m.group().decode())
@@ -191,4 +191,4 @@ EOF
 - **Not re-derived here:** the instruction mnemonics (`mvk 0x2d0,a4`, `stw A0,*A3`). They are quoted from the AA author's capstone disassembly. Everything *decision-relevant* in §4–§7 was re-derived from bytes we hold.
 - **Attempted and inconclusive:** a C64x fetch-packet p-bit positional invariant, used to separate code from data statistically. It did not discriminate (≈30 % p=1 at the last packet slot in both code and string/data regions), and the result is recorded here so it is not tried again.
 - **Container:** our boot-table parse desynchronises at file `0x17ef39` (a zero-size record). Sections holding sites 1/3 and site 2 were each resolved, so nothing decision-relevant depends on the remaining tail.
-- **Ownership:** the AA port's own DSP RE notes live in `tools/bmw-cic-androidauto/docs/ARQUITECTURA.md`; this document owns only the *patch → capability* question. The host-side packet/property format stays with `AA-INTEGRATION-BLUEPRINT.md §4.1`.
+- **Ownership:** the AA port's own DSP RE notes live in `third_party/bmw-cic-androidauto/docs/ARQUITECTURA.md`; this document owns only the *patch → capability* question. The host-side packet/property format stays with `AA-INTEGRATION-BLUEPRINT.md §4.1`.

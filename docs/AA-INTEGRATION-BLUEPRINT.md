@@ -1,11 +1,11 @@
 # Integration Blueprint — Third-party apps inside a BMW CIC head unit (Harman "BMW L6", QNX 6.3.2, SH7785)
 
 > Derived from a working, car-tested native Android Auto plugin.
-> Evidence base: `tools/bmw-cic-androidauto/` (PolyForm Noncommercial 1.0.0 — read the licence before
+> Evidence base: `third_party/bmw-cic-androidauto/` (PolyForm Noncommercial 1.0.0 — read the licence before
 > reusing code), the extracted `HmiMain`, and the two verified architecture reviews.
 >
 > **Paths below are relative to `/Users/isaacrivas10/Personal/bmw`.**
-> `AA` = `tools/bmw-cic-androidauto`.
+> `AA` = `third_party/bmw-cic-androidauto`.
 >
 > **Not in this document, by policy:** this car's VIN, the head unit's root credentials, and the
 > contents of `AA/certs/*.CRT` / `AA/certs/*.KEY` (an Android Auto head-unit certificate + private
@@ -61,7 +61,7 @@ AA/src/plugin/AAPlugin.manifest:2-18
 ```
 
 What each field actually does, checked against the stock manifests in the dump
-(`dumps/live-ftp-20261215/mnt/EFS_RO/Hmi/data/ro/Plugins/`, read-only) and against `HmiMain`:
+(`private/dumps/live-ftp-20261215/mnt/EFS_RO/Hmi/data/ro/Plugins/`, read-only) and against `HmiMain`:
 
 * `<name>` — the plugin's identity string; it is what `HmiMain` passes to the export as
   `const char* name` (`AA/src/plugin/AAPlugin.cpp:1545-1548`). It is **not** required to equal the

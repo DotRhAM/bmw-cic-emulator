@@ -1,12 +1,12 @@
 # analysis/mocca-funcid/ — funcId derivation (T9), local only
 
-Material **derived from the unit's firmware**. Do not commit (same class as `dumps/`, `CLAUDE.md` §7).
+Material **derived from the unit's firmware**. Do not commit (same class as `private/dumps/`, `CLAUDE.md` §7).
 No VIN, no credentials. Basis of `docs/MOCCA-FUNCID.md`.
 
 Target: `CicHighEceUsaRoot`, extent 4,946,792 B at IFS `0x4CAEF8`, sha256
 `a3eb30d3d5b8c6e646fb9c0629e0aae15cf89a488fe864e5be8245d1360c7d4a`. Re-carve first if
 `analysis/cicroot/CicHighEceUsaRoot.elf` is absent: `python3 analysis/cicroot/carve.py` (reads only
-`dumps/flash-20261215/fs0p2.img`; needs `tools/PCM-Forge/.../lzo1x.py`).
+`private/dumps/flash-20261215/fs0p2.img`; needs `third_party/PCM-Forge/.../lzo1x.py`).
 
 | File | What it is | How to regenerate |
 |---|---|---|

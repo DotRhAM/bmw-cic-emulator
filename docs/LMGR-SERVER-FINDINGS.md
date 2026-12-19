@@ -6,11 +6,11 @@ Labels: **PROVEN** = read from instructions or strings quoted here. **INFERRED**
 ## Sources
 | what | where |
 |---|---|
-| client lib (unit copy) | `dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so` → disassembly in `/private/tmp/claude-501/s/130954876499/scratchpad/lm/dis.txt` |
+| client lib (unit copy) | `private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so` → disassembly in `/private/tmp/claude-501/s/130954876499/scratchpad/lm/dis.txt` |
 | client PLT/GOT map | `rel.txt` (`rel.py`). GOT=0x525c. The per-thread key is at GOT+0xc4 |
 | annotator | `ann.py rel.txt <lo> <hi>`: resolves bsrf targets and r12-relative strings |
-| **layermanager SERVER** | **`layermanager.elf`** (237,568 B). Pulled out of the compressed boot IFS at the start of `dumps/flash-20261215/fs0p2.img` (LZO, the same method as `$TMPDIR/opencode/ifs_list.py`; IFS entry `usr/bin/layermanager` off 4501240). Script: `extract_lm.py` (reads dumps only). Annotated disassembly: `srv.ann` (`srvann.py`, `srvplt.json`) |
-| Carmine driver | `dumps/lib-20261215/lib/dll/devg-carmine.so` → `carm/carm.dis`, `carm/prog.txt` (carmine_layer_program) |
+| **layermanager SERVER** | **`layermanager.elf`** (237,568 B). Pulled out of the compressed boot IFS at the start of `private/dumps/flash-20261215/fs0p2.img` (LZO, the same method as `$TMPDIR/opencode/ifs_list.py`; IFS entry `usr/bin/layermanager` off 4501240). Script: `extract_lm.py` (reads dumps only). Annotated disassembly: `srv.ann` (`srvann.py`, `srvplt.json`) |
+| Carmine driver | `private/dumps/lib-20261215/lib/dll/devg-carmine.so` → `carm/carm.dis`, `carm/prog.txt` (carmine_layer_program) |
 | HmiMain callers | `$TMPDIR/opencode/hmivideo/` (dis.py, pltmap.txt). Base 0x08040000 |
 | Nav/map caller | `$TMPDIR/opencode/hmivideo/CicHighEceUsaSecond.elf` (copied into the sh4qnx container as /tmp/Second.elf). `dis2.sh` disassembles it. The client is statically linked into it |
 
@@ -95,6 +95,6 @@ Classification: pushing the binaries to /mnt/hbuser/tmp is PERSISTENT (allowed).
 **Location note 2026-12-17 (parent):** this file was copied from the subagent's scratch folder. The
 artifacts it cites under `$TMPDIR/opencode/lmlock/` are preserved in **`analysis/lmgr-server/`**
 (local only, never commit), and the scripts in **`probes/lmgr/`**. The extraction was
-re-run from `dumps/flash-20261215/fs0p2.img` and reproduces `layermanager.elf` byte-exact. The
+re-run from `private/dumps/flash-20261215/fs0p2.img` and reproduces `layermanager.elf` byte-exact. The
 HmiMain caller analysis it cites (`$TMPDIR/opencode/hmivideo/`) was not copied; the call
 sites are listed in `HMIMAIN-VIDEO-PATH.md`.

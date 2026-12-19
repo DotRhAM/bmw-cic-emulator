@@ -8,7 +8,7 @@ Notes: emu/mirror-notes/mirror.md (architecture, evidence labels), emu/mirror-no
   mirror.py report SESSION [--json OUT]                               decode a recorded session: state, ch2, ch4, replaced fake values
   mirror.py selftest                                                  offline checks (no emulator, no car)
 
-SRC (replay): a session file (*.mirror, written by this tool), a :7331 trace log (captures/cic7331-*.log, knob-rot.log ...), or a p_ch4
+SRC (replay): a session file (*.mirror, written by this tool), a :7331 trace log (private/captures/cic7331-*.log, knob-rot.log ...), or a p_ch4
 --hexall dump; prefix 'ch2:' / 'ch4:' / 'most:' / 'session:' to force the kind; suffix '@H:MM:SS.mmm-H:MM:SS.mmm' cuts a 7331 log to a
 time window.  All sources start together; each keeps its own original timing (x --speed).
 
@@ -94,7 +94,7 @@ def baseline():
                 continue
             b = bytes(int(x, 16) for x in l.split())
             if len(b) >= 12 and b[2] == 2 and (b[10] & 15) == 0xC:
-                base[(b[6], b[7], (b[8] << 8) | b[9])] = (b[12:], 'startup queue, PROBED (mkmtpqueue.py extra)' if probed else 'startup queue (first value in captures/)')
+                base[(b[6], b[7], (b[8] << 8) | b[9])] = (b[12:], 'startup queue, PROBED (mkmtpqueue.py extra)' if probed else 'startup queue (first value in private/captures/)')
     except OSError: pass
     try:
         for l in open(os.path.join(ROOT, 'emu/m4/etc/cic-most.txt')):

@@ -3,9 +3,9 @@
 **Date:** 2026-12-16 · **Status:** static analysis only (no car, no network)
 **Sources:** the `ipc-test` dumps (`CE`, `CF`, `D0`, `D1`, `D2`, `D3` — one message each except `D1`,
 which is two messages in one read), the author's soft-button example, the author's two `cicinput.c` search patterns
-(`tools/cicinput/cicinput.c:63,71`), and our own text captures (`captures/*.log`).
+(`third_party/cicinput/cicinput.c:63,71`), and our own text captures (`private/captures/*.log`).
 **Corroborating third source:** Harman's CHBIpcProtocol magic is `0xFADE`
-(`tools/PCM-Forge/research/IPC_PROTOCOL_REFERENCE.md:12`, `BAP_PROTOCOL_REFERENCE.md:112-120`).
+(`third_party/PCM-Forge/research/IPC_PROTOCOL_REFERENCE.md:12`, `BAP_PROTOCOL_REFERENCE.md:112-120`).
 
 **Label legend.** **PROVEN** = fits every sample/quoted string with no exception.
 **INFERRED** = fits some, or fits all only under one stated assumption. **UNKNOWN** = no evidence.
@@ -115,7 +115,7 @@ Note the consequence: **`L` cannot tell you whether the prologue is present** (i
 
 ## 3. Mapping our text form onto their bytes
 
-Our text line, verbatim from `captures/dir-press.log`:
+Our text line, verbatim from `private/captures/dir-press.log`:
 
 ```
 [E5:01=>HMI 0:27:41.965] 0xC10 0xC - (0007) 01 1D C4 80 01 1E 00
@@ -139,7 +139,7 @@ search pattern starts at `L`, so it cannot tell us whether a prologue preceded i
 | 19–20 | `FA DE` | — | dropped |
 | (before 0) | `seq cnt` | — | **our text drops both**, if present |
 
-Same mapping for `E5:01 0xC20` (from `captures/dir-seq.log`):
+Same mapping for `E5:01 0xC20` (from `private/captures/dir-seq.log`):
 
 ```
 [E5:01=>HMI 0:32:31.589] 0xC20 0xC - (0007) 01 1D F9 01 01 1D 01
@@ -190,7 +190,7 @@ and his hard-key variant (`p[1]` = `CIC_MENU_BTN`) shows the third payload shape
 ## 4. Proof that the two forms describe the same frames
 
 Four of the raw samples decode to lines that already exist in **our** capture file
-`captures/cic7331-active.log`, matching on **source, FktID, FBlock, plen and every payload byte** —
+`private/captures/cic7331-active.log`, matching on **source, FktID, FBlock, plen and every payload byte** —
 and they land in the same order as our log's burst (lines 2, 3, 4, 6):
 
 | raw sample | decodes to | our existing line |
@@ -351,8 +351,8 @@ record what `L` actually is.
 them is a family we parse.** The three families that matter are `0xC20` (pad/knob/hard key),
 `0xC10` (knob rotation) and the soft-button family. This section closes that gap from three
 sources: the model in §0–§2, the **fourteen literal byte patterns** `p[0]`–`p[13]` in
-`tools/cicinput/cicinput.c:62-174` (raw wire bytes from a working implementation), and
-`captures/*.log` (5 398 parsed lines, 9 files). All figures below were re-derived from the logs, not
+`third_party/cicinput/cicinput.c:62-174` (raw wire bytes from a working implementation), and
+`private/captures/*.log` (5 398 parsed lines, 9 files). All figures below were re-derived from the logs, not
 carried over.
 
 ### 8.1 The header the model predicts, byte for byte (task 1)
@@ -460,7 +460,7 @@ Two findings, both corrections rather than bends of the model:
    sits at offsets **6–7** = src InstID (`0C`) + FktID-high (`0C`) — adjacent bytes from two
    different fields. Reading it as a `0xC0C` FktID shifts every subsequent field by one and is the
    exact "straddling differently" trap. **PROVEN**, two independent ways:
-   `grep -a -c "0xC0C" captures/*.log` = **0 in all nine files**, while `0xC02` appears **88
+   `grep -a -c "0xC0C" private/captures/*.log` = **0 in all nine files**, while `0xC02` appears **88
    times** — and the model's own §5.5 already reached this conclusion from the same string.
 2. **His stated pattern is 13 bytes and starts at offset 1, not 0.** The pattern
    `01 13 00 00 15 0C 0C 02 0C 00 08 00 FF` spans frame offsets **1–13**; the byte `16` (the `seq`
@@ -488,7 +488,7 @@ seq  cnt   L=12=1+11  src    FktID   FBlk        plen=1   payload
 
 **FktID = `0x0C27`, FBlock = `0x0C`** (17 bytes total, `L = 0x0C = 12 = 1 + 11` ✓).
 
-`grep -a -c "0xC27" captures/*.log`:
+`grep -a -c "0xC27" private/captures/*.log`:
 
 | file | hits |
 |---|---|
@@ -505,7 +505,7 @@ seq  cnt   L=12=1+11  src    FktID   FBlk        plen=1   payload
 
 So `0xC27` is **not** a family we never captured — it is one of the *better* represented ones, and
 all 291 hits are the same shape: src `C0:03`, FBlock `0xC`, plen 1 (payload `20` ×287, `A0` ×4). The
-decoded line exists verbatim in the log at `captures/cic7331-active.log:6`:
+decoded line exists verbatim in the log at `private/captures/cic7331-active.log:6`:
 `[C0:03=>HMI 1:02:41.624] 0xC27 0xC - (0001) 20` — matching §4. **PROVEN.**
 
 The qualifier is *where* it appears: zero hits in the four input-traffic files (`dir-*`, `knob-*`).
@@ -518,7 +518,7 @@ frame our input handler must act on.
 **No — explicitly, and for the whole header, not just `L`.** Our text prints exactly five things:
 source, FktID, FBlock, `plen` (decimal) and payload. It **drops** `seq`, `cnt`, `L`, all three `00`
 header constants, the `FF` delimiter and the `FA DE` trailer (§3). Therefore **no line in
-`captures/*.log` constrains any header byte**, and the plen-7 invariant is confirmed only by the
+`private/captures/*.log` constrains any header byte**, and the plen-7 invariant is confirmed only by the
 author's quoted byte strings in §8.1. Restated as a hard limit: *the text captures can validate the
 model's field **values** (source, FktID, FBlock, plen, payload) and nothing about its **framing**.*
 

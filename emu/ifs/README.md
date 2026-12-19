@@ -9,7 +9,7 @@ It does not use, wrap, or interact with the SDK's `mkifs` or any licence machine
     python3 -I ifsinfo.py image                    # dump headers, dirents, script, checksums
     python3 -I ifsinfo.py car.img --decompress u   # LZO car image -> uncompressed image
     python3 -I ifsinfo.py u --extract DIR          # DIR/spec.json, startup.raw, files/
-    sh test_roundtrip.sh                           # the proof (reads dumps/ read-only; scratch in $TMPDIR)
+    sh test_roundtrip.sh                           # the proof (reads private/dumps/ read-only; scratch in $TMPDIR)
 
 Load: `-device loader,file=out.bin,addr=<image_paddr>,force-raw=on -device loader,addr=<startup_vaddr>,cpu-num=0`
 (image_paddr = 0x08010000, startup_vaddr = ELF entry; both printed by `-v`).

@@ -1,7 +1,7 @@
 # M1 stability: nondeterministic guest resets and the early-banner hang
 
 Labels: proven = reproduced/observed this session (logs in `$TMPDIR/opencode/stab/`); inferred; untested. Fix: `emu/patches/0009-sh4-ocbp-tlb-and-sh7785-scif-tx-race.patch`. Loop driver: `emu/run/m1-loop.py` (N runs, `-j` parallel, per-run table; `--boot-only`, `-d` QEMU debug flags, `--dfilter`).
-No car access was made; dumps/ untouched.
+No car access was made; private/dumps/ untouched.
 
 ## Symptom A: reset during `pidin` (`word read to SH7750_PTEH_A7 ... PTEL_A7`, then banner again)
 Pre-fix rate (proven, `-d int` runs): 6 resets / 32 runs (2/6, 2/8, 2/12, 0/6 with heavy logging).

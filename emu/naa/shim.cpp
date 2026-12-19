@@ -15,7 +15,7 @@
  * No experiment knobs.  The RAM log (/dev/shmem/naashim.log) exists only in emulator builds (-DNAA_RAMLOG); car builds are
  * built without it (build.sh NAA_CAR=1).
  * ABI: framework classes of the car's libAppFramework.A.so / libCoreFramework.A.so (the 10 imports of emu/app/shim.cpp + setProperty,
- * Parcel(bool) C1, Parcel D2; all checked against dumps/hdd-20261217/root/lib/dll/); delegate = {object, stub}; 20-byte pluginAppInfo (HmiMain 0x8e597ec). */
+ * Parcel(bool) C1, Parcel D2; all checked against private/dumps/hdd-20261217/root/lib/dll/); delegate = {object, stub}; 20-byte pluginAppInfo (HmiMain 0x8e597ec). */
 #include <fcntl.h>
 #include <unistd.h>
 #include <signal.h>

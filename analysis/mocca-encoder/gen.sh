@@ -2,7 +2,7 @@
 # Regenerate every artifact in analysis/mocca-encoder/ from the carve in analysis/cicroot/.
 # Requires: analysis/cicroot/CicHighEceUsaRoot.elf (sha256 a3eb30d3…c7d4a),
 #           python3, docker container "sh4qnx" with the QNX 6.3.2 SH-4 objdump at /opt/QNXsdk.
-# Reads only dumps/flash-20261215/fs0p2.img via analysis/cicroot/carve.py. No car access.
+# Reads only private/dumps/flash-20261215/fs0p2.img via analysis/cicroot/carve.py. No car access.
 set -e
 cd "$(dirname "$0")"
 D="python3 dis.py"

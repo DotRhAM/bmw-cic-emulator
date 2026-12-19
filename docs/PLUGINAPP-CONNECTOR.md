@@ -14,7 +14,7 @@ adapter is a client of the single **`CPxyRemoteApplication`** function block. Yo
 ## 1. Symbol inventory
 
 All symbols containing `Connector`-family substrings, in HmiMain
-(`dumps/flash-20261215/fs0p2.img` @ `0x2989000`, 19,611,648 B, base `0x8040000`, dynsym via
+(`private/dumps/flash-20261215/fs0p2.img` @ `0x2989000`, 19,611,648 B, base `0x8040000`, dynsym via
 `PT_DYNAMIC` → `DT_HASH` @ `0x80400e8`, `DT_SYMTAB` @ `0x8063bf0`, `DT_STRTAB` @ `0x80b2640`,
 `nchain` = 20,133).
 
@@ -160,7 +160,7 @@ image-processing plugin loader (`imgprc_load_dynamic`, "Plugin has no name."), w
 
 The real manifests survive on the unit. They are far better evidence than the missing parser:
 
-`dumps/live-ftp-20261215/mnt/EFS_RO/Hmi/data/ro/Plugins/`
+`private/dumps/live-ftp-20261215/mnt/EFS_RO/Hmi/data/ro/Plugins/`
 
 | plugin | manifest | `pluginAppConnector` | other |
 |---|---|---|---|
@@ -317,7 +317,7 @@ set for Kombi/HUD rather than `RemoteApplication`'s.
   call to `IPluginAppConnector::~IPluginAppConnector()` @ `0x8e5be14`.
 * Scratch: `/private/var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/cic3/`
   (`elfparse.py`, `fast.py` + `out/HmiMain.bin` for HmiMain; `so.py` for the two `.so` files).
-  Read-only on `dumps/`; nothing executed on-target; no certificates or credentials touched.
+  Read-only on `private/dumps/`; nothing executed on-target; no certificates or credentials touched.
 
 ## Correction 2026-12-18 — loader xrefs and the "allowed" gate (emulator, `emu/plugin-notes/plugin-loop.md`)
 - §3.1's "whole-block xref anomaly" is explained: the loader (HmiMain `0x8e57660–0x8e59964`) reaches these

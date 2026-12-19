@@ -1,7 +1,7 @@
 # Coding review: what HmiMain's coding should be, and what is wrong with the synthetic one (2026-12-18)
 
 Labels: **proven** = read from a file / disassembly / command output this session; **inferred**; **untested**.
-Analysis only. No car access, no emulator run, no edit to emulator code, images, docs/ or dumps/. No VIN, key,
+Analysis only. No car access, no emulator run, no edit to emulator code, images, docs/ or private/dumps/. No VIN, key,
 certificate, signature or FSC content is reproduced here (files are named by path only).
 Scratch tools (not persisted, re-creatable from the text below): `$TMPDIR/opencode/coding/{tbl,feat,derive,idx,scan}.py`.
 
@@ -99,7 +99,7 @@ Highest offsets used: HMI 83 (of 120), ExBox 35, Audio_System 42, TTO 48, System
 | G1 | `setv` writes `val & mask`, must be `(val << ctz(mask)) & mask` | proven | §0 item 1. All bisect conclusions involving non-bit-0 features are void |
 | G2 | `--active` therefore sets 53 features, not 401 | proven (files) | "everything on adds BMW Dienste" means "53 bit-0 features on" |
 | G3 | Multi-byte features: generator uses the LAST offset (`w[2]`); HmiMain reads the FIRST (+10). 18 records differ (MODELL 8..11, AUDIO_SIGNAL_ROUTING 24..39, DIM_CURVE_*, TEMP_THRESHOLD*, and the CAF_ID / SIGNATURE entries) | proven | harmless today (never set), wrong if someone sets them |
-| G4 | Block 0x3005 is written to both `APIX` and `APIX_CID`. HmiMain opens `APIX_CID`; the car has only `APIX`, so on the car that open fails and no APIX feature is evaluated (inferred from the open log in hmimain-boot.md item 7 plus `captures/syspage-20261217/dev-ls.txt`) | inferred | the emulator serves a 100-byte zero `APIX_CID` that the car does not have. To match the car, do not serve `APIX_CID` (effect untested) |
+| G4 | Block 0x3005 is written to both `APIX` and `APIX_CID`. HmiMain opens `APIX_CID`; the car has only `APIX`, so on the car that open fails and no APIX feature is evaluated (inferred from the open log in hmimain-boot.md item 7 plus `private/captures/syspage-20261217/dev-ls.txt`) | inferred | the emulator serves a 100-byte zero `APIX_CID` that the car does not have. To match the car, do not serve `APIX_CID` (effect untested) |
 | G5 | `--set F=suffix` picks by alias text; aliases such as `-` vs `nicht_aktiv`, `enabled/disabled`, `old/new` are not uniform, and `--active` skips every two-valued feature whose off-alias is not literally `nicht_aktiv` | proven | silent omissions |
 | G6 | Docstrings say "NOT car data" but the output directory `emu/carfs/hmi/coding` sits beside car-derived data | observation | easy to mistake for real coding later; keep the name `synthetic` in the path or a marker file |
 
@@ -118,14 +118,14 @@ def setv(blk, off, mask, val):           # off = FIRST byte offset (w[1] >> 16)
 
 | source | what it is | coding? |
 |---|---|---|
-| `dumps/flash-20261215/fs0p1.img` | QNX flash fs (`QSSL_F3S`), dir `equalizing`, files `<series>_{Stereo,Hifi,TopHifi,IndSound,...}.bin` for E6x..F3x/RR | **no**: EQ presets, claim verified (proven) |
-| `fs0p5.img` | `QSSL_F3S` (header at 0x34002c), mounted `/mnt/HBpersistence`. File list from the file-level copy `dumps/CICDUMP-20261215-1321/files/HBpersistence/`: persistency (`early/`, `normal/`), `Hmi/data/rw`, TempHistory, `*.swt`, `CVALUE*.CVA`, `mw.spp` | **no** Cod_Master, no `e2pimg` (proven: name scan of the raw image = 0 hits, and the file list). CLAUDE.md §4 "FSC certs, coding" is wrong about coding: suggest an appended correction |
+| `private/dumps/flash-20261215/fs0p1.img` | QNX flash fs (`QSSL_F3S`), dir `equalizing`, files `<series>_{Stereo,Hifi,TopHifi,IndSound,...}.bin` for E6x..F3x/RR | **no**: EQ presets, claim verified (proven) |
+| `fs0p5.img` | `QSSL_F3S` (header at 0x34002c), mounted `/mnt/HBpersistence`. File list from the file-level copy `private/dumps/CICDUMP-20261215-1321/files/HBpersistence/`: persistency (`early/`, `normal/`), `Hmi/data/rw`, TempHistory, `*.swt`, `CVALUE*.CVA`, `mw.spp` | **no** Cod_Master, no `e2pimg` (proven: name scan of the raw image = 0 hits, and the file list). CLAUDE.md §4 "FSC certs, coding" is wrong about coding: suggest an appended correction |
 | `fs0p6.img` | `QSSL_F3S`, dir `logistics`: `SVK0x`, `fingerprint`, `programming_counter`, `*.bst` SWE entries, including one named `000000F8.bst` | **no** coding bytes. Hint only: the car's CAFD is probably `000000F8` while HmiMain's table was built from `cafd_000000f9` (inferred from names) |
 | `fs0p4.img` | not blank (93% non-0xff from 0x40000) | not coding (no master/backup structure). Side note: "reserved / blank" in CLAUDE.md §4 does not hold (proven) |
 | `fs0p0`, `fs0p7` | boot, BIOSCTRL | no master/backup structure found |
-| `dumps/hdd-20261217/hbpersistence-hmi-rw/rw` | `ResDB.vehicle-f13-76617`, `reg_hu.efs.ffs{,.0,.1}`, `statistics_{1,2}.dat` | no coding. Confirms BAUREIHE=F13 (file name chosen by HmiMain on the car: proven) |
+| `private/dumps/hdd-20261217/hbpersistence-hmi-rw/rw` | `ResDB.vehicle-f13-76617`, `reg_hu.efs.ffs{,.0,.1}`, `statistics_{1,2}.dat` | no coding. Confirms BAUREIHE=F13 (file name chosen by HmiMain on the car: proven) |
 | `hbdebug/core/HmiMain.core` (also `runtime-20261217/post-reboot/core/`) | 286 KB mini core: stacks plus a few data pages (0x0917c000, 0x092f4000.., 0x094a7000, 0x094b5000) | the feature table page range 0x091bc000..0x091ce000 is **not** in the core (proven from program headers), so coded states cannot be read from it |
-| runtime captures, `captures/` | process list, slog, MOST traces | no coding bytes; equipment evidence only (§3) |
+| runtime captures, `private/captures/` | process list, slog, MOST traces | no coding bytes; equipment evidence only (§3) |
 | `EFS_RO/opt/bin/codingtool` | on-car CLI: `codingtool get|list|set <group> <function> [<value>]` | no output of it was ever captured (searched) |
 
 Search method (proven): the EEPROM `Coding/.raw` is 3072 bytes = CPS 7 + Signature 132 + Cod_Master 1397 + Cod_Backup
@@ -137,7 +137,7 @@ How `/dev/eeprom` is backed (proven from strings of `vdev-eeprom` in the boot IF
 default channel `/dev/tunnelipc/e2p_ctrl`, mount `/dev/eeprom`, options `vi:e:crs:lt:`, messages
 `saveImagePath`, `loadImage2CachePath`, default `/mnt/logistics/e2pimg`, `m_WithoutCache`, `Invalidate Cache`,
 `Unable to initialize eeprom cache`. starter.cfg starts it with **no arguments** (proven), and `/mnt/logistics` holds
-no `e2pimg` (proven: listing in `dumps/live-ftp-20261215/mnt/logistics` and name scan of `fs0p6.img`). So there is no
+no `e2pimg` (proven: listing in `private/dumps/live-ftp-20261215/mnt/logistics` and name scan of `fs0p6.img`). So there is no
 mirror file on this car; the service keeps a RAM cache of the EEPROM (inferred from the strings).
 
 **Offline route that needs no car read (untested, user's tooling):** the six blocks are what a coding tool stores as
@@ -153,11 +153,11 @@ untested). A factory-computed NCD equals the car only if the HU was never recode
 | fact | source | label |
 |---|---|---|
 | Unit software variant is `CicHighEceUsa` (one image for ECE and US) | starter.cfg `VariantName`, process names | proven; says nothing about market |
-| Speech links created at boot point to `en_US`: `/etc/default.cfg -> /etc/sss/en_US/default.cfg`, `/etc/bmw_l6.{ard,brd} -> /mnt/hbdata/speech/sss/en_US/grammar/...` | `dumps/hdd-20261217/symlinks.txt` | proven |
-| `COLLATION: ... <locale=en,country=US ...>`, `COUNTRY: <US>` | `dumps/runtime-20261217/sloginfo.txt` | proven |
-| Navigation packages mounted are North America: `pkgdb/SDS_NA_3_13_1`, `pkgdb/MISC_NA_1_1_3` | `dumps/CICDUMP-20261215-1321/info/mount.txt` | proven |
+| Speech links created at boot point to `en_US`: `/etc/default.cfg -> /etc/sss/en_US/default.cfg`, `/etc/bmw_l6.{ard,brd} -> /mnt/hbdata/speech/sss/en_US/grammar/...` | `private/dumps/hdd-20261217/symlinks.txt` | proven |
+| `COLLATION: ... <locale=en,country=US ...>`, `COUNTRY: <US>` | `private/dumps/runtime-20261217/sloginfo.txt` | proven |
+| Navigation packages mounted are North America: `pkgdb/SDS_NA_3_13_1`, `pkgdb/MISC_NA_1_1_3` | `private/dumps/CICDUMP-20261215-1321/info/mount.txt` | proven |
 | Sirius: `srv-siriustuner` running, `/dev/siriustuner` AVAIL, `PSDARSWrapper::FullyOperable`, starter stage `SDARS` RUN; persistency `generalPersistencyData_SatRadioDevImpl` (7 KB) and six `profilePersistencyData_SatRadioDevImpl_n`; `/dev/eeprom/SDARS` and `/dev/eeprom/Phone/SDARS` exist | slog, pids.txt, HBpersistence file list, dev-ls.txt | proven that the software path is live. `srv-siriustuner` is started unconditionally (`VariantCode -1`), so the process alone is weak; the per-profile persistency is the stronger sign |
-| MOST peers that **answered** in the :7331 traces: 03:00, 05:00, 15:02, 24:0B, 24:0E, 40:01, 44:01, 50:01, 50:02, 50:03, 51:01, 52:00, 54:00, 82:00, BE:01, C0:03, CE:02, CF:01, DA:02, E0:00, E5:01, E5:0F, EB:01, ED:01. Asked by the HMI with no reply in the capture: 24:20, 24:23, 32:01, CA:00, DC:01 | `captures/cic7331-*.log` | proven |
+| MOST peers that **answered** in the :7331 traces: 03:00, 05:00, 15:02, 24:0B, 24:0E, 40:01, 44:01, 50:01, 50:02, 50:03, 51:01, 52:00, 54:00, 82:00, BE:01, C0:03, CE:02, CF:01, DA:02, E0:00, E5:01, E5:0F, EB:01, ED:01. Asked by the HMI with no reply in the capture: 24:20, 24:23, 32:01, CA:00, DC:01 | `private/captures/cic7331-*.log` | proven |
 | 0x50 Telephone (3 instances), 0x51 phone book, 0x40 AM/FM tuner, 0x44 satellite radio, 0x24 aux input, 0x52 navigation | standard MOST FBlock catalogue from memory | **untested** naming; only the ids are proven |
 | HU has a DVD drive: `DVD-ROM DV-05FT2` identified, `srv-dvdplayer` running | slog, pids.txt | proven hardware |
 | Music collection / media stack: `gracenote_srvr`, `mme`, `qdb`, `io-media-margi`, `hbcddb` (937 MB), `generalPersistencyData_MultiMediaPlayerDevImpl` | pids.txt, hdd dump | proven software; coding inferred |

@@ -15,7 +15,7 @@ Scratch: `$TMPDIR/opencode/hmimain-client/`.
 
 | property | value |
 |---|---|
-| image / offset / extent | `dumps/flash-20261215/fs0p2.img` @ `0x02989000`, `0x12b23a0` = **19,604,384 B** |
+| image / offset / extent | `private/dumps/flash-20261215/fs0p2.img` @ `0x02989000`, `0x12b23a0` = **19,604,384 B** |
 | sha256 (exact extent) | **`6ce5033b0c34034a962c3e3638802c526aab0db997c09b9afff67dd7712ec92f`** |
 | sha256 (19,611,648 B, 16-KiB-rounded) | `1fcecdc9…d740b9a976` — identical to `HMIMAIN-VIDEO-PATH.md` §1.1 |
 | header | ELF32 LE, `e_type`=2 EXEC, `e_machine`=42, `e_entry`=`0x081f3a40`, `e_shnum`=0 |

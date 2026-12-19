@@ -8,7 +8,7 @@
 #   naaroute-car    same source, car build: car signature only (built for review/audit; NOT installed anywhere)
 #                   + naaroute*.{imports,dis,strings,relplt} for emu/naa/audit_route.py
 # SH-4 QNX 6.3.2 SDK container as emu/app/build.sh; link-only stubs for the car's libs (they have no section headers).
-# Upstream headers aa_ring.h / aap_paths.h are read from tools/bmw-cic-androidauto (PolyForm Noncommercial, read-only mount).
+# Upstream headers aa_ring.h / aap_paths.h are read from third_party/bmw-cic-androidauto (PolyForm Noncommercial, read-only mount).
 # libcicaa itself is not built here: emu/aa/build.sh (libcicaa-naa.so for the car, libcicaa-naa-pipe.so for the emulator).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -19,7 +19,7 @@ V="$HERE/../fakes/videoctrl/build/vcsig.txt"
 read VA VL VH VS < "$V"
 printf '    { "dev-videoctrl", "emulator fake-videoctrl", { { %s, %s, %sULL } }, %s },\n' "$VA" "$VL" "$VH" "$VS" > "$HERE/build/vcsig.h"
 docker run --rm --platform linux/386 --entrypoint sh \
-    -v "$ROOT/_dl/qnx632-sdk:/sdk:ro" -v "$ROOT/tools/bmw-cic-androidauto/src:/aa:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
+    -v "$ROOT/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$ROOT/third_party/bmw-cic-androidauto/src:/aa:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
 sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"

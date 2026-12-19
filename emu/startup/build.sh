@@ -6,13 +6,13 @@
 #
 # Output: build/startup-qemu-r2d.elf, final-linked at 0x88010100 (code right after
 #         the 0x100-byte startup header; rule proven from the car image, emu/ifs/README.md).
-# Then: byte-compare of the car-copied callouts against dumps/flash-20261215/fs0p2.img.
+# Then: byte-compare of the car-copied callouts against private/dumps/flash-20261215/fs0p2.img.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 
 docker run --rm --platform linux/386 \
-    -v "$ROOT/_dl/qnx632-sdk:/sdk:ro" \
+    -v "$ROOT/third_party/downloads/qnx632-sdk:/sdk:ro" \
     -v "$HERE:/w" \
     --entrypoint sh bmw-cic-sh4-sdk:qnx632 -c '
 set -eu

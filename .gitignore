@@ -4,11 +4,11 @@
 # ---------------------------------------------------------------------------
 
 # Private car data (moves to private/ during the reorganisation)
-private/
-dumps/
-captures/
-clips/
-docs/FINDINGS.md
+/private/
+/dumps/
+/captures/
+/clips/
+private/FINDINGS.md
 
 # Credentials and keys
 *.env
@@ -25,7 +25,7 @@ known_hosts
 emu/aa/stage/
 
 # Firmware and files extracted from the car (proprietary; rebuilt locally from a dump)
-_dl/
+/_dl/
 firmware/local/
 emu/carfs/
 emu/installer/carfs/
@@ -38,11 +38,11 @@ analysis/**/*.img
 *.wad
 
 # Third-party sources (cloned, studied read-only)
-tools/
-third_party/
+/tools/
+/third_party/
 
 # Generated: builds, emulator state, test runs (moves to var/ during the reorganisation)
-var/
+/var/
 emu/qemu-src/
 emu/qemu-build/
 emu/ifs/out/
@@ -57,7 +57,7 @@ emu/run/naa-logs-*/
 emu/installer/runs/
 emu/installer/state/
 **/build/
-out/
+/out/
 .tmpdis/
 
 # Python / tooling / OS
@@ -83,3 +83,4 @@ emu/unit/guest/unit-trip
 emu/m4v/coding-*/
 emu/m4v/coding/out/
 emu/m4v/coding/cafd/out-*/
+*.dylib

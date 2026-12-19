@@ -190,7 +190,7 @@ _CH5 / CH2 Protocol Analysis — Offline Decode of PCH4 Capture Logs_
   - L74 — Decoded fields
 - L89 — 3. THE KEY QUESTION — does ch5 correlate with the user's actions? **No.**
 - L117 — 4. ch2 — rate up, content unchanged except one field
-  - L139 — Offline corroboration from `dumps/` (read-only, no certs touched)
+  - L139 — Offline corroboration from `private/dumps/` (read-only, no certs touched)
 - L159 — 5. Could ch2 or ch5 be the HMI→device (outbound) direction?
   - L172 — What would settle it (ordered, cheapest first)
 - L188 — 6. Next steps
@@ -955,7 +955,7 @@ _PXY-VIDEO-SERVICE — who serves `CPxyVideoSink`, and what a native client need
   - L125 — 4.3 Address scheme (PROVEN)
   - L133 — 4.4 Message shape — **not recovered**
 - L150 — 5. Correction to an existing doc
-- L160 — 6. Process map (from `dumps/CICDUMP-20261215-1321/info/pidin.txt`)
+- L160 — 6. Process map (from `private/dumps/CICDUMP-20261215-1321/info/pidin.txt`)
 - L174 — 7. What a native client would need
 - L188 — 8. Evidence index
 

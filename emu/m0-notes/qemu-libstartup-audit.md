@@ -2,7 +2,7 @@
 
 Scratch dir: `$TMPDIR/opencode/m0-qemu/` (QEMU clone at `qemu/` = tag v11.1.4; `tools/arsyms.py` ELF/ar symbol dumper; `libstartup-syms.txt` full symbol dump).
 Labels: **proven** = read from source/binary in this session; **inferred** = follows from proven facts; **untested** = from memory/belief, not verified.
-No car access, nothing in dumps/ touched. Project docs not used as evidence.
+No car access, nothing in private/dumps/ touched. Project docs not used as evidence.
 
 ## Method
 - Read QEMU source: `target/sh4/{cpu.c,cpu.h,translate.c,helper.c}`, `hw/sh4/{r2d.c,sh7750.c}`, `hw/timer`/`hw/char`/`hw/intc` referenced from there.

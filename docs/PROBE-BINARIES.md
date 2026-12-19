@@ -344,7 +344,7 @@ discarded bytes, plus histograms of `(fktid, src)`, `plen`, `cnt`, and
   is wrong for some family — the `--raw` log is the evidence to fix it).
 * **STOP IMMEDIATELY** if the iDrive controller stops controlling the HMI while
   this runs. **Unknown and important:** whether the `ch4` character device hands
-  each byte to one reader only. `tools/cicinput/cicinput.c` reads the same node,
+  each byte to one reader only. `third_party/cicinput/cicinput.c` reads the same node,
   which suggests a shared stream, but if consumption is exclusive this probe can
   starve the HMI's own input path. Mitigations: short window (`--seconds 20`),
   no other reader running, and stop on the first sign of input loss. The passive

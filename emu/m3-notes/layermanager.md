@@ -1,6 +1,6 @@
 # M3b notes: the car's real layermanager on the 1-layer SM501 display (2026-12-18)
 
-Labels: proven (real run this session / file), inferred, untested. No car access; car files came from `dumps/flash-20261215/fs0p2.img` (decompressed IFS in scratch) and `dumps/hdd-20261217/usr/lib/`.
+Labels: proven (real run this session / file), inferred, untested. No car access; car files came from `private/dumps/flash-20261215/fs0p2.img` (decompressed IFS in scratch) and `private/dumps/hdd-20261217/usr/lib/`.
 
 ## Result (proven)
 `python3 emu/run/m3b-run.py --runs 3 --shell-check`: 3/3 PASS (`emu/run/m3b-runs.txt`): car `layermanager -c /etc/layermanager.cfg` running (`/dev/layermanager` appears, slog has no errors), client `m3bc` (car's `libproject_qnxapp_collect_srvlayermanager_client.so` + our out/gfx lmgr.c/qnx_backend.c) does lmgrComponentConnect, lmgrRegisterDisplayable(301,1280,480), lmgrGetVfb, gf blit canvas->VFB, lmgrUpdateVfb, lmgrShowDisplayables; QMP screendump matches 44/44 pixels. M3a regression `m3-run.py --runs 3`: 3/3 PASS (`m3-runs.txt`). `uname` shell check OK.

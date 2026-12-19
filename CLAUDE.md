@@ -97,7 +97,7 @@ If unsure which class applies, treat it as the more dangerous one and ask.
 | `/tmp` → `/dev/shmem` | RAM | **preferred.** Default for everything experimental |
 | `/mnt/hbuser/tmp` | HDD | **preferred** for binaries that need to persist across a reboot of the *unit's software* but are still throwaway |
 | `/fs/usb0` | USB stick | fine for staging |
-| local disk (`dumps/`, `_dl/`, `tools/`) | Mac | free — but see §7 |
+| local disk (`private/`, `third_party/`, `var/`) | Mac | free — but see §7 |
 
 | `/mnt/EFS_RO/Hmi/data/ro/Plugins/<new dir>` | flash (`fs0p3`) | **only under gate G2 (§1a)** |
 
@@ -118,7 +118,7 @@ If unsure which class applies, treat it as the more dangerous one and ask.
 | `fs0p6` | `/mnt/logistics` (SVK/version) | moderate |
 | `fs0p7` | `BIOSCTRL` | **BRICK** |
 
-We hold byte-exact images of all eight in `dumps/flash-20261215/`. **Having a backup is not permission to be careless** — restoring *is a flash write*, i.e. the risky operation itself.
+We hold byte-exact images of all eight in `private/dumps/flash-20261215/`. **Having a backup is not permission to be careless** — restoring *is a flash write*, i.e. the risky operation itself.
 
 ---
 
@@ -136,7 +136,7 @@ A subagent that hits a halt trigger must **return the proposed command to the pa
 
 Every subagent spawned on this project receives, in its prompt:
 
-1. **READ-ONLY** on `dumps/`. Never modify, move, `chmod`, or write inside it.
+1. **READ-ONLY** on `private/dumps/`. Never modify, move, `chmod`, or write inside it.
 2. **Analysis only** — subagents do **not** perform actions on the car. Car actions are the parent's, done with the user present.
 3. **Forbidden paths:** any `certs/*.CRT` or `*.KEY` in cloned repos (an AA head-unit cert *and private key* ship in `bmw-cic-androidauto`). Reference paths, never contents. **Exception (user decision 2026-12-18):** the AA head-unit cert/key from that repo may be **copied by path** into emulator images and build dirs under `emu/` for AA work in the emulator. Never print, cat, hexdump, summarise or quote their contents; never put them in `docs/`, notes, logs or commits; never send them off the Mac.
 4. **No secrets in output:** see §7.
@@ -154,8 +154,8 @@ Route heavy extraction and binary spelunking through subagents: they write to di
 This repo is a record of **the user's own vehicle**.
 
 - **Never** reproduce the **VIN**, **root password**, or any certificate/key material in agent output, documentation, or commits.
-- `FINDINGS.md` may contain them because it is the local authoritative record. Everything else must not.
-- **Never commit** `dumps/`, `_dl/`, or the `tools/` clones. They are large, and several are third-party licensed (PolyForm Noncommercial, MIT, etc.).
+- `private/FINDINGS.md` may contain them because it is the local authoritative record. Everything else must not.
+- **Never commit** `private/` (dumps, captures, FINDINGS.md), `third_party/` (clones and downloads) or `var/` (generated). They are large, and several are third-party licensed (PolyForm Noncommercial, MIT, etc.).
 - No commit of any file without explicit approval.
 
 ---

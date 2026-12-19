@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Carve the input/display device servers from the boot IFS at the start of fs0p2.img.
 
-Target: dumps/flash-20261215/fs0p2.img (78,643,200 B, READ-ONLY).
+Target: private/dumps/flash-20261215/fs0p2.img (78,643,200 B, READ-ONLY).
 Method: QNX6 IFS startup header -> LZO1X block chain -> decompressed image ->
         directory entry offsets (see docs/HMIMAIN-VIDEO-PATH.md section 1 for the
         general carve method; the layermanager carve in analysis/lmgr-server/ uses

@@ -30,7 +30,7 @@ The earlier model ("TCP + `bmw::Parcel`, handler pairs keyed on `(u32,u32)`") de
 
 | property | value | label |
 |---|---|---|
-| source image | `dumps/flash-20261215/fs0p2.img`, 78,643,200 B | **PROVEN** |
+| source image | `private/dumps/flash-20261215/fs0p2.img`, 78,643,200 B | **PROVEN** |
 | boot IFS | QNX IFS at image offset **0**, machine 42 (SH-4), stored 4,864,260, startup script @ 53,512 | **PROVEN** |
 | decompressed IFS | **10,923,608 B** (LZO block stream) | **PROVEN** |
 | ELF offset **in the decompressed IFS** | **5,025,528** = `0x4CAEF8` | **PROVEN** |

@@ -33,7 +33,7 @@ Binaries and addresses used (all static):
 **Names (proven).**
 - Second formats `"mtp%02X-in"` and `"mtp%02X-out"` with the port number (ctor @0x08260f64, strings at 0x098c8590/0x098c859c;
   log text `MTP channel for port %d created in thread context %d`). Port 0 -> `mtp00-in`/`mtp00-out` (HmiMain),
-  and the car shows `/dev/name/local/mtp03-{in,out}` as well (`captures/syspage-20261217/dev-ls.txt:808-811`).
+  and the car shows `/dev/name/local/mtp03-{in,out}` as well (`private/captures/syspage-20261217/dev-ls.txt:808-811`).
   Second also names MTP clients `MtpHmi`, `MtpJNav`, `MtpTaste` (strings `MtpHmi.GMTP`, `MtpJNav.GMTP`, `MtpTaste.GMTP`,
   one `*Thread` each). Which port belongs to JNav/Taste is **untested** (mtp03 is the other attached pair; HmiMain never
   opens it - only the two names from `-c=` are ever opened, proven by `name_open` x2 only, `CGMTPQNXChannelClient::connect`).
@@ -304,7 +304,7 @@ empty Status. This tests the ServiceBroker path (`0x08d198a4` registry add) with
 **v1 (feeding recorded/synthetic state):**
 1. Table-driven responder keyed by (FBlock, Inst, FktID, OpType): answer `Get`/`SetGet` with `Status` (OpType 0xC) and push `Status` on
    notification subscriptions. Seed values from the HmiMain function proxies (`CPxy*`/`CSvcFunctionProxy` classes name each FktID; vehicle
-   state e.g. ignition, clock, language, units) and from `captures/`/car sessions if the user later provides a read-only capture of
+   state e.g. ignition, clock, language, units) and from `private/captures/`/car sessions if the user later provides a read-only capture of
    the real traffic (the car side is `CicHighEceUsaSecond`'s `traceMTPMessages` / `[dia] SendMostTelegram` tracing - a user-run read-only task).
 2. Record/replay: persist the logged HmiMain->fake telegrams (JSONL) and a script of fake->HmiMain telegrams with relative timing.
 3. Support `MtpTaste`-style key input telegrams only after they are identified (separate client on a different port; **untested** which).

@@ -1,22 +1,22 @@
 # analysis/f13-profile/ — does the AA plugin's client code fit this HmiMain build?
 
-Material **derived from the unit's firmware**. Local only, same handling class as `dumps/`.
+Material **derived from the unit's firmware**. Local only, same handling class as `private/dumps/`.
 Supports `docs/F13-PROFILE.md` (campaign target **T11**). No VIN, no key material, no credentials.
 
 **Headline:** the F13 `fs0p2` HmiMain carve **is the very binary** `kXlatF30` in
-`tools/bmw-cic-androidauto/src/plugin/iba_profiles.h` was generated from — the 16 KiB-rounded
+`third_party/bmw-cic-androidauto/src/plugin/iba_profiles.h` was generated from — the 16 KiB-rounded
 carve hashes to `1fcecdc9…`, the SHA256 that profile's comment names. Regenerating the profile
 reproduces `kXlatF30`/`kSigFixF30` row for row. No new profile entry is needed, and
 `iba_profiles.h` was **not** edited.
 
-Input (read-only): `dumps/flash-20261215/fs0p2.img` @ `0x02989000`, exact ELF extent
+Input (read-only): `private/dumps/flash-20261215/fs0p2.img` @ `0x02989000`, exact ELF extent
 **19,604,384 B** → `analysis/hmimain/HmiMain.elf`, sha256 `6ce5033b…2ec92f`.
 
 ## Files
 
 | file | what it is | regenerate with |
 |---|---|---|
-| `profile.h` | the generated `IbaXlat`/`IbaSigFix` tables (raw tool output, byte-identical to `profile.out`) | `python3 ../../tools/bmw-cic-androidauto/tools/hmi_profile.py ../../analysis/hmimain/HmiMain.elf --name "F13 (fs0p2 carve 6ce5033b)" > profile.out 2> profile.err && cp profile.out profile.h` |
+| `profile.h` | the generated `IbaXlat`/`IbaSigFix` tables (raw tool output, byte-identical to `profile.out`) | `python3 ../../third_party/bmw-cic-androidauto/tools/hmi_profile.py ../../analysis/hmimain/HmiMain.elf --name "F13 (fs0p2 carve 6ce5033b)" > profile.out 2> profile.err && cp profile.out profile.h` |
 | `profile.err` | the tool's stderr — **empty** (no missing / ambiguous / by-order / by-symbol warnings) | same command |
 | `fingerprints.txt` | all 47 fingerprints: table (anchor/marshal), raw hit count in the image, chosen address, delta, whether the 32 bytes are verbatim or only literal-pool words differ; plus the delta histogram and per-band deltas | `python3 fingerprints.py profile.out > fingerprints.txt` |
 | `check.py` | every PROVEN claim in `docs/F13-PROFILE.md`, as assertions; exits non-zero on failure | `python3 check.py` |

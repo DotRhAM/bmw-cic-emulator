@@ -89,11 +89,11 @@ the next substantial addition there must split it.
 | kind | location |
 |---|---|
 | prose: knowledge, decisions, assessments | `docs/` |
-| raw captures and logs | `captures/` |
+| raw captures and logs | `private/captures/` |
 | probe scripts and host-side tools | `probes/` |
 | SH4 sources and build scripts | `out/` |
 | machine-readable data consumed by code | repo root, next to its tool |
-| dumps of the unit | `dumps/` (read-only, never committed) |
+| dumps of the unit | `private/dumps/` (read-only, never committed) |
 
 `CLAUDE.md` stays at the repo root — the harness loads it from there. **Do not
 move it.** It is the only agent ruleset; `AGENTS.md` was merged into it and removed (2026-12-18).

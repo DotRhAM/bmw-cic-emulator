@@ -9,8 +9,8 @@
 #           VFEED=1 additionally: no phone session (AA_NOAUTO), vtapfeed plays stage/vtest.h264 (ffmpeg testsrc2) through the same ring.
 # Image cod-aa-NAME = emu/m4v/coding/us-best.args + extra args, plus (both variants):
 #   etc/aa.sh (guest script, guard kept), etc/aa/{libcicaa.so,hu.crt,hu.key}, sbin/io-usb, lib/libusbdi.so.2,
-#   lib/libasound.so.2, lib/dll/devu-ohci.so  (car binaries copied READ-ONLY out of dumps/; see stage()).
-# hu.crt/hu.key are COPIED BY PATH from tools/bmw-cic-androidauto/certs (CLAUDE.md 6.3 exception): never printed,
+#   lib/libasound.so.2, lib/dll/devu-ohci.so  (car binaries copied READ-ONLY out of private/dumps/; see stage()).
+# hu.crt/hu.key are COPIED BY PATH from third_party/bmw-cic-androidauto/certs (CLAUDE.md 6.3 exception): never printed,
 # never committed.  No cicaalive / dspload is staged: nothing touches a DSP.
 # One QEMU boot through m4v-run.py; waits while >= 2 qemu-system-sh4 run machine-wide.
 set -e
@@ -20,16 +20,16 @@ ROOT=$(cd "$HERE/../.." && pwd)
 S=$HERE/stage
 mkdir -p "$S/car"
 # ---- stage (idempotent) ----
-[ -f "$S/car/io-usb" ] || python3 -I - "$ROOT/dumps/flash-20261215/fs0p2.img" "$S/car/io-usb" <<'EOF'
+[ -f "$S/car/io-usb" ] || python3 -I - "$ROOT/private/dumps/flash-20261215/fs0p2.img" "$S/car/io-usb" <<'EOF'
 import sys   # sbin/io-usb from the fs0p2 ImageFS (offset/size from analysis/boot/ifs-directory-listing.txt)
 f = open(sys.argv[1], 'rb'); f.seek(0x4de000); b = f.read(0x1e02b); assert b[:4] == b'\x7fELF'; open(sys.argv[2], 'wb').write(b)
 EOF
 # libusbdi.so.2 / libasound.so.2 / devu-ohci.so: byte-identical to the fs0p2 carve (cmp, 2026-12-18)
 for f in libusbdi.so.2 libasound.so.2 dll/devu-ohci.so; do
-  [ -f "$S/car/$(basename $f)" ] || cp "$ROOT/dumps/lib-20261215/lib/$f" "$S/car/"; done
+  [ -f "$S/car/$(basename $f)" ] || cp "$ROOT/private/dumps/lib-20261215/lib/$f" "$S/car/"; done
 chmod u+w "$S/car/"*
-[ -f "$S/hu.crt" ] || cp "$ROOT/tools/bmw-cic-androidauto/certs/AAHU.CRT" "$S/hu.crt"
-[ -f "$S/hu.key" ] || cp "$ROOT/tools/bmw-cic-androidauto/certs/AAHU.KEY" "$S/hu.key"
+[ -f "$S/hu.crt" ] || cp "$ROOT/third_party/bmw-cic-androidauto/certs/AAHU.CRT" "$S/hu.crt"
+[ -f "$S/hu.key" ] || cp "$ROOT/third_party/bmw-cic-androidauto/certs/AAHU.KEY" "$S/hu.key"
 chmod 600 "$S/hu.crt" "$S/hu.key"
 cp "$HERE/../m4/etc/aa.sh" "$S/aa.sh"
 LIB=libcicaa.so; [ -n "${PIPE:-}" ] && LIB=libcicaa-pipe.so
@@ -37,7 +37,7 @@ X="etc/aa.sh=../aa/stage/aa.sh,etc/aa/libcicaa.so=../aa/build/$LIB,usr/bin/hpben
 X="$X,sbin/io-usb=../aa/stage/car/io-usb,lib/libusbdi.so.2=../aa/stage/car/libusbdi.so.2,lib/libasound.so.2=../aa/stage/car/libasound.so.2"
 X="$X,lib/dll/devu-ohci.so=../aa/stage/car/devu-ohci.so,usr/bin/aadl=../aa/build/aadl,usr/bin/cicaalive-tap=../aa/build/cicaalive-tap,usr/bin/vtapfeed=../aa/build/vtapfeed,etc/aa/vtest.h264=../aa/stage/vtest.h264"
 P=mnt/EFS_RO/Hmi/data/ro/Plugins/AAP
-U=../../tools/bmw-cic-androidauto/src/plugin
+U=../../third_party/bmw-cic-androidauto/src/plugin
 case $V in
   aa)   X="$X,$P/AAPlugin.manifest=$U/AAPlugin.manifest,$P/AAPlugin.xml=$U/AAPlugin.xml,$P/AAPlugin.so=../aa/build/AAPlugin.so" ;;
   none) ;;

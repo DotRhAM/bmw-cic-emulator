@@ -1,7 +1,7 @@
 # libgf.so.1 — `gf_vcap_*` / `gf_layer_*` recovered prototypes
 
 Recovered by static disassembly of
-`dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` (read-only).
+`private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` (read-only).
 Target: QNX 6.3.2 / Renesas SH7785 (SH-4, **little-endian**).
 Toolchain: `bmw-cic-sh4-sdk:qnx632` (`sh-unknown-nto-qnx6.3.0-objdump -D -b binary -m sh4`).
 Symbols from `probes/elf_exports.py` (PT_DYNAMIC walk; the file has no section headers).
@@ -336,7 +336,7 @@ the meaning of the `gf_layer_set_blending` / `set_chroma` blobs; the meaning of 
 ## Blacklist verification — bodies, not summaries
 
 Date: 2026-12-15. Second pass over the same file
-(`dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1`, read-only). The four
+(`private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1`, read-only). The four
 hazards blacklisted in §5 were re-derived from the instruction stream alone. Every
 claim below was treated as unverified until the deciding instructions were found.
 Nothing was executed on hardware.
@@ -349,7 +349,7 @@ over (reloc slot − stub displacement) pairs: **`0x19128` for `libgf.so.1`** (1
 132 stubs resolve onto a real reloc slot; the one exception is a literal read as a
 data word). The same technique on the client library yields base `0x525c`.
 
-**Caller survey (this is the headline).** All 237 ELF objects under `dumps/`
+**Caller survey (this is the headline).** All 237 ELF objects under `private/dumps/`
 (the dump tree is a full filesystem: `bin`, `sbin`, `usr_bin`, `usr_lib`,
 `usr_Hmi`, `EFS_RO`, …) were scanned twice — once through the dynamic symbol
 table, once as a raw byte-substring search, so files with no `DT_HASH` (23 of the
@@ -362,7 +362,7 @@ table, once as a raw byte-substring search, so files with no `DT_HASH` (23 of th
 | `gf_layer_set_blending` | `libgf.so.1` | **none** |
 | `gf_vcap_bind_to_layer` | `libgf.so.1` | **none** |
 
-**PROVEN.** `grep -rl` over `dumps/` also returns `flash-20261215/fs0p2.img`, but
+**PROVEN.** `grep -rl` over `private/dumps/` also returns `flash-20261215/fs0p2.img`, but
 that is the raw filesystem image containing `libgf.so.1` itself, not a third party.
 
 The layermanager client is the only real consumer of this API on the unit, and it
@@ -719,8 +719,8 @@ a safe, explicitly supported zero case. Nothing here was validated on hardware.
 Date: 2026-12-15. Second, **independent** pass over the same two libraries
 (read-only static analysis; nothing executed on hardware):
 
-* `dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` — all `gf_*`
-* `dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so` — all `lmgr*`
+* `private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` — all `gf_*`
+* `private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so` — all `lmgr*`
 
 **Why this pass exists.** Every one of the 24 functions below is *already called* by
 `out/gfx/` code that has run on the unit, with prototypes typed by hand because the SDK
@@ -898,7 +898,7 @@ store at `8ea2`.
 ## `lmgrSetOpacity` — recovered prototype (layermanager client)
 
 Date: 2026-12-16. Static only; nothing was executed on the unit.
-Library: `dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so`
+Library: `private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so`
 (read-only). Toolchain: container image `bmw-cic-sh4-sdk:qnx632`,
 `sh-unknown-nto-qnx6.3.0-objdump -D -b binary -m sh4 --adjust-vma=0x2214`.
 
@@ -988,7 +988,7 @@ cannot dim the HMI's own overlay through this path even if we asked it to.
 
 ### Caller-side corroboration: the shipped HMI uses all three arguments
 
-`HmiMain` (carved from `dumps/flash-20261215/fs0p2.img` at `0x02989000`, extent
+`HmiMain` (carved from `private/dumps/flash-20261215/fs0p2.img` at `0x02989000`, extent
 `0x12b23a0`) calls `lmgrSetOpacity` at three sites. At the layer stepper:
 
 ```
@@ -1031,7 +1031,7 @@ Tracked as `F5` in `LEDGER.md`.
 ## Addendum 2026-12-17 — `gf_surface_create`, `gf_draw_blitscaled`, `gf_draw_finish`
 
 Recovered for the fast-canvas work (`LEDGER` B27). Source: the unit's
-`dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` (section headers stripped;
+`private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` (section headers stripped;
 addresses from `readelf -D -s`; text file offset == vaddr), disassembled with
 `sh-unknown-nto-qnx6.3.0-objdump -D -b binary -m sh4 -EL`. Caller side: `HmiMain`
 call sites from the existing PLT map (`$TMPDIR/opencode/hmivideo/plt_callsite_counts.txt`).

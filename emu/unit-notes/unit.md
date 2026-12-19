@@ -13,9 +13,9 @@ here; **inferred**; **untested**. Results of the acceptance runs: section 8.
 |---|---|---|
 | image | `emu/ifs/out/cic.ifs`, built by `emu/unit/mkimg.sh f13-us` | — |
 | coding | `emu/m4v/coding/us-best.args` + `REMOTE_HMI=-` (SYNTHETIC, see 6) | — |
-| flash | byte copies of the car's `fs0p1` (equalizing), `fs0p3` (EFS_RO), `fs0p5` (HBpersistence), `fs0p6` (logistics) from `dumps/flash-20261215` | `nv-efs.bin` (32 MiB), `nv-sys.bin` (16 MiB), copied at unit creation |
+| flash | byte copies of the car's `fs0p1` (equalizing), `fs0p3` (EFS_RO), `fs0p5` (HBpersistence), `fs0p6` (logistics) from `private/dumps/flash-20261215` | `nv-efs.bin` (32 MiB), `nv-sys.bin` (16 MiB), copied at unit creation |
 | HDD | car layout: six qnx6 partitions of type 77 (`hd0t77`, `.1`..`.5`), mounted as `/etc/hddmgr.conf` says | `hdd.img` (sparse, 156 301 488 sectors) |
-| HDD seed | `dumps/hdd-20261217` minus bulk/ours (profile `hdd.seed.skip`) | unpacked at the factory boot |
+| HDD seed | `private/dumps/hdd-20261217` minus bulk/ours (profile `hdd.seed.skip`) | unpacked at the factory boot |
 | settings | — | `mtp-state.txt` (fake-mtp state: display brightness; the old `emu/run/cic-state/mtp-state.txt` moves into unit `car`) |
 | guard | — | `guard/guard-<time>.json` per session |
 | while running | — | `unit.json` (pid, port slot), `target.env`, `ctl.sock` |

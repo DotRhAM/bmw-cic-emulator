@@ -1,6 +1,6 @@
 # analysis/mocca/ — T7 transfer-area evidence (local only)
 
-Derived from the unit's firmware. **Do not commit** (same class as `dumps/`, `CLAUDE.md` §7).
+Derived from the unit's firmware. **Do not commit** (same class as `private/dumps/`, `CLAUDE.md` §7).
 No VIN, no credentials, no key material. Basis of `docs/MOCCA-TRANSFER.md`.
 
 Every file here is a plain annotated disassembly produced by `analysis/cicroot/d.py`, so nothing
@@ -13,7 +13,7 @@ analysis/mocca/gen.sh
 `gen.sh` uses `analysis/cicroot/{d.py,elf.py}` and `analysis/cicroot/CicHighEceUsaRoot.elf`
 (sha256 `a3eb30d3d5b8c6e646fb9c0629e0aae15cf89a488fe864e5be8245d1360c7d4a`, 4,946,792 B).
 `d.py` shells out to `sh-unknown-nto-qnx6.3.0-objdump` inside the `sh4qnx` docker container
-(`/Users/isaacrivas10/Personal/bmw/_dl/qnx632-sdk` → `/sdk`). No network, no car.
+(`/Users/isaacrivas10/Personal/bmw/third_party/downloads/qnx632-sdk` → `/sdk`). No network, no car.
 
 | File | Range disassembled | What it shows |
 |---|---|---|

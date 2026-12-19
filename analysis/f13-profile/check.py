@@ -17,8 +17,8 @@ HERE = Path(__file__).resolve().parent
 BMW = HERE.parent.parent
 CARVE = BMW / "analysis/hmimain/HmiMain.elf"
 PROFILE_OUT = HERE / "profile.out"
-PLUGIN = BMW / "tools/bmw-cic-androidauto/src/plugin"
-TOOL = BMW / "tools/bmw-cic-androidauto/tools/hmi_profile.py"
+PLUGIN = BMW / "third_party/bmw-cic-androidauto/src/plugin"
+TOOL = BMW / "third_party/bmw-cic-androidauto/tools/hmi_profile.py"
 
 spec = importlib.util.spec_from_file_location("hp", TOOL)
 hp = importlib.util.module_from_spec(spec)

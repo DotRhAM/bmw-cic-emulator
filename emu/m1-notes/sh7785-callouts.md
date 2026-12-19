@@ -1,7 +1,7 @@
 # SH7785 callouts of the car's startup (startup-sh7785) and our drop-in
 
 Static analysis only; nothing run on the car or in QEMU.  Labels: **proven** = from the car's bytes / the live syspage
-(`captures/syspage-20261217/syspage.txt`) / a local build, **inferred**, **untested**.  Addresses are startup VAs
+(`private/captures/syspage-20261217/syspage.txt`) / a local build, **inferred**, **untested**.  Addresses are startup VAs
 (startup header at fs0p2 offset 0; code VA = 0x88010000 + file offset; startup.bin = file offset 0x100 = VA 0x88010100).
 Scratch: `$TMPDIR/opencode/m1-startup/` (startup.dis) and `m1-callouts785/`.
 

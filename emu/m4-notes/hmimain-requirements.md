@@ -5,7 +5,7 @@ Labels: **proven** = read from a dump file / real output in this session; **infe
 (IFS2 slice, Root/Second carves, strings). No VIN, passwords or key material are reproduced; coding/eeprom file
 *names and sizes* only.
 
-Evidence key: `runtime/` = `dumps/runtime-20261217/`, `sys/` = `captures/syspage-20261217/`, `starter.cfg` = `dumps/hdd-20261217/root/etc/starter.cfg`
+Evidence key: `runtime/` = `private/dumps/runtime-20261217/`, `sys/` = `private/captures/syspage-20261217/`, `starter.cfg` = `private/dumps/hdd-20261217/root/etc/starter.cfg`
 (identical role to `analysis/boot/starter.cfg`), `IFSlist` = `analysis/boot/ifs-directory-listing.txt`, `hm.strings` = `strings -a analysis/hmimain/HmiMain.elf`.
 
 ## 1. How HmiMain is launched on the car
@@ -41,21 +41,21 @@ HmiMain NEEDED (10): libBMWOTFapi.so.2, libproject_qnxapp_collect_srvlayermanage
 | lib | needs | where in our dumps | in emu IFS now? |
 |---|---|---|---|
 | libc.so.2 | - | boot IFS (`/proc/boot/libc.so.2`) | yes |
-| libm.so.2 | libc | boot IFS `lib/libm.so.2` 132,543 B (also `dumps/hdd-20261217/root/lib/`) | no |
+| libm.so.2 | libc | boot IFS `lib/libm.so.2` 132,543 B (also `private/dumps/hdd-20261217/root/lib/`) | no |
 | libsocket.so.2 | libc | boot IFS `lib/libsocket.so.2` 139,264 B | no |
 | libecpp-ne.so.4 | libc | boot IFS `lib/libecpp-ne.so.4` 114,688 B (`emu/carfs/ifs/`) | yes |
 | libgf.so.1, libffb.so.2 | libc | boot IFS `usr/lib/` (`emu/carfs/ifs/`) | yes |
-| libBMWOTFapi.so.2 | libecpp-ne, libc | IFS2 `usr/Hmi/otf/libBMWOTFapi.so.2` 28,672 B; `dumps/hdd-20261217/usr/Hmi/otf/` | no |
-| libproject_qnxapp_collect_srvlayermanager_client.so | libgf, libc | IFS2 `usr/lib/` 24,576 B; `dumps/hdd-20261217/usr/lib/` | no |
-| libCoreFramework.A.so | libc, libm, libsocket, libecpp-ne | IFS2 `lib/dll/` 122,880 B; `dumps/hdd-20261217/root/lib/dll/` | no |
+| libBMWOTFapi.so.2 | libecpp-ne, libc | IFS2 `usr/Hmi/otf/libBMWOTFapi.so.2` 28,672 B; `private/dumps/hdd-20261217/usr/Hmi/otf/` | no |
+| libproject_qnxapp_collect_srvlayermanager_client.so | libgf, libc | IFS2 `usr/lib/` 24,576 B; `private/dumps/hdd-20261217/usr/lib/` | no |
+| libCoreFramework.A.so | libc, libm, libsocket, libecpp-ne | IFS2 `lib/dll/` 122,880 B; `private/dumps/hdd-20261217/root/lib/dll/` | no |
 | libAppFramework.A.so | libCoreFramework, libc, libm, libecpp-ne | IFS2 `lib/dll/` 69,632 B | no |
 | libhmibidi.so | libecpp-ne, libc | IFS2 `lib/dll/` 77,824 B | no |
 
-Runtime-loaded: `devg-carmine.so` (loaded **into HmiMain** by libgf from the io-display driver name; on the car it is mapped at 0x782d6000, 168K, next to libffb; `sys/pidin-mem-hmimain.txt`) -> in the emulator it is our `devg-qsm501.so` (must be on LD_LIBRARY_PATH, `/lib/dll` or `/proc/boot`) (proven for the car; inferred for ours, m3gf proved the same in-process load path for a small client). libCoreFramework imports `dlopen/dlsym`; the plugin directory is `<ro>/Plugins/*` (`PIM/libPIM.so` exists in `dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/`; strings "No Plugins directory available" suggest absence is tolerated - inferred). libPIM.so was **not** mapped in the live process, so nothing in Plugins is needed at startup (proven by the live map).
+Runtime-loaded: `devg-carmine.so` (loaded **into HmiMain** by libgf from the io-display driver name; on the car it is mapped at 0x782d6000, 168K, next to libffb; `sys/pidin-mem-hmimain.txt`) -> in the emulator it is our `devg-qsm501.so` (must be on LD_LIBRARY_PATH, `/lib/dll` or `/proc/boot`) (proven for the car; inferred for ours, m3gf proved the same in-process load path for a small client). libCoreFramework imports `dlopen/dlsym`; the plugin directory is `<ro>/Plugins/*` (`PIM/libPIM.so` exists in `private/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/`; strings "No Plugins directory available" suggest absence is tolerated - inferred). libPIM.so was **not** mapped in the live process, so nothing in Plugins is needed at startup (proven by the live map).
 
-### 2b. Files and directories (live fds: `runtime/fds/28716.txt`; sizes from `dumps/hdd-20261217`)
+### 2b. Files and directories (live fds: `runtime/fds/28716.txt`; sizes from `private/dumps/hdd-20261217`)
 - ro data `/usr/Hmi/data/ro` -> symlink `/mnt/EFS_RO/Hmi/data/ro` (boot IFS link). 22,336,580 B total in `EFS_RO/Hmi/data/ro`: `ResDB.bitmap` 15,773,619; `ResDB.text` 2,658,383; `ResDB.text.ccm`/`.ccm-l6` ~1.2 MB each; `ResDB.speechtxt` 609,285; `ResDB.model/.menu/.speechmenu/.picodes/.colors`; `Frutiger.ttf`; `registry.ffs`; `HmiGen_*.xml` (referenced as `%s/HmiGen_*.xml`); `stations_*.txt`; `license.txt`; `Plugins/`. Live fds 3,4,5,11,12,14,16,17,18,25,26 are EFS_RO files read to near-EOF (fd 5 offset 15,723,904 ~ ResDB.bitmap). proven (fds) / inferred (which fd is which file, by size).
-- rw data `/usr/Hmi/data/rw` -> symlink `/mnt/HBpersistence/Hmi/data/rw`. Car content (`dumps/hdd-20261217/hbpersistence-hmi-rw/rw`): `ResDB.vehicle-f13-76617` (1,927,481 B; fd 19 on the live process is exactly this size), `reg_hu.efs.ffs{,.0,.1}`, `statistics_{1,2}.dat`, `RHMI-Cache/`. **It is written by HmiMain**, so the emulator needs a writable store (`/dev/shmem`; `-rw=` option) - proven need (files are rw on the car), the IFS is read-only.
+- rw data `/usr/Hmi/data/rw` -> symlink `/mnt/HBpersistence/Hmi/data/rw`. Car content (`private/dumps/hdd-20261217/hbpersistence-hmi-rw/rw`): `ResDB.vehicle-f13-76617` (1,927,481 B; fd 19 on the live process is exactly this size), `reg_hu.efs.ffs{,.0,.1}`, `statistics_{1,2}.dat`, `RHMI-Cache/`. **It is written by HmiMain**, so the emulator needs a writable store (`/dev/shmem`; `-rw=` option) - proven need (files are rw on the car), the IFS is read-only.
 - vehicle DB source `/mnt/hbdata/hmi/res/ResDB.vehicle-argb8888-<variant>` (36 variants, 45 MB total; **f13 = 1,927,481 B**, byte-identical size to the rw copy). Strings `ResDB.vehicle`, `%s/%s-%s-%d`, `Missing file: %s`, `Wrong vehicle file version!`, `HmiMain_CVehicleDataFileCopyRunnable_checkVehicleDB` -> HmiMain copies/validates the variant file into rw as `ResDB.vehicle-f13-<rev>`. Variant is chosen from coding (see below); there is no `unbekannt` file, so a wrong variant means a missing-file error (inferred).
 - coding/eeprom (opened on demand, not held open): `/dev/eeprom/Coding/Cod_Master` (dir with APIX 100 B, Audio_System 120, CAF_ID 8, ExBox 120, HMI 120, System_Adjustment 100, Telefon_Telematik_Online 80, resv_Cod_Master; `sys/dev-ls.txt`) and `/dev/eeprom/Phone`. Served by `vdev-eeprom` -> `vdev-tunnelipc` -> ch6. `-cp=path` is the coding-path option (`OPT_CODPATH`). Contents/format not analysed here (coding data; do not copy into docs).
 - other string paths: `/mnt/hbnavi/JA/NaviContents/VR/ra/stations.udp` (navi; optional), `/iba/swe1/`, `/iba/iba_swe1.bigfile` (IBA; optional), `/dev/random,/dev/urandom` (OpenSSL in HmiMain), `/hmimain_bin.cfg` (not on the car's ro dir; optional).
@@ -119,4 +119,4 @@ IFS content to add: HmiMain, the 7 libs of §2a, `usr/Hmi/data/ro` files (as `/m
 - Heap really resident vs virtual (pidin `data` = mapped size).
 - `/dev/eeprom/...` as IFS files under `/dev`.
 - Interpretation of `-z`, `-p1`, `-p5`, `-h` (priority/zone/heartbeat) and `-c` alternatives (only `MTP,out,in` seen).
-- Corrections to docs (append, per CLAUDE §8): `docs/BLUETOOTH-COMBUS-ARCHITECTURE.md` §5 item 3 says `libsocket.so.2` is missing from the dump; it is in the boot IFS (`IFSlist:241`) and in `dumps/hdd-20261217/root/lib/`.
+- Corrections to docs (append, per CLAUDE §8): `docs/BLUETOOTH-COMBUS-ARCHITECTURE.md` §5 item 3 says `libsocket.so.2` is missing from the dump; it is in the boot IFS (`IFSlist:241`) and in `private/dumps/hdd-20261217/root/lib/`.

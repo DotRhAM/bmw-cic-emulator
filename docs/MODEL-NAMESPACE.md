@@ -30,7 +30,7 @@ symbols come from `PT_DYNAMIC → DT_HASH/DT_SYMTAB/DT_STRTAB`.
 |---|---|---|---|
 | `HmiMain` | `fs0p2.img` @ `0x2989000` | 19,611,648 B | 20,133 hash chains / 20,128 named |
 | `CicHighEceUsaSecond` | `fs0p2.img` @ `0x56D000` | 34,553,856 B | (nav app; not a model server) |
-| `libCoreFramework.A.so` | `dumps/lib-…/lib/dll/` | 122,880 B | 731 |
+| `libCoreFramework.A.so` | `private/dumps/lib-…/lib/dll/` | 122,880 B | 731 |
 | `libAppFramework.A.so` | same | 69,632 B | 421 |
 | `libhmibidi.so` | same | 77,824 B | 63 (= FriBidi; irrelevant) |
 
@@ -156,7 +156,7 @@ literal group (`Phonenumber`, `Address`, `DateTime`, `URL`, `Richtext`), i.e. it
 deduplicated literal also used as an HMI text-model type. That it is nonetheless a valid
 `raDataRequestModel` name is proven by `PIM.xml` line 226, not by adjacency alone.
 
-**Ground truth from BMW's own plugin** — `dumps/live-ftp-…/mnt/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM.xml`
+**Ground truth from BMW's own plugin** — `private/dumps/live-ftp-…/mnt/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM.xml`
 (the only shipped plugin XML that uses `raDataRequestModel`):
 
 ```

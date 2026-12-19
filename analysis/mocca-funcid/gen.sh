@@ -1,5 +1,5 @@
 #!/bin/sh
-# Regenerate analysis/mocca-funcid/* from dumps/flash-20261215/fs0p2.img (read-only).
+# Regenerate analysis/mocca-funcid/* from private/dumps/flash-20261215/fs0p2.img (read-only).
 # The carve must already exist (python3 analysis/cicroot/carve.py); its sha256 is checked
 # by docs/MOCCA-FUNCID.md §1. Needs the `sh4qnx` docker container with the QNX SDK.
 set -e

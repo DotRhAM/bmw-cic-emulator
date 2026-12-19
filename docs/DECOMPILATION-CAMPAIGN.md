@@ -6,7 +6,7 @@ was solved only by carving the right binary. This document is the standing plan 
 deliberately instead of one binary at a time under pressure.
 
 **Rules for every agent on this campaign**
-- Offline only. READ-ONLY on `dumps/`. No car, no network to the unit, no commits.
+- Offline only. READ-ONLY on `private/dumps/`. No car, no network to the unit, no commits.
 - Scratch in `$TMPDIR/opencode/<target>/`. Persistent artifacts (carve, disasm, symbol dumps) go
   to `analysis/<target>/` with a `README.md` saying how to regenerate each file.
 - Every claim labelled **PROVEN** (byte/instruction shown) / **INFERRED** / **UNKNOWN**. Never
@@ -51,11 +51,11 @@ deliberately instead of one binary at a time under pressure.
 - The specific question that unlocks `B29` (route decoded video to the plane) is answered either
   as **"a client sends these bytes at this endpoint"** or as **"not possible from outside HmiMain,
   here is the proof"**. Both are acceptable outcomes; silence is not.
-- Extracted binaries are reproducible from `dumps/` by the commands in their `analysis/*/README.md`.
+- Extracted binaries are reproducible from `private/dumps/` by the commands in their `analysis/*/README.md`.
 
 ## Known corrections to older docs (found while carving — do not re-derive)
 
-- `docs/HMIMAIN-VIDEO-PATH.md` §3(b): framework libraries **are** present in `dumps/lib-20261215/lib/dll/`.
+- `docs/HMIMAIN-VIDEO-PATH.md` §3(b): framework libraries **are** present in `private/dumps/lib-20261215/lib/dll/`.
 - `docs/PXY-VIDEO-SERVICE.md` §3: the `bmw::Parcel` model does **not** apply to the provider
   (`CicHighEceUsaRoot` has no Parcel/`bmw::` strings and does not link the framework libs).
 - The provider does **not** TCP-listen; **HmiMain is the TCP server** (bind/listen/accept present,
@@ -71,7 +71,7 @@ deliberately instead of one binary at a time under pressure.
   live read + disassembly in `docs/CICROOT-LIVE.md` §2.
 - The running image is byte-identical to the carve over `0x08400000`–`0x084A6444` (0 of 681,028 bytes
   differ), so static addresses are valid live and no dump needs re-deriving — `docs/CICROOT-LIVE.md` §1.
-- `docs/CIC-DUMP-FORENSIC-REVIEW.md` §5 and `docs/FINDINGS.md` ("Three executables are not obtainable
+- `docs/CIC-DUMP-FORENSIC-REVIEW.md` §5 and `private/FINDINGS.md` ("Three executables are not obtainable
   live") are **wrong about `srv-starter-QNX`**: it **is** in `fs0p2` at `0x4ac000`, 180,224 B, and is
   carved in `analysis/boot/`. Cause of the error: `grep -a` over the raw image, which is an **LZO
   compressed** IFS + `ImageFS` — both the names and the bodies are invisible until `dump_hbcifs`
@@ -83,4 +83,4 @@ deliberately instead of one binary at a time under pressure.
   put `START_L6ROOT`'s risk at "≈0"; the flag is **present** on this car (0 B) and its *absence* is what
   BMW's own script calls "will not start the main application", so **removing** it is the risky
   direction, not setting it. The *observed* boot order is no longer inferred from cfg alone: two live
-  `sloginfo` captures in `dumps/runtime-20261217/` fix it (`HMIReady` t≈17.0 s, DEBUG/`inetd` t≈40.9 s).
+  `sloginfo` captures in `private/dumps/runtime-20261217/` fix it (`HMIReady` t≈17.0 s, DEBUG/`inetd` t≈40.9 s).

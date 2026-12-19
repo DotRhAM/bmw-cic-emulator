@@ -1,17 +1,17 @@
 # analysis/boot/ — boot chain carves (`fs0p2` IFS + root ImageFS)
 
-Material **derived from the unit's firmware**. Do not commit (same class as `dumps/`, `CLAUDE.md` §7).
+Material **derived from the unit's firmware**. Do not commit (same class as `private/dumps/`, `CLAUDE.md` §7).
 No VIN, no credentials, no key material. Basis of `docs/BOOT-CHAIN.md`, campaign target **T14**.
 
-Everything here comes from `dumps/flash-20261215/fs0p2.img` (78,643,200 B, read-only) except
+Everything here comes from `private/dumps/flash-20261215/fs0p2.img` (78,643,200 B, read-only) except
 `opt-bin-config.sh`, which is `/mnt/EFS_RO/opt/bin/config` (= flash `fs0p3`, also present in
-`dumps/hdd-20261217/EFS_RO/opt/bin/config`).
+`private/dumps/hdd-20261217/EFS_RO/opt/bin/config`).
 
 Labels: **PROVEN** = the byte was read. Scratch used: `$TMPDIR/opencode/boot/`.
 
 ## Correction this directory establishes
 
-`docs/CIC-DUMP-FORENSIC-REVIEW.md` §5 and `docs/FINDINGS.md` ("Three executables are not obtainable
+`docs/CIC-DUMP-FORENSIC-REVIEW.md` §5 and `private/FINDINGS.md` ("Three executables are not obtainable
 live") state that `usr/bin/srv-starter-QNX` is **absent from `fs0p2`** (0 hits) and cannot be
 recovered. **That is wrong, and the cause was the search method:** `fs0p2` is a **compressed**
 (LZO) IFS + `ImageFS`, so `grep -a` over the raw image cannot see either the directory names or the
@@ -42,24 +42,24 @@ Not copied (already carved elsewhere, referenced not duplicated):
 `analysis/hmimain/HmiMain.elf` (T2), `analysis/cicroot/CicHighEceUsaRoot.elf` (T1).
 
 **Evidence outside this directory** (read-only, not duplicated): the two live boot records
-`dumps/runtime-20261217/sloginfo.txt` and `dumps/runtime-20261217/post-reboot/sloginfo.txt` — full
+`private/dumps/runtime-20261217/sloginfo.txt` and `private/dumps/runtime-20261217/post-reboot/sloginfo.txt` — full
 `sloginfo` captures that give the *observed* package order and the executor's `t:<ms>: STRT_MP:` markers;
-`dumps/runtime-20261217/pids.txt` / `pidin-arg.txt` (live `dev-videowatchdog` pid 21);
-`dumps/CICDUMP-20261215-1321/files/HBpersistence/HBpersistence/` (live flag files — `START_L6ROOT`
+`private/dumps/runtime-20261217/pids.txt` / `pidin-arg.txt` (live `dev-videowatchdog` pid 21);
+`private/dumps/CICDUMP-20261215-1321/files/HBpersistence/HBpersistence/` (live flag files — `START_L6ROOT`
 **present**, `NO_HMI_WATCHDOG` absent, plus the two `config_start_*.sh`); and
-`dumps/hdd-20261217/hbdata/hmi/res` (the only thing under `DEVHMI`'s stated target).
+`private/dumps/hdd-20261217/hbdata/hmi/res` (the only thing under `DEVHMI`'s stated target).
 
 ## How to regenerate
 
 ### 0. Tool
 
-`tools/dump_hbcifs` (HBCIFS/IFS/ImageFS dumper). It needs LZO, zlib, OpenSSL and UCL. UCL is only
+`third_party/dump_hbcifs` (HBCIFS/IFS/ImageFS dumper). It needs LZO, zlib, OpenSSL and UCL. UCL is only
 used for the `hbcifs` compression variant `0x03`, which this image does not use, so a stub is
 enough — that is the only reason a build works without the UCL library:
 
 ```sh
 mkdir -p $TMPDIR/opencode/boot/hbcifs && cd $TMPDIR/opencode/boot/hbcifs
-cp /Users/isaacrivas10/Personal/bmw/tools/dump_hbcifs/*.cpp /Users/isaacrivas10/Personal/bmw/tools/dump_hbcifs/*.h .
+cp /Users/isaacrivas10/Personal/bmw/third_party/dump_hbcifs/*.cpp /Users/isaacrivas10/Personal/bmw/third_party/dump_hbcifs/*.h .
 mkdir -p ucl && cat > ucl/ucl.h <<'EOF'
 #ifndef UCL_STUB_H
 #define UCL_STUB_H
@@ -76,7 +76,7 @@ g++ -O2 -I. -I/opt/homebrew/include -o dump_hbcifs main.cpp dump_hbcifs.cpp -llz
 or `-d`/`-x` are silently ignored and nothing is extracted:
 
 ```sh
-IMG=/Users/isaacrivas10/Personal/bmw/dumps/flash-20261215/fs0p2.img
+IMG=/Users/isaacrivas10/Personal/bmw/private/dumps/flash-20261215/fs0p2.img
 ./dump_hbcifs $IMG > ifs-directory-listing.txt                       # list only (also: offsets)
 mkdir -p p2 && ./dump_hbcifs -d $PWD/p2 -x $IMG                      # extract the whole tree
 ```
@@ -118,14 +118,14 @@ shasum -a 256 analysis/boot/videowatchdog-L6.cfg analysis/boot/dev-videowatchdog
 ### 4. The two live boot records (evidence, not carved)
 
 ```sh
-grep -E "Package \[[0-9]+\]: 'RUN'" dumps/runtime-20261217/sloginfo.txt   # runtime package order
-grep -oE 't:[0-9]+ms: STRT_MP: [A-Za-z0-9_:]+' dumps/runtime-20261217/sloginfo.txt  # plan order
-grep -oE 'STRT_MP: [A-Za-z0-9_:]+' dumps/runtime-20261217/post-reboot/sloginfo.txt | uniq
+grep -E "Package \[[0-9]+\]: 'RUN'" private/dumps/runtime-20261217/sloginfo.txt   # runtime package order
+grep -oE 't:[0-9]+ms: STRT_MP: [A-Za-z0-9_:]+' private/dumps/runtime-20261217/sloginfo.txt  # plan order
+grep -oE 'STRT_MP: [A-Za-z0-9_:]+' private/dumps/runtime-20261217/post-reboot/sloginfo.txt | uniq
 ```
 
 ## Flag state on the unit as captured (corrects an earlier assumption)
 
-`dumps/CICDUMP-20261215-1321/files/HBpersistence/HBpersistence/` lists **`START_L6ROOT` present** (0 B)
+`private/dumps/CICDUMP-20261215-1321/files/HBpersistence/HBpersistence/` lists **`START_L6ROOT` present** (0 B)
 and no `NO_HMI_WATCHDOG`, no `DEVHMI`. That matters: the scripts' text calls the present state *"start
 the main application from the original files built into the read-only IFS"*, i.e. the ordinary boot, so
 **removing** `START_L6ROOT` — not setting it — is the direction that BMW's own text describes as *"will

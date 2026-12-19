@@ -9,7 +9,7 @@ m1-loop 2 passes. m4-run not re-run after the queue change (queue gained 2 Netwo
 - emu/run/m5-run.py (acceptance only; IFS `emu/ifs/out/m4v-m5.ifs`, rebuilt 2026-12-19 with `emu/m4v/coding/us-best.args`, 3/3). Its `--interactive` socket and emu/run/m5-input.py were retired 2026-12-19: drive a running emulator with `emu/run/cic-ctl.py` (key/hold/rot/shot/sh/inj, `replay FILE` for captures) against `cic-play.py`.
 - Guest has no pipes/grep/tail: use `while read` loops.
 
-## Telegram layouts (from the car: captures/cic7331-*.log; all type-2, OpType 0xC, devid 0100 assumed)
+## Telegram layouts (from the car: private/captures/cic7331-*.log; all type-2, OpType 0xC, devid 0100 assumed)
 - E5:01 0xC10 knob: `01 1D cnt posHi posLo 1E 00`, position absolute (0x8000 = zero, +/- per detent) - car value
 - E5:01 0xC20 knob press: `01 1D cnt s 00 1E 01` (s=1 down, 0 up); pad `01 1D cnt s MASK 1D 01` (MASK 01 up 02 right 04 down 08 left) - car values
 - E5:01 0xC30 (`01 1D cnt 00`), E5:0F 0xC06 (`01 0A cnt 01`) - car values, meaning untested

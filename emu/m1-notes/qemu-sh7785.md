@@ -87,7 +87,7 @@ Not run / untested: a QNX boot (our `emu/startup` + IFS) on the new model (it ne
 
 ## SCIF vector order vs the car (checked 2026-12-18)
 
-- **PROVEN (car `pidin irqs`, `dumps/runtime-20261217/pidin-irqs.txt`):** the car's devc-sersci
+- **PROVEN (car `pidin irqs`, `private/dumps/runtime-20261217/pidin-irqs.txt`):** the car's devc-sersci
   attaches SCIF1 = 0x201c,0x201d,0x201f,0x201e and SCIF0 = 0x2018,0x2019,0x201b,0x201a
   (INTEVT 0x780..0x7E0 / 0x700..0x760), **all with the same handler 0x8042840**, one area per port.
 - **PROVEN (disassembly of `carfs/ifs/devc-sersci`, text at va 0x8040000; raw
@@ -102,7 +102,7 @@ Not run / untested: a QNX boot (our `emu/startup` + IFS) on the new model (it ne
     say which of 0x7A0/0x7C0 is RXI1.
 - **Consequence:** the order in patch 0007 (ERI,BRI,RXI,TXI, "SH7780-family manual order") has no
   effect on the car's devc-sersci, and does not explain B32 (dropped burst input).
-- **Settled 2026-12-18 (PROVEN from the manual):** `tools/rej09b0261_7785hm.pdf` (SH7785
+- **Settled 2026-12-18 (PROVEN from the manual):** `third_party/rej09b0261_7785hm.pdf` (SH7785
   Hardware Manual, INTC tables, PDF pp. 301 and 365) lists
   - SCIF0: ERI0 H'700, RXI0 H'720, BRI0 H'740, TXI0 H'760 (INT2B2[0..3])
   - SCIF1: ERI1 H'780, RXI1 H'7A0, BRI1 H'7C0, TXI1 H'7E0 (INT2B3[4..7])

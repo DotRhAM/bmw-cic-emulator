@@ -11,7 +11,7 @@ patches/      0001..0010 — what we changed in QEMU and why (README.md)
 startup/      startup-qemu-r2d: our QNX startup program (main.c, build.sh)
   vendor-qnx650/  QNX 6.5 generic startup headers (Apache-2.0), reference only
 ifs/          our own boot-image builder (mkifs.py, ifsinfo.py) and the m1.json spec
-carfs/        files copied out of the car's root IFS (dumps/flash-20261215/fs0p2.img)
+carfs/        files copied out of the car's root IFS (private/dumps/flash-20261215/fs0p2.img)
 m0-notes/     M0 analysis (instruction census, QEMU/libstartup audit)
 m1-notes/     M1 analysis (car startup, callouts, kernel boot, user mode, stability)
 run/          boot drivers: m1-console.py (one run), m1-loop.py (N runs, table); m2-console.py, m2-compare.py

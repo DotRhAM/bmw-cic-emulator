@@ -228,7 +228,7 @@ PY
 
 ## SSH transport (2026-12-16)
 
-`sshd` is proven on the unit (`docs/FINDINGS.md` §0.3): publickey-only login,
+`sshd` is proven on the unit (`private/FINDINGS.md` §0.3): publickey-only login,
 `169.254.199.99:22`, no password. **SSH is now the primary transport**; §4 (FTP)
 and §5 (telnet) above remain valid but are the **fallback** for the case where
 sshd is not running. Telnet wedged mid-session on 2026-12-16 and cost a restart,

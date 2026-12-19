@@ -44,7 +44,7 @@ one header packet (`prop(121,3)`, `prop(121,0x20)`, `prop(121,0x21,'AVC1')`,
 frame (`prop(121,3)`, `prop(14,pts)`, AVCC bytes, ring-wrap filler) → `Stop`,
 `drain`, close, free, destroy. `dspipc_reboot` and `dspload` are never involved.
 
-Primary source: `tools/bmw-cic-androidauto/src/cicaalive/cicaalive.c`, the
+Primary source: `third_party/bmw-cic-androidauto/src/cicaalive/cicaalive.c`, the
 helper of the third-party AAPlugin project, whose video path is PROVEN-HW in
 that project (its README lists AA video on screen as working, and its comments
 cite car findings: `cicaalive.c:109-133`, `:329-341`). Prototypes are from the
@@ -143,7 +143,7 @@ keep this document authoritative if the two ever disagree.
 The client library is the only thing that speaks to `dev-dspipc`; but the
 framing is now known from its own code, which matters because it bounds what we
 can send. All of §3.1-§3.4 is **PROVEN-STATIC** by disassembling
-`dumps/lib-20261215/lib/libdspipc.so` (read-only) against the exported symbol
+`private/dumps/lib-20261215/lib/libdspipc.so` (read-only) against the exported symbol
 table; the equivalent C is in `cicaalive.c` and is PROVEN-HW through that
 project's working AA path.
 

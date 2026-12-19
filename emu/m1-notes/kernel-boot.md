@@ -18,7 +18,7 @@ and keeps ticking (proven: `emu/run/scif.log`):
 2. Whole-text disassembly (`objdump -D -b binary -m sh4a --adjust-vma=0x88020000`) to name functions.
 3. QEMU gdbstub (`-S -gdb tcp::12345`, `Z2` write watchpoint, tiny RSP client `gdbw.py`) on VBR+0x600 to find who writes the interrupt vector.
 4. Runtime memory dump (monitor `x/384wx 0x8ffe7ae0`) of the kernel-generated interrupt entry, disassembled.
-5. Compared with the car's startup `intrinfo[]` (data @0x88019d68 of startup-sh7785, read from dumps/fs0p2.img offset 0x100+0x9c68).
+5. Compared with the car's startup `intrinfo[]` (data @0x88019d68 of startup-sh7785, read from private/dumps/fs0p2.img offset 0x100+0x9c68).
 
 ## Call chain (proven, addresses = car procnto-instr)
 Correction to the earlier hypothesis: the stack words 0x88053190/0x8805b8a2/0x88049a4e/0x8807153a were not "interrupt entry -> shutdown"

@@ -6,8 +6,8 @@ and quoted; **INFERRED** = reasoned from that; **UNKNOWN** = not in any artefact
 Scratch: `$TMPDIR/opencode/pxysvc/` (`mem.py`, `rootmem.py`, `rela.py`, `extract.py`, `libCoreFramework.A.so`,
 `CicHighEceUsaRoot.elf`, `dev-videoctrl`, `videoctrl-L6.cfg`) plus `$TMPDIR/opencode/hmivideo/*`.
 
-Inputs: `dumps/flash-20261215/fs0p2.img` (incl. its LZO boot IFS), `dumps/CICDUMP-20261215-1321/info/pidin.txt`,
-**`dumps/lib-20261215/lib/dll/`** — this last one matters (see §5 correction).
+Inputs: `private/dumps/flash-20261215/fs0p2.img` (incl. its LZO boot IFS), `private/dumps/CICDUMP-20261215-1321/info/pidin.txt`,
+**`private/dumps/lib-20261215/lib/dll/`** — this last one matters (see §5 correction).
 
 ---
 
@@ -17,7 +17,7 @@ Inputs: `dumps/flash-20261215/fs0p2.img` (incl. its LZO boot IFS), `dumps/CICDUM
 |---|---|---|
 | Is the service connection established inside `HmiMain`? | **No.** HmiMain never does IPC on the video path | PROVEN |
 | What is the client transport? | **TCP sockets via `bmw::Socket` / `bmw::ServerSocket` in `libCoreFramework.A.so`**, payload = `bmw::Parcel` | PROVEN (library) / INFERRED (used by video) |
-| Does that library exist in the dump? | **Yes** — `dumps/lib-20261215/lib/dll/libCoreFramework.A.so` (122,880 B), `libAppFramework.A.so` (69,632 B) | PROVEN |
+| Does that library exist in the dump? | **Yes** — `private/dumps/lib-20261215/lib/dll/libCoreFramework.A.so` (122,880 B), `libAppFramework.A.so` (69,632 B) | PROVEN |
 | Where is the provider side? | `usr/HBproject/CicHighEceUsaRoot` in the boot IFS, 4,952,064 B — runs as **PID 14** | PROVEN |
 | Service names | `VideoSinkDevImpl.<provider>`, `VideoConnectionMasterDevImpl.<provider>`, `AuxiliaryInputIBAFront.<provider>` (dotted registry strings) | PROVEN (strings) / INFERRED (that these are the wire names) |
 | Exact message layout of SetSource / BuildVideoConnection / StartVideo | **not recovered** — see §4 | UNKNOWN |
@@ -77,7 +77,7 @@ No IPC, no devctl, no `lmgr*`/`gf_*`. Pure record mutation. **PROVEN**
 
 ## 3. The transport library that *is* in the dump
 
-`dumps/lib-20261215/lib/dll/libCoreFramework.A.so` — 122,880 B, ELF32 LE SH-4, `NEEDED: libc.so.2 libm.so.2
+`private/dumps/lib-20261215/lib/dll/libCoreFramework.A.so` — 122,880 B, ELF32 LE SH-4, `NEEDED: libc.so.2 libm.so.2
 libsocket.so.2 libecpp-ne.so.4`. **PROVEN**
 
 | fact | evidence |
@@ -150,14 +150,14 @@ that walks `0x804cfe0` (it assigns the interface ids) and the handler table behi
 ## 5. Correction to an existing doc
 
 `docs/HMIMAIN-VIDEO-PATH.md` §3(b) says the framework libraries "exist in `fs0p2` (0 files)". That is true for
-`fs0p2.img` only. `dumps/lib-20261215/lib/dll/` **does** contain `libCoreFramework.A.so`,
+`fs0p2.img` only. `private/dumps/lib-20261215/lib/dll/` **does** contain `libCoreFramework.A.so`,
 `libAppFramework.A.so` and `libhmibidi.so`. The transport is therefore *analysable offline*; the earlier
 "outside the dump" conclusion should be read as "outside `fs0p2`". **PROVEN**
 
 `libecpp-ne.so.4` (also in the IFS, 114,688 B) is **not** the framework — it is QNX's no-exception C++ runtime
 (all `__cxa_*`/`_Unwind_SjLj_*`/iostreams, zero IPC imports). Do not spend time on it. **PROVEN**
 
-## 6. Process map (from `dumps/CICDUMP-20261215-1321/info/pidin.txt`)
+## 6. Process map (from `private/dumps/CICDUMP-20261215-1321/info/pidin.txt`)
 
 | PID | process | relevance |
 |---|---|---|

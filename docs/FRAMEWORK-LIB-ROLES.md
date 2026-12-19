@@ -1,8 +1,8 @@
 # FRAMEWORK-LIB-ROLES — which shipped library carries the plugin machinery, and is it a linkable client?
 
-Campaign target **T3** (`docs/DECOMPILATION-CAMPAIGN.md`). Offline; `dumps/` read-only; nothing ran on the unit. Labels: **PROVEN** = byte/instruction/symbol quoted with an address; **INFERRED** = reasoning on top; **UNKNOWN** = not in the artefact. Artifacts + regeneration commands: `analysis/libs/README.md`. Scratch: `$TMPDIR/opencode/libs/`.
+Campaign target **T3** (`docs/DECOMPILATION-CAMPAIGN.md`). Offline; `private/dumps/` read-only; nothing ran on the unit. Labels: **PROVEN** = byte/instruction/symbol quoted with an address; **INFERRED** = reasoning on top; **UNKNOWN** = not in the artefact. Artifacts + regeneration commands: `analysis/libs/README.md`. Scratch: `$TMPDIR/opencode/libs/`.
 
-Subjects: `dumps/lib-20261215/lib/dll/`, except `libecpp-ne.so.4`, which is under `lib/`. All are **ET_DYN** (`e_type`=3) with section headers stripped (`e_shnum`=0); everything below is walked out of `PT_DYNAMIC`. Being `ET_DYN` is what makes them linkable where `HmiMain` (`ET_EXEC`) is not. **PROVEN**
+Subjects: `private/dumps/lib-20261215/lib/dll/`, except `libecpp-ne.so.4`, which is under `lib/`. All are **ET_DYN** (`e_type`=3) with section headers stripped (`e_shnum`=0); everything below is walked out of `PT_DYNAMIC`. Being `ET_DYN` is what makes them linkable where `HmiMain` (`ET_EXEC`) is not. **PROVEN**
 
 ## 0. Bottom line
 
@@ -10,7 +10,7 @@ Subjects: `dumps/lib-20261215/lib/dll/`, except `libecpp-ne.so.4`, which is unde
 |---|---|---|
 | Which lib exports the plugin/component API? | **`libAppFramework.A.so`** — the whole `bmw::PluginApp` + `PluginAppHandler` + `Message`/`Variant`/`Delegate` surface | **PROVEN** |
 | Does it export a **transport**? | **no** — `bmw::IPluginAppConnector` ships abstract; all 37 of its method slots are `__cxa_pure_virtual` | **PROVEN** |
-| Any other shipped lib implements it? | **no** — 0 hits for `CommAdapter`, `SvcFunctionProxy`, `ManagedPluginApp`, `CLocalPluginAppConnector`, `ComponentRegistry`, `MoCCA`, `HmiComm` across all **61** `*.so*` in `dumps/lib-20261215/`; only `libAppFramework` matches, and only with its own mangled name + the literal `pluginAppConnector` | **PROVEN** (negative) |
+| Any other shipped lib implements it? | **no** — 0 hits for `CommAdapter`, `SvcFunctionProxy`, `ManagedPluginApp`, `CLocalPluginAppConnector`, `ComponentRegistry`, `MoCCA`, `HmiComm` across all **61** `*.so*` in `private/dumps/lib-20261215/`; only `libAppFramework` matches, and only with its own mangled name + the literal `pluginAppConnector` | **PROVEN** (negative) |
 | Does `HmiMain` link them? | **yes** — 53 imports from `libAppFramework`, 72 from `libCoreFramework`, 5 `fribidi_*` from `libhmibidi`, 0 left over | **PROVEN** |
 | Does `CicHighEceUsaRoot` link them? | **no** — its 7 `DT_NEEDED` contain neither framework lib | **PROVEN** |
 | **Native-client decision** | linkable: client API, Parcel codec, TCP sockets, event loop. **Not** linkable: the wire half — a native client still implements `IPluginAppConnector`, i.e. MoCCA, itself. The reimplementation is **mandatory**, but two thirds of the boilerplate need not be written | **PROVEN** (exports) / **INFERRED** (effort) |
@@ -19,7 +19,7 @@ Subjects: `dumps/lib-20261215/lib/dll/`, except `libecpp-ne.so.4`, which is unde
 
 `sha256[0:16]`; `dynsym` = named `DT_SYMTAB` entries (incl. UND).
 
-| file (under `dumps/lib-20261215/`) | size | sha256[0:16] | SONAME | DT_NEEDED | dynsym | role |
+| file (under `private/dumps/lib-20261215/`) | size | sha256[0:16] | SONAME | DT_NEEDED | dynsym | role |
 |---|---|---|---|---|---|---|
 | `dll/libAppFramework.A.so` | 69,632 | `e5972004c268ddb8` | **(none)** | CoreFramework, libc, libm, libecpp-ne.so.4 | 425 | **the plugin API** |
 | `dll/libCoreFramework.A.so` | 122,880 | `77e7914e1d468264` | **(none)** | libc, libm, libsocket, libecpp-ne.so.4 | 735 | bmw base runtime + wire primitives |
@@ -32,7 +32,7 @@ Subjects: `dumps/lib-20261215/lib/dll/`, except `libecpp-ne.so.4`, which is unde
 | `lib/libdspipc.so` (in use) | 24,576 | `950af5021c9659e6` | `libdspipc.so` | libc | 80 | DSP IPC; no `bmw::` |
 
 Sizes/hashes/SONAME/NEEDED/dynsym: PROVEN (`probes/elf_exports.py`); the role column is PROVEN by §2.
-The rest of `dumps/lib-20261215/lib/` — `libasound.so.2`, `libbacktrace.so.1`, `libcam.so.2`, `libcpp.so.3`,
+The rest of `private/dumps/lib-20261215/lib/` — `libasound.so.2`, `libbacktrace.so.1`, `libcam.so.2`, `libcpp.so.3`,
 `libecpp-ne.so.3`, `libm.so.2`, `libsocket.so.2`, `libusbdi.so.2` — carries no framework symbol either (they
 are inside the 61-file scan of §0). **PROVEN** (negative)
 

@@ -11,7 +11,7 @@ for f in hu.crt hu.key car/io-usb car/libusbdi.so.2 car/libasound.so.2 car/devu-
 C=$HERE/build/coding-cicaa; rm -rf "$C"
 python3 "$EMU/m4v/mkcoding_v.py" "$C" $(sed 's/#.*//' "$EMU/m4v/coding/us-best.args") --set REMOTE_HMI=- > /dev/null
 rm -f "$C/APIX_CID"; echo 'SYNTHETIC coding for emulator experiments, NOT read from the car. us-best.args + REMOTE_HMI=-' > "$C/SYNTHETIC.txt"
-P=mnt/EFS_RO/Hmi/data/ro/Plugins/AAP; U=../../tools/bmw-cic-androidauto/src/plugin
+P=mnt/EFS_RO/Hmi/data/ro/Plugins/AAP; U=../../third_party/bmw-cic-androidauto/src/plugin
 X="etc/cic-aa.sh=../m4/etc/cic-aa.sh,etc/aa-most.txt=../aa/aa-most.txt,etc/aa/libcicaa.so=../aa/build/libcicaa-pipe.so,etc/aa/hu.crt=../aa/stage/hu.crt,etc/aa/hu.key=../aa/stage/hu.key"
 X="$X,sbin/io-usb=../aa/stage/car/io-usb,lib/libusbdi.so.2=../aa/stage/car/libusbdi.so.2,lib/libasound.so.2=../aa/stage/car/libasound.so.2"
 X="$X,lib/dll/devu-ohci.so=../aa/stage/car/devu-ohci.so,usr/bin/cicaalive-tap=../aa/build/cicaalive-tap,usr/bin/aadl=../aa/build/aadl"

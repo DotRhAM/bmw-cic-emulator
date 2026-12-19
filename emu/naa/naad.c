@@ -3,7 +3,7 @@
  * One process, outside HmiMain, started by the supervisor naasup (which the NAA shim spawns on the first "Open").
  * HmiMain runs none of this code: the shim inside it only forwards focus and iDrive keys through shared memory (naashm.h).
  *
- *   transport + TLS + AA channels : libcicaa.so (tools/bmw-cic-androidauto, PolyForm Noncommercial; loaded with dlopen from
+ *   transport + TLS + AA channels : libcicaa.so (third_party/bmw-cic-androidauto, PolyForm Noncommercial; loaded with dlopen from
  *                                   AAP_LIB, unmodified; emulator: the libcicaa-pipe.so build = upstream + emu/aa/aa_pipe_qnx.c)
  *   video                          : a thread that consumes libcicaa's LIVE1 ring (/cicaa_live) for the whole session (no late
  *                                   attach, no lost first IDR).  Emulator backend (NAA_EMU): Annex-B to the video cic-hostpipe ->

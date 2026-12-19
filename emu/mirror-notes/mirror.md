@@ -72,7 +72,7 @@ of the 101 fake values: **2 REPLACED**, **13 confirmed**, **1 differs but is not
   answered from the mirror store.
 - **Not replaceable by any recording we hold**: the *probed* values IgnitionKey 05.00 0x224, PowerState D1.02 0x430, EVA D9.01 0x200,
   Monitor 6F.01 0x400, UserMonitorControl D1.02 0x432, brightness 6F.01 0x4F0, NetworkMaster 02.00 0xA00. None of them appears in
-  `captures/`. The car sends a status when it changes, or answers a Get from the real HMI, which mostly happens at boot. So a live
+  `private/captures/`. The car sends a status when it changes, or answers a Get from the real HMI, which mostly happens at boot. So a live
   mirror also only gets them if they change, or are re-sent, while the tap is attached (**inferred**). The tool does not ask the car
   for them: a Get to a car ECU would be a car action.
 - **Controller config and alive** (E5:01 0xC30, E5:0F 0xC06): deliberately not replaced. The fake answers the emulated HMI's own
@@ -88,7 +88,7 @@ of the 101 fake values: **2 REPLACED**, **13 confirmed**, **1 differs but is not
 `emu/run/mirror-sessions/*.mirror`, text, one record per line, `t` = host seconds since start:
 `<t> M <:7331 line verbatim>` · `<t> C<ch> <car sec.usec> <hex of one read()>` · `<t> I <info>`. They replay with original timing
 (`cic-play.py --mirror FILE`, `mirror.py replay FILE`). They hold car data (MOST payloads can carry names such as the paired
-phone): keep them local, like `captures/`.
+phone): keep them local, like `private/captures/`.
 
 ## 5. ch2 and the E0.00 / C9.00 "CAN gateway"
 
@@ -111,7 +111,7 @@ phone): keep them local, like `captures/`.
 | `python3 emu/mirror/mirror.py selftest` | 7/7 | proven |
 | `cic-play.py --test mirror --tag MR2` (cic-mirror.ifs) | **8/8**: mirror-rx up, pipe connected; menu drawn; **recorded knob events move the menu by the recorded net +4 detents** (row 0 → 4, CD/Multimedia → Contacts, `cic-MR2-mrot.png`); fake-mtp store holds 15 car functions, 389 forwarded, 9 store answers; **HmiMain received the recorded statuses** (E0.00 0x515 ×7, 05.00 0x220 ×130 in fake-mtp's out log); **all 177 recorded ch4 reads reached the emulated `/dev/ipc/ioc/ch4`** (guest p_ch4: messages=177, resyncs=0); **the car tap p_mirror ran in the guest**: `open ch=4 rc=0 flags=O_RDONLY\|O_NONBLOCK`, 177 records, ch2 absent in the emulator (`errno=2`), `end reason=deadline`; HmiMain alive | proven (emulator) |
 | `mirror.py car --car-cmd <stand-in>` (p_mirror records synthesised from `tests/ch4` + `knob-rot.log`) | records parsed (176 ch4, 1 ch2, 56 trace lines); the session file re-reports identically (`mirror.py report`) | proven (offline) |
-| the trace server starts lines with CR (`\r[E5:01=>HMI ...]\n`, `captures/knob-rot.log`) | the bridge strips CR before recording (it broke session replay before the fix) | proven |
+| the trace server starts lines with CR (`\r[E5:01=>HMI ...]\n`, `private/captures/knob-rot.log`) | the bridge strips CR before recording (it broke session replay before the fix) | proven |
 | `cic-play.py --test accept --ifs emu/ifs/out/cic-mirror.ifs --tag MA1` (**no `--mirror`**; new fake-mtp/fake-ch4 + the cic-play edits) | **8/8** (rotate one row, Radio opens, BACK 0 px outside the title band, Doom over the HMI and back, HmiMain alive) | proven |
 | `m5-run.py --ifs emu/ifs/out/m4v-mirrorm5.ifs --guest 'ksh /etc/m4v.sh' --settle 8 --back-cmd 'key 2'` (m4v image rebuilt with the new fakes, `emu/m4v/mkimg.sh mirrorm5 emu/m4v/coding-nphb`) | **4/4** | proven |
 

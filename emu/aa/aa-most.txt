@@ -19,7 +19,7 @@ stat D8 01 303 00 00 00 00
 stat D8 01 304 00 00 00 00
 # D7.01 0x062: the video connection table (vcm+0x7f8; HmiMain reads entry[sink] as a 32-bit source id)
 stat D7 01 062 00 00 00 00 00 00 00 00
-# 03.00: audio ConnectionMaster model (fake-mtp "cm": 0x053/0x054 + connection list 0xC03, as in captures/cic7331-*.log)
+# 03.00: audio ConnectionMaster model (fake-mtp "cm": 0x053/0x054 + connection list 0xC03, as in private/captures/cic7331-*.log)
 # D7/D8 methods: StartResultAck (op 6) -> ResultAck (op D) echoing the request (sender handle first)
 res D8 01 * 6 D R
 res D7 01 * 6 D R

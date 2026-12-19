@@ -3,7 +3,7 @@
 Static analysis of the car's dumps + emulator runs. **The car was not touched.** Labels: **proven** (a dump file / disassembly
 named here, or an emulator run named here), **inferred**, **untested**. "Emulator" = the car's unmodified `HmiMain`,
 `layermanager` and client libraries in QEMU with fake MOST / coding; nothing here is a car result. Third-party repos are reference
-code (untrusted for car behaviour): `tools/bmw-cic-androidauto` (PolyForm Noncommercial 1.0.0), `tools/bmw-cic-mmi` (GPL-3.0 parts;
+code (untrusted for car behaviour): `third_party/bmw-cic-androidauto` (PolyForm Noncommercial 1.0.0), `third_party/bmw-cic-mmi` (GPL-3.0 parts;
 not used).
 
 AA never existed on the CIC from the factory. This is the foundation for it on the car's stock paths: one native process does all
@@ -281,12 +281,12 @@ the HMI watchdog; its death cannot reset the unit (emulator: `--hmi-wd car` defa
 | shim (3 files: manifest, xml, `NaaShim-car.so`) | `/mnt/EFS_RO/Hmi/data/ro/Plugins/NAA/` | PERSISTENT+, **G2 only** | one new directory, nothing modified; after the no-op plugin rehearsal; frozen after review |
 | `naasup`, `naad`, `naa.conf` (+ the files naad generates from it, `logs/` while logging is on) | `/mnt/hbuser/naa/` | PERSISTENT (HDD, not read at boot) | replaceable by FTP; only spawned on Open |
 | `libcicaa.so`, `hu.crt`, `hu.key` | libcicaa's compiled `AAP_DIR` = `/mnt/hbdebug/aap/` | `/mnt/hbdebug` is **not** in CLAUDE.md §3 -> needs classification + approval; alternative: rebuild libcicaa with `AAP_DIR=/mnt/hbuser/naa` (a source change under PolyForm NC) | decision for the user |
-| patched DSP image | HDD file (`/mnt/hbuser/naa/dvd_dm642_aa.bin`), activated by a RAM path link | file: PERSISTENT; activation: EPHEMERAL (lost on reboot) | built on the car from its own image (or offline from `dumps/`, verified byte-diff 6 B) |
+| patched DSP image | HDD file (`/mnt/hbuser/naa/dvd_dm642_aa.bin`), activated by a RAM path link | file: PERSISTENT; activation: EPHEMERAL (lost on reboot) | built on the car from its own image (or offline from `private/dumps/`, verified byte-diff 6 B) |
 | coding `REMOTE_HMI` | coding | user's own coding action | user-provided prerequisite |
 
 Read-only car checks before any install (user present; recommended, not run): `ls -lR /mnt/EFS_RO/Hmi/data/ro/Plugins`; `sloginfo`
 after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /proc/<pid>/as` compare for P1; `ls -l /mnt/hbuser`
-(free space); `cksum /mnt/EFS_RO/DSP/DM642/dvd_dm642.bin` vs `dumps/` (DSP image identity).
+(free space); `cksum /mnt/EFS_RO/DSP/DM642/dvd_dm642.bin` vs `private/dumps/` (DSP image identity).
 
 ## 8. Safety analysis (CLAUDE.md)
 
@@ -373,13 +373,13 @@ properties — untested.
 
 | Part | Source | Licence | How used |
 |---|---|---|---|
-| libcicaa (transport, TLS, AA protocol) | `tools/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built unmodified, loaded with `dlopen` by naad |
+| libcicaa (transport, TLS, AA protocol) | `third_party/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built unmodified, loaded with `dlopen` by naad |
 | `aa_pipe_qnx.c` (emulator transport) | ours (`emu/aa`) | ours | linked into the emulator libcicaa variant only |
 | `aa_ring.h`, `aap_paths.h` | upstream headers | PolyForm NC | included by naad/naasup (ring layout, paths, geometry, input constants) |
 | keymap, geometries, 720/800 limits | upstream facts, re-verified against dumps where possible | — | values |
 | shim, naad, naasup, naatest | new (`emu/naa`) | ours | — |
 | car DSP writer | option (a) upstream `cicaalive` binary / (b) new code from protocol facts | PolyForm NC for (a) | design only |
-| `tools/bmw-cic-mmi` | not used | GPL-3.0 parts | — |
+| `third_party/bmw-cic-mmi` | not used | GPL-3.0 parts | — |
 
 Licence implication: as long as libcicaa / the headers are used, the AA stack is **noncommercial use only** (PolyForm NC; personal use
 on one's own car is a permitted purpose) and any copy given to someone else must carry the licence terms and the `Required Notice:`

@@ -1,7 +1,7 @@
 # analysis/cicroot-live/ — live memory of `CicHighEceUsaRoot` (pid 14) and its decode
 
 Material **derived from the unit's firmware and its running process memory**. Do not commit (same class
-as `dumps/`, `CLAUDE.md` §7). No VIN, no credentials, no key material. Basis of `docs/CICROOT-LIVE.md`
+as `private/dumps/`, `CLAUDE.md` §7). No VIN, no credentials, no key material. Basis of `docs/CICROOT-LIVE.md`
 (campaign target T12).
 
 ## How the dumps were taken (read-only, on the unit)

@@ -1,7 +1,7 @@
 # Native API recovery — what the CIC exposes without HmiMain
 
 **Date:** 2026-12-15
-**Method:** static analysis of the unit's own binaries, already on disk in `dumps/`.
+**Method:** static analysis of the unit's own binaries, already on disk in `private/dumps/`.
 No car access, no flash, no execution on the unit.
 **Provenance rule:** every claim below is either **PROVEN-STATIC** (an exported
 symbol, a disassembled instruction, a shipped config file — all reproducible
@@ -260,7 +260,7 @@ argument for the supervisor design.
    numbering), unproven.
 2. **That the `gf_vcap` path works at runtime on this unit.** The API and driver
    exist, but **no shipped binary calls `gf_vcap_*`** — string scan across every
-   file in `dumps/` finds the symbol only inside `libgf.so.1` itself. BMW drives
+   file in `private/dumps/` finds the symbol only inside `libgf.so.1` itself. BMW drives
    video some other way (HmiMain's `CPxyVideoSink` proxies). This is an
    available-but-unexercised code path: clean, but with no on-unit precedent.
 3. **That `lmgrSetOpacity` on the video layer reproduces the plugin's alpha
@@ -555,7 +555,7 @@ document. The PLT-to-symbol map used above is derived from `DT_JMPREL`
 
 *Appended 2026-12-15. Static only; no car, no execution on the unit. This closes §4 item 7
 and the "TBD" audio-routing row in §6. Every claim is labelled **PROVEN-STATIC** (an
-instruction, import, string or shipped config in `dumps/`) or **INFERRED**.*
+instruction, import, string or shipped config in `private/dumps/`) or **INFERRED**.*
 
 **Verdict: NO — neither library is the connection layer, and neither can carry a caller's
 PCM to the amplifier.** `libmme.so.1` is the client of BMW's **media player service**
@@ -594,7 +594,7 @@ Three consequences, each PROVEN by the import set:
    connection, `MsgSend*`/`devctl*` for the API. This is the same shape as the
    layermanager client (§2.3), not the same shape as `libaudiomatrixservice`.
 
-**Negative result worth recording:** a `strings` scan of **every file in `dumps/`** finds
+**Negative result worth recording:** a `strings` scan of **every file in `private/dumps/`** finds
 `snd_pcm_open` in `libpal_audio.so` and nowhere else, and `snd_mixer` in **no** captured
 binary at all. `libaudiomatrixservice.so` has a stale `NEEDED libasound.so.2` edge with
 zero symbols imported from it (§7.4). So in the captured userland, exactly one library
@@ -757,7 +757,7 @@ device. `libmmedia` is that service's engine, not its device edge.
    12   sbin/io-audio        10r SIGWAITINFO / INTR x16 / RECEIVE x16
 ```
 
-- The server binary **is in the dump**: `dumps/.../usr_sbin/sbin/mme`, 1,261,569 B,
+- The server binary **is in the dump**: `private/dumps/.../usr_sbin/sbin/mme`, 1,261,569 B,
   `DESCRIPTION=MME Becker build`. The reference client `mmecli` is there too.
 - `/dev/mme` exists as a **directory**, `dr-xr-xr-x root` (`info/dev.txt` line 45), with
   the client node `/dev/mme/default` inside (string in `mmecli`). The node's own mode is
@@ -813,7 +813,7 @@ the unit's audio endpoints:
 | playback dev 4 | 0x0280000 | 9 | `FABDMB` | fourth stream (DMB) |
 | capture dev 0 | 0x0e0000 | 1 | `FACBMIC` | **car microphone**, 4 voices; `SAIP_1_AmxRecognition.Inp_1 = PAL,FACBMIC,2` (voice 2 = 0-based 1) |
 
-`libasound.so.2` (95,805 B, in `dumps/lib-20261215/lib/`) opens exactly this namespace:
+`libasound.so.2` (95,805 B, in `private/dumps/lib-20261215/lib/`) opens exactly this namespace:
 `/dev/snd/pcmC%iD%ip`, `/dev/snd/pcmC%iD%ic`, `/dev/snd/pcmPreferredp`, `/dev/snd/controlC%i`,
 `/dev/snd/mixerC%iD%i`, and exports the full `snd_pcm_*`, `snd_ctl_*`, `snd_mixer_*` set
 (210 exports). `deva-ctrl-hb_fpga.so` (46,694 B) creates those PCMs plus a mixer:
@@ -836,7 +836,7 @@ the dump that imports `snd_pcm_*` at all** (PROVEN, §8.1). The AA plugin alread
 path for its voice channel.
 
 **But ALSA does not make it audible on its own.** The car-measured behaviour recorded in
-`tools/bmw-cic-androidauto/docs/HALLAZGOS.md §7` is: `FABSDS` playback is audible **only
+`third_party/bmw-cic-androidauto/docs/HALLAZGOS.md §7` is: `FABSDS` playback is audible **only
 while proxy connection `0x31` is active**, and `FACBMIC` "delivers only zeros without an
 active voice connection". Two independent facts pin the gate outside ALSA:
 
@@ -933,7 +933,7 @@ at 0.
 ## Audio, part 3 — the mode that makes the whole question moot
 
 Found in AA's own source after the MME verdict, and it outranks both audio probes.
-`tools/bmw-cic-androidauto/src/libcicaa/aa_audio.h:95-108` (PROVEN, source in tree):
+`third_party/bmw-cic-androidauto/src/libcicaa/aa_audio.h:95-108` (PROVEN, source in tree):
 
 ```c
 /* v17 BT1: media (ch4) is NOT announced by default, so the phone plays music

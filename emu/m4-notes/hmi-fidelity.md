@@ -41,7 +41,7 @@ for. Nothing answered, so the HMI kept its old value. An injected Status `6F.01 
 **Fix:** fake-mtp rule kind `set FB INST FKTIN FKTOUT PAYLOAD..` (token `Pn` = request byte n): a Set of FKTIN is answered with
 Status FKTOUT and the value becomes the `stat` value of FKTOUT (later notifications/Gets report it). `emu/m4/etc/cic-most.txt`:
 `stat 6F 01 4F0 00` + `set 6F 01 410 4F0 P2`. The car's monitor answering the Set with 0x4F0 is **inferred** (no 6F traffic in
-`captures/`).
+`private/captures/`).
 
 **Persistence:** within a session the value is held by fake-mtp (the stand-in for the monitor ECU, which owns it on the car).
 Across restarts: fake-mtp `-S` prints `CIC-STATE stat 6F 01 4F0 VV` on the console after every change; cic-play keeps those lines in
@@ -58,7 +58,7 @@ they come over CAN). Empty/inert compared with a car: Navigation (no nav FBlocks
 needs AUDIO_SYSTEM_CIC coded and an amplifier responder. Other coding errors in the OTF log with value 0 (synthetic coding):
 TYPE_OF_FUEL, SPRECHERWAHL1-3, GUIDING_KOMBI_HUD, MODELL, FEATURE_DISPLAY, NAVI_INFO_INSTANCE_ID, ZYLINDERZAHL, ExBox video features.
 Car capture that would settle values (READ-ONLY, user present): the coding block files under `/dev/eeprom/Coding/Cod_Master/`
-(LEDGER B39), and a MOST trace while changing brightness / units / time format (`captures/` method, :7331).
+(LEDGER B39), and a MOST trace while changing brightness / units / time format (`private/captures/` method, :7331).
 
 ## 4. Tests
 `cic-play.py --test nav` (open Navigation from the menu 4x, every frame free of saturated yellow/blue, menu frame after BACK

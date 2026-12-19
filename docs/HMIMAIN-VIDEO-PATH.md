@@ -1,6 +1,6 @@
 # HmiMain — carve, build identity, and the real video/layer control path
 
-Static analysis only. Target image: `dumps/flash-20261215/fs0p2.img` (78,643,200 B, read-only).
+Static analysis only. Target image: `private/dumps/flash-20261215/fs0p2.img` (78,643,200 B, read-only).
 Scratch: `$TMPDIR/opencode/hmivideo/` (`HmiMain.elf`, `CicHighEceUsaSecond.elf`, `lmgr_client.elf`,
 scanners `calls.py`, `gotcalls.py`, `dis2.py`, `whocalls.py`, `count2.py`).
 

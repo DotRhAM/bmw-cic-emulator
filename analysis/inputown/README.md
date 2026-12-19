@@ -1,10 +1,10 @@
 # analysis/inputown/ — `dev-ipc` carve and the devctl/semantics evidence
 
-Material **derived from the unit's firmware**. Local only — same handling class as `dumps/`
+Material **derived from the unit's firmware**. Local only — same handling class as `private/dumps/`
 (see `analysis/README.md` and `CLAUDE.md` §7). No VIN, no key material, no credentials.
 Supports `docs/INPUT-OWNERSHIP.md`.
 
-Input is read-only: `dumps/flash-20261215/fs0p2.img`. The binary is carved out of the **compressed
+Input is read-only: `private/dumps/flash-20261215/fs0p2.img`. The binary is carved out of the **compressed
 boot IFS at the start of that image** (LZO block chain from the QNX6 startup header, then the IFS
 directory offsets) — the same method as `analysis/lmgr-server/` and `docs/HMIMAIN-VIDEO-PATH.md` §1.
 `fs0p2` is the **fallback** image; the live `/usr` may differ (HMIMAIN-VIDEO-PATH §1.5).
@@ -46,7 +46,7 @@ slices a range and runs `objdump -D -b binary -m sh4 --adjust-vma=<range start>`
 binary at once. `ipc-test` (the vendor client, for devctl corroboration) *is* accepted by the
 objdump directly:
 
-    docker cp dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/ipc-test sh4qnx:/work/ipctest.elf
+    docker cp private/dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/ipc-test sh4qnx:/work/ipctest.elf
     docker exec sh4qnx sh -c 'sh-unknown-nto-qnx6.3.0-objdump -D /work/ipctest.elf'
 
 ## Audit recipe for every claim in `docs/INPUT-OWNERSHIP.md`
@@ -57,9 +57,9 @@ objdump directly:
 3. Strings and their VAs: `strings -a -t x dev-ipc.elf | grep …`, then VA = file offset + `0x08040000`.
 4. Import resolution: `python3 elf.py plt dev-ipc.elf` (84 JMPREL entries; stub VAs are the
    `sym_value` column, 12 bytes apart).
-5. Vendor corroboration: `ipc-test` above, plus `dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/iocecho.ipc`
+5. Vendor corroboration: `ipc-test` above, plus `private/dumps/live-ftp-20261215/mnt/EFS_RO/opt/bin/iocecho.ipc`
    (a plain-text script documenting `setPriority`, `startup`, `shutdown`).
-6. Config: `dumps/CICDUMP-20261215-1321/info/starter.cfg` (dev-ipc arguments, interface numbers).
+6. Config: `private/dumps/CICDUMP-20261215-1321/info/starter.cfg` (dev-ipc arguments, interface numbers).
 
 ## Scratch (not persisted)
 

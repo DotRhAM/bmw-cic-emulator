@@ -232,7 +232,7 @@ distinct "ask the server for a composite" call.
   size, and whether the file appears at all are decided **inside the layermanager server**.
 - **The server binary is not in the dump.** `layermanager.cfg` is, but nothing that parses code
   `0x0d`: a byte search for the little-endian constant `0d 05 08 80` over all 18 MB of
-  `dumps/CICDUMP-20261215-1321/files` returns **one hit — this client library**. No format strings
+  `private/dumps/CICDUMP-20261215-1321/files` returns **one hit — this client library**. No format strings
   (`.ppm`, `.bmp`, `%s`, `/mnt/`) exist in the client either.
 - Consequence: **UNKNOWN** whether the file is an image at all; the client cannot tell us.
 
@@ -367,17 +367,17 @@ verification tool — at best it demotes or confirms the INFERRED line.
 ```sh
 cd /Users/isaacrivas10/Personal/bmw
 P=$TMPDIR/opencode/probe                      # scratch only
-LIB=dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so
+LIB=private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libproject_qnxapp_collect_srvlayermanager_client.so
 
 # 1) program headers + dynamic table (works without section headers)
 docker run --rm --platform linux/386 --entrypoint /bin/sh \
-  -v "$PWD/_dl/qnx632-sdk:/sdk:ro" -v "$PWD/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" bmw-cic-sh4-sdk:qnx632 -c \
+  -v "$PWD/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$PWD/private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" bmw-cic-sh4-sdk:qnx632 -c \
   'sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1; B=/opt/QNXsdk/host/linux/x86/usr/bin; \
    cp /libs/libproject_qnxapp_collect_srvlayermanager_client.so /tmp/lm.so; $B/sh-unknown-nto-qnx6.3.0-readelf -l -d /tmp/lm.so'
 
 # 2) full disassembly (no symtab -> raw slice)
 docker run --rm --platform linux/386 --entrypoint /bin/sh \
-  -v "$PWD/_dl/qnx632-sdk:/sdk:ro" -v "$PWD/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" -v "$P:$P" bmw-cic-sh4-sdk:qnx632 -c \
+  -v "$PWD/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$PWD/private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" -v "$P:$P" bmw-cic-sh4-sdk:qnx632 -c \
   'sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1; cp /libs/libproject_qnxapp_collect_srvlayermanager_client.so /tmp/lm.so; \
    dd if=/tmp/lm.so of=/tmp/all.bin bs=1 skip=0 count=12640 2>/dev/null; \
    /opt/QNXsdk/host/linux/x86/usr/bin/sh-unknown-nto-qnx6.3.0-objdump -D -b binary -m sh4 --adjust-vma=0 /tmp/all.bin > '"$P"'/lmgr_full.dis'
@@ -389,7 +389,7 @@ python3 $P/callgraph.py "$LIB" "$P/lmgr_full.dis"   # stub table + every bsrf ta
 python3 -c "d=open('$LIB','rb').read(); print(d[0x3310:0x3320])"      # b'/dev/layermanager'
 
 # 4) no server-side handler in the dump
-LC_ALL=C grep -rlaP '\x0d\x05\x08\x80' dumps/CICDUMP-20261215-1321/files   # -> only the client lib
+LC_ALL=C grep -rlaP '\x0d\x05\x08\x80' private/dumps/CICDUMP-20261215-1321/files   # -> only the client lib
 ```
 
 Key addresses: `lmgrScreenshot 0x2790`, `lmgrUpdateVfbRect 0x284c`, `lmgrGetVfb 0x1f2c`,

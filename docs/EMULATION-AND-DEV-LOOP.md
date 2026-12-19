@@ -31,8 +31,8 @@ are working on a live-car probe.
 
 | candidate | verdict | evidence |
 |---|---|---|
-| QNX x86 emulator (IDEmu, the Momantics IDE target CFW used) | **not available** | `_dl/qnx632-sdk` contains no emulator artefacts (`find -iname '*idemu*' -o -iname '*qemu*' -o -iname '*emul*'` → nothing) |
-| x86 QNX target libraries (prerequisite for IDEmu) | **absent** | `_dl/qnx632-sdk/target/qnx6/` contains only `shle` (SH little-endian) and `usr`. There is no `x86` target tree, so we cannot even cross-build a QNX-x86 binary to feed an emulator |
+| QNX x86 emulator (IDEmu, the Momantics IDE target CFW used) | **not available** | `third_party/downloads/qnx632-sdk` contains no emulator artefacts (`find -iname '*idemu*' -o -iname '*qemu*' -o -iname '*emul*'` → nothing) |
+| x86 QNX target libraries (prerequisite for IDEmu) | **absent** | `third_party/downloads/qnx632-sdk/target/qnx6/` contains only `shle` (SH little-endian) and `usr`. There is no `x86` target tree, so we cannot even cross-build a QNX-x86 binary to feed an emulator |
 | QEMU full-system SH4 + QNX | **works (corrected 2026-12-17)** | The board is not modelled, but QNX needs very little of it: CPU, MMU, interrupt controller, timer and serial port. We added an SH7785 personality to QEMU's `r2d` machine, wrote our own startup program, and built the boot image with our own builder. §1a |
 | QEMU user-mode SH4 | **no value** | it emulates *Linux* syscalls for SH4; QNX 6.3.2 has a different syscall ABI, so our binaries would not run |
 
@@ -57,7 +57,7 @@ binaries copied out of the car. `emu/README.md` is the map.
 |---|---|---|
 | CPU/board | QEMU 11.1.4 `qemu-system-sh4 -M r2d -cpu sh7785` with patches 0001–0009 (`emu/patches/README.md`): SH7785 interrupt controller at `0xFFD40000`, timer unit 0 interrupt code `0x580`, serial ports 0 and 1 at `0xFFEA0000`/`0xFFEB0000`, peripheral clock 49.5 MHz, RAM 128 MB at `0x08000000` | `emu/m1-notes/qemu-sh7785.md` |
 | startup | our own `startup-qemu-r2d` (`emu/startup/`), linked against the SDK's `libstartup.a`. Its 19 callouts are byte-copies of the car's | `verify_callouts_sh7785.py`: all IDENTICAL |
-| syspage | matches the live car's `pidin syspage` for qtime (`CPS 00bcd3d8`, rate `80808080/-15`, interrupt `8204`), CPU (`SH7785`, 594 MHz) and the interrupt table (`cpu_intr_base 0x600`, EOI genflags `0x1000`) | `captures/syspage-20261217/syspage.txt` |
+| syspage | matches the live car's `pidin syspage` for qtime (`CPS 00bcd3d8`, rate `80808080/-15`, interrupt `8204`), CPU (`SH7785`, 594 MHz) and the interrupt table (`cpu_intr_base 0x600`, EOI genflags `0x1000`) | `private/captures/syspage-20261217/syspage.txt` |
 | boot image | `emu/ifs/mkifs.py`, our own builder written from the public `sys/image.h`. It rebuilds the car's `fs0p2` boot image byte-identically, apart from padding and checksum (`emu/ifs/test_roundtrip.sh`) | `emu/ifs/README.md` |
 | kernel | the car's `procnto-instr`, unmodified, from `fs0p2` | — |
 | userland | the car's `libc.so.2`, `devc-sersci` (run with the car's exact arguments), `ksh`, `echo`, `uname`, `pidin` | `emu/ifs/m1.json` |
@@ -172,7 +172,7 @@ S/C/F=0/0/96`) until our startup set `cpu_intr_base 0x600` and EOI genflags
     `cd emu/run && python3 m4-run.py --otf --eep --mtpargs='-q /etc/mtp-queue.txt' --secs 60`.
   - **The fake MTP protocol holds against the real program.** HmiMain registers function blocks
     `0x10`, `0xCF`, `0xCA`, answers every heartbeat, and parses replayed car MOST telegrams
-    converted from `captures/cic7331-*.log`.
+    converted from `private/captures/cic7331-*.log`.
   - `emu/fakes/otf/fake-otf.c` serves `/dev/BMWOTFagent`, which gives HmiMain's full internal trace.
     That trace is the main debugging channel; `emu/run/otftxt.py` decodes it.
   - QEMU fix: patch 0019. A `movua.l` crossing a page aborted QEMU.
@@ -191,7 +191,7 @@ S/C/F=0/0/96`) until our startup set `cpu_intr_base 0x600` and EOI genflags
     - EarlyVideoApplicationStatus `D9.01/0x200` (byte0=2, "stopped"). Without it, painting stays
       held forever.
   - **These payloads were probed against HmiMain's reaction, not recorded on the car.** None of the
-    three appear in `captures/cic7331-*.log`.
+    three appear in `private/captures/cic7331-*.log`.
 - **Rendering is wrong where layers meet.** Yellow outlines, a black left third and flat blue appear
   where the car blends or colour-keys layers; geometry and text are right. The cause (INFERRED) is our
   one-layer driver ignoring alpha and chroma key (B38).
@@ -265,7 +265,7 @@ S/C/F=0/0/96`) until our startup set `cpu_intr_base 0x600` and EOI genflags
 - Gaps: `rot 1` moves two rows (position baseline untested).
 - **Correction 2026-12-18:** the `back` encoding was already known. It is a hard key in `0xC20`
   (`pay[4]=pay[5]=0`, `pay[3]` = state, `pay[6]` = code; MENU 01, BACK 02, OPTION 04, RADIO 08, CD 10,
-  NAV 20, TEL 40), decoded in `out/doom/dg_ch4.c` and seen on the car (`captures/bench/20261217T072639Z-doom-v5/doom.out`:
+  NAV 20, TEL 40), decoded in `out/doom/dg_ch4.c` and seen on the car (`private/captures/bench/20261217T072639Z-doom-v5/doom.out`:
   `BACK down/up`). `emu/run/m5-input.py` maps `back` to code 02; its effect in the emulator is not yet verified by the parent.
   Capture replay is untested. Notification registrations for 10.01, CF.01, D1.02, 05.00 and C9.00
   are unanswered.
@@ -658,7 +658,7 @@ struct layouts, buffer arithmetic, the whole supervisor state machine.
 
 ## 3. Harness B — protocol transport fake (already 90% built for us)
 
-`tools/bmw-cic-androidauto/src/libcicaa/aa_core.h` defines the entire AA
+`third_party/bmw-cic-androidauto/src/libcicaa/aa_core.h` defines the entire AA
 protocol core as **transport-independent**:
 
 ```c
@@ -703,7 +703,7 @@ binary**, offline, and this is stronger than a header would be:
 1. The subagent recovering prototypes derives argument counts from the actual
    register use (e.g. `gf_vcap_set_input_source` writes `r5` to `+16` → 2 args).
 2. We then compare against the **shipped QNX header for the same concept**:
-   `_dl/qnx632-sdk/target/qnx6/usr/include/graphics/vcap.h` defines
+   `third_party/downloads/qnx632-sdk/target/qnx6/usr/include/graphics/vcap.h` defines
    `disp_vcap_channel_props_t` with `video_source`, `dst_width/height`,
    `crop_*`, `brightness`… If our inferred field offsets line up with that
    struct, the declaration matches what BMW built against.

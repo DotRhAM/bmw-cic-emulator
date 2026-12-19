@@ -1,9 +1,9 @@
 # CFW (cic-plugin-framework v0.8.6) vs. our verified reverse-engineering
 
-**Scope.** Reconcile the third-party framework at `tools/cic-plugin-framework/` against our own
+**Scope.** Reconcile the third-party framework at `third_party/cic-plugin-framework/` against our own
 evidence (`MODEL-NAMESPACE.md`, `PLUGINAPP-CONNECTOR.md`, `AA-INTEGRATION-BLUEPRINT.md`,
 `CIC-VEHICLE-NETWORK-REVIEW.md`, `CIC-DUMP-FORENSIC-REVIEW.md`, `FINDINGS.md`), and derive a staged
-first-app plan. Read-only on `dumps/`; no certificate/key read; nothing executed on the car.
+first-app plan. Read-only on `private/dumps/`; no certificate/key read; nothing executed on the car.
 Host-side tooling was run (see §6/§7). Scratch: `/private/var/folders/…/opencode/cic3/`.
 
 **Bottom line up front.**
@@ -276,8 +276,8 @@ corrupts a file.
   `PLUGINAPP-CONNECTOR.md` give us.
 - **Blocker for us:** there is **no `ntosh-*` toolchain on this machine**
   (`find / -maxdepth 4 -name 'ntosh-gcc*'` → empty; `env | grep -i qnx` → empty).
-  `tools/openqnx` is an **openQNX source kit requiring Momentics 6.4**, not a SH4 cross-compiler
-  (`tools/openqnx/README:1-20`). Therefore **`python tools/build.py` cannot run here** and every SH4
+  `third_party/openqnx` is an **openQNX source kit requiring Momentics 6.4**, not a SH4 cross-compiler
+  (`third_party/openqnx/README:1-20`). Therefore **`python tools/build.py` cannot run here** and every SH4
   artifact (CFW.so, our module, the labs) is currently unbuildable.
 
 **Consequence for the plan:** the plan's gate is *"obtain a QNX 6.3.2 SH4 3.3.5 SDK"*, or substitute a

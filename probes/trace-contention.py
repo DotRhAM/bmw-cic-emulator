@@ -32,7 +32,7 @@ HOST = "169.254.199.99"
 PORT = 7331
 NC = "/usr/bin/nc"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# Frames we care about: same filter used for the captures in captures/.
+# Frames we care about: same filter used for the captures in private/captures/.
 FILTER = re.compile(r"E5:01|CF:01")
 
 INSTRUCTIONS = {

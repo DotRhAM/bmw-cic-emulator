@@ -132,7 +132,7 @@ stepping stone has a hard ceiling.
 | `out/build-gfx.sh`, `out/build-doom.sh` | docker toolchain (`bmw-cic-sh4-sdk:qnx632`) |
 | `bench/doom-run.ksh`, `bench/a26-*.ksh` | guarded run scripts, reusable pattern |
 | `docs/DOOM-PORT.md` | the port itself: DG mapping, input mapping, risks |
-| `docs/FINDINGS.md` §0.4.4–§0.4.11 | hardware-proven display/input record |
+| `private/FINDINGS.md` §0.4.4–§0.4.11 | hardware-proven display/input record |
 | `docs/LEDGER.md` | every open item, one line each |
 
 ## 7. What "done" looks like
@@ -166,7 +166,7 @@ GPU with `gf_draw_blitscaled` (both prototypes recovered — `GF-API-PROTOTYPES.
 addendum 2026-12-17), then `lmgrUpdateVfb`. No layer handle needed.
 
 **The test:** `out/p_bench` v2 (rebuilt 2026-12-17, phases A–I, each isolating one
-cost). Run it from the Mac so the transcript lands in `captures/bench/`:
+cost). Run it from the Mac so the transcript lands in `private/captures/bench/`:
 
 ```
 bench/cic-capture.sh pbench --push out/p_bench --push out/p_guard --run bench/pbench-run.ksh
@@ -178,8 +178,8 @@ flags=1) is demoted to a fallback.
 
 ## RESULTS 2026-12-17 — p_bench v2/v3/v4 on the unit (PROVEN-HW)
 
-Transcripts: `captures/bench/20261217T061446Z-pbench-v2.log`, `…061926Z-pbench-v3.log`,
-`…062132Z-pbench-v4.log`; the 12-16 outputs are in `captures/bench/20261217T061315Z-prior-runs-20261216/`.
+Transcripts: `private/captures/bench/20261217T061446Z-pbench-v2.log`, `…061926Z-pbench-v3.log`,
+`…062132Z-pbench-v4.log`; the 12-16 outputs are in `private/captures/bench/20261217T061315Z-prior-runs-20261216/`.
 
 | operation | cost | engine |
 |---|---|---|
@@ -207,7 +207,7 @@ points). (4) The GPU will not scale for us, so the CPU keeps doing the 4×/2.4×
 
 ## Doom on the fast path — 2026-12-17 (PROVEN-HW unless marked)
 
-* `doom-v2` (`captures/bench/20261217T063416Z-doom-v2.log`): **15.3 fps** average over 180 s
+* `doom-v2` (`private/captures/bench/20261217T063416Z-doom-v2.log`): **15.3 fps** average over 180 s
   (engine 10.5 ms, upscale 8.6 ms, present 44 ms; 640×480 centred). Input decoded (pad 34,
   knob 114, rotation 258); 14 events dropped → queue raised 32 → 128; `doom-v3`: drop 0, 14.1 fps.
 * Colour: the user saw a red cast. Snapshots (`…064123Z-doom-snap/`) proved canvas == VFB
@@ -225,6 +225,6 @@ points). (4) The GPU will not scale for us, so the CPU keeps doing the 4×/2.4×
 
 ## CLOSED 2026-12-17 — doom-v5 result and stop decision (PROVEN-HW)
 
-* `doom-v5` (`captures/bench/20261217T072639Z-doom-v5.log`) ran a present thread with two canvases. Result: **13.7 fps**. Engine time went from 11 to 27.4 ms, present from 44 to 60.7 ms, CPU 61%. Overlap does not help on the single SH-4 core.
+* `doom-v5` (`private/captures/bench/20261217T072639Z-doom-v5.log`) ran a present thread with two canvases. Result: **13.7 fps**. Engine time went from 11 to 27.4 ms, present from 44 to 60.7 ms, CPU 61%. Overlap does not help on the single SH-4 core.
 * Re-assert: 107 calls, 0 failures. 23 hard-key events were logged. Exit by long BACK press: `rc=0`, overlay released.
 * **Stopped by user decision:** colours and input work, and 0.9 → ~15 fps (×16). The 20–30 fps target is above the ~21 fps transfer + update ceiling at 640×480. The full measured reference is now `DISPLAY-PERFORMANCE.md`; this file remains the investigation history.

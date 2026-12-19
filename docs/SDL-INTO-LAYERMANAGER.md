@@ -1,6 +1,6 @@
 # Can SDL render into our layermanager VFB?
 
-Static analysis only. No car, no network. Target: `tools/BMWDoom_0.2/libSDL_g.so.1`
+Static analysis only. No car, no network. Target: `third_party/BMWDoom_0.2/libSDL_g.so.1`
 (2,428,802 B, ELF32 SH-4, `e_type=3`, section headers **present**, `.symtab` **present**,
 DWARF **v2** present: `.debug_info` 1,261,189 B / `.debug_line` 103,359 B / 64 CUs).
 
@@ -197,7 +197,7 @@ the five sites (the renderer prints its own debug line instead). PROVEN, string 
 pre-creates per layer (QNX `graphics.conf` per-layer `surfaces=N`). SDL assumes they are
 called 2 and 3 on this configuration, and hard-codes that. **Our VFB SID is not 2 or 3**:
 `lmgrGetVfb(cid, out[3])` returns the SID in `out[0]` and the project's own emulator run
-observed `{66, -1, 10}` (`tools/cic-plugin-framework/docs/gfx-lvgl.md:70`). So SDL's
+observed `{66, -1, 10}` (`third_party/cic-plugin-framework/docs/gfx-lvgl.md:70`). So SDL's
 constant cannot land on our displayable. (SID-2/3 assumption = PROVEN; "our SID ≠ 2/3"
 = INFERRED from SID 66 in the emulator, worth one read-only check on the car.)
 

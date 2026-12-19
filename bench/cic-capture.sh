@@ -3,7 +3,7 @@
 #
 #   bench/cic-capture.sh TAG [--push LOCAL]... [--run SCRIPT.ksh] [--pull REMOTE]...
 #
-# Every run writes, under captures/bench/:
+# Every run writes, under private/captures/bench/:
 #   <UTC>-<TAG>.log        full transcript: header, push sizes, script, unit output
 #   <UTC>-<TAG>/<file>     each --pull'ed file (byte copy via `cat`)
 #
@@ -72,7 +72,7 @@ SSH() { /usr/bin/ssh -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile
         -o ServerAliveInterval=5 -o ServerAliveCountMax=6 "$USER_@$HOST" "$@"; }
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-OUTDIR="$REPO/captures/bench"
+OUTDIR="$REPO/private/captures/bench"
 LOG="$OUTDIR/$STAMP-$TAG.log"
 mkdir -p "$OUTDIR" || die "cannot create $OUTDIR"
 
@@ -112,7 +112,7 @@ if [ -n "$PULL" ]; then
     for p in $PULL; do
         dst="$OUTDIR/$STAMP-$TAG/$(basename "$p")"
         if SSH "/bin/cat $p" > "$dst" 2>/dev/null; then
-            log "## pull $p -> captures/bench/$STAMP-$TAG/$(basename "$p") ($(wc -c < "$dst" | tr -d ' ') B) class=READ-ONLY"
+            log "## pull $p -> private/captures/bench/$STAMP-$TAG/$(basename "$p") ($(wc -c < "$dst" | tr -d ' ') B) class=READ-ONLY"
         else
             rm -f "$dst"; log "## pull $p FAILED (missing?)"
         fi

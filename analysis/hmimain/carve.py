@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Carve and verify HmiMain from the fs0p2 flash image.
 
-Target: dumps/flash-20261215/fs0p2.img (78,643,200 B, read-only input)
+Target: private/dumps/flash-20261215/fs0p2.img (78,643,200 B, read-only input)
 Offset 0x02989000, exact ELF extent 0x12b23a0 = 19,604,384 B.
 
 Verification checks performed (all must pass):
@@ -19,7 +19,7 @@ import os
 import struct
 import sys
 
-SRC = '../../dumps/flash-20261215/fs0p2.img'
+SRC = '../../private/dumps/flash-20261215/fs0p2.img'
 OFF = 0x02989000
 EXTENT = 0x12B23A0
 ROUNDED = 0x12B4000

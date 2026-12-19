@@ -22,9 +22,9 @@ Everything below is labelled **PROVEN** (instruction was read / value was comput
 
 | Step | Tool | Output |
 |---|---|---|
-| Header layouts, hand | arithmetic from `_dl/qnx632-sdk/target/qnx6/usr/include/graphics/vcap.h` | Part A table 1 |
+| Header layouts, hand | arithmetic from `third_party/downloads/qnx632-sdk/target/qnx6/usr/include/graphics/vcap.h` | Part A table 1 |
 | Header layouts, compiler | `sh-unknown-nto-qnx6.3.0-gcc -m4 -c` against the real SDK header, values emitted into `.rodata`, read back with `objdump -s` | Part A table 2 |
-| libgf field writes | `sh-unknown-nto-qnx6.3.0-objdump -D -b binary -m sh4` on raw slices of `dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` | Part B |
+| libgf field writes | `sh-unknown-nto-qnx6.3.0-objdump -D -b binary -m sh4` on raw slices of `private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/libgf.so.1` | Part B |
 | Call targets | resolved PLT stubs (byte pattern `01 d0 ce 00 2b 40 09 00`, literal at `+8`) against the `.dynamic` PLTRELSZ/RELA tables (`PT_DYNAMIC` — the ELF has **no section headers** covering `.dynsym`, so `readelf -s` reports nothing and `objdump -d` refuses: "no symbols". Raw-slice disassembly is mandatory.) | Part D |
 | `__movstr_i4_even` copy length | emulated the real routine out of the SDK's `shle/lib/libc.so.2` (see `$TMPDIR/opencode/probe/movstr_sim.py`) | Part D |
 
@@ -420,7 +420,7 @@ P=$TMPDIR/opencode/probe                                    # scratch (/private/
 
 # A) header layouts, SH4 -m4, read back from .rodata
 docker run --rm --platform linux/386 --entrypoint /bin/sh \
-  -v "$PWD/_dl/qnx632-sdk:/sdk:ro" -v "$P:$P" bmw-cic-sh4-sdk:qnx632 -c \
+  -v "$PWD/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$P:$P" bmw-cic-sh4-sdk:qnx632 -c \
   'sh /usr/local/bin/setup-sdk.sh >/tmp/s 2>&1 || true; export PATH="$QNX_HOST/usr/bin:$PATH"; \
    cd '"$P"' && sh-unknown-nto-qnx6.3.0-gcc -m4 -O2 -c -o vl.o vlayout.c && \
    sh-unknown-nto-qnx6.3.0-objdump -s -j .rodata vl.o'
@@ -428,8 +428,8 @@ docker run --rm --platform linux/386 --entrypoint /bin/sh \
 # B) libgf field writes (NOTE: --entrypoint /bin/sh is mandatory; the image's default
 #    entrypoint swallows `-c '...'` into its build script. libgf has no symtab, so use -b binary.)
 docker run --rm --platform linux/386 --entrypoint /bin/sh \
-  -v "$PWD/_dl/qnx632-sdk:/sdk:ro" \
-  -v "$PWD/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" bmw-cic-sh4-sdk:qnx632 -c \
+  -v "$PWD/third_party/downloads/qnx632-sdk:/sdk:ro" \
+  -v "$PWD/private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib:/libs:ro" bmw-cic-sh4-sdk:qnx632 -c \
   'sh /usr/local/bin/setup-sdk.sh >/tmp/s 2>&1 || true; export PATH="$QNX_HOST/usr/bin:$PATH"; \
    cp /libs/libgf.so.1 /tmp/gf.so; \
    dd if=/tmp/gf.so of=/tmp/x.bin bs=1 skip=93056 count=512 2>/dev/null; \

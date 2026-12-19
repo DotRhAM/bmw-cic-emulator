@@ -1,5 +1,5 @@
 #!/bin/sh
-# Regenerate every dump in analysis/mocca/ from the carved ELF. Offline, read-only on dumps/.
+# Regenerate every dump in analysis/mocca/ from the carved ELF. Offline, read-only on private/dumps/.
 # Requires: python3, docker container 'sh4qnx' with /sdk mounted (see analysis/cicroot/README.md).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)

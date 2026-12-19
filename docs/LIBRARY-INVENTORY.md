@@ -1,9 +1,9 @@
 # Library inventory — what the unit already provides vs. what we compile
 
 Scope: static inventory only, from the dump set of 2026-12-15. No car access, no network.
-Sources: `dumps/lib-20261215/lib_listing.txt`, `dumps/lib-20261215/lib/`, `dumps/lib-20261215/lib/dll/`,
-`dumps/lib-20261215/lib/dll/mmedia/`, `dumps/CICDUMP-20261215-1321/files/usr_lib/lib/`,
-`_dl/qnx632-sdk/target/qnx6/{usr/include,shle/lib,shle/usr/lib}`.
+Sources: `private/dumps/lib-20261215/lib_listing.txt`, `private/dumps/lib-20261215/lib/`, `private/dumps/lib-20261215/lib/dll/`,
+`private/dumps/lib-20261215/lib/dll/mmedia/`, `private/dumps/CICDUMP-20261215-1321/files/usr_lib/lib/`,
+`third_party/downloads/qnx632-sdk/target/qnx6/{usr/include,shle/lib,shle/usr/lib}`.
 
 Evidence labels: **PROVEN** = I saw the file / symbol / header. **INFERRED** = follows from what I
 saw but was not directly observed.
@@ -84,7 +84,7 @@ no C++11), SH4A, `-m4 -ml`, `libc.so.2`, no `/dev/random`, no RPATH.
 | JSON parser | **absent** (no `libjson*`, no cJSON/jsmn in tree) **PROVEN** | **DEFER** — no consumer exists yet | Manifests/plugin config are XML (expat present) and our IPC is fixed structs. If a JSON need appears, `jsmn` (~200 LOC, C89, no malloc, no libc beyond `ctype`) is the correct pick; `cJSON` is fine too but needs `malloc`+`strtod` formatting paths |
 | TLS | absent on unit, **but already vendored by us** | **DO NOTHING** | CFW's `libcicaa` already builds **mbed TLS 3.6.7** with `ntosh-gcc-3.3.5 -std=c99` (`AA-INTEGRATION-BLUEPRINT.md:681`). Adding a second TLS stack is pure risk. TLS is *not* pointless: wireless AA needs it — it is simply already solved |
 | H.264 software decoder | **absent**, and infeasible | **DO NOT ATTEMPT** | (1) The unit's video path is the **TI DM642 DSP** via `libdspipc` + `mmedia/writer_dm642.so` **PROVEN** — the ARM-side never decodes. (2) The SDK's prebuilt `libavcodec.so.1` registers only `h263 mjpeg mpeg1video mpeg4` **PROVEN** (codec-name strings) — no H.264 at all. (3) SH4A @ 792 MHz is scalar, no SIMD; a C-only baseline H.264 is >10× short of 480p real-time, so it would ship as a slideshow. Not a toolchain limit — a hardware one |
-| Font/text renderer | present (Photon font server + T2K + ICU 3.5) and LVGL 8.3.11 already ported **PROVEN** (`tools/cic-plugin-framework/docs/gfx-lvgl.md`) | **DO NOTHING** | Nothing to gain; LVGL already carries its own bitmap fonts |
+| Font/text renderer | present (Photon font server + T2K + ICU 3.5) and LVGL 8.3.11 already ported **PROVEN** (`third_party/cic-plugin-framework/docs/gfx-lvgl.md`) | **DO NOTHING** | Nothing to gain; LVGL already carries its own bitmap fonts |
 | Image decode (PNG/JPEG) | present as `img_codec_*.so`, full libpng/libjpeg APIs exported **PROVEN** | **DO NOTHING** | If a non-libimg path is ever needed, the SDK ships `libjpeg.so.3`; only `jpeglib.h` is missing (headers ≤ 6b are header-only to vendor, no build) |
 | Scripting (Lua / SDL) | absent | **NO** | YAGNI: the UI is LVGL in C, the workers are C, the supervisor is C. An interpreter buys nothing and Lua 5.1 on SH4 re-introduces float/`longjmp` portability work for zero requirement |
 | SQLite amalgamation | present 3.6.3 | **DO NOT BUILD** — but **do** supply a header | `sqlite3.h` is **MISSING from the SDK**. Take the public-domain 3.6.3 header (or hand-declare the ~12 calls we use: `open_v2/prepare_v2/step/finalize/bind_*/column_*`). Mixing a newer header with 3.6.3 risks `SQLITE_VERSION_NUMBER` guards — pin to 3.6-era |
@@ -99,7 +99,7 @@ unit, already vendored by us, or physically infeasible.
 
 ## QUESTION C — Header availability in the SDK
 
-SDK include root: `_dl/qnx632-sdk/target/qnx6/usr/include/` (198 top-level entries).
+SDK include root: `third_party/downloads/qnx632-sdk/target/qnx6/usr/include/` (198 top-level entries).
 
 | Subsystem | Header in SDK? | Consequence |
 |---|---|---|

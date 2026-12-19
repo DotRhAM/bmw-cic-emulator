@@ -4,7 +4,7 @@ Static analysis of the car binaries (read-only) + emulator runs. No car access. 
 disassembly / strings / a dump file / a logged emulator run named here; **inferred**; **untested**.
 Binaries: Root = `analysis/cicroot/CicHighEceUsaRoot.elf` (tools `d.py`, `pv.py`); Second = `$TMPDIR/opencode/m4/second.elf`
 (carve of `CicHighEceUsaSecond` from fs0p2; non-PIC, VA = file offset + 0x08040000; `sdis.sh`, `sann2.py`, `$TMPDIR/opencode/wd/pv2.py`);
-HmiMain = `analysis/hmimain/HmiMain.elf`. Car log: `dumps/runtime-20261217/sloginfo.txt`.
+HmiMain = `analysis/hmimain/HmiMain.elf`. Car log: `private/dumps/runtime-20261217/sloginfo.txt`.
 
 ## 1. The car's chain, step by step
 

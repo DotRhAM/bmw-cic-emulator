@@ -10,7 +10,7 @@ Labels: **proven** = observed in a run log/screenshot here; **inferred**; **unte
 
 ## Files
 - `emu/ifs/mk-doom-spec.py` -> `emu/ifs/doom.json` -> `emu/ifs/out/doom.ifs` (18 MB): m4seed spec minus HmiMain/MTP/coding/flash tools, plus fake-ch4, `etc/doom.sh`, `usr/bin/doomgeneric_cic`, `usr/share/doom/doom2.wad`.
-- `emu/doom/` : `doomgeneric_cic` and `doom2.wad` (copied out of `out/` and `dumps/hdd-20261217/hbuser/tmp/`; local only, never commit). The image uses the single driver `emu/m3/build/devg-qsm501.so` and `emu/m4v/etc/qsm501.conf` (2026-12-18: the forked driver and `rgbaword=1` were removed; the single driver converts Doom's RGBA canvas per surface type, `m3-notes/host-compositor.md`).
+- `emu/doom/` : `doomgeneric_cic` and `doom2.wad` (copied out of `out/` and `private/dumps/hdd-20261217/hbuser/tmp/`; local only, never commit). The image uses the single driver `emu/m3/build/devg-qsm501.so` and `emu/m4v/etc/qsm501.conf` (2026-12-18: the forked driver and `rgbaword=1` were removed; the single driver converts Doom's RGBA canvas per surface type, `m3-notes/host-compositor.md`).
 - `emu/m4/etc/doom.sh`: guest script (slogger, io-display, layermanager, fake-ch4 in inject mode, Doom from `/dev/shmem/doom`). It never starts devf-ram and never touches `/dev/fs0p0`; the `/dev/fs0p0` guard line is kept anyway.
 - `emu/fakes/ch4/fake-ch4.c`: new `-I FILE` inject mode (see below). Replay mode unchanged.
 - `emu/run/doom-run.py`: one-command runner.

@@ -1,7 +1,7 @@
 # P2 — Serial console on the CIC High (SH7785) — findings
 
 Date: 2026-12-18. Analysis only; nothing was run on the car.
-Scratch artefacts (all in this folder): `ipl.bin` (first 64 KiB copy of fs0p0.img), `ipl.dis` (SH-4A disassembly, VMA 0x80000000), `ipl-strings.txt`, `hm.txt` (text of the SH7785 hardware manual in `tools/rej09b0261_7785hm.pdf`).
+Scratch artefacts (all in this folder): `ipl.bin` (first 64 KiB copy of fs0p0.img), `ipl.dis` (SH-4A disassembly, VMA 0x80000000), `ipl-strings.txt`, `hm.txt` (text of the SH7785 hardware manual in `third_party/rej09b0261_7785hm.pdf`).
 
 Labels: PROVEN = read from a file/output (path given). INFERRED = follows from evidence. UNTESTED = believed, not verified on this unit. Forum claims are UNTESTED unless the firmware corroborates them.
 
@@ -20,15 +20,15 @@ Labels: PROVEN = read from a file/output (path given). INFERRED = follows from e
 
 | Claim | Evidence | Label |
 |---|---|---|
-| CPU is SH7785 (SH-4A), 594 MHz | `uname`: `HB_SH7785 shle` (docs/EMULATION-AND-DEV-LOOP.md:11); syspage cpuinfo name `SH7785 (SH4A)`, 594 MHz (emu/m1-notes/sh7785-callouts.md, captures/syspage-20261217/syspage.txt); startup label `PL_qnx_startup-sh7785_08253A`; fs0p7 `PL_BiosGroup_sh7785_…` | PROVEN |
+| CPU is SH7785 (SH-4A), 594 MHz | `uname`: `HB_SH7785 shle` (docs/EMULATION-AND-DEV-LOOP.md:11); syspage cpuinfo name `SH7785 (SH4A)`, 594 MHz (emu/m1-notes/sh7785-callouts.md, private/captures/syspage-20261217/syspage.txt); startup label `PL_qnx_startup-sh7785_08253A`; fs0p7 `PL_BiosGroup_sh7785_…` | PROVEN |
 | IPL console is SCIF1 @ 0xFFEB0000 | IPL UART routines use literals 0xFFEB0010 (SCFSR), 0xFFEB0014 (SCFRDR), 0xFFEB000C (SCFTDR), 0xFFEB0024 (SCSPTR), 0xFFEB0000/08 (SCSMR/SCSCR): `ipl.dis` 0x80004f10–0x800050d8 | PROVEN |
 | Startup/kernel debug console = SCIF1, 57600, Pclk 49.5 MHz, /16 | live syspage typed string `DBG_IF=scif.ffeb0000.57600.49500000.16` (emu/m1-notes/sh7785-callouts.md:88,126); IPL format string `DBG_IF=scif.%x.%d.%d.16` at fs0p0 0xae24 | PROVEN |
 | IPL itself runs at 57600 | IPL builds the DBG_IF string from its own UART config (same struct read by its init routine 0x80004f10, baud @+20, clock @+8) | INFERRED (strong) |
 | Boot script: one `devc-sersci` instance, args `… scif1` then `… scif0`, `-b57600 -c49500000/16 -e -F -H -t0,48 -r60` | analysis/boot/proc-boot-.script bytes 0x00–0x90; header `02 0d 11 05` = policy RR, prio 13, argc 17, envc 5 (single process) | PROVEN |
-| `/dev/ser1` and `/dev/ser2` both owned by devc-sersci (pid 2) | captures/syspage-20261217/pidin-fds.txt:18-25 | PROVEN |
+| `/dev/ser1` and `/dev/ser2` both owned by devc-sersci (pid 2) | private/captures/syspage-20261217/pidin-fds.txt:18-25 | PROVEN |
 | `/dev/ser1` = scif1 (first port on the command line) | devc-ser* drivers number ports in argument order from 1 | INFERRED (standard QNX behaviour; not checked in the binary) |
 | `scif1` → 0xFFEB0000 | devc-sersci port table at file 0xdae8: FFEA0000, FFEB0000, FFEC0000… (SH7785), alt. SH7780 table FFE00000/FFE10000 selected by PRR 0xFF000044 (emu/carfs/ifs/devc-sersci; emu/m1-notes/car-startup.md:154) | INFERRED (strong; PRR value on car not read) |
-| Console streams: script does `reopen /dev/ser1` (record type 2) before the banner; procnto, slogger and most processes have fd 0-2 on /dev/ser1; `bin/login` exists live in REPLY state (waiting on the serial driver) | .script @0x1d4; pidin-fds.txt; captures/syspage-20261217/pidin-mem.txt:714 | PROVEN |
+| Console streams: script does `reopen /dev/ser1` (record type 2) before the banner; procnto, slogger and most processes have fd 0-2 on /dev/ser1; `bin/login` exists live in REPLY state (waiting on the serial driver) | .script @0x1d4; pidin-fds.txt; private/captures/syspage-20261217/pidin-mem.txt:714 | PROVEN |
 | Flow control off → only TX, RX, GND needed | `-F` in devc-sersci args | INFERRED (meaning of -F from QNX devc-ser docs) |
 | SCIF1 pins are dedicated: pin-function table "245 SCIF1_TXD O", "246 SCIF1_RXD I", not multiplexed with MODE pins (MODE pins sit on SCIF0/3/4 pins) | hm.txt lines 4530-4546, 190163-190218 (SH7785 HW manual REJ09B0261) | PROVEN |
 | SCIF0 (`/dev/ser2`) TXD is multiplexed with MODE8/FWE, SCK with MODE7-ish functions | hm.txt 190218, 5735 | PROVEN — relevance: don't drive SCIF0 pins at reset |
@@ -66,7 +66,7 @@ Yes, on current evidence: unit out of the dash, top/bottom cover off to reach th
 2. **IPL CLI contents (PROVEN, help strings in fs0p0 0xa9a8–0xdc8c):** boot, fpga, bios, scan, go, zmodem/rz, download (sendnto, to RAM), version, memtest/mt, memperf, pci, hwconf, rsupdate, qinfo, bconf, md, diag_p1j, echo, help. **No flash erase/program command exists.** Still: do not run `go`, `memtest`, `memperf -w/-W/-R` (memperf's default targets include "D-RAM and Flash"; `-W` "must be terminated by reset"), `fpga`, `zmodem`, `download`. Safe: `help`, `version`, `qinfo`, `bconf`, `hwconf`, `scan`, then `boot`. Treat any IPL CLI use as needing user go-ahead (CLAUDE §2: classify; most are EPHEMERAL, `memperf`/`go` are unknown-risk).
 3. **Backfeeding:** a powered adapter connected to an unpowered CIC injects current through RX into the 3.3 V rail via protection diodes. Low risk at FTDI drive levels, but avoid leaving it like that; 1 kΩ series resistor fixes both this and (1).
 4. **Wrong voltage:** 5 V TTL or RS-232 (±12 V) on an SH7785 pin can damage it. INFERRED from the 3.3 V I/O spec; no abs-max for 5 V tolerance found.
-5. **BREAK on the console while running:** the startup installs debug callouts incl. `break_detect` (emu/m1-notes/sh7785-callouts.md §1.4). syspage shows `kdebug info:8abb3708 callback:00000000` (captures/syspage-20261217/syspage.txt:7) — null callback suggests no kernel debugger is active, so a BREAK most likely does nothing. INFERRED/UNTESTED; avoid sending BREAK anyway.
+5. **BREAK on the console while running:** the startup installs debug callouts incl. `break_detect` (emu/m1-notes/sh7785-callouts.md §1.4). syspage shows `kdebug info:8abb3708 callback:00000000` (private/captures/syspage-20261217/syspage.txt:7) — null callback suggests no kernel debugger is active, so a BREAK most likely does nothing. INFERRED/UNTESTED; avoid sending BREAK anyway.
 6. **Mis-identifying the trace:** shorting a JTAG/H-UDI line (TRST/TMS/TCK, or the NMI/reset lines on the same edge connector) to GND can halt or reset the CPU. Identify TX by measurement (below) before attaching RX.
 7. **Login session:** typing at the login prompt is EPHEMERAL. Everything done from the shell then follows CLAUDE.md like telnet (same root account; the console is not a way around the rules). Console output is shared with procnto/slogger/starter stdout (`-vvv`), so expect noise.
 

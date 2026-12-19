@@ -1,4 +1,4 @@
-dumps/lib-20261215/lib/libecpp-ne.so.4: 537 named symbols, 537 shown
+private/dumps/lib-20261215/lib/libecpp-ne.so.4: 537 named symbols, 537 shown
   0x00000000 OBJ  UND  _Ctype
   0x0001b1b4 OBJ   _DYNAMIC
   0x0001b288 OBJ   _GLOBAL_OFFSET_TABLE_

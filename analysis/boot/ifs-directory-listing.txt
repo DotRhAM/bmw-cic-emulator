@@ -699,4 +699,4 @@ Decompressed 4810397 bytes-> 10923608 bytes
   4ab5893      389  usr/lib/terminfo/v/vt52
 
  ********** Continue search at: 4ab5c20
-Nothing left to extract from /Users/isaacrivas10/Personal/bmw/dumps/flash-20261215/fs0p2.img
+Nothing left to extract from /Users/isaacrivas10/Personal/bmw/private/dumps/flash-20261215/fs0p2.img

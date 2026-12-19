@@ -46,7 +46,7 @@ out/build-doom.sh      cross build (same docker image / SDK / link-only stubs as
 
 The doomgeneric tree itself is **not** in this repository. `out/build-doom.sh` mounts it read-only
 from `$TMPDIR/opencode/doomgeneric/doomgeneric`; the WAD is read from
-`tools/BMWDoom_0.2/doom2.wad` and is never copied into any build artifact.
+`third_party/BMWDoom_0.2/doom2.wad` and is never copied into any build artifact.
 
 ## 3. `DG_*` mapping
 
@@ -108,7 +108,7 @@ INFERRED to PROVEN.
 
 ## 5. Input mapping
 
-Framing is the one proven in `docs/CH4-WIRE-FORMAT.md` / `docs/FINDINGS.md` §0.4.8 and implemented
+Framing is the one proven in `docs/CH4-WIRE-FORMAT.md` / `private/FINDINGS.md` §0.4.8 and implemented
 in `out/gfx/p_ch4_main.c`: `[seq][cnt] L | 01 02 | srcF srcI | FktId(BE16) | fblk | 00 plen | 06 00
 | payload | FA DE`, `L = plen + 11`, `plen` at body offset 9, prologue present only on the first
 message of a read. The decoder validates `L == plen+11`, `FktId ≤ 0xFFF` and the `FA DE` trailer,
@@ -245,4 +245,4 @@ scaler against an independent reference (614 400 pixels) and the decoder against
 captures; ran the full engine headlessly with the real WAD and drove it from CH4 bytes into MAP01.
 
 **Not done (by instruction):** no device contact, no deployment, no `git` commits, no writes to
-`dumps/`, `certs/`, `_dl/`, or any existing probe, backend or build script.
+`private/dumps/`, `certs/`, `third_party/downloads/`, or any existing probe, backend or build script.

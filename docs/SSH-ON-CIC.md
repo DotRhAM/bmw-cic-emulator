@@ -1,7 +1,7 @@
 # SSH on the CIC — can we run `sshd` from the AA port instead of telnet?
 
 **Date:** 2026-12-16   **Status:** reference (assessment; no build run, no unit contact)
-**Scope:** in — whether `tools/qnx632-openssh` builds against `_dl/qnx632-sdk`, what ships, how entropy and config work on our unit, the risk list and rollback. Out — actually building or installing anything, boot persistence (forbidden), and the Wi-Fi/`en5` path the port's author used.
+**Scope:** in — whether `third_party/qnx632-openssh` builds against `third_party/downloads/qnx632-sdk`, what ships, how entropy and config work on our unit, the risk list and rollback. Out — actually building or installing anything, boot persistence (forbidden), and the Wi-Fi/`en5` path the port's author used.
 
 **TL;DR**
 - **Yes, and the SDK is sufficient** — but not on this Mac: the SDK's compilers are 32-bit **Linux** ELF, so the build must run in the existing `bmw-cic-sh4-sdk:qnx632` i386 container. Our SDK tree is the output of the same `extract_qnx632.py` on the same verified JAR, so the build should reproduce their binaries bit-for-bit; that is checkable before upload (`cksum`).
@@ -24,11 +24,11 @@ The cost is real but bounded: one build (~5–10 min in the container), one 3 Mi
 
 | Fact | Label | Source |
 |---|---|---|
-| `tools/qnx632-openssh` is a QNX 6.3.2/SHLE port of OpenSSH 10.6p1, built and run on one MMI unit since 2026-10-18 | PROVEN-STATIC | `tools/qnx632-openssh/README.md` §Status |
-| Its `work/dist/openssh-10.6p1-qnx632-shle.tar.gz` is **absent** — it must be built | PROVEN-STATIC | `ls tools/qnx632-openssh/work` → no such directory |
+| `third_party/qnx632-openssh` is a QNX 6.3.2/SHLE port of OpenSSH 10.6p1, built and run on one MMI unit since 2026-10-18 | PROVEN-STATIC | `third_party/qnx632-openssh/README.md` §Status |
+| Its `work/dist/openssh-10.6p1-qnx632-shle.tar.gz` is **absent** — it must be built | PROVEN-STATIC | `ls third_party/qnx632-openssh/work` → no such directory |
 | Their source media is `6.3.2-linux-200709062316.iso`, JAR SHA-256 `9b0de184…45c3efa0` | PROVEN-STATIC | `docs/build.md` §Reproduce the build |
-| Our `_dl/6.3.2-linux-200709062316.iso` is that same 554,074,112 B image and our `_dl/qnx632-sdk` was produced from it **with this same script** | PROVEN-STATIC | `FINDINGS.md` line 38–39; `ls -la _dl/` |
-| The JAR itself is **not** on disk — only the ISO. Re-extraction would need the JAR pulled out of the ISO first | PROVEN-STATIC | `ls _dl/` → `.iso`, `qnx632-sdk` |
+| Our `third_party/downloads/6.3.2-linux-200709062316.iso` is that same 554,074,112 B image and our `third_party/downloads/qnx632-sdk` was produced from it **with this same script** | PROVEN-STATIC | `FINDINGS.md` line 38–39; `ls -la third_party/downloads/` |
+| The JAR itself is **not** on disk — only the ISO. Re-extraction would need the JAR pulled out of the ISO first | PROVEN-STATIC | `ls third_party/downloads/` → `.iso`, `qnx632-sdk` |
 | Binaries link only `libc.so.2` / `libsocket.so.2`; `--without-openssl`, Ed25519/Curve25519/ChaCha20 only — **no RSA/ECDSA/AES** | PROVEN-STATIC | `docs/build.md` §Package |
 | A working cross-build harness for our SDK already exists and has run on this Mac | PROVEN-HW (local) | `out/build.sh`, `out/Dockerfile`, `out/elfcheck.txt` (2026-12-15); image `bmw-cic-sh4-sdk:qnx632` is present, Docker 29.5.3 up |
 
@@ -58,15 +58,15 @@ The cost is real but bounded: one build (~5–10 min in the container), one 3 Mi
 PROVEN-HW (local): the SDK's `sh-unknown-nto-qnx6.3.0-gcc` is a 32-bit Linux ELF and this Mac returns `exec format error` for it (`host/linux/x86/usr/bin/sh-unknown-nto-qnx6.3.0-gcc -v`). So on this machine:
 
 - the **only** supported host is the existing i386 container (`out/Dockerfile`, image `bmw-cic-sh4-sdk:qnx632`, `--platform linux/386`), plus `make patch python3`;
-- `_dl/qnx632-sdk` stays mounted **read-only at `/sdk`**; `setup-sdk.sh` stages it to `/opt/QNXsdk` inside the throwaway container (that is the `--prefix` the gcc driver was built with);
-- we do **not** need `_dl/…iso` or a re-extraction.
+- `third_party/downloads/qnx632-sdk` stays mounted **read-only at `/sdk`**; `setup-sdk.sh` stages it to `/opt/QNXsdk` inside the throwaway container (that is the `--prefix` the gcc driver was built with);
+- we do **not** need `third_party/downloads/…iso` or a re-extraction.
 
 ### 3.3 The gate that makes this low-risk
 
 Their seven binaries have recorded POSIX `cksum` **and byte counts** (`README.md`). If our build prints the same pairs for the four we ship, our binaries are byte-identical to the ones already proven on hardware:
 
 ```sh
-cd tools/qnx632-openssh/work/package/ssh
+cd third_party/qnx632-openssh/work/package/ssh
 cksum sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool
 # expect 3110266375 853096 / 4088295058 1188932 / 883102595 1160500 / 206563639 7632
 ```
@@ -74,15 +74,15 @@ cksum sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool
 Then, still offline, check every dynamic import resolves against **the unit's own** libraries (we hold them):
 
 ```sh
-python3 tools/qnx632-openssh/verify_elf.py \
-  --library dumps/live-ftp-20261215/proc/boot/libc.so.2 \
-  --library dumps/lib-20261215/lib/libsocket.so.2 \
+python3 third_party/qnx632-openssh/verify_elf.py \
+  --library private/dumps/live-ftp-20261215/proc/boot/libc.so.2 \
+  --library private/dumps/lib-20261215/lib/libsocket.so.2 \
   --output /tmp/elf-ssh.json \
   work/package/ssh/sbin/sshd work/package/ssh/libexec/sshd-session \
   work/package/ssh/libexec/sshd-auth work/package/ssh/bin/entropy-pool
 ```
 
-`dumps/lib-20261215/lib_listing.txt` shows `lib/libc.so.2` is a symlink to `/proc/boot/libc.so.2`; the file we hold is the real one. (`docs/build.md` §Reproduce note the captured IFS libc has no section headers — `verify_elf.py` reads dynamic tables and handles that.) **No unit contact is needed to reach "safe to upload".**
+`private/dumps/lib-20261215/lib_listing.txt` shows `lib/libc.so.2` is a symlink to `/proc/boot/libc.so.2`; the file we hold is the real one. (`docs/build.md` §Reproduce note the captured IFS libc has no section headers — `verify_elf.py` reads dynamic tables and handles that.) **No unit contact is needed to reach "safe to upload".**
 
 ## 4. What ships
 
@@ -130,7 +130,7 @@ Two suppliers exist. For a manual first session, take the simple one:
 
 `AuthorizedKeysFile` is checked by `StrictModes`' `safe_path()`, which walks **every** ancestor directory and rejects any that is group/other-writable. On our unit:
 
-- `/mnt` is `drwxrwxr-x` (0775) and `/mnt/hbuser` is likewise 0775 (PROVEN-STATIC: `dumps/CICDUMP-20261215-1321/info/mnt.txt`), so **an absolute key path fails StrictModes**;
+- `/mnt` is `drwxrwxr-x` (0775) and `/mnt/hbuser` is likewise 0775 (PROVEN-STATIC: `private/dumps/CICDUMP-20261215-1321/info/mnt.txt`), so **an absolute key path fails StrictModes**;
 - their `session-setup.sh` fixed that by also rewriting **root's home** to the payload directory in the passwd overlay (line 52), because the walk stops at the user's home.
 
 Rewriting root's home is a global change that also moves the FTP landing directory — our fallback transport. So we set `StrictModes no` instead. The residual risk is "a local non-root user appends a key to root's file"; this unit has no such user (passwd: `root, bin, daemon, mail, news, uucp, nobody, files`). **INFERRED, untested on our unit**; flipping back to their home-rewrite is one line if we ever want StrictModes.
@@ -217,13 +217,13 @@ Upload `/tmp/cic_host_ed25519` → `etc/ssh_host_ed25519_key` (mode 600), `/tmp/
 
 ```sh
 # 1. source (build.sh checks this hash and refuses otherwise)
-curl -fsSLo tools/qnx632-openssh/work/downloads/openssh-10.6p1.tar.gz \
+curl -fsSLo third_party/qnx632-openssh/work/downloads/openssh-10.6p1.tar.gz \
   https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p1.tar.gz
-shasum -a 256 tools/qnx632-openssh/work/downloads/openssh-10.6p1.tar.gz
+shasum -a 256 third_party/qnx632-openssh/work/downloads/openssh-10.6p1.tar.gz
 #   must be a9dc9565dffe8640f64d863cd29a32bc4a3dbdec0566a7fc44c5d6ee767d5f39
 
 # 2. extract on the Mac (container python3 is 3.9 and lacks tarfile filter="data")
-python3 -c "import tarfile;tarfile.open('tools/qnx632-openssh/work/downloads/openssh-10.6p1.tar.gz').extractall('tools/qnx632-openssh/work/work', filter='data')"
+python3 -c "import tarfile;tarfile.open('third_party/qnx632-openssh/work/downloads/openssh-10.6p1.tar.gz').extractall('third_party/qnx632-openssh/work/work', filter='data')"
 
 # 3. derived image with the host tools the base image lacks
 printf 'FROM bmw-cic-sh4-sdk:qnx632\nRUN apt-get update && apt-get install -y --no-install-recommends make patch python3 && rm -rf /var/lib/apt/lists/*\n' > /tmp/Dockerfile.ssh
@@ -231,7 +231,7 @@ docker build --platform linux/386 -t bmw-cic-sh4-sdk:ssh -f /tmp/Dockerfile.ssh 
 
 # 4. build OpenSSH (SDK read-only, work/ rw)
 docker run --rm --platform linux/386 \
-  -v "$PWD/_dl/qnx632-sdk:/sdk:ro" -v "$PWD/tools/qnx632-openssh:/p" \
+  -v "$PWD/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$PWD/third_party/qnx632-openssh:/p" \
   --entrypoint /bin/sh bmw-cic-sh4-sdk:ssh \
   -c 'setup-sdk.sh && sh /p/build.sh'
 
@@ -256,7 +256,7 @@ Upload is `curl -T` in **active** mode — `probes/connect.py ftp` is read-direc
 
 ```sh
 printf 'user = "%s:%s"\n' "$CIC_USER" "$CIC_PASS" > /tmp/ftp.rc && chmod 600 /tmp/ftp.rc
-SRC=tools/qnx632-openssh/work/package/ssh
+SRC=third_party/qnx632-openssh/work/package/ssh
 for f in sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool \
          etc/sshd_config etc/ssh_host_ed25519_key etc/authorized_keys; do
   curl -sS -K /tmp/ftp.rc --ftp-port "$(ipconfig getifaddr en8)" -T "$SRC/$f" \
@@ -370,7 +370,7 @@ This document creates a new domain, so it is a new document under `INDEX.md` (th
 
 | proposed ID | item | type | status |
 |---|---|---|---|
-| `A19` | Build the QNX OpenSSH dist against `_dl/qnx632-sdk` in the i386 container and confirm the four `cksum`/size pairs (§3.3) | code | OPEN — no unit contact |
+| `A19` | Build the QNX OpenSSH dist against `third_party/downloads/qnx632-sdk` in the i386 container and confirm the four `cksum`/size pairs (§3.3) | code | OPEN — no unit contact |
 | `A20` | Run `sshd` + `entropy-pool` manually on the unit, key-only, for one session (§8.3), then roll back (§10) | probe | CAR |
 | `B20` | Decide variant A (passwd overlay) vs B (`--with-privsep-user=nobody`) after A20 | design | OPEN — B recommended |
 | `F6` | `/mnt` and `/mnt/hbuser` are 0775, so absolute `AuthorizedKeysFile` paths fail `StrictModes`; we use `StrictModes no`. Correct the record if the home-rewrite is adopted instead | static | OPEN |
@@ -384,7 +384,7 @@ This document creates a new domain, so it is a new document under `INDEX.md` (th
 it runs on the car (§11 stands unchanged).
 
 **Scratch (`OPENSSH_WORK`):** `/private/var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/ssh-work`
-(logs in `logs/`, package in `package/ssh`, tarball in `dist/`). `dumps/` and `tools/` were read-only
+(logs in `logs/`, package in `package/ssh`, tarball in `dist/`). `private/dumps/` and `tools/` were read-only
 throughout; the only write into the repo is this section and `out/Dockerfile.ssh`.
 
 ### What actually ran
@@ -395,8 +395,8 @@ throughout; the only write into the repo is this section and `out/Dockerfile.ssh
 | Extraction | on the Mac, `.venv` Python **3.14.5** (`tarfile … filter="data"`), into `work/openssh-10.6p1` — so `build.sh`'s Python 3.9 branch is never taken | PROVEN-HW (local) |
 | Image | `bmw-cic-sh4-sdk:ssh` = `bmw-cic-sh4-sdk:qnx632` (i386 Debian bullseye) + `make patch python3`; image id `sha256:0b0eb298…032739` | PROVEN-HW (local) |
 | In-container tools | Python 3.9.2, GNU Make 4.3, GNU patch 2.7.6, tar/gzip/sha256sum/install/file; `sh-unknown-nto-qnx6.3.0-gcc (GCC) 3.3.5 (qnx-nto)` after `setup-sdk.sh` | PROVEN-HW (local) |
-| SDK | `_dl/qnx632-sdk` bind-mounted `/sdk:ro`, staged by `setup-sdk.sh` to `/opt/QNXsdk` (11 symlinks rewritten, `-B` bridges created) | PROVEN-HW (local) |
-| Build script | `$OPENSSH_WORK/build-nobody.sh` — a **copy** of `tools/qnx632-openssh/build.sh`; the file in `tools/` is untouched | PROVEN-HW (local) |
+| SDK | `third_party/downloads/qnx632-sdk` bind-mounted `/sdk:ro`, staged by `setup-sdk.sh` to `/opt/QNXsdk` (11 symlinks rewritten, `-B` bridges created) | PROVEN-HW (local) |
+| Build script | `$OPENSSH_WORK/build-nobody.sh` — a **copy** of `third_party/qnx632-openssh/build.sh`; the file in `tools/` is untouched | PROVEN-HW (local) |
 | Result | `sh /w/build-nobody.sh` exited 0; 11-line `logs/build.log`, no `error`/`fail` match; `logs/make.log` has 23 compiler warnings, none fatal | PROVEN-HW (local) |
 | Dist | `dist/openssh-10.6p1-qnx632-shle.tar.gz`, 2,100,245 B, sha256 `a2ba0b4e8c530b72af0c724345a79a22123ec346285447f34058bacde9cf04f4` | PROVEN-HW (local) |
 
@@ -404,8 +404,8 @@ Commands (paths shortened):
 
 ```sh
 docker build --platform linux/386 -t bmw-cic-sh4-sdk:ssh -f out/Dockerfile.ssh .
-docker run --rm --platform linux/386 -v "$PWD/_dl/qnx632-sdk:/sdk:ro" -v "$WORK:/w" \
-  -v "$PWD/tools/qnx632-openssh:/p:ro" -e OPENSSH_WORK=/w -e QNX_SDK_ROOT=/opt/QNXsdk -e JOBS=4 \
+docker run --rm --platform linux/386 -v "$PWD/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$WORK:/w" \
+  -v "$PWD/third_party/qnx632-openssh:/p:ro" -e OPENSSH_WORK=/w -e QNX_SDK_ROOT=/opt/QNXsdk -e JOBS=4 \
   --entrypoint /bin/sh bmw-cic-sh4-sdk:ssh -c 'setup-sdk.sh && sh /w/build-nobody.sh'
 ```
 
@@ -460,7 +460,7 @@ interpreter /usr/lib/ldqnx.so.2, stripped` (`file`, inside the i386 container), 
 | `bin/entropy-pool` | 7,632 | `206563639 7632` | `ff39fa8b8f1f228b…` | `libsocket.so.2`, `libc.so.2` |
 
 **No library outside `libc.so.2` / `libsocket.so.2`** — both live in `/lib` (PROVEN-STATIC,
-`dumps/lib-20261215/lib_listing.txt`). Nothing new has to exist on the unit.
+`private/dumps/lib-20261215/lib_listing.txt`). Nothing new has to exist on the unit.
 
 **Total: 3,210,704 B = 3.0616 MiB** vs the assessment's 3,210,160 B: **+544 B (+0.017 %)**, entirely
 explained by the 11-byte-longer prefix (and the longer privsep user name) embedded as string
@@ -486,13 +486,13 @@ toolchain. **PROVEN-HW (local); INFERRED** that a variant-A rebuild would reprod
 
 ### Link check against the unit's own libraries
 
-`tools/qnx632-openssh/verify_elf.py` (their checker, section-header tolerant) run against the four
+`third_party/qnx632-openssh/verify_elf.py` (their checker, section-header tolerant) run against the four
 artifacts and the library files we hold:
 
 ```sh
-./.venv/bin/python tools/qnx632-openssh/verify_elf.py \
-  --library dumps/CICDUMP-20261215-1321/files/proc_boot/boot/libc.so.2 \
-  --library dumps/lib-20261215/lib/libsocket.so.2 \
+./.venv/bin/python third_party/qnx632-openssh/verify_elf.py \
+  --library private/dumps/CICDUMP-20261215-1321/files/proc_boot/boot/libc.so.2 \
+  --library private/dumps/lib-20261215/lib/libsocket.so.2 \
   --output /tmp/elf-ssh-nobody.json sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool
 ```
 
@@ -500,9 +500,9 @@ artifacts and the library files we hold:
 exported by **the unit's** `libc.so.2` (421,888 B) and `libsocket.so.2` (139,264 B). **PROVEN-HW
 (local, static).**
 
-**Correction to §3.3:** the library path printed there, `dumps/live-ftp-20261215/proc/boot/libc.so.2`,
+**Correction to §3.3:** the library path printed there, `private/dumps/live-ftp-20261215/proc/boot/libc.so.2`,
 is a **0-byte file** — that FTP capture failed for `proc/boot` (the whole directory is 0 B entries).
-The usable copy is `dumps/CICDUMP-20261215-1321/files/proc_boot/boot/libc.so.2`; use it.
+The usable copy is `private/dumps/CICDUMP-20261215-1321/files/proc_boot/boot/libc.so.2`; use it.
 
 ### What deviates from this document's earlier assumptions
 
@@ -536,7 +536,7 @@ clears it. **Nothing here is proven on hardware.**
 
 **Status: UNTESTED.** Nothing in this section has run on the car. Every command here came out of the
 static evidence below plus source-level reading of the build tree; the first execution is the test.
-**Stage labels:** PROVEN-STATIC (from `dumps/`, the build tree, or the port's source) · INFERRED ·
+**Stage labels:** PROVEN-STATIC (from `private/dumps/`, the build tree, or the port's source) · INFERRED ·
 UNTESTED (needs the car).
 
 **Gate:** do not run any display probe, `pidin memory` budget check or payload experiment until
@@ -584,7 +584,7 @@ the matching public key without prompting — i.e. the empty passphrase took. No
 | C3 | **`entropy-pool` takes exactly ONE argument in this build.** §5's `<file> [port]` form is the `-DENTROPY_POOL_TESTING` variant; ours is compiled without it, so a second argument prints `Usage: entropy-pool PRIVATE_RAM_POOL_FILE (run as root)` and exits 1. The port is a compile-time 708 | `src/entropy-pool.c:77-80`, `build.sh:69` | PROVEN-STATIC |
 | C4 | **`entropy-pool` prints a positive readiness line**: `EGD ready at 127.0.0.1:708; 1048576 one-use bytes`. §8.3's "readiness is the absence of an error" is wrong and slower to check | `src/entropy-pool.c:138` | PROVEN-STATIC |
 | C5 | **The pool must be mode `& 077 == 0` (i.e. 0600) and `st_nlink == 1`**, owned by root, 256 B – 16 MiB, or the helper refuses it. FTP STOR creates it 0666 → **`chmod 600` is mandatory before the helper runs** | `src/entropy-pool.c:88-91` | PROVEN-STATIC |
-| C6 | **`chmod`/`df`/`netstat`/`cmp`/`tar`/`grep` are not in `/bin` or `/usr/bin`** — they live in `/mnt/EFS_RO/opt/bin`; `ls`/`ln`/`sleep` are in `/mnt/EFS_RO/bin`. Use absolute paths | `dumps/live-ftp-20261215/mnt/EFS_RO/{bin,opt/bin}` | PROVEN-STATIC |
+| C6 | **`chmod`/`df`/`netstat`/`cmp`/`tar`/`grep` are not in `/bin` or `/usr/bin`** — they live in `/mnt/EFS_RO/opt/bin`; `ls`/`ln`/`sleep` are in `/mnt/EFS_RO/bin`. Use absolute paths | `private/dumps/live-ftp-20261215/mnt/EFS_RO/{bin,opt/bin}` | PROVEN-STATIC |
 | C7 | **There is no hash tool on the unit at all** — no `cksum`, `sha256sum`, `md5sum` in `/bin`, `/usr/bin`, `/sbin`, `/mnt/EFS_RO/bin`, `/mnt/EFS_RO/usr/bin` or `/mnt/EFS_RO/opt/bin` (only data files end in `.md5`). sha256 is therefore computed **on the Mac after a read-back**, not on the unit | same tree listing; `md5` absent everywhere | PROVEN-STATIC |
 | C8 | **`sshd -t` does cover more than §11 claims**: config parse **and** host-key load **and** the privsep-directory existence/ownership/mode check (`sshd.c:1762-1777`) all run *before* `if (test_flag) exit(0)`. It does **not** exec `sshd-session` (that check is after the test exit, `sshd.c:1811-1814`) and never drops privileges | build tree `sshd.c` | PROVEN-STATIC |
 

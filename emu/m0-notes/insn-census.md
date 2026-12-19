@@ -4,7 +4,7 @@ Scratch dir: `$TMPDIR/opencode/m0-insn/` (= /var/folders/q5/zpjslcs961g5h9s4h9xw
 Evidence labels: **proven** = reproduced from tool output here; **inferred** = follows from evidence; **untested** = believed, not verified.
 
 ## Method (proven)
-- Only read-only access to dumps/ and analysis/. Executable PT_LOAD segment of each ELF was sliced on the Mac (`prep.py`) into `slices/<name>.bin` (+ `.meta` VA, `.ranges` = merged dynsym FUNC ranges).
+- Only read-only access to private/dumps/ and analysis/. Executable PT_LOAD segment of each ELF was sliced on the Mac (`prep.py`) into `slices/<name>.bin` (+ `.meta` VA, `.ranges` = merged dynsym FUNC ranges).
 - Disassembler: GNU objdump 2.40 (Debian `binutils-sh4-linux-gnu`) in the pre-existing `sh4n` container (debian:bookworm, x86_64), `-D -b binary -m sh4a -EL --adjust-vma=<VA>`. I copied slices into the container's /tmp/m0 only (no repo writes, no mounts of the repo, no car access).
 - The project's QNX objdump (2.12.1qnx-nto) is too old for SH-4A (movli/movco/movua/synco/fsrra/fsca render as `.word`); not used for counts. Verified 2.40 decodes movli.l, movco.l, synco, icbi, fsca, fipr, fschg with a hand-built test vector.
 - Scripts: `an.pl` (histogram + flagged), `pair.pl` (LL/SC pairing), `sig.pl` (syscall-stub signature), `ctx.pl`, `symlook.py` (dynsym name lookup). Histograms: `histograms/<name>.txt` (all mnemonics: full, in-dynsym-FUNC), `histograms/<name>.flags.txt` (flagged insns, ldc/stc by control register, trapa immediates with examples), `histograms/<name>.tsv`.
@@ -53,4 +53,4 @@ See `table_sh4a.md` (full table, all 13 binaries). Condensed conclusions follow.
 - HmiMain has no section headers and is OTF-instrumented; only 9.6% of its slots lie in symbol ranges, and even those include literal pools. Counts for rare opcodes there are not reliable. Recursive-descent from entry (0x081f3a40) was **not** done; would give a sharper answer.
 - dynsym FUNC ranges only cover exported functions; internal static libc functions (e.g. most kernel-like routines) are unsymbolised, so "sym=0" does not mean "not code".
 - "clean" is a heuristic, not proof.
-- libc.so.2 analysed is the proc_boot copy (421,888 B, 0x63588 text); the userland libc in dumps/lib-20261215 was not separately analysed.
+- libc.so.2 analysed is the proc_boot copy (421,888 B, 0x63588 text); the userland libc in private/dumps/lib-20261215 was not separately analysed.

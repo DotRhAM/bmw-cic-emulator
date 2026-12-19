@@ -32,7 +32,7 @@ C('no state-changing call imported (write/devctl/ioctl/mmap/send/unlink/kill/spa
 rel = os.path.join(B, 'p_mirror.relplt')
 if not os.path.exists(rel):
     r = subprocess.run(['docker', 'run', '--rm', '--platform', 'linux/386', '--entrypoint', 'sh', '-v', B + ':/w',
-                        '-v', os.path.join(ROOT, '_dl/qnx632-sdk') + ':/sdk:ro', 'bmw-cic-sh4-sdk:qnx632', '-c',
+                        '-v', os.path.join(ROOT, 'third_party/downloads/qnx632-sdk') + ':/sdk:ro', 'bmw-cic-sh4-sdk:qnx632', '-c',
                         'sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1; export PATH="$QNX_HOST/usr/bin:$PATH"; sh-unknown-nto-qnx6.3.0-readelf -r /w/p_mirror'],
                        capture_output=True, text=True)
     open(rel, 'w').write(r.stdout)

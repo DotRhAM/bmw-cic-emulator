@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SUPERSEDED (2026-12-16) -- prefer `scp`/`ssh`; this is fallback only.
 
-sshd is proven working on the unit (docs/FINDINGS.md §0.3), so file upload is
+sshd is proven working on the unit (private/FINDINGS.md §0.3), so file upload is
 `scp -i <key> <local> root@169.254.199.99:<remote>` from `probes/connect.py`'s
 key, or `ssh ... '/bin/cat > <remote>' < file`. This FTP uploader is kept only
 for the case where **sshd is not running** on the unit -- it needs the telnet/FTP

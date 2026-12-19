@@ -22,10 +22,10 @@ Labels: **proven** = run or file named here; **inferred**; **untested**. Nothing
 | car tap | `emu/mirror/p_mirror.c` → `build/p_mirror` (SH4, 12,163 B) | `open(O_RDONLY\|O_NONBLOCK)` on ch4 and ch2. Each `read()` becomes one line `PMIR R <ch> <sec.usec> <n> <hex>`. Optionally receives `:7331` on loopback (`PMIR T`). 5 s keep-alive, `-s` cap. Static audit: `emu/mirror/audit_p_mirror.py` |
 | bridge | `emu/mirror/mirror.py` | sources: `CarPipe` (ssh stdout, stdin /dev/null), `TraceTcp` (`RxSocket`: no send method), `Replay` (session / :7331 log / p_ch4 dump, original timing, time windows). `Model` keeps the latest status per (FBlock, Inst, FktID) and translates controller events. `Feeder` is the host end of the pipe and only writes toward the emulator. `Recorder` writes the session file. `report()` writes the report |
 | guest end | `emu/mirror/mirror-rx.c` (cic-hostpipe at 0x06400000, QEMU patch 0024) | line `M cmd` is appended to fake-mtp's `-i` file. Line `C hex` is appended to fake-ch4's `-I` file as `raw hex`. One `write()` per line. It never transmits |
-| fake-mtp (additive) | `emu/fakes/mtp/fake-mtp.c` | inject commands `mst FB INST FKT OP HEX` (store if Status, then queue to HmiMain), `mss FB INST FKT HEX` (store only), and `mdump`. HmiMain's Get or Notification.Set of a stored function that has no `stat` rule is answered from the store. A stored value also replaces a matching `stat` rule payload. FBlock E5 is never stored |
-| fake-ch4 (additive) | `emu/fakes/ch4/fake-ch4.c` | inject command `raw HEX`: one car read() becomes one delivery group, unchanged. Also `rawstat` |
-| image | `emu/mirror/mk-mirror-spec.py` → `emu/ifs/cic-mirror.json` → `emu/ifs/out/cic-mirror.ifs` | `cic.json` plus `usr/bin/mirror-rx` and `usr/bin/p_mirror` |
-| runner | `emu/run/cic-play.py --mirror car\|SRC,..`, `--test mirror` (`emu/mirror/mirrortest.py`) | adds the pipe chardev and types `CH4OPTS="-I /dev/shmem/ch4inj"; mirror-rx &` before `cic.sh`. After `nm_bootstrap` it calls `Session.live()`, and again after an emulated IOC reset |
+| fake-mtp (additive) | `emulator/guest/fakes/mtp/fake-mtp.c` | inject commands `mst FB INST FKT OP HEX` (store if Status, then queue to HmiMain), `mss FB INST FKT HEX` (store only), and `mdump`. HmiMain's Get or Notification.Set of a stored function that has no `stat` rule is answered from the store. A stored value also replaces a matching `stat` rule payload. FBlock E5 is never stored |
+| fake-ch4 (additive) | `emulator/guest/fakes/ch4/fake-ch4.c` | inject command `raw HEX`: one car read() becomes one delivery group, unchanged. Also `rawstat` |
+| image | `emulator/image/mk-mirror-spec.py` → `var/images/specs/cic-mirror.json` → `emu/ifs/out/cic-mirror.ifs` | `cic.json` plus `usr/bin/mirror-rx` and `usr/bin/p_mirror` |
+| runner | `emulator/runner/cic-play.py --mirror car\|SRC,..`, `--test mirror` (`emu/mirror/mirrortest.py`) | adds the pipe chardev and types `CH4OPTS="-I /dev/shmem/ch4inj"; mirror-rx &` before `cic.sh`. After `nm_bootstrap` it calls `Session.live()`, and again after an emulated IOC reset |
 
 **Timing model.** Before the emulated HMI is up, car statuses are only *stored* (`mss`). fake-mtp reads them from its inject file
 before HmiMain starts, so the first notification registrations can already be answered with car values. At `live()` the latest value
@@ -57,7 +57,7 @@ function in the recording. The replay clock starts at `live()`.
 ## 3. Which fake values real data replaces
 
 The report (`mirror.py report`, the end of `cic-play --mirror`, and `--test mirror`) compares every fake value with the session.
-The fake values are the startup queue (`emu/carfs/hmi/mtp-queue.txt`), the `stat` rules (`emu/m4/etc/cic-most.txt`), nm_bootstrap,
+The fake values are the startup queue (`firmware/local/f13-us/carfs/hmi/mtp-queue.txt`), the `stat` rules (`emulator/guest/fakes/mtp/rules/cic-most.txt`), nm_bootstrap,
 and the controller model. Each value is marked **REPLACED**, **confirmed** or **no car value in this session**.
 
 With the recorded test session (`--test mirror`: 60 s of `cic7331-idle.log` + 4 detents of `cic7331-km.log`; proven, run MR2, §6),
@@ -113,7 +113,7 @@ phone): keep them local, like `private/captures/`.
 | `mirror.py car --car-cmd <stand-in>` (p_mirror records synthesised from `tests/ch4` + `knob-rot.log`) | records parsed (176 ch4, 1 ch2, 56 trace lines); the session file re-reports identically (`mirror.py report`) | proven (offline) |
 | the trace server starts lines with CR (`\r[E5:01=>HMI ...]\n`, `private/captures/knob-rot.log`) | the bridge strips CR before recording (it broke session replay before the fix) | proven |
 | `cic-play.py --test accept --ifs emu/ifs/out/cic-mirror.ifs --tag MA1` (**no `--mirror`**; new fake-mtp/fake-ch4 + the cic-play edits) | **8/8** (rotate one row, Radio opens, BACK 0 px outside the title band, Doom over the HMI and back, HmiMain alive) | proven |
-| `m5-run.py --ifs emu/ifs/out/m4v-mirrorm5.ifs --guest 'ksh /etc/m4v.sh' --settle 8 --back-cmd 'key 2'` (m4v image rebuilt with the new fakes, `emu/m4v/mkimg.sh mirrorm5 emu/m4v/coding-nphb`) | **4/4** | proven |
+| `m5-run.py --ifs emu/ifs/out/m4v-mirrorm5.ifs --guest 'ksh /etc/m4v.sh' --settle 8 --back-cmd 'key 2'` (m4v image rebuilt with the new fakes, `emulator/image/mkimg-m4v.sh mirrorm5 emu/m4v/coding-nphb`) | **4/4** | proven |
 
 **Untested:** anything on the car; the windowed `cic-play.py --mirror` manual path (it uses the same `Session` and boot hooks as
 `--test mirror`, plus one `live()` call after `nm_bootstrap`); `--mirror-trace mac`; behaviour of the live `:7331` with a second
@@ -123,9 +123,9 @@ recordings, so the ch2 correlation list only exercises the mechanism.
 ## 7. Files
 
 New: `emu/mirror/{p_mirror.c, mirror-rx.c, mirror.py, mirrortest.py, audit_p_mirror.py, mk-mirror-spec.py, build.sh}`, `emu/mirror/build/*`,
-`emu/ifs/cic-mirror.json`, `emu/ifs/out/cic-mirror.ifs`, `emu/ifs/m4v-mirrorm5.json`, `emu/ifs/out/m4v-mirrorm5.ifs`, `tests/test_mirror.py`,
+`var/images/specs/cic-mirror.json`, `emu/ifs/out/cic-mirror.ifs`, `emu/ifs/m4v-mirrorm5.json`, `emu/ifs/out/m4v-mirrorm5.ifs`, `tests/test_mirror.py`,
 `emu/mirror-notes/{mirror.md, live-runbook.md}`.
-Shared, additive: `emu/fakes/mtp/fake-mtp.c` (mirror store block + `mst/mss/mdump` + `mirror_in`; `rules_in` now runs under the
-store mutex; inject line buffer 512 → 2048), `emu/fakes/ch4/fake-ch4.c` (`raw`/`rawstat` inject commands; inject line buffer 256 → 8192),
-`emu/run/cic-play.py` (`--mirror*` options, `--test mirror`, `_mirror()/mirror_session()/_mirror_manual()`, one guarded line in
-`boot_cic`, one in `ioc_reset`, one in `_run_manual`; docstring). Both fakes rebuilt in `emu/fakes/*/build/`. `cic.ifs` was **not** rebuilt.
+Shared, additive: `emulator/guest/fakes/mtp/fake-mtp.c` (mirror store block + `mst/mss/mdump` + `mirror_in`; `rules_in` now runs under the
+store mutex; inject line buffer 512 → 2048), `emulator/guest/fakes/ch4/fake-ch4.c` (`raw`/`rawstat` inject commands; inject line buffer 256 → 8192),
+`emulator/runner/cic-play.py` (`--mirror*` options, `--test mirror`, `_mirror()/mirror_session()/_mirror_manual()`, one guarded line in
+`boot_cic`, one in `ioc_reset`, one in `_run_manual`; docstring). Both fakes rebuilt in `emulator/guest/fakes/*/build/`. `cic.ifs` was **not** rebuilt.

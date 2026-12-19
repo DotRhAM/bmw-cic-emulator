@@ -1,7 +1,7 @@
 #!/bin/sh
 # emu/app/mkimg.sh -> var/images/cic-app.ifs : the cic-play image (ifs/mk-cic-spec.py) with SYNTHETIC coding us-best + REMOTE_HMI=-
 # (plugins allowed, as every plugin/AA run), Plugins/APS (handoff shim), /usr/bin/napp + /usr/bin/appd.  Guest script: the
-# unchanged /etc/cic.sh.  Boot/test with emu/run/app-play.py.  Prerequisite: ./build.sh.
+# unchanged /etc/cic.sh.  Boot/test with emulator/runner/app-play.py.  Prerequisite: ./build.sh.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../../emulator/paths.sh"
 C=$HERE/build/coding-cicapp; rm -rf "$C"

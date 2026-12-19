@@ -5,7 +5,7 @@ Emulator only; the car was not touched. Car evidence = `private/captures/cic7331
 QEMU patch: `emu/patches/0028-tmu-lost-underflow-replay-and-submillisecond-main-loop-wait.patch`.
 
 ## 1. Method (no screendump polling)
-Scratch image `t1/t2/t3.ifs` = `emu/ifs/m4v-m5.json` with instrumented copies of fake-mtp, fake-otf and the display driver whose
+Scratch image `t1/t2/t3.ifs` = `var/images/specs/m4v-m5.json` with instrumented copies of fake-mtp, fake-otf and the display driver whose
 log lines carry `ClockCycles()` in ms (TMU1 count; QEMU derives it from the virtual clock; it matched host time to 0.1 % over
 9 s intervals, proven), plus two probes: `gclk` (tick clock `CLOCK_MONOTONIC` against ClockCycles every 250 ms) and `gidle`
 (priority-1 spinner: guest busy share per 50 ms). Runner `resp-run.py`: boot, bootstrap, input stages 9 s apart, one screendump
@@ -75,7 +75,7 @@ status -> `enableScreen`, second C30 config, acknowledged +20 ms. Total ~0.2 s o
 runner: cic-play slept 2 + 20 + 2 + 2 + 25 s between and after the four telegrams and typed them at 30 ms per character (~11 s),
 after a 3 s screendump poll and a 4 s sleep: **~65-70 s from the menu being visible to the first usable key**.
 (The M5 note "C30 is sent ~14 s after activation" no longer holds: +95 ms in r2/r4.)
-Change (`emu/run/cic-play.py` `nm_prepare` / `nm_bootstrap` / `wait_menu`): the same four telegrams in the same order are stored in
+Change (`emulator/runner/cic-play.py` `nm_prepare` / `nm_bootstrap` / `wait_menu`): the same four telegrams in the same order are stored in
 the guest while the menu loads and released by one short console line; fake-mtp's `wait 300` inject command spaces them. Proven
 with the scratch runner (`--fastboot`, r4): bootstrap complete 0.9 s after the line, first rotate 5.7 s later accepted (frame +88 ms).
 Car comparison: no capture covers a boot; in the running car a notification registration is answered with a status after a
@@ -108,7 +108,7 @@ All proven, one run each unless noted, artefacts `$TMPDIR/opencode/resp/acc/` (`
 - M1 `m1-loop.py 2`: 2/2 clean. M2 `m2-console.py` + `m2-compare.py`: RESULT PASS.
 - `cic-play.py --aa --test aa`: NOT run. `adb forward --list` shows tcp:5277, but the user's own `cic-play --aa` session was running
   against the same phone the whole time; a second head-unit client would have disturbed it.
-- After the fake-mtp change (section 5; `emu/fakes/mtp/build/fake-mtp` rebuilt, `emu/ifs/out/cic.ifs` and `m4v-m5.ifs` rebuilt from the
+- After the fake-mtp change (section 5; `emulator/guest/fakes/mtp/build/fake-mtp` rebuilt, `emu/ifs/out/cic.ifs` and `m4v-m5.ifs` rebuilt from the
   unchanged `cic.json` / `m4v-m5.json`): m5 4/4 again, four frames byte-identical, t_menu 12.2 / t_rot 1.03 / t_press 2.25 /
   t_back 1.86 s; `cic-play --test accept` 8/8 again. `cic-aa.ifs` and `m4v-best.ifs` were NOT rebuilt (still the 50 ms poll).
 - Scratch run r5 (0028 + 10 ms poll, bootstrap in one line, first rotate 2.5 s after it): rotate -> frame 28-65 ms; Radio open first

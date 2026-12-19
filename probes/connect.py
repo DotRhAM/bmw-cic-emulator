@@ -251,7 +251,7 @@ FLASH_TOOLS = {"flashit", "devf-generic", "mkqnx6fs", "chkqnx6fs", "chkfsys",
 KILL_TOOLS = {"slay", "kill", "killall", "pkill"}
 PROC_GUARDED = re.compile(r"(?i)cichigh|procnto|hmimain|srv-starter")
 # H7 devices (/dev/eeprom = coding store, /dev/nvram, /dev/sysregs) are write-refused like block devices: the emulator's
-# negative guard test (emu/unit/negtest.py, 2026-12-19) showed they passed with --allow-write.  fs<hex>: devf array names
+# negative guard test (emulator/runner/negtest.py, 2026-12-19) showed they passed with --allow-write.  fs<hex>: devf array names
 # above 9 (the emulator's /dev/fsA*).
 RAW_DEV = re.compile(r"^/dev/(fs[0-9a-fA-F]|hd\d|cd\d|sd\d|ram\d|umass\d|eeprom|nvram|sysregs)")
 FLASH_DEV = re.compile(r"^/dev/fs0")

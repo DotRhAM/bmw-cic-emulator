@@ -1,7 +1,7 @@
 # cic-play: the whole CIC in a window (2026-12-18, units 2026-12-19)
 
 `cd emu/run && ./cic-play.py` boots **the emulated car unit `car`** (profile `f13-us`, image `var/images/cic.ifs`, built by
-`sh emu/unit/mkimg.sh`; details `emu/unit-notes/unit.md`): the car's flash file systems (EFS_RO read-only at boot,
+`sh emulator/image/mkimg-unit.sh`; details `emu/unit-notes/unit.md`): the car's flash file systems (EFS_RO read-only at boot,
 HBpersistence, equalizing, logistics) from byte copies of the dumps, a persistent qnx6 HDD with the car's mounts, and the car's
 network (netinit.sh, inetd: ftp + telnet; ssh once the installer is on the unit). Its state (flash, HDD, settings) lives in
 `var/units/car/` and survives quitting. It opens ONE QEMU window (type into it), prints the unit's forwarded ports
@@ -16,7 +16,7 @@ the running HMI; Backspace quits Doom.
 | `--netdelay S` | network comes up S s after the HMI launch (default 45; the car: ~24 s after HMIReady) |
 | `--snapshot auto\|off\|refresh` | boot snapshots (`emu/play-notes/snapshots.md`): auto = start from the HMI-ready snapshot of this exact configuration when one is valid, else cold boot and save one; off = always cold; refresh = cold boot and save again |
 
-**Control socket** (on by default, windowed and headless): `python3 emu/run/cic-ctl.py [--unit NAME] CMD` with `key NAME..`
+**Control socket** (on by default, windowed and headless): `python3 emulator/runner/cic-ctl.py [--unit NAME] CMD` with `key NAME..`
 (keybridge names), `hold NAME SECS`, `rot N`, `shot NAME` (png path), `wait-quiet`, `sh CMD` (guest shell, output back),
 `mtplog [N]`, `inj LINE`, `status` (json), `reset` (IOC reset), `quit`, `replay FILE` (client side). Replaces `m5-run.py
 --interactive` and `m5-input.py` (removed).
@@ -46,12 +46,12 @@ Acceptance: `./cic-play.py --test accept` (see result section below).
   boots (it says why). Reboots that are a test's subject (watchdog reset, settings restart, rehearsal resets) are real boots.
 - Every run with snapshots on prints `[snapshot] restore|create|cold: why`, a health line at HMI-ready (console + guest timer,
   host pipes connected) and, at the end, heartbeats answered / watchdog failures / IOC resets since HMI-ready.
-- `python3 emu/run/suite.py` runs the whole non-phone suite that way (boot tests first, then up to 4 tests at a time).
+- `python3 emulator/runner/suite.py` runs the whole non-phone suite that way (boot tests first, then up to 4 tests at a time).
 
 ## HMI fidelity (2026-12-18, emu/m4-notes/hmi-fidelity.md)
 - Renderer breaking after Navigation / a few screens (yellow bars, stuck frames): the driver's VRAM bump allocator never reused freed
-  surfaces; now a free-list allocator (emu/m3/devg-qsm501.c). `./cic-play.py --test nav` checks it.
-- Settings > Control display > Brightness now sticks (fake-mtp answers the CID monitor, emu/m4/etc/cic-most.txt) and survives a
+  surfaces; now a free-list allocator (emulator/guest/drivers/devg-qsm501.c). `./cic-play.py --test nav` checks it.
+- Settings > Control display > Brightness now sticks (fake-mtp answers the CID monitor, emulator/guest/fakes/mtp/rules/cic-most.txt) and survives a
   restart: saved in the unit (`var/units/<name>/mtp-state.txt`; `--fresh` = defaults). `./cic-play.py --test settings` checks it.
   Time/Date, Language/Units, Tone and Lighting still show no vehicle data (see the notes for why).
 
@@ -63,6 +63,6 @@ Acceptance: `./cic-play.py --test accept` (see result section below).
 - naad reads naa.conf at the first Open and before every new phone session; invalid values are logged (`NAAD ... CONF line N: ...`
   on the console) and replaced by the default.
 - Logs: with `logging = on`, `/mnt/hbuser/naa/logs/{cicaa,naad}.log` are copied to `<out>/naa-logs-<tag>/` (`--out`, default `var/runs/<test>/`) when the run ends
-  (F12 / Ctrl-C / `cic-ctl.py quit`); live: `python3 emu/run/cic-ctl.py sh cat /mnt/hbuser/naa/logs/cicaa.log`.
+  (F12 / Ctrl-C / `cic-ctl.py quit`); live: `python3 emulator/runner/cic-ctl.py sh cat /mnt/hbuser/naa/logs/cicaa.log`.
 - Tests: `--test naaconf` (no phone: staging, screen mode in the overlay placement, logging on/off, invalid values, keymap, a changed
   file taking effect at the next start), `--test naaroute` (no phone), `--test naa` (phone; runs with `logging = on`).

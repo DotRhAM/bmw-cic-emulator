@@ -1,5 +1,5 @@
 """emu/naa/naaconf.py -- host side of native AA's settings file (emu/naa/naa.conf, emu/naa-notes/native-aa-design.md "Configuration"),
-used by emu/run/cic-play.py:
+used by emulator/runner/cic-play.py:
 
   --naa-conf FILE   the active lines of FILE are typed into the guest (/dev/shmem/naa.conf.host) before /etc/cic-naa.sh runs; the
                     script writes /mnt/hbuser/naa/naa.conf = the image's commented default + those lines (the last value of a key wins)

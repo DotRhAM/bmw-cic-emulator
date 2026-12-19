@@ -6,18 +6,18 @@ Labels: **proven** = observed in a run log/screenshot here; **inferred**; **unte
 ## Answers
 - HmiMain is **not** needed (proven): io-display + the car's layermanager with the car's 8-layer cfg + Doom (it registers its own displayable) is enough. Boot to Doom launch ~10 s wall.
 - Frame rate (proven, `DOOM stats` in the console logs): `fps=35.0` (Doom's own 35 Hz cap, guest clock), cpu 20-22 %, engine 26 ms, scale 1.5 ms, present ~8 ms avg. The emulated SH-4 is not the bottleneck; the car number (UNKNOWN) is still the car's.
-- Colour problem and fix (proven): Doom writes layer pixels as RGBA words (`0xRRGGBBAA`, PROVEN-HW on the car, `dg_scale.c`). The emulator's SM501 driver reads layer surfaces as ARGB words, so the first screenshots were blue/red-swapped. Fix without touching shared files: a **copy** of the driver, `emu/doom/devg-qsm501-doom.c`, with option `rgbaword=1` (layer ARGB8888 surfaces are read as RGBA words; the zero-copy scan-out shortcut is skipped). Same issue as `emu/m4-notes/menu-composition.md` finding 3 (HMI textures), solved there per image; here a driver option because Doom is the only producer. `emu/m3/devg-qsm501.c` is untouched.
+- Colour problem and fix (proven): Doom writes layer pixels as RGBA words (`0xRRGGBBAA`, PROVEN-HW on the car, `dg_scale.c`). The emulator's SM501 driver reads layer surfaces as ARGB words, so the first screenshots were blue/red-swapped. Fix without touching shared files: a **copy** of the driver, `emu/doom/devg-qsm501-doom.c`, with option `rgbaword=1` (layer ARGB8888 surfaces are read as RGBA words; the zero-copy scan-out shortcut is skipped). Same issue as `emu/m4-notes/menu-composition.md` finding 3 (HMI textures), solved there per image; here a driver option because Doom is the only producer. `emulator/guest/drivers/devg-qsm501.c` is untouched.
 
 ## Files
 - `emu/ifs/mk-doom-spec.py` -> `emu/ifs/doom.json` -> `emu/ifs/out/doom.ifs` (18 MB): m4seed spec minus HmiMain/MTP/coding/flash tools, plus fake-ch4, `etc/doom.sh`, `usr/bin/doomgeneric_cic`, `usr/share/doom/doom2.wad`.
-- `emu/doom/` : `doomgeneric_cic` and `doom2.wad` (copied out of `out/` and `private/dumps/hdd-20261217/hbuser/tmp/`; local only, never commit). The image uses the single driver `emu/m3/build/devg-qsm501.so` and `emu/m4v/etc/qsm501.conf` (2026-12-18: the forked driver and `rgbaword=1` were removed; the single driver converts Doom's RGBA canvas per surface type, `m3-notes/host-compositor.md`).
+- `emu/doom/` : `doomgeneric_cic` and `doom2.wad` (copied out of `out/` and `private/dumps/hdd-20261217/hbuser/tmp/`; local only, never commit). The image uses the single driver `emulator/guest/drivers/build/devg-qsm501.so` and `emulator/guest/drivers/qsm501.conf` (2026-12-18: the forked driver and `rgbaword=1` were removed; the single driver converts Doom's RGBA canvas per surface type, `m3-notes/host-compositor.md`).
 - `emu/m4/etc/doom.sh`: guest script (slogger, io-display, layermanager, fake-ch4 in inject mode, Doom from `/dev/shmem/doom`). It never starts devf-ram and never touches `/dev/fs0p0`; the `/dev/fs0p0` guard line is kept anyway.
-- `emu/fakes/ch4/fake-ch4.c`: new `-I FILE` inject mode (see below). Replay mode unchanged.
-- `emu/run/doom-run.py`: one-command runner.
+- `emulator/guest/fakes/ch4/fake-ch4.c`: new `-I FILE` inject mode (see below). Replay mode unchanged.
+- `emulator/runner/doom-run.py`: one-command runner.
 
 ## Build and run
 ```
-(cd emu/fakes/ch4 && ./build.sh)            # only if fake-ch4.c changed
+(cd emulator/guest/fakes/ch4 && ./build.sh)            # only if fake-ch4.c changed
 (cd emu/doom && ./build.sh)                 # only if the driver copy changed
 (cd emu/ifs && python3 -I mk-doom-spec.py > doom.json && python3 -I mkifs.py doom.json out/doom.ifs)
 cd emu/run
@@ -49,7 +49,7 @@ Untested: input through the real car ch4 driver with this binary; Doom behaviour
 - The demo lump prints "Demo is from a different game version" and falls back to the next attract item; the "demo" screenshots show title, credits and a different demo (MAP01 gameplay).
 - Timing numbers are guest-clock; QEMU wall speed was not measured.
 
-## Interactive play (2026-12-18, `emu/run/doom-play.py`, `keybridge.py`, `cic-play.py`; see also `emu/play-notes/cic-play.md`)
+## Interactive play (2026-12-18, `emulator/runner/doom-play.py`, `keybridge.py`, `cic-play.py`; see also `emu/play-notes/cic-play.md`)
 Labels: proven = seen in a run here.
 **Play command:** `cd emu/run && ./doom-play.py` (needs python3.14 for the headless Tk fallback only; script re-execs itself). Opens the QEMU cocoa window; type into THAT window (single window; click it once if unfocused). `--headless` = no QEMU window (a small Tk "Doom keys" window is then the capture; script debugging only). `--doomargs "-warp 1 -skill 2 -nomonsters"` skips menus.
 **Key map:** arrows pad (diagonals ok); Space/Ctrl FIRE (knob push, auto re-press every 450 guest-ms to dodge the 600 ms long-press ESC); Enter knob click; Esc knob long press (held 700 guest-ms) opens the Doom menu in game; Q/E or ,/. knob rotate -1/+1 (repeat ~11/s); 1 MENU 2 BACK 3 OPTION 4 RADIO 5 CD 6 NAV 7 TEL; Backspace/Delete = BACK held long enough to quit (BACK hold must be 1 s of GUEST time, i.e. ~2.6 s wall at the speed below); F12 quits the emulator. On the title screen, Enter opens the menu AND picks New Game (skill menu appears directly).
@@ -62,4 +62,4 @@ Labels: proven = seen in a run here.
 - Input-to-screen latency: transport to fake-ch4 ~0.1 s wall (proven); end-to-end could not be measured with screendump polling (the polling itself slows the guest to 0.13x: 2-5 s numbers are meaningless). Estimate (inferred): + 1-3 Doom frames at 28 ms guest = 0.1-0.2 s wall at 0.4x.
 - Process: an old `doom-play` QEMU (pid 89273) of mine was stale and was killed; no other QEMU was touched.
 **Acceptance (proven):** `./doom-play.py --test play` (serial path, headless) ok=true in runs P3 (menu opens title>menu 61060 px, cursor move 2830 px, game starts 255914 px, rotate turns 250k px, move 248k px, BACK quit); `--test winkeys` (cocoa window, QMP `send-key` into the window's input path -> cic-keys -> bridge) back_quit true, all diffs pass (W2). Earlier runs P1/P2 failed only because holds were not scaled for guest speed and the SCIF stalls above.
-**Files:** emu/run/doom-play.py, emu/run/keybridge.py (reusable: `Keys` semantics + sink interface, `SerialSink` CH4 backend, `QemuKeySource`, Tk `KeyWindow`, keymaps; an HMI/MOST backend only needs another sink), emu/fakes/ch4/fake-ch4.c (`-S dev`, `-M file`), emu/m4/etc/doom.sh (`-S /dev/ser2`, `$CH4OPTS`), emu/ifs/mk-doom-spec.py, emu/qemu-src/hw/sh4/cic-keys.c + meson.build + emu/patches/0022 (+README line). The QEMU binary in emu/qemu-build was rebuilt (shared; contains whatever other patches the tree had).
+**Files:** emulator/runner/doom-play.py, emulator/runner/keybridge.py (reusable: `Keys` semantics + sink interface, `SerialSink` CH4 backend, `QemuKeySource`, Tk `KeyWindow`, keymaps; an HMI/MOST backend only needs another sink), emulator/guest/fakes/ch4/fake-ch4.c (`-S dev`, `-M file`), emu/m4/etc/doom.sh (`-S /dev/ser2`, `$CH4OPTS`), emu/ifs/mk-doom-spec.py, emu/qemu-src/hw/sh4/cic-keys.c + meson.build + emu/patches/0022 (+README line). The QEMU binary in emu/qemu-build was rebuilt (shared; contains whatever other patches the tree had).

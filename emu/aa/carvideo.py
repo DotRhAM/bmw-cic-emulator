@@ -5,7 +5,7 @@ SM501 host overlay implements in C (emu/patches/0026, emu/aa-notes/aa-video-fide
   -> Carmine video capture (input viewport, BOB (default) / WEAVE / ODD ONLY, devg-carmine 11-bit step factors, horizontal 2-tap
      linear, vertical line repeat)
   -> Carmine L1 layer (BT.601 limited-range matrix 299/408/-100/-209/516 per 256, chroma pair repeated).
-Used by emu/run/cic-play.py (picture-in-the-window check) and for side-by-side images.
+Used by emulator/runner/cic-play.py (picture-in-the-window check) and for side-by-side images.
 
   carvideo.py side OVERLAY_FILE OUT.ppm [--shot SCREENDUMP.ppm]
       OUT = [old emulator path | car model (this file)] for the newest frame in OVERLAY_FILE (Normal-mode geometry);

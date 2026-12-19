@@ -3,7 +3,7 @@
 ddmin over the 2-valued 'active' feature set (same rule as mkcoding_v --active): finds a minimal subset that, on top of us-best.args,
 makes the menu row (pixel-identical band of ROWPNG at y centre ROWY) appear.  2 emulator runs in parallel.  SYNTHETIC coding only."""
 import sys, os, subprocess, itertools, hashlib
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../../../firmware/tools'))
 import mkcoding_v as M
 from pngamp import read
 import rows

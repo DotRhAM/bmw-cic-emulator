@@ -43,8 +43,8 @@ HmiMain NEEDED (10): libBMWOTFapi.so.2, libproject_qnxapp_collect_srvlayermanage
 | libc.so.2 | - | boot IFS (`/proc/boot/libc.so.2`) | yes |
 | libm.so.2 | libc | boot IFS `lib/libm.so.2` 132,543 B (also `private/dumps/hdd-20261217/root/lib/`) | no |
 | libsocket.so.2 | libc | boot IFS `lib/libsocket.so.2` 139,264 B | no |
-| libecpp-ne.so.4 | libc | boot IFS `lib/libecpp-ne.so.4` 114,688 B (`emu/carfs/ifs/`) | yes |
-| libgf.so.1, libffb.so.2 | libc | boot IFS `usr/lib/` (`emu/carfs/ifs/`) | yes |
+| libecpp-ne.so.4 | libc | boot IFS `lib/libecpp-ne.so.4` 114,688 B (`firmware/local/f13-us/carfs/ifs/`) | yes |
+| libgf.so.1, libffb.so.2 | libc | boot IFS `usr/lib/` (`firmware/local/f13-us/carfs/ifs/`) | yes |
 | libBMWOTFapi.so.2 | libecpp-ne, libc | IFS2 `usr/Hmi/otf/libBMWOTFapi.so.2` 28,672 B; `private/dumps/hdd-20261217/usr/Hmi/otf/` | no |
 | libproject_qnxapp_collect_srvlayermanager_client.so | libgf, libc | IFS2 `usr/lib/` 24,576 B; `private/dumps/hdd-20261217/usr/lib/` | no |
 | libCoreFramework.A.so | libc, libm, libsocket, libecpp-ne | IFS2 `lib/dll/` 122,880 B; `private/dumps/hdd-20261217/root/lib/dll/` | no |
@@ -99,7 +99,7 @@ Numbers from `sys/pidin-mem.txt`, `sys/pidin-mem-hmimain.txt`, `sys/showmem.txt`
 Add to a copy of `ifs/m3b.json` (1-layer layermanager config as used by the other agent), in order, from the boot script / a `ksh /etc/m4.sh`:
 1. `procnto-instr`, `devc-sersci ...` (as m3), `slogger -s128`, wait `/dev/slog`.
 2. `io-display -c /etc/system/config/display.conf -dvid=0x126f,did=0x0501` (our driver; `waitfor /dev/io-display`).
-3. `layermanager -c /etc/layermanager.cfg` (copy of the car cfg in `emu/carfs/layermanager.cfg.car`; `waitfor /dev/layermanager`).
+3. `layermanager -c /etc/layermanager.cfg` (copy of the car cfg in `firmware/local/f13-us/carfs/layermanager.cfg.car`; `waitfor /dev/layermanager`).
 4. (optional) `io-net -v -ptcpip-v4 forward` + `ifconfig lo0 127.0.0.1` (needs `npm-tcpip-v4.so`, `ifconfig` from IFS2).
 5. **new** `fake-mtp`: `name_attach` `mtp00-in`, `mtp00-out` (and `mtp03-in/out`), logging every message (hexdump) and replying EOK.
 6. (optional) fake `/dev/BMWOTFagent` as above.

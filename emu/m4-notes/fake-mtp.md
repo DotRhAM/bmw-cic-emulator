@@ -1,7 +1,7 @@
 # fake-mtp v0 (2026-12-18)
 
-Files: `emu/fakes/mtp/{fake-mtp.c,mtp-client.c,build.sh}`, `emu/ifs/m4mtp.json`, `emu/run/m4mtp-run.py`.
-Spec: `mtp-protocol.md` section 6. Build: `emu/fakes/mtp/build.sh`; image: `python3 -I emu/ifs/mkifs.py m4mtp.json out/m4mtp.ifs`;
+Files: `emulator/guest/fakes/mtp/{fake-mtp.c,mtp-client.c,build.sh}`, `emu/ifs/m4mtp.json`, `emu/run/m4mtp-run.py`.
+Spec: `mtp-protocol.md` section 6. Build: `emulator/guest/fakes/mtp/build.sh`; image: `python3 -I emulator/image/mkifs.py m4mtp.json out/m4mtp.ifs`;
 run: `python3 emu/run/m4mtp-run.py -n 3` (entry point read via `ifsentry.py`).
 
 ## Design

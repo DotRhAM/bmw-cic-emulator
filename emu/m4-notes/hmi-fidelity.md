@@ -5,7 +5,7 @@ Labels: **proven** = seen in a run named here (scratch artefacts `$TMPDIR/openco
 
 ## 1. "Opening Navigation lags and kills the renderer (yellow lines)"
 
-**Root cause (proven): the driver's VRAM allocator never reused freed space.** `emu/m3/devg-qsm501.c` had a bump allocator
+**Root cause (proven): the driver's VRAM allocator never reused freed space.** `emulator/guest/drivers/devg-qsm501.c` had a bump allocator
 ("surfaces freed are recycled only at the end"). HmiMain allocates and frees surfaces on every screen change (each image surface
 is an alloc pair, the second freed at once; per-screen caches stay). Driver log of one session (`qsm501.log`, scratch `qsm1/qsm2.log`):
 after the menu plus one Navigation visit 157 allocs / 77 frees, 17.4 MB live but 9.3 MB of freed space lost, bump pointer at
@@ -39,7 +39,7 @@ Settings pages (US coding image, proven by screenshots `cic-S2-set0/set1/td0/lu0
 0x0C per detent) and draws the slider from OffsetBrightnessFront `6F.01 0x4F0` (1 byte), the function it registers a notification
 for. Nothing answered, so the HMI kept its old value. An injected Status `6F.01 0x4F0 24` moved the slider by +3 detents.
 **Fix:** fake-mtp rule kind `set FB INST FKTIN FKTOUT PAYLOAD..` (token `Pn` = request byte n): a Set of FKTIN is answered with
-Status FKTOUT and the value becomes the `stat` value of FKTOUT (later notifications/Gets report it). `emu/m4/etc/cic-most.txt`:
+Status FKTOUT and the value becomes the `stat` value of FKTOUT (later notifications/Gets report it). `emulator/guest/fakes/mtp/rules/cic-most.txt`:
 `stat 6F 01 4F0 00` + `set 6F 01 410 4F0 P2`. The car's monitor answering the Set with 0x4F0 is **inferred** (no 6F traffic in
 `private/captures/`).
 
@@ -88,7 +88,7 @@ redraw/clip issue (inferred that the car does the same; untested on the car). No
 CPPowerStateDevImpl (proven from Root's strings/code; its Status answer inferred), which the emulator does not run, so the Set
 went unanswered, the wake path (`enableScreen(1,0,0,1)` on a press/pad/hard key) skipped its Set and the black window stayed.
 **Fix:** fake-mtp rule kind `sset` (a `set` kept for the session only) and `stat D1 02 432 01` + `sset D1 02 432 432 P0` in
-`emu/m4/etc/cic-most.txt`. Rotate does not wake the display: HmiMain's wake-key table (0x0821d86c) drops key code 14 (proven in
+`emulator/guest/fakes/mtp/rules/cic-most.txt`. Rotate does not wake the display: HmiMain's wake-key table (0x0821d86c) drops key code 14 (proven in
 the emulator; untested on the car). Not modelled: Root's persistence of the setting and the backlight / 6F.01 path (display-off.md
 section 5). Test `cic-play.py --test displayoff`.
 

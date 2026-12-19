@@ -2,7 +2,7 @@
 """Compare p_ch4 decode of the replay served by fake-ch4 (on the emulator, live path) against
  (A) the same probe's --replay of the original capture, run on the Mac (host build of out/gfx/p_ch4_main.c)
  (B) the same probe's --replay inside the emulator (offline path, same binary)
- (C) the seq_delta lines the car-side run printed into the capture itself (tests/ch4/hex-knob-20261216.out)
+ (C) the seq_delta lines the car-side run printed into the capture itself (firmware/profiles/f13-us/recordings/ch4/hex-knob-20261216.out)
 usage: m2-compare.py m2-console.log host.txt  -> prints a table; exit 1 on mismatch"""
 import sys, re
 log = open(sys.argv[1], errors='replace').read().replace('\r', '').split('\n')
@@ -53,7 +53,7 @@ rot = lambda ls: sum(1 for l in ls if l.startswith('PCH4 ROTATE'))
 print('ROTATE frames: live %d host %d (fixture README expects 16)' % (rot(live), rot(host)))
 ok &= rot(live) == rot(host) == 16
 # (C) original capture's own seq_delta lines
-orig = [l.rstrip() for l in open('../../tests/ch4/hex-knob-20261216.out') if l.startswith('PCH4 seq_delta')]
+orig = [l.rstrip() for l in open('../../firmware/profiles/f13-us/recordings/ch4/hex-knob-20261216.out') if l.startswith('PCH4 seq_delta')]
 lv = [l for l in live if l.startswith('PCH4 seq_delta')]
 print('seq_delta lines (informational only): capture-embedded %d (older over-fitted parser, not comparable), emu live %d' % (len(orig), len(lv)))
 print('bytes: live', re.search(r'summary.*bytes=(\d+)', [l for l in live if l.startswith('PCH4 summary')][0]).group(1))

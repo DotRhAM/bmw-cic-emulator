@@ -151,6 +151,6 @@ with P4 and area-7 aliases.
 ## 8. Regression (after 0012-0017)
 
 m1-loop 10 -j 1: 10/10 clean (run after 0016, repeated after 0017); m2-console + m2-compare against a host build of
-`out/gfx/p_ch4_main.c --replay tests/ch4/hex-knob-20261216.out`: PASS (279 vs 279 lines identical); `m3-run.py --runs 2
+`out/gfx/p_ch4_main.c --replay firmware/profiles/f13-us/recordings/ch4/hex-knob-20261216.out`: PASS (279 vs 279 lines identical); `m3-run.py --runs 2
 --shell-check`: PASS (44 points, 0 bad, shell true). No manual-correct fix broke a run. No guest_errors/unimp line new
 in the m1 qemu.log beyond the existing on-chip register logs.

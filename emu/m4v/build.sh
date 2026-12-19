@@ -1,8 +1,8 @@
 #!/bin/sh
-# emu/m4v/build.sh -- builds the main display driver (emu/m3/build.sh -> emu/m3/build/devg-qsm501.so, which the m4v images use) and the gfalpha test
+# emu/m4v/build.sh -- builds the main display driver (emu/m3/build.sh -> emulator/guest/drivers/build/devg-qsm501.so, which the m4v images use) and the gfalpha test
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-sh "$HERE/../m3/build.sh" >/dev/null
+sh "$HERE/../../emulator/guest/drivers/build.sh" >/dev/null
 . "$HERE/../../emulator/paths.sh"
 docker run --rm --platform linux/386 --entrypoint sh \
     -v "$SDK:/sdk:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '

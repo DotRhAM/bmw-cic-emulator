@@ -38,14 +38,14 @@ content: kept local in `emu/run/`, not described here. Labels: **proven** (run n
 
 | File | What |
 |---|---|
-| `emu/fakes/mtp/fake-mtp.c` | new `-R FILE` answer rules (`stat`, `echo`, `res` incl. `*`, `cm`); no behaviour change without `-R` |
+| `emulator/guest/fakes/mtp/fake-mtp.c` | new `-R FILE` answer rules (`stat`, `echo`, `res` incl. `*`, `cm`); no behaviour change without `-R` |
 | `emu/aa/aa-most.txt` (new) | the rules: idle statuses for D8.01/D7.01, ResultAck echo for D7/D8 methods, Set -> Status echo, `cm 03 00` = audio ConnectionMaster model (0x053/0x054 + connection list 0xC03 in the layout of `private/captures/cic7331-*.log` 03:00) |
 | `emu/aa/cicaalive-tap.c` | `cicaalive live [log]` mode: pipe 0x06200000, exits on `/dev/shmem/aap.stop` or parent change, clears reader_pid |
-| `emu/m4/etc/cic-aa.sh` (new) | `cic.sh` + AA staging (hbdebug in RAM, libcicaa-pipe, cert/key copy, tap as `cicaalive`, io-usb); `/dev/fs0p0` guard and qidle line kept; `AA_NOAUTO` honoured |
-| `emu/aa/mkimg-cic-aa.sh` (new) | `emu/ifs/out/cic-aa.ifs` = cic-play image + SYNTHETIC coding us-best + `REMOTE_HMI=-` + Plugins/AAP + AA staging files |
-| `emu/ifs/mk-cic-spec.py` | optional base spec argument (default unchanged) |
-| `emu/run/cic-play.py` | `--aa` (cic-aa image, `emu/qemu-build-aa`, hprelay + vidsink host ends, `-R /etc/aa-most.txt`, AA FBlocks in the nm_bootstrap registry, no autoconnect unless `--aa-auto`), `--test aa` (automated), `--nav`, `--reg-extra`, QEMU-slot guard for the test |
-| `emu/run/doom-play.py` | `Emu` passes `a.qextra` to QEMU (additive) |
+| `emulator/guest/boot/cic-aa.sh` (new) | `cic.sh` + AA staging (hbdebug in RAM, libcicaa-pipe, cert/key copy, tap as `cicaalive`, io-usb); `/dev/fs0p0` guard and qidle line kept; `AA_NOAUTO` honoured |
+| `emulator/image/mkimg-aa.sh` (new) | `emu/ifs/out/cic-aa.ifs` = cic-play image + SYNTHETIC coding us-best + `REMOTE_HMI=-` + Plugins/AAP + AA staging files |
+| `emulator/image/mk-cic-spec.py` | optional base spec argument (default unchanged) |
+| `emulator/runner/cic-play.py` | `--aa` (cic-aa image, `emu/qemu-build-aa`, hprelay + vidsink host ends, `-R /etc/aa-most.txt`, AA FBlocks in the nm_bootstrap registry, no autoconnect unless `--aa-auto`), `--test aa` (automated), `--nav`, `--reg-extra`, QEMU-slot guard for the test |
+| `emulator/runner/doom-play.py` | `Emu` passes `a.qextra` to QEMU (additive) |
 
 No QEMU change (patch 0024's device is instantiated twice by cic-play). No plugin change (AAPlugin.so, manifest, xml unmodified).
 
@@ -84,6 +84,6 @@ with the HMI, §3 A2).
   the overlay/0025 work of aa-video.md §4 can key on that.
 - To merge for a plain `emu/qemu-build`: patch 0024 (`hw/sh4/cic-hostpipe.c` + its meson line, already in the shared
   `emu/qemu-src`): rebuild `emu/qemu-build`, then drop the `qemu-build-aa` default in `cic-play.py --aa`. `fake-mtp` (`-R`) is
-  shared and already rebuilt in `emu/fakes/mtp/build`; `emu/ifs/out/cic.ifs` is unchanged until it is rebuilt.
+  shared and already rebuilt in `emulator/guest/fakes/mtp/build`; `emu/ifs/out/cic.ifs` is unchanged until it is rebuilt.
 
 > **2026-12-18 update:** `emu/qemu-build-aa` was removed; patch 0024 (and 0027) are in the single `emu/qemu-build`, which all AA runners now use.

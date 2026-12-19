@@ -47,9 +47,9 @@ the model lives there, behind `-W` (off unless given; without it fake-mtp behave
 
 | piece | where | what it does |
 |---|---|---|
-| Second's MTPMgr watchdog | `emu/fakes/mtp/fake-mtp.c` section `-W` (`thr_wd`, `wd_on_in`, `wd_on_pulse`) | 30000 ms tick (`-W`), armed on HmiMain's first telegram, queues `00 04 05 00` when nothing is outstanding, counts a failure per tick while one is; a heartbeat response clears it; a DISCONNECT pulse on `mtp00-in/out` while armed = `NoClientDisconnects` |
+| Second's MTPMgr watchdog | `emulator/guest/fakes/mtp/fake-mtp.c` section `-W` (`thr_wd`, `wd_on_in`, `wd_on_pulse`) | 30000 ms tick (`-W`), armed on HmiMain's first telegram, queues `00 04 05 00` when nothing is outstanding, counts a failure per tick while one is; a heartbeat response clears it; a DISCONNECT pulse on `mtp00-in/out` while armed = `NoClientDisconnects` |
 | Root's CMtpStateFSM + CPMtpWrapper | same section (`fsm_trigger`, `fsm_go`, `wrapper_handle_wd_error`) | states 2→3 at attach (`rdyMTP`), 3→4 on HmiMain's `00 04 01 09` (`regComplete`, stand-in **inferred**), 4→5→6 on failures, 4/5→6 on disconnect, 60000 ms WDTimer (`-X`) back 5→4; 6 → `stat(-N flag)` → `ignoring` or `performing reset!` + `CGOnOffDevCtrl: requestReset = 2` |
-| the IOC | `emu/run/cic-play.py` (`wd_args`, `_ioc_reset_req`, `ioc_reset`) | console line `CIC-IOC-RESET` → QMP `system_reset` (QEMU re-copies the IFS and restarts at the startup entry: a cold boot of the same image) → the normal bring-up again (`cic.sh`, menu, NetworkMaster bootstrap) |
+| the IOC | `emulator/runner/cic-play.py` (`wd_args`, `_ioc_reset_req`, `ioc_reset`) | console line `CIC-IOC-RESET` → QMP `system_reset` (QEMU re-copies the IFS and restarts at the startup entry: a cold boot of the same image) → the normal bring-up again (`cic.sh`, menu, NetworkMaster bootstrap) |
 
 Every step is logged with the car's string where one exists: mtp log (`MTP wd …`), console (`CIC-WD …`) and slog.
 `NO_HMI_WATCHDOG`: `-N` path, cic-play passes `/dev/shmem/NO_HMI_WATCHDOG` (absent by default, as on this car; `--no-hmi-watchdog`
@@ -66,7 +66,7 @@ Emulator fix needed for fidelity: `fake-otf` held HmiMain's OTF read forever and
 HmiMain never finished dying (one thread REPLY-blocked on fake-otf, proven by pidin in the emulator) and its MTP connections never
 closed. A real resource manager answers the unblock; `fake-otf` now replies EINTR (`io_unblock_`), and HmiMain exits at once.
 
-## 3. Emulator results (2026-12-19, current driver/QEMU build; images `cic-wd.ifs` = cic.json + car `/bin/slay`, `cic-wdplug.ifs` = + crash NopPlugin + SYNTHETIC coding us-best + REMOTE_HMI=-; runner `emu/run/wd-test.py`, JSON `emu/run/wd-<tag>.json`; times = host seconds, guest clock ≈ host clock)
+## 3. Emulator results (2026-12-19, current driver/QEMU build; images `cic-wd.ifs` = cic.json + car `/bin/slay`, `cic-wdplug.ifs` = + crash NopPlugin + SYNTHETIC coding us-best + REMOTE_HMI=-; runner `emulator/runner/wd-test.py`, JSON `emu/run/wd-<tag>.json`; times = host seconds, guest clock ≈ host clock)
 
 | test | runs | result | label |
 |---|---|---|---|

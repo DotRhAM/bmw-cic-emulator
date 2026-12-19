@@ -43,7 +43,7 @@ QEMU patch `emu/patches/0023-sm501-host-layer-compositor-and-2d.patch` (`hw/disp
   disassembly: lane = min(255, (S*m + D*(255-m) + 255) >> 8), libffb's alpha lane, planemask = kept bits), ALPHA (= the driver's
   alpha_pass). Unsupported modes are rejected and the driver falls back to libffb.
 
-Driver `emu/m3/devg-qsm501.c` (single driver; the guest compositor, scan-out buffers and zero-copy path are deleted):
+Driver `emulator/guest/drivers/devg-qsm501.c` (single driver; the guest compositor, scan-out buffers and zero-copy path are deleted):
 - layer state -> QL registers at `layer_update_end`; requires patch 0023 (init fails without the QL id).
 - client side (core/ctx funcs run in HmiMain/Doom, which never ran our init): register window mapped lazily; VRAM surfaces identified by
   physical address; `core` slot 10 plain copies, ctx slot 3 two-pass translucent blits and ctx slot 2 alpha-map fills go to the host
@@ -90,7 +90,7 @@ Cause (proven, profile + disassembly): the car's procnto idle loop (0x8806e640 -
 35 s window 96 % of guest instructions are this loop (9.4 M iterations). QEMU's SH4 `sleep` halts the vCPU until an interrupt; the guest
 never executed it.
 
-Fix: `emu/m3/qidle.c` (built by `emu/m3/build.sh`, in the images as `usr/bin/qidle` via `emu/ifs/mk-m4v-spec.py` (m4v, m5, cic, aa)
+Fix: `emulator/guest/drivers/qidle.c` (built by `emu/m3/build.sh`, in the images as `usr/bin/qidle` via `emulator/image/mk-m4v-spec.py` (m4v, m5, cic, aa)
 and `emu/ifs/mk-doom-spec.py`): takes I/O privilege, installs `InterruptHookIdle()` with a handler that executes `sleep`, then blocks.
 One line `/usr/bin/qidle &` right after slogger in `emu/m4/etc/{m4v,aa,cic,doom}.sh` and after the exports in `cic-doom.sh`; the
 /dev/fs0p0 guard lines are unchanged. A second instance exits ("QIDLE already running", name_attach "qidle"), so cic-doom.sh under

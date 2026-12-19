@@ -1,5 +1,5 @@
 #!/bin/sh
-# emu/mirror/build.sh -- build the mirror's SH4 binaries with the SDK container (as emu/fakes/ch4/build.sh):
+# emu/mirror/build.sh -- build the mirror's SH4 binaries with the SDK container (as emulator/guest/fakes/ch4/build.sh):
 #   build/p_mirror   CAR-SIDE read-only tap (review: emu/mirror-notes/live-runbook.md s.R; audit: python3 emu/mirror/audit_p_mirror.py)
 #   build/mirror-rx  EMULATOR-ONLY guest end of the host pipe
 # Also writes build/p_mirror.imports (dynamic symbols) and build/p_mirror.dis (disassembly) for the audit.

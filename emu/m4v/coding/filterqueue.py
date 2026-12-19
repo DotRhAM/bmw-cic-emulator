@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """filterqueue.py IN OUT FB[,FB...]  -- copy of the fake-mtp queue with the given FBlock ids removed from the registry (type 7 and NM 0xA01 lists)
-and all their status telegrams dropped (own variant; the default emu/carfs/hmi/mtp-queue.txt is not touched)."""
+and all their status telegrams dropped (own variant; the default firmware/local/f13-us/carfs/hmi/mtp-queue.txt is not touched)."""
 import sys
 drop = {int(x, 16) for x in sys.argv[3].split(',')}
 out = []

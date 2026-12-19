@@ -82,7 +82,7 @@ Changes for AA:
 
 ## 4. The video route (the part the car needs and the emulator does not)
 
-### 4.1 Static result: the stock TUI service (proven from the car's HmiMain, `emu/carfs/hmi/HmiMain`; scratch disassembly
+### 4.1 Static result: the stock TUI service (proven from the car's HmiMain, `firmware/local/f13-us/carfs/hmi/HmiMain`; scratch disassembly
 `$TMPDIR/opencode/naa/{svc,state,tuiapp}.dis.c`)
 
 - `CTerminalUIState` (the generic terminalUI page, vtable `0x9246530`) **is** an `ITerminalUIServiceUser` (secondary vtable at
@@ -209,7 +209,7 @@ which writes naa.conf = the image default + those lines (they win). `--naa-mode 
 the unit keeps its own naa.conf (persistent `/mnt/hbuser`) or gets the default (RAM stand-in). Helper: `emu/naa/naaconf.py`.
 
 Logs: emulator — when a `--naa` run ends, cic-play copies `/mnt/hbuser/naa/logs/*` to `emu/run/naa-logs-<tag>/` (over the serial
-console); while it runs, `python3 emu/run/cic-ctl.py sh cat /mnt/hbuser/naa/logs/cicaa.log`. Car (READ-ONLY, user present):
+console); while it runs, `python3 emulator/runner/cic-ctl.py sh cat /mnt/hbuser/naa/logs/cicaa.log`. Car (READ-ONLY, user present):
 `ssh <car> cat /mnt/hbuser/naa/logs/cicaa.log` (and `naad.log`), or FTP GET of the same paths; switch logging off afterwards (the
 files only grow).
 
@@ -304,7 +304,7 @@ after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /pro
 ## 9. Prototype results (emulator)
 
 Files: `emu/naa/{shim.cpp,NaaShim.manifest,NaaShim.xml,naashm.h,naad.c,naasup.c,build.sh,mkimg.sh,naatest.py}`,
-`emu/m4/etc/cic-naa.sh` (cic.sh + RAM staging; `/dev/fs0p0` guard and qidle kept), image `emu/ifs/out/cic-naa.ifs`
+`emulator/guest/boot/cic-naa.sh` (cic.sh + RAM staging; `/dev/fs0p0` guard and qidle kept), image `emu/ifs/out/cic-naa.ifs`
 (SYNTHETIC coding us-best + `REMOTE_HMI=-`). Use: `cd emu/run && ./cic-play.py --naa [--naa-conf FILE] [--naa-mode full]`; entry: CD/Multimedia (Enter),
 Left, rotate to "Android Auto", Enter, Enter on "Open". Test: `./cic-play.py --test naa --tag T`; plugin baseline:
 `./cic-play.py --test aacpu --tag T`.

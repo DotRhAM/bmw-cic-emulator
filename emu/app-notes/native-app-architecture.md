@@ -39,7 +39,7 @@ buffer (inferred from the disassembly; untested on the car's flash filesystem). 
 - It is a stock page type, not a community invention: the car's own `TerminalUIApp.xml` declares
   `<terminalUI action="15" id="3" …><properties><property id="26" value="2,0,8"/>` (proven, dump path above). It is the
   iPod-Out / "TUI-capable device" page (`No TUI capable device found.` label in the same file).
-- HmiMain strings (proven, `strings emu/carfs/hmi/HmiMain`): `CTerminalUIService` with `[TUI] Registering new TUIUser`,
+- HmiMain strings (proven, `strings firmware/local/f13-us/carfs/hmi/HmiMain`): `CTerminalUIService` with `[TUI] Registering new TUIUser`,
   `requesting video channel`, `displacing current user`, `requesting audio source for 0x0C`, `showing video layer for current
   service user`, `set video viewport requested`, `HMI_A4A_STATE changed to TUI / RUI`. That is a complete arbitration service
   (one user at a time for screen, video channel, audio channel, with displacement) — built for an external device.
@@ -138,7 +138,7 @@ priority (emulator: `napp` at 11r) — on the car the supervisor should lower it
 | `emu/app/napp.c` | native test app: own process, cid 301 via `out/gfx/{lmgr,qnx_backend,pixels}.c`; colour bars + a box moved by knob / pad, push toggles its colour |
 | `emu/app/appd.c` | supervisor: spawn, wait, heartbeat, restore |
 | `emu/app/build.sh`, `mkimg.sh` | SDK container build; image `emu/ifs/out/cic-app.ifs` (cic-play image + synthetic coding us-best + `REMOTE_HMI` aktiv). Guest script: unchanged `/etc/cic.sh` |
-| `emu/run/app-play.py` | runner (reuses `cic-play.py` without modifying it): `--test handoff`, `--steps '…'`, or play in the window |
+| `emulator/runner/app-play.py` | runner (reuses `cic-play.py` without modifying it): `--test handoff`, `--steps '…'`, or play in the window |
 
 Shim imports were checked against the car's libraries (`private/dumps/hdd-20261217/root/lib/dll/libAppFramework.A.so`,
 `libCoreFramework.A.so`): all 10 `bmw::` symbols present (proven).

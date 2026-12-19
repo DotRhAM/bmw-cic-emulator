@@ -27,8 +27,6 @@ emu/aa/stage/
 # Firmware and files extracted from the car (proprietary; rebuilt locally from a dump)
 /_dl/
 firmware/local/
-emu/carfs/
-emu/installer/carfs/
 analysis/**/*.elf
 analysis/**/*.bin
 analysis/**/*.img
@@ -73,9 +71,9 @@ analysis/**/*.ann
 # Binaries (car drivers carved for analysis; our own build outputs)
 *.so
 emu/doom/doomgeneric_cic
-emu/unit/guest/unit-trip
+emulator/guest/unit/unit-trip
 # Raw coding blocks (generated from coding args, or derived from this car's coding)
 emu/m4v/coding-*/
 emu/m4v/coding/out/
-emu/m4v/coding/cafd/out-*/
+firmware/tools/cafd/out-*/
 *.dylib

@@ -14,8 +14,8 @@ set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../emulator/paths.sh"
 mkdir -p "$HERE/build"
-V="$HERE/../fakes/videoctrl/build/vcsig.txt"
-[ -f "$V" ] || { echo "missing $V: run emu/fakes/videoctrl/build.sh first"; exit 2; }
+V="$GUEST_FAKES/videoctrl/build/vcsig.txt"
+[ -f "$V" ] || { echo "missing $V: run emulator/guest/fakes/videoctrl/build.sh first"; exit 2; }
 read VA VL VH VS < "$V"
 printf '    { "dev-videoctrl", "emulator fake-videoctrl", { { %s, %s, %sULL } }, %s },\n' "$VA" "$VL" "$VH" "$VS" > "$HERE/build/vcsig.h"
 docker run --rm --platform linux/386 --entrypoint sh \

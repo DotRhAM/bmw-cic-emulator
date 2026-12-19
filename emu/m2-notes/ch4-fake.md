@@ -8,7 +8,7 @@ Date 2026-12-17. Nothing here touched the car. Labels: **proven** (observed in a
 | artefact | source | build |
 |---|---|---|
 | `hello` | `emu/m2/hello.c` | `emu/m2/build.sh` (SDK container, plain gcc driver) |
-| `fake-ch4` (resource manager) | `emu/fakes/ch4/fake-ch4.c` | `emu/fakes/ch4/build.sh` |
+| `fake-ch4` (resource manager) | `emulator/guest/fakes/ch4/fake-ch4.c` | `emulator/guest/fakes/ch4/build.sh` |
 | `ch4rd` (debug reader: blocking / O_NONBLOCK / select / devctl) | `emu/m2/ch4rd.c` | `emu/m2/build.sh` |
 | `libsocket.so.2`, `libm.so.2` | SDK `shle/lib` (the car IFS only has libc; `p_ch4` has DT_NEEDED on both) | staged by `emu/m2/build.sh` |
 | `p_ch4` | **the project's shipped binary `out/p_ch4`, unmodified** (sha256 `14707627…eb0fb74`) | — |
@@ -26,8 +26,8 @@ Run: `cd emu/run && python3 m2-console.py m2-console.log && python3 m2-compare.p
   `out/p_ch4 --seconds 20` (default path, O_NONBLOCK + select + read, exactly as on the car) reads 3827 bytes,
   177 messages, 22 input, 16 `INPUT:ROTATE`, **0 resyncs**, carry_left 0.
 - **proven** (`m2-compare.txt`): the 279 decoded `PCH4` lines of the live emulator run are **byte-identical** to
-  (A) `p_ch4 --replay tests/ch4/hex-knob-20261216.out` built from `out/gfx/p_ch4_main.c` and run on the Mac, and
-  (B) the same `out/p_ch4 --replay` run inside the emulator. Summary fields identical; ROTATE=16 as `tests/ch4/README.md` expects.
+  (A) `p_ch4 --replay firmware/profiles/f13-us/recordings/ch4/hex-knob-20261216.out` built from `out/gfx/p_ch4_main.c` and run on the Mac, and
+  (B) the same `out/p_ch4 --replay` run inside the emulator. Summary fields identical; ROTATE=16 as `firmware/profiles/f13-us/recordings/ch4/README.md` expects.
   Same check on `hex-pad-synthetic` (28 lines) and `hex-two-in-one-read` (41 B in one read, 2 messages, 0 resyncs): identical
   (`m2-pad.log`, `m2-two.log`; diff done in the scratchpad, not in `m2-compare.txt`).
 - Not comparable: the `seq_delta` lines embedded in the fixture came from an older over-fitted parser (38 lines), so they

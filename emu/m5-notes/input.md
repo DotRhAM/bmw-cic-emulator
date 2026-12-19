@@ -1,12 +1,12 @@
 # M5: controller input into HmiMain (status 2026-12-18: INJECTION WORKS, HmiMain does NOT yet react)
 
 ## Result
-Acceptance `python3 emu/run/m5-run.py`: menu drawn PASS; rotate FAIL (0 px diff); press FAIL (0 px diff; earlier "pass" counted heartbeat OTF lines, criterion removed). 1/3.
+Acceptance `python3 emulator/runner/m5-run.py`: menu drawn PASS; rotate FAIL (0 px diff); press FAIL (0 px diff; earlier "pass" counted heartbeat OTF lines, criterion removed). 1/3.
 m1-loop 2 passes. m4-run not re-run after the queue change (queue gained 2 NetworkMaster telegrams; untested).
 
 ## Delivered (proven, runs m5-run tags 1-3, s*)
 - fake-mtp `-i FILE`: polls FILE (appended lines) and queues E5:01 telegrams. Commands: `rot N`, `press|release|click`, `pad up|right|down|left`, `pad0`, `key K`, `hex AA..`, `wait MS`, `at MS CMD`. Log lines `MTP info inject:`.
-- emu/run/m5-run.py (acceptance only; IFS `emu/ifs/out/m4v-m5.ifs`, rebuilt 2026-12-19 with `emu/m4v/coding/us-best.args`, 3/3). Its `--interactive` socket and emu/run/m5-input.py were retired 2026-12-19: drive a running emulator with `emu/run/cic-ctl.py` (key/hold/rot/shot/sh/inj, `replay FILE` for captures) against `cic-play.py`.
+- emulator/runner/m5-run.py (acceptance only; IFS `emu/ifs/out/m4v-m5.ifs`, rebuilt 2026-12-19 with `firmware/profiles/f13-us/coding.args`, 3/3). Its `--interactive` socket and emu/run/m5-input.py were retired 2026-12-19: drive a running emulator with `emulator/runner/cic-ctl.py` (key/hold/rot/shot/sh/inj, `replay FILE` for captures) against `cic-play.py`.
 - Guest has no pipes/grep/tail: use `while read` loops.
 
 ## Telegram layouts (from the car: private/captures/cic7331-*.log; all type-2, OpType 0xC, devid 0100 assumed)

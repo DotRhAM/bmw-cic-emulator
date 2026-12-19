@@ -37,7 +37,7 @@ IRL: r2d FPGA IRL3-0 drive the 15 IRL0_xxxx sources (vector 0x200 + 0x20*n, same
 - Still the SH7750 implementations under sh7785: 0xFFC00000 4 KiB (SH7750 FRQCR/WDT/RTC window, harmless, wrong for SH7785), BSC alias at 0xFF800000 (SH7785 CMNCR/CSnBCR live there; the SH7750 model treats offset 0 as BCR1 - inferred), SH7750 port/GPIO handlers. `SH_FEATURE_BCR3_AND_BCR4` is not set for SH7785, so BCR3/BCR4 accesses print the old non-fatal "not supported" line.
 - TMU: TOCR is exposed on TMU3-5 too (inferred harmless); input capture (TMU2 TICPI, TCPR2) not implemented; TMU3-5 channel 2 still has the capture register.
 - SCIF: TX drains instantly (SCTFDR = 0, TDFE comes back on the next SCFSR read, as before); TXI is level = SCSCR.TIE; ERI/BRI never fire; SCRER (0x2C) not modelled; SCIF2-5 absent.
-- **Consequence for `emu/startup`**: under `-cpu sh7785` the SH7750 IPR callouts (IPRA..IPRD, INTEVT 0x400..) no longer match. Needed for the next step: TMU0 = INTEVT 0x580 (qtime intr 0x200C, proven from the car's syspage), unmask = INT2PRI field != 0 (+ INT2MSKCR once), console SCIF1 0xFFEB0000, devc-sersci scif0/scif1 = 0xFFEA0000/0xFFEB0000.
+- **Consequence for `emulator/guest/startup`**: under `-cpu sh7785` the SH7750 IPR callouts (IPRA..IPRD, INTEVT 0x400..) no longer match. Needed for the next step: TMU0 = INTEVT 0x580 (qtime intr 0x200C, proven from the car's syspage), unmask = INT2PRI field != 0 (+ INT2MSKCR once), console SCIF1 0xFFEB0000, devc-sersci scif0/scif1 = 0xFFEA0000/0xFFEB0000.
 - Pre-existing, not changed: sh_intc mask/priority state is not reset on a QEMU system reset.
 
 ## Verification (all proven, this host, macOS arm64)
@@ -83,7 +83,7 @@ Regression, SH7750 family (same source, SCIF at 0xFFE80000, IPRA = 0xA000): `tes
     sh7750-family TMU0 via IPRA cnt=00000001 INTEVT=00000400  ... cnt=00000005/6 INTEVT=00000400
     DONE        (qemu.log empty)
 
-Not run / untested: a QNX boot (our `emu/startup` + IFS) on the new model (it needs the callout retarget above; the earlier QNX-on-SH7750-INTC boot under `-cpu sh7785` is expected to no longer work); IRL levels (either SoC); SCIF TXI/ERI/BRI interrupts; SCIF0 RXI; priority-level arbitration; the `sh7750_irl` change on a live FPGA IRL.
+Not run / untested: a QNX boot (our `emulator/guest/startup` + IFS) on the new model (it needs the callout retarget above; the earlier QNX-on-SH7750-INTC boot under `-cpu sh7785` is expected to no longer work); IRL levels (either SoC); SCIF TXI/ERI/BRI interrupts; SCIF0 RXI; priority-level arbitration; the `sh7750_irl` change on a live FPGA IRL.
 
 ## SCIF vector order vs the car (checked 2026-12-18)
 

@@ -3,7 +3,7 @@
 #   VARIANT: nop   -> Plugins/NOP/{NopPlugin.manifest,NopPlugin.xml,NopPlugin.so}
 #            crash -> same files, NopPlugin.so = the crash-on-create build
 #            none  -> no plugin (baseline)
-# Builds image cod-plug-NAME from emu/m4v/coding/us-best.args (+ extra args, e.g. --set REMOTE_HMI=-), boots it once
+# Builds image cod-plug-NAME from firmware/profiles/f13-us/coding.args (+ extra args, e.g. --set REMOTE_HMI=-), boots it once
 # (one QEMU) and writes emu/run/cod-plug-NAME.res + the console log / screenshots of m4v-run.py.
 set -e
 N=plug-$1; V=$2; shift 2
@@ -15,10 +15,9 @@ case $V in
   none)  SO= ;;
   *) echo "variant?"; exit 2 ;;
 esac
-[ -n "$SO" ] && export M4V_EXTRA="$P/NopPlugin.manifest=../plugin/NopPlugin.manifest,$P/NopPlugin.xml=../plugin/NopPlugin.xml,$P/NopPlugin.so=../plugin/build/$SO"
-cd "$HERE/../m4v/coding"
-python3 mkcod.py "$N" us-best.args "$@"
-cd ../../run
+[ -n "$SO" ] && export M4V_EXTRA="$P/NopPlugin.manifest=$HERE/NopPlugin.manifest,$P/NopPlugin.xml=$HERE/NopPlugin.xml,$P/NopPlugin.so=$HERE/build/$SO"
+python3 "$FW_TOOLS/mkcod.py" "$N" "$PROFILE_DIR/coding.args" "$@"
+cd "$EMU/run"
 python3 m4v-run.py --ifs "$IMAGES/cod-$N.ifs" --script 'ksh /etc/m4v.sh' --secs ${SECS:-85} --shots ${SHOTS:-45,80} --otf --eep \
   --mtpargs="-q /etc/mtp-queue.txt" --tag cod-$N \
   --post 'ls -l /usr/Hmi/data/ro/Plugins /usr/Hmi/data/ro/Plugins/NOP;echo NOPLOG-BEGIN;cat /dev/shmem/nop-plugin.log;echo NOPLOG-END;pidin -p HmiMain;echo PIDIN-END;/usr/bin/sloginfo;echo SLOG-END;cat /dev/shmem/otf.log;echo OTFLOG-END' > cod-$N.res 2>&1

@@ -1,12 +1,12 @@
 # M4: booting the car's HmiMain under QEMU - failure/cause/fix log (2026-12-18)
 
-Labels: proven = seen in a run this session (logs in `emu/run/m4-*`); inferred; untested. Car-derived data stays in `emu/carfs/hmi/` (local).
+Labels: proven = seen in a run this session (logs in `emu/run/m4-*`); inferred; untested. Car-derived data stays in `firmware/local/f13-us/carfs/hmi/` (local).
 No car access was used. Status at this checkpoint: HmiMain runs, stays up, registers with layermanager and MTP, but is idle (blank screen).
 
 ## Files
 - `emu/ifs/mk-m4-spec.py` -> `m4.json` -> `out/m4.ifs` (46.7 MB, mkifs.py packed the 19.6 MB HmiMain + 22 MB ro data fine: proven).
-- `emu/m4/etc/m4.sh` (guest script), `emu/run/m4-run.py` (runner: `--otf --eep --mtpargs=-A --post ... --shots`), `emu/run/otftxt.py` (decode OTF log).
-- Fakes: `emu/fakes/otf/fake-otf.c` (/dev/BMWOTFagent), `emu/fakes/eeprom/fake-eeprom.c` (/dev/eeprom), `emu/fakes/mtp` (+ new `-A` option).
+- `emu/m4/etc/m4.sh` (guest script), `emu/run/m4-run.py` (runner: `--otf --eep --mtpargs=-A --post ... --shots`), `emulator/runner/otftxt.py` (decode OTF log).
+- Fakes: `emulator/guest/fakes/otf/fake-otf.c` (/dev/BMWOTFagent), `emulator/guest/fakes/eeprom/fake-eeprom.c` (/dev/eeprom), `emulator/guest/fakes/mtp` (+ new `-A` option).
 - Debug tools (in guest): `emu/m4/{thrstat,memdump,walklist}.c`, host `emu/m4/symbolize.py`. Coding generator `emu/m4/mkcoding.py` (synthetic, NOT car data).
 - QEMU patch 0019 (README entry added).
 
@@ -36,7 +36,7 @@ No car access was used. Status at this checkpoint: HmiMain runs, stays up, regis
 
 ## Update after parent data-source hints (same day)
 - Insight (inferred from disassembly of 0x08d22880): the trace `[SvcMN] Failed to create proxy` sits on a code path that is also reached after a SUCCESSFUL create (fall-through after the `jsr`), so these lines are probably NOT failures. Evidence for working proxies: after replay, FBlock 05.00 telegrams are dispatched to proc unit 2 ("invalid function 05.00.621/C01/C02/C09" = proxy exists, function unknown to it).
-- fake-mtp `-A` registry (all FBlocks): no effect (proven x2). Replaced by `emu/m4/mkmtpqueue.py` -> `emu/carfs/hmi/mtp-queue.txt`: registry of 33 FBlock/inst pairs (the 13 logged ones + every sender in `private/captures/cic7331-*.log`, keys = running index; key semantics unknown) followed by 105 status telegrams (first per src:fkt:op from the car capture, devid 0x0100 assumed). Run: `m4-run.py --otf --eep --mtpargs='-q /etc/mtp-queue.txt'`. Result (proven, run tag 19): HmiMain parses them; four functions of 05.00 (0x621, C01, C02, C09) are rejected as unknown; the rest are silent. Still `SVC_DeviceIsInactive` every ~10 s and `AppProcUnit blocked on queue`; no init timer, screen black, /hbp/rw empty.
+- fake-mtp `-A` registry (all FBlocks): no effect (proven x2). Replaced by `firmware/tools/mkmtpqueue.py` -> `firmware/local/f13-us/carfs/hmi/mtp-queue.txt`: registry of 33 FBlock/inst pairs (the 13 logged ones + every sender in `private/captures/cic7331-*.log`, keys = running index; key semantics unknown) followed by 105 status telegrams (first per src:fkt:op from the car capture, devid 0x0100 assumed). Run: `m4-run.py --otf --eep --mtpargs='-q /etc/mtp-queue.txt'`. Result (proven, run tag 19): HmiMain parses them; four functions of 05.00 (0x621, C01, C02, C09) are rejected as unknown; the rest are silent. Still `SVC_DeviceIsInactive` every ~10 s and `AppProcUnit blocked on queue`; no init timer, screen black, /hbp/rw empty.
 - Capture caveat: telegrams are pushed at once, not with capture timing; no boot handshake, and notification replies (answers to HmiMain's own requests) are not modelled. HmiMain sent no MOST requests besides CA.00 0x247 status.
 - Not done: coding derived from real data (the EEPROM mirror fs0p1 holds EQ presets, not coding; reg_hu.efs.ffs not parsed). Coding stays synthetic (only BAUREIHE=F13 and PRODUKTLINIE=l6_w set, from HmiMain's own tables).
 - Guardrails after QEMU patch 0019 and fake-mtp change: m1-loop 2 PASS, m4mtp-run -n 1 PASS, m3b-run 1 PASS, m3-run 1 PASS.
@@ -57,7 +57,7 @@ Earlier hypotheses corrected: "Failed to create proxy" lines are benign (see abo
 Capture check: private/captures/cic7331-*.log contain none of 05.00/0x224, D1.02/0x430, D9.01/0x200 (they only carry 0x220/0x221/0x621/0xC01.. for 05.00), so those payloads are probed, not real car values.
 
 ### Reproduce
-`python3 emu/m4/mkmtpqueue.py emu/carfs/hmi/mtp-queue.txt` (replay of capture + the 3 extras above) ; `cd emu/ifs && python3 -I mk-m4-spec.py > m4.json && python3 -I mkifs.py m4.json out/m4.ifs` ; `python3 emu/run/m4-run.py --secs 70 --shots 30,60 --otf --eep --mtpargs='-q /etc/mtp-queue.txt'`. Helper `emu/m4/try.sh TAG fb inst fkt hex ...` re-probes extras. Upstream MTP log (HmiMain -> fake): registrations REG_PROXY 02.00; REG_STUB 10.01, CF.01, E7.06, D1.26, CA.00; `00 04 01 09`; then only CA.00 fkt 0x247 status (payload from the capture) every 10 s. HmiMain sends no notification requests or other MOST telegrams in 70 s.
+`python3 firmware/tools/mkmtpqueue.py firmware/local/f13-us/carfs/hmi/mtp-queue.txt` (replay of capture + the 3 extras above) ; `cd emu/ifs && python3 -I mk-m4-spec.py > m4.json && python3 -I mkifs.py m4.json out/m4.ifs` ; `python3 emu/run/m4-run.py --secs 70 --shots 30,60 --otf --eep --mtpargs='-q /etc/mtp-queue.txt'`. Helper `emu/m4/try.sh TAG fb inst fkt hex ...` re-probes extras. Upstream MTP log (HmiMain -> fake): registrations REG_PROXY 02.00; REG_STUB 10.01, CF.01, E7.06, D1.26, CA.00; `00 04 01 09`; then only CA.00 fkt 0x247 status (payload from the capture) every 10 s. HmiMain sends no notification requests or other MOST telegrams in 70 s.
 
 ### Display observations for the driver agent (not acted on)
 HmiMain uses one displayable (cid 256) on our single layer. Visible glitches suggest unsupported blits from host surfaces (m3b gap) and/or missing layers (car uses video layer idx 6 / main idx 2). Heap of HmiMain ~ plenty of RAM free; no GF errors were logged to the console. Driver trace of HmiMain's GF calls: `/dev/shmem/qsm501.log` (dump with `--post`).

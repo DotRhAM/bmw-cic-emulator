@@ -1,7 +1,7 @@
 """Which CIC the car tools talk to: the car, or an emulated unit (emu/unit-notes/unit.md, "Target switch").
 
   CIC_TARGET unset or 'car'   the car: config/cic.env (+ config/cic.local.env), 169.254.199.99, ports 21/22/23/7331
-  CIC_TARGET=emu              the emulated unit 'car' (python3 emu/run/cic-play.py), through its 127.0.0.1 forwards
+  CIC_TARGET=emu              the emulated unit 'car' (python3 emulator/runner/cic-play.py), through its 127.0.0.1 forwards
   CIC_TARGET=emu:NAME         the emulated unit NAME (cic-play.py --unit NAME)
 
 An emulated unit writes var/units/<NAME>/target.env while it runs (host, forwarded ports, the address active-mode FTP
@@ -45,7 +45,7 @@ def files():
         eph = sorted(glob.glob(os.path.join(paths.EPHEMERAL, glob.escape(name) + '-*-*', 'target.env')), key=os.path.getmtime)
         if eph: p = eph[-1]
     if not os.path.exists(p):
-        raise SystemExit('CIC_TARGET=%s: emulated unit %r is not running (start it: python3 emu/run/cic-play.py --unit %s)' % (s, name, name))
+        raise SystemExit('CIC_TARGET=%s: emulated unit %r is not running (start it: python3 emulator/runner/cic-play.py --unit %s)' % (s, name, name))
     return [p]
 
 def config():

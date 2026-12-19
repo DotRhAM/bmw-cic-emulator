@@ -87,7 +87,7 @@ def ch2_decode(b):
 def baseline():
     """{(fb, inst, fkt): (payload bytes, origin)}"""
     base = {}
-    q = os.path.join(paths.EMU_CARFS, 'hmi/mtp-queue.txt'); probed = False
+    q = os.path.join(paths.CARFS, 'hmi/mtp-queue.txt'); probed = False
     try:
         for l in open(q):
             if l.startswith('#'):
@@ -98,7 +98,7 @@ def baseline():
                 base[(b[6], b[7], (b[8] << 8) | b[9])] = (b[12:], 'startup queue, PROBED (mkmtpqueue.py extra)' if probed else 'startup queue (first value in private/captures/)')
     except OSError: pass
     try:
-        for l in open(os.path.join(paths.EMU_M4, 'etc/cic-most.txt')):
+        for l in open(os.path.join(paths.GUEST_FAKES, 'mtp/rules/cic-most.txt')):
             w = l.split('#')[0].split()
             if len(w) >= 4 and w[0] == 'stat':
                 base[(int(w[1], 16), int(w[2], 16), int(w[3], 16))] = (bytes(int(x, 16) for x in w[4:]), "cic-most.txt 'stat' rule (default)")

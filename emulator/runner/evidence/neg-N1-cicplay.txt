@@ -1,0 +1,7 @@
+unit negtest-N1 (profile f13-us, state /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N1-30898-93084, EPHEMERAL)
+  ftp 127.0.0.1:52121  ssh 127.0.0.1:52122  telnet 127.0.0.1:52123  trace(7331) 127.0.0.1:52131  -> 169.254.199.99
+  car tools: CIC_TARGET=emu:negtest-N1 <tool>   (target file /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N1-30898-93084/target.env)
+booting the CIC ... console: nc localhost 52144 ; control: python3 emulator/runner/cic-ctl.py --unit negtest-N1 ...  (socket /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N1-30898-93084/ctl.sock)
+HMI ready (iDrive keys now drive the menu). F1/D starts Doom.
+[guard] unit negtest-N1: flash units changed 7 (allowed 0, forbidden 7, devf noise 0), EFS_RO windows 0 [], coding-store writes 0 -> FORBIDDEN total 7   (/var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/negtest-N1-30898-93084/guard/guard-20261219T122556.json)
+[guard] ephemeral unit: report kept at /var/folders/q5/zpjslcs961g5h9s4h9xw1cyw0000gn/T/opencode/units/guard-negtest-N1-30898-93084-guard-20261219T122556.json

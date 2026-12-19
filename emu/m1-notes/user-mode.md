@@ -5,7 +5,7 @@ Labels: proven = reproduced in a run this session; inferred; untested. Scratch: 
 ## Symptom
 `Process N (devc-sersci|ksh) terminated SIGSEGV code=1 fltno=11 ip=70354e46 mapaddr=00053e46 ref=7bff0000`.
 
-## What libc+0x53e46 does (proven, disassembly of emu/carfs/ifs/libc.so.2)
+## What libc+0x53e46 does (proven, disassembly of firmware/local/f13-us/carfs/ifs/libc.so.2)
 Libc init code: `r1 = *GOT[x]` (the `_cpupage_ptr` variable), `r1 = *r1`, then at 0x53e46 `mov.l @r1,r1` = first read through the cpupage pointer
 (0x7bff0000 = user mapping of the cpupage). So the very first cpupage access of every process.
 

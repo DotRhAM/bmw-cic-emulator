@@ -1,4 +1,4 @@
-"""emu/naa/naatest.py -- tests of the native Android Auto path, run through emu/run/cic-play.py (its classes and key path):
+"""emu/naa/naatest.py -- tests of the native Android Auto path, run through emulator/runner/cic-play.py (its classes and key path):
 
   cic-play.py --naa --test naa      acceptance (emu/naa-notes/native-aa-design.md section 9): open AA from the HMI -> phone picture in the
                                     CIC window; rotate / press / pad / BACK reach the phone; MENU -> HMI menu and keys go to the HMI;

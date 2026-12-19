@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate m4.json = m3b.json + m4mtp additions + HmiMain stack (emu/carfs/hmi, local car-derived data).
+"""Generate m4.json = m3b.json + m4mtp additions + HmiMain stack (firmware/local/f13-us/carfs/hmi, local car-derived data).
 usage: python3 -I mk-m4-spec.py > m4.json"""
 import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))

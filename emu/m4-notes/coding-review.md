@@ -101,7 +101,7 @@ Highest offsets used: HMI 83 (of 120), ExBox 35, Audio_System 42, TTO 48, System
 | G3 | Multi-byte features: generator uses the LAST offset (`w[2]`); HmiMain reads the FIRST (+10). 18 records differ (MODELL 8..11, AUDIO_SIGNAL_ROUTING 24..39, DIM_CURVE_*, TEMP_THRESHOLD*, and the CAF_ID / SIGNATURE entries) | proven | harmless today (never set), wrong if someone sets them |
 | G4 | Block 0x3005 is written to both `APIX` and `APIX_CID`. HmiMain opens `APIX_CID`; the car has only `APIX`, so on the car that open fails and no APIX feature is evaluated (inferred from the open log in hmimain-boot.md item 7 plus `private/captures/syspage-20261217/dev-ls.txt`) | inferred | the emulator serves a 100-byte zero `APIX_CID` that the car does not have. To match the car, do not serve `APIX_CID` (effect untested) |
 | G5 | `--set F=suffix` picks by alias text; aliases such as `-` vs `nicht_aktiv`, `enabled/disabled`, `old/new` are not uniform, and `--active` skips every two-valued feature whose off-alias is not literally `nicht_aktiv` | proven | silent omissions |
-| G6 | Docstrings say "NOT car data" but the output directory `emu/carfs/hmi/coding` sits beside car-derived data | observation | easy to mistake for real coding later; keep the name `synthetic` in the path or a marker file |
+| G6 | Docstrings say "NOT car data" but the output directory `firmware/local/f13-us/carfs/hmi/coding` sits beside car-derived data | observation | easy to mistake for real coding later; keep the name `synthetic` in the path or a marker file |
 
 Suggested fix for G1/G3 (for the owner of the generator, not applied here):
 
@@ -248,7 +248,7 @@ are the obvious candidates and were also never really set.
    id may place features differently (untested).
 6. "All features on" is not a neutral superset: several derived flags are computed from `nicht_aktiv`/exclusive
    values (10088, 10096, 10108), so turning everything on can hide entries as well as show them.
-7. Synthetic files live in `emu/carfs/hmi/coding`, a path that reads as car data.
+7. Synthetic files live in `firmware/local/f13-us/carfs/hmi/coding`, a path that reads as car data.
 
 ## 6. What a car read would add (Q6)
 

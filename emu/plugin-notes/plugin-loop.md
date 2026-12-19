@@ -1,7 +1,7 @@
 # HMI plugin dev loop in the emulator (LEDGER B42 / review R1) — 2026-12-18
 
 Emulator and static analysis only. No car access. Labels: **proven** = from disassembly of
-`emu/carfs/hmi/HmiMain` or from a logged emulator run named here; **inferred**; **untested**.
+`firmware/local/f13-us/carfs/hmi/HmiMain` or from a logged emulator run named here; **inferred**; **untested**.
 
 ## 0. Result
 
@@ -15,7 +15,7 @@ Emulator and static analysis only. No car access. Labels: **proven** = from disa
 - A plugin that faults in `create()` kills HmiMain before the first frame: black screen at 45 s and
   80 s (**proven** in the emulator, which has no watchdog). On the car that is the boot-loop case (§4).
 
-## 1. How HmiMain loads plugins (static, HmiMain = emu/carfs/hmi/HmiMain, GOT base 0x9260d94)
+## 1. How HmiMain loads plugins (static, HmiMain = firmware/local/f13-us/carfs/hmi/HmiMain, GOT base 0x9260d94)
 
 String references in this TU are GOT-relative literals (`mov.l @(disp,pc)` → `add r12`), which is why
 `docs/PLUGINAPP-CONNECTOR.md` §3.1 found "zero static xrefs" to the loader strings: it searched for
@@ -50,7 +50,7 @@ non-NULL (`entry point is invalid` otherwise) → create(dispatcher, name, depen
   - name == `"PIM"` → `IHmiVariantServer::getInstance()->` feature `0x274a` (via `m_VA_IVA_MAPPING`;
     this is what `MACRO_PIM` flips, consistent with the review's kM/allC logs).
   - any other name → `return !L6Coding::isValue(0x144)` (0x8915214 → 0x891cfd0, `L6Coding.cpp`).
-- Coding descriptor 0x144 in HmiMain's own table (`emu/m4v/mkcoding_v.py`) = **`REMOTE_HMI = nicht_aktiv`**
+- Coding descriptor 0x144 in HmiMain's own table (`firmware/tools/mkcoding_v.py`) = **`REMOTE_HMI = nicht_aktiv`**
   (HMI block byte 19, mask 0x38, value 0). Siblings: 0x143 `REMOTE_HMI` (aktiv, 1), 0x145 `restricted` (2).
   So allowed ⇔ REMOTE_HMI ∈ {aktiv, restricted, any non-0 value}. `restricted` passing is inferred
   from the code, untested.

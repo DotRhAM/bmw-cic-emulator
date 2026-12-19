@@ -7,10 +7,10 @@ Labels: proven (real run this session / file), inferred, untested. No car access
 Layermanager starts and works with -v 3 under the rebuilt QEMU; an earlier build aborted (`cpu_pointer_wrap_notreached`) when layermanager ran with `-v 3+` (guest-triggerable QEMU abort, no longer reproduces after patches 0012-0017; reproduction was run-to-run deterministic before).
 
 ## Files
-- IFS spec `emu/ifs/m3b.json` (m3 + `layermanager`, `libimg.so.1`, `libecpp-ne.so.4`, car `libproject_..._client.so`, `etc/layermanager.cfg`, `etc/m3b.sh`, `usr/bin/m3bc`, `m3bd`). Car binaries staged in `emu/carfs/ifs/` (local only). Car cfg copy: `emu/carfs/layermanager.cfg.car`.
+- IFS spec `emu/ifs/m3b.json` (m3 + `layermanager`, `libimg.so.1`, `libecpp-ne.so.4`, car `libproject_..._client.so`, `etc/layermanager.cfg`, `etc/m3b.sh`, `usr/bin/m3bc`, `m3bd`). Car binaries staged in `firmware/local/f13-us/carfs/ifs/` (local only). Car cfg copy: `firmware/local/f13-us/carfs/layermanager.cfg.car`.
 - `emu/m3b/etc/layermanager.cfg` (single layer), `emu/m3b/etc/m3b.sh [lm|draw|diag]`, `emu/m3b/m3bc.c` (client), `m3bd.c` (blit diagnostic), `build.sh`, `run1.sh` (quick probe, `LMARGS`).
 - Runner `emu/run/m3b-run.py` (copy of m3-run.py: boots m3b.ifs, types `ksh /etc/m3b.sh draw`, waits `M3BC-DRAWN`).
-- Driver changes (`emu/m3/devg-qsm501.c`): see below.
+- Driver changes (`emulator/guest/drivers/devg-qsm501.c`): see below.
 
 ## Server facts (proven from strings + disassembly of layermanager.elf, `analysis/lmgr-server/srv.ann`)
 - Started on the car as `/usr/bin/layermanager -c /etc/layermanager.cfg` (starter.cfg, prio 11). Needs libsocket, libgf, libimg, libecpp-ne, libc. Options (strings 0x32590): `-v <verbose>`, `-s <slog level>`, `-c <cfg>`, `-k <kernel trace>`. Verbose >=3 prints the init trace.

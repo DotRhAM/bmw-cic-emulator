@@ -32,7 +32,7 @@ sh7750: unimplemented write32 @0x1f000070 = 0x0
 ## Correction / update (2026-12-17, SH7785 personality)
 - The "Patch 2 and 3: behaviour NOT run-tested" line above is superseded: the series is now 0001-0007 (SH7785 INTC2/TMU/SCIF personality); old 0003 is gone. Tests: `emu/qemu-build/tests/sh7785/` (`build.sh`, `run.sh`, `run-sh7750.sh`), results in `emu/m1-notes/qemu-sh7785.md`.
 - Proven: the full series applies to a fresh v11.1.4 shallow clone and builds there with 0 warnings (1546 ninja steps, ~40 s).
-- `-cpu sh7785` no longer has the SH7750 IPR INTC / SCI / SCIF@0xFFE80000; startup code that used them under `-cpu sh7785` (`emu/startup`) must be retargeted to INTC2 / SCIF0@0xFFEA0000, SCIF1@0xFFEB0000.
+- `-cpu sh7785` no longer has the SH7750 IPR INTC / SCI / SCIF@0xFFE80000; startup code that used them under `-cpu sh7785` (`emulator/guest/startup`) must be retargeted to INTC2 / SCIF0@0xFFEA0000, SCIF1@0xFFEB0000.
 
 ## Update (2026-12-18, M3a): display backends enabled (proven)
 Re-configured in the same build dir (all other flags unchanged, `--disable-cocoa --disable-vnc` removed):

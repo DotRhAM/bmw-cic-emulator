@@ -86,10 +86,10 @@ Regression after 0012-0017: m1-loop 10/10 clean (twice: after 0016 and after 001
 
 `hw/sh4/r2d.c`: 128 MiB more RAM at `0x14000000` (areas 5+6), so the total is 256 MiB in two banks.
 The car's other banks (`0x40000000`, `0x50000000`) need 32-bit PMB mode, which is not modelled. The CF/IDE
-controller that used area 5 is removed (unused). `emu/startup/main.c` reports the bank with `add_ram`.
+controller that used area 5 is removed (unused). `emulator/guest/startup/main.c` reports the bank with `add_ram`.
 Proof: `emu/run/mem-run.py 200` → `MEMTEST got=200MiB bad_chunks=0 chunks_in_bank2=100 result=PASS`;
 `pidin info` → `FreeMem:253Mb/256Mb`. The image entry moved to `0x88012620`; runners now read it from the
-image (`emu/run/ifsentry.py`).
+image (`emulator/runner/ifsentry.py`).
 
 ## 0019 - pointer_wrap for page-crossing unaligned accesses (2026-12-18, M4)
 
@@ -112,12 +112,12 @@ Plain `diff -u` against the tree after 0019; apply with `patch -p1`. Regression:
 privileged (`sh4_cpu_mmu_index()` returns idx 0) while RTE has already loaded SSR (MD=0) into SR. If the softmmu TLB did not hold the kernel page,
 the slot fetch took an instruction address error (`Unauthorized access`) and the user process died with `SIGSEGV code=2 fltno=6 ip=<rte> ref=<rte+2>`
 (layermanager at procnto 0x88048e9a, the kernel-exit `rte`). Fill now treats mmu_idx 0 as privileged. Plain `diff -u` against the tree after 0020. Details: `emu/m3-notes/lm-crash.md`.
-- 0022 `hw/sh4/cic-keys.c` (new device `cic-keys`, `-device cic-keys,chardev=ID`): registers a QemuInputHandler, activates it ahead of the r2d usb-kbd, and writes `D <qcode>`/`U <qcode>` lines for every key typed into the QEMU window (cocoa/sdl/gtk) to a chardev; used by `emu/run/keybridge.py` (QemuKeySource) so the QEMU window is the only window. Adds one file + one meson.build line (`files(r2d.c, cic-keys.c)`). Proven: QMP send-key -> chardev lines; `doom-play.py --test winkeys` (cocoa window) passes.
+- 0022 `hw/sh4/cic-keys.c` (new device `cic-keys`, `-device cic-keys,chardev=ID`): registers a QemuInputHandler, activates it ahead of the r2d usb-kbd, and writes `D <qcode>`/`U <qcode>` lines for every key typed into the QEMU window (cocoa/sdl/gtk) to a chardev; used by `emulator/runner/keybridge.py` (QemuKeySource) so the QEMU window is the only window. Adds one file + one meson.build line (`files(r2d.c, cic-keys.c)`). Proven: QMP send-key -> chardev lines; `doom-play.py --test winkeys` (cocoa window) passes.
 
 ## 0023 - SM501 host layer compositor and 2D banks (2026-12-18, QEMU extension)
 
 `hw/display/sm501.c`: a register window at SM501 MMIO offset `0xF0000` (`SM501_QLAYERS`, 0x4000 bytes; NOT on a real SM501) used only by
-our guest driver `emu/m3/devg-qsm501.c`. Stock guests never touch it and, while `QL_CTRL.EN` is 0, the panel/CRT scan-out is unchanged
+our guest driver `emulator/guest/drivers/devg-qsm501.c`. Stock guests never touch it and, while `QL_CTRL.EN` is 0, the panel/CRT scan-out is unchanged
 (r2d with Linux or any other SM501 user is unaffected).
 - **Layer compositor**: 8 layers (format, local-memory address, stride, source/size/destination, QNX blend mode + M1/M2, chroma key),
   z-order, `QL_COMMIT` latches them; with `QL_CTRL.EN` the display update composes the layers into the console surface (black, then
@@ -209,7 +209,7 @@ against the tree after 0026 (0025/0026 touch other parts of the file); apply wit
 - FILLMAP accepts mode 0xc0102 (alpha map x constant M1 = fading text; libffb 0xd480; alpha lane = libffb's own, as in BLEND).
 - New operation 4 FILL (solid 32-bit rectangle = libffb `ffb_draw_solid_rect_32`).
 - BLEND skips the store when m1 = 0 and the alpha lane is kept (result = destination, exact).
-Guest side: `emu/m3/devg-qsm501.c` (0xc0102 fills and core slot 4 go to the host; an older driver simply never sends them).
+Guest side: `emulator/guest/drivers/devg-qsm501.c` (0xc0102 fills and core slot 4 go to the host; an older driver simply never sends them).
 Proven: a verify build of the driver ran every host-accepted call twice (host, then libffb) and compared the destination:
 10 240 calls / 31.0 M pixels / 0 differences; warm Radio open / BACK 12-15 fps -> 30 fps (the HMI's own animation rate), guest
 instructions per transition 5.8e8 -> 1.1e8. Details: `emu/m1-notes/transition-fps.md`.
@@ -250,7 +250,7 @@ overlay's dirty rows in `sm501_ql_update()`). Plain `diff -u` against the tree a
   (`QO_FIELD_NS`) and a change of field redraws the overlay rows. Field placement (no half-line offset): inferred.
 - `emu/aa/carvideo.py` `Car(..., mode=BOB|WEAVE|ODD_ONLY, parity=0|1)` is the reference.
 - Native AA (2026-12-19): the capture bits (3..1) and QO_SRC/QO_SSIZE are written by the emulator's dev-videoctrl
-  (`emu/fakes/videoctrl`) when the route module `naaroute` sets the capture; naad writes only bit 0 (`emu/naa-notes/route-module.md`).
+  (`emulator/guest/fakes/videoctrl`) when the route module `naaroute` sets the capture; naad writes only bit 0 (`emu/naa-notes/route-module.md`).
 Proven: the real `qo_mode()`/`qo_car_render()` (cut out of sm501.c into a harness) vs `carvideo.py` on a decoded test-stream frame:
 0 of 460800 pixels differ for WEAVE, BOB field 0 and 1, ODD ONLY, and flags 1|4 (WEAVE wins); build without warnings; acceptance in the notes.
 
@@ -299,7 +299,7 @@ Notes: `emu/unit-notes/unit.md`.
 
 Upstream marks the SH-4 CPU `unmigratable` and the sh7750/sh7785 on-chip blocks, the TMU, the SCIF, the r2d FPGA and the
 SH PCIC have no `VMStateDescription` at all, so neither `savevm` nor `migrate` could save this machine. This patch makes it
-migratable; `emu/run/snapshot.py` uses it (QMP `migrate` to `file:` at HMI-ready, `-incoming defer` + `migrate-incoming` to
+migratable; `emulator/runner/snapshot.py` uses it (QMP `migrate` to `file:` at HMI-ready, `-incoming defer` + `migrate-incoming` to
 start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against the tree after 0034; apply with `patch -p1`.
 - `target/sh4/cpu.c/.h`: `vmstate_sh_cpu` = `vmstate_cpu_common` + every `CPUSH4State` field the translator and helpers read
   (general/banked/FP registers, SR split bits, MAC, MMU registers, ASID slots of patch 0027, LDST lock, `in_sleep`). The

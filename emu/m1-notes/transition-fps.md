@@ -2,10 +2,10 @@
 
 Labels: **proven** = observed in a run named here (artefacts in `$TMPDIR/opencode/tfps/`, scratch), **inferred**, **untested**.
 Emulator only; the car was not touched. Patches: `emu/patches/0029` (sm501 host 2D), `0030` (sh4 TLB flush), `0031` (accel/tcg JIT
-mode); guest driver `emu/m3/devg-qsm501.c`. Continues `responsiveness.md` section 8 and `emu/m3-notes/host-compositor.md`.
+mode); guest driver `emulator/guest/drivers/devg-qsm501.c`. Continues `responsiveness.md` section 8 and `emu/m3-notes/host-compositor.md`.
 
 ## 1. Method
-Image = `emu/ifs/m4v-m5.json` with the instrumented fake-mtp / fake-otf / driver of `responsiveness.md` (log lines carry
+Image = `var/images/specs/m4v-m5.json` with the instrumented fake-mtp / fake-otf / driver of `responsiveness.md` (log lines carry
 `ClockCycles()` ms). Runner `tfps-run.py` (= `resp-run.py` + pcprof snapshots before/after each stage + macOS `sample` of the QEMU
 process started 0.25 s after the key): boot, one-line bootstrap, stages `click` (open Radio) / `key 2` (BACK) 5-6 s apart, no
 screendump polling. Frame rate = the HMI's own OTF line `[CPeer::endingFullscreenAnimation] N ms, X fps` (`stages.py`).
@@ -93,7 +93,7 @@ Run-to-run noise with other QEMUs on the machine: n4 (same as n3/n5 for the gues
 
 ## 6. Acceptance
 All proven, one run each unless noted. Stage 1 = scratch QEMU (`$TMPDIR/opencode/resp/qb`, same source) + scratch images with the new
-driver (`acc1.sh` / `acc1.log`); stage 2 = installed: `emu/m3/build.sh`, `emu/m4v/mkimg.sh best coding-nphb`, `mkifs.py` of
+driver (`acc1.sh` / `acc1.log`); stage 2 = installed: `emu/m3/build.sh`, `emulator/image/mkimg-m4v.sh best coding-nphb`, `mkifs.py` of
 `m4v-m5.json` / `cic.json` / `m3.json` / `m3b.json` / `m3c.json`, `cd emu/qemu-build && ninja qemu-system-sh4` (binary of 00:24)
 (`acc2.sh` / `acc2.log`; artefacts `$TMPDIR/opencode/tfps/acc/`).
 | check | stage 1 | stage 2 (installed) |

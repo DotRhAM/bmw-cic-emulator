@@ -4,7 +4,7 @@ Labels: **proven** = reproduced in this session (QEMU run / disassembly / memory
 Scratch: `$TMPDIR/opencode/m1-kernel/` (text.dis = full disassembly of the car's procnto text @0x88020000, run.sh, mon.py, gdbw.py).
 
 ## Result
-With two changes to `emu/startup/main.c` (intrinfo), the car's pristine `procnto-instr` boots to the end of the boot script
+With two changes to `emulator/guest/startup/main.c` (intrinfo), the car's pristine `procnto-instr` boots to the end of the boot script
 and keeps ticking (proven: `emu/run/scif.log`):
 
     Starting next program at v88045ae0

@@ -55,14 +55,14 @@ still being "not valid", `set(1)` was skipped and the screen-on test failed: bla
 involved (no SM501/QEMU change needed).
 
 ## 5. Fix (emulator only)
-- `emu/fakes/mtp/fake-mtp.c`: new rule kind `sset FB INST FKTIN FKTOUT PAYLOAD..` = `set` whose value lives for the session only
+- `emulator/guest/fakes/mtp/fake-mtp.c`: new rule kind `sset FB INST FKTIN FKTOUT PAYLOAD..` = `set` whose value lives for the session only
   (no `CIC-STATE` line, left out of the `-S` file).
-- `emu/m4/etc/cic-most.txt`: `stat D1 02 432 01` + `sset D1 02 432 432 P0` — the stand-in for Root's CPPowerStateDevImpl:
+- `emulator/guest/fakes/mtp/rules/cic-most.txt`: `stat D1 02 432 01` + `sset D1 02 432 432 P0` — the stand-in for Root's CPPowerStateDevImpl:
   a Set of UserMonitorControl is answered with its Status, Gets/notifications report the current value.
 - Not modelled: Root's persistence of the setting across restarts (emulator boots with the display on; cic-play's bootstrap
   reports 01), and the backlight / Monitor 6F.01 status change (the HMI's black window already makes the frame black; the front
   screen state does not read 6F.01 in this configuration).
-- Image: `fake-mtp` rebuilt (`emu/fakes/mtp/build.sh`), default image rebuilt with `sh emu/unit/mkimg.sh` (f13-us ->
+- Image: `fake-mtp` rebuilt (`emulator/guest/fakes/mtp/build.sh`), default image rebuilt with `sh emulator/image/mkimg-unit.sh` (f13-us ->
   `emu/ifs/out/cic.ifs`; that script now produces the default image, it includes `mk-cic-spec.py`).
 
 After the fix (r2, OTF): `set(0)` -> Status 00 -> `status(...)=(0, 0, 0)`; rotate -> `Ignoring event ... (3, 14)`; press ->

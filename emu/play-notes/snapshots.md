@@ -16,9 +16,9 @@ exactly where the cold boot that made it was.
       facts.json    host-side facts: launched, boot_s, launch/ready times, timeline, subclass facts (wd-test: boot-0 milestones)
       meta.json     the full key inputs
 
-Code: `emu/run/snapshot.py` (the module: key, save, restore, prune; no CLI, so the Typer CLI of the reorg can call it as is);
-`emu/run/cic-play.py` (`snap_plan`, `Cic._snap_restore`, `Cic._at_ready`), `emu/run/m5-run.py`, `emu/run/wd-test.py`,
-`emu/unit/unit.py` (`pristine`, `snap_inputs`, `snap_files`), QEMU patch 0035 (`emulator/qemu/patches/README.md`).
+Code: `emulator/runner/snapshot.py` (the module: key, save, restore, prune; no CLI, so the Typer CLI of the reorg can call it as is);
+`emulator/runner/cic-play.py` (`snap_plan`, `Cic._snap_restore`, `Cic._at_ready`), `emulator/runner/m5-run.py`, `emulator/runner/wd-test.py`,
+`emulator/runner/unit.py` (`pristine`, `snap_inputs`, `snap_files`), QEMU patch 0035 (`emulator/qemu/patches/README.md`).
 
 ## Why a QEMU patch
 
@@ -77,7 +77,7 @@ boot loop is their subject).
 ONE definitive boot test per configuration cold-boots from scratch: `cic-play.py --test boot` (checks: launched, menu drawn,
 snapshot saved, health at HMI-ready, input-ready = rotate +1 moves one row, HMI watchdog armed = a heartbeat answered after
 HMI-ready with no failure/reset, HmiMain alive). Every other test starts from the snapshot. Only reboots that are a test's
-subject boot for real. `emu/run/suite.py` runs the non-phone suite that way (phase 1: boot tests for the unit image, the
+subject boot for real. `emulator/runner/suite.py` runs the non-phone suite that way (phase 1: boot tests for the unit image, the
 rehearsal's `--netdelay 20` and the naa image; phase 2: the rest, up to 4 QEMUs). mirror, m5-run and wd-test (own images) make
 their snapshot on their first run ever.
 

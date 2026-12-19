@@ -39,7 +39,7 @@ The binary that passed the audit on 2026-12-19 has sha256 `91ec13267a7a648765782
 | 0.1 | `cd /Users/isaacrivas10/Personal/bmw && sh emu/mirror/build.sh` (only if the sources changed) | local | `p_mirror` 12,163 B, `mirror-rx` | build error |
 | 0.2 | `python3 emu/mirror/audit_p_mirror.py` | local | `AUDIT PASS` | any FAIL: **do not push** |
 | 0.3 | `python3 -m unittest tests.test_mirror` | local | `OK` | any failure |
-| 0.4 | `ls emu/ifs/out/cic-mirror.ifs` (else `python3 -I emu/mirror/mk-mirror-spec.py > emu/ifs/cic-mirror.json && (cd emu/ifs && python3 -I mkifs.py cic-mirror.json out/cic-mirror.ifs)`) | local | the image exists | — |
+| 0.4 | `ls emu/ifs/out/cic-mirror.ifs` (else `python3 -I emulator/image/mk-mirror-spec.py > var/images/specs/cic-mirror.json && (cd emu/ifs && python3 -I mkifs.py cic-mirror.json out/cic-mirror.ifs)`) | local | the image exists | — |
 | 0.5 | `pgrep -x qemu-system-sh4 \| wc -l` | local | `< 4` (machine-wide limit for functional runs) | ≥ 4: wait |
 
 ## 1. Link and transport (car connected, ignition on)
@@ -75,7 +75,7 @@ The binary that passed the audit on 2026-12-19 has sha256 `91ec13267a7a648765782
 
 | # | command | class | expected | abort if |
 |---|---|---|---|---|
-| 4.1 | `python3 emu/run/cic-play.py --mirror car --mirror-seconds 900` | Mac: local. Car: EPHEMERAL (`/tmp/p_mirror -s 900 -c 4,2 -t`, the ONE remote command, checked by `probes/connect.py`'s guard before it is sent; stdin of ssh is /dev/null) | window opens; console prints `[mirror] car: start ... note=READ-ONLY`, both `open ... O_RDONLY\|O_NONBLOCK` lines, `trace 127.0.0.1:7331 rc=0`; after ~1-2 min `HMI ready` and `Shadow mode: car state + controller events from car now drive the HMI.` | `REFUSED by the guard`; `car stderr:` with a transport error (check 1.3); any HMI/car anomaly |
+| 4.1 | `python3 emulator/runner/cic-play.py --mirror car --mirror-seconds 900` | Mac: local. Car: EPHEMERAL (`/tmp/p_mirror -s 900 -c 4,2 -t`, the ONE remote command, checked by `probes/connect.py`'s guard before it is sent; stdin of ssh is /dev/null) | window opens; console prints `[mirror] car: start ... note=READ-ONLY`, both `open ... O_RDONLY\|O_NONBLOCK` lines, `trace 127.0.0.1:7331 rc=0`; after ~1-2 min `HMI ready` and `Shadow mode: car state + controller events from car now drive the HMI.` | `REFUSED by the guard`; `car stderr:` with a transport error (check 1.3); any HMI/car anomaly |
 | 4.2 | use the real iDrive (rotate, press, pad, BACK) | — | the emulated menu follows the real one (both start on the same entry only if both menus started on it; the mirror forwards events, not absolute menu positions) | — |
 | 4.3 | change something visible in the car that is reported over MOST (e.g. lights, outside temperature, time) | — | `emu/run/mirror-sessions/*-car.mirror` grows (M lines); the report at the end lists the functions | — |
 | 4.4 | close the window (or F12) | Mac | cic-play prints the mirror report (fake values replaced, controller events, ch4/ch2 counts) and `mirror session: …` | — |
@@ -93,7 +93,7 @@ are then decoded from ch4, which carries the same E5:01 bytes (`FINDINGS.md` §0
 
 ## 6. Afterwards (no car)
 
-- Re-run the session in the emulator: `python3 emu/run/cic-play.py --mirror emu/run/mirror-sessions/<file>.mirror` (original timing; `--mirror-speed 2` doubles it).
+- Re-run the session in the emulator: `python3 emulator/runner/cic-play.py --mirror emu/run/mirror-sessions/<file>.mirror` (original timing; `--mirror-speed 2` doubles it).
 - Report only: `python3 emu/mirror/mirror.py report emu/run/mirror-sessions/<file>.mirror --json out.json`.
 - Session files hold car data (no VIN is decoded or printed by the tools, but MOST payloads can carry names, e.g. the paired phone). Keep them local, like `private/captures/`.
 

@@ -110,7 +110,7 @@ writes. The shim is the only frozen piece.
 
 ## 5. The emulated unit
 
-The installer runs against the **default emulator unit** (`emu/run/cic-play.py`, unit `car`, profile `f13-us`), not a separate
+The installer runs against the **default emulator unit** (`emulator/runner/cic-play.py`, unit `car`, profile `f13-us`), not a separate
 installer image: same IFS (`var/images/cic.ifs`), same flash model, same HDD, same ports. Full description, labels and
 evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless marked):
 
@@ -119,7 +119,7 @@ evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless mark
 | flash | byte copies of the car's `fs0p3` (`/mnt/EFS_RO`, 32 MiB) and `fs0p1/p5/p6` (`/mnt/equalizing`, `/mnt/HBpersistence`, `/mnt/logistics`) from `private/dumps/flash-20261215`, in two host-backed NV windows (QEMU patches 0033/0034) under the SDK's `devf-ram -i9/-i10` (arrays 9/10: never `/dev/fs0*`). FFS3 mounts them by their stored names. EFS_RO is `mount -ur` at boot; `mount -uw`/`-ur` work; a write while ro is refused |
 | HDD | a sparse 80 GB image on QEMU mmio-IDE (patch 0034), the car's MBR layout (type 77, `hd0t77`..`hd0t77.5`), qnx6 via the car's `io-blk`/`fs-qnx6` and the SDK `devb-eide`; mounted as `/mnt/hbnavi`(ro) `hbcddb`(ro) `hbdata`(ro) `hbuser` `hbmedia` `hbdebug` per the car's `/etc/hddmgr.conf`; partitions are 1-4 GiB, not the car's sizes; seeded from `private/dumps/hdd-20261217` (skips listed in the profile) |
 | network | SMC91C111 + the car's io-net/npm-tcpip, `netinit.sh -i en0 -d -a 169.254.199.99` as the car's starter runs it, then devc-pty + inetd (ftp/telnet as the car's `inetd.conf`); QEMU user net: the Mac reaches the unit on per-unit forwarded ports printed at start and written to `<unit>/target.env` (`CIC_TARGET=emu[:unit]` makes `stage.py`, `probes/connect.py` and this rehearsal use them) |
-| accounts | emulator-only `/etc/passwd`+`/etc/shadow` (`emu/unit/emu.env`) — never the car's |
+| accounts | emulator-only `/etc/passwd`+`/etc/shadow` (`emulator/runner/emu.env`) — never the car's |
 | reboot / power | `cic-ctl reset` = QMP `system_reset` (IOC reset, state kept); `cic-ctl quit` = power off; the watchdog model (fake-mtp -W) resets on a dead HmiMain |
 | guards | per session, `<unit>/guard/guard-*.json`: every changed 256 KiB unit of each emulated flash partition, every EFS_RO rw window with its duration and verdict, coding-store writes, FORBIDDEN total |
 

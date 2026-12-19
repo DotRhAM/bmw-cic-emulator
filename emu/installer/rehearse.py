@@ -11,7 +11,7 @@ ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<u
 import os, sys, time, json, socket, subprocess, argparse, signal
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
-EMU, ROOT, RUN = paths.EMU, paths.ROOT, paths.EMU_RUN; sys.path.insert(0, paths.PROBES); sys.path.insert(0, paths.EMU_UNIT)
+ROOT, RUN = paths.ROOT, paths.RUNNER; sys.path.insert(0, paths.PROBES); sys.path.insert(0, paths.RUNNER)
 import cictarget, unit as cicunit
 PY = '/opt/homebrew/bin/python3.14' if os.path.exists('/opt/homebrew/bin/python3.14') else sys.executable
 SSH_BUNDLE = paths.SSHD_BUNDLE

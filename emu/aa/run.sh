@@ -7,7 +7,7 @@
 #   VIDEO=1 (with PIPE=1): a third cic-hostpipe (addr 0x06200000) to vidsink.py; guest runs /usr/bin/cicaalive-tap (reads /cicaa_live,
 #           sends Annex-B H.264); host decodes it into the SM501 host overlay (aa-notes/aa-inwindow.md) and records emu/run/aa-video-NAME.h264
 #           VFEED=1 additionally: no phone session (AA_NOAUTO), vtapfeed plays stage/vtest.h264 (ffmpeg testsrc2) through the same ring.
-# Image cod-aa-NAME = emu/m4v/coding/us-best.args + extra args, plus (both variants):
+# Image cod-aa-NAME = firmware/profiles/f13-us/coding.args + extra args, plus (both variants):
 #   etc/aa.sh (guest script, guard kept), etc/aa/{libcicaa.so,hu.crt,hu.key}, sbin/io-usb, lib/libusbdi.so.2,
 #   lib/libasound.so.2, lib/dll/devu-ohci.so  (car binaries copied READ-ONLY out of private/dumps/; see stage()).
 # hu.crt/hu.key are COPIED BY PATH from third_party/bmw-cic-androidauto/certs (CLAUDE.md 6.3 exception): never printed,
@@ -33,22 +33,20 @@ chmod u+w "$S/car/"*
 chmod 600 "$S/hu.crt" "$S/hu.key"
 cp "$HERE/../m4/etc/aa.sh" "$S/aa.sh"
 LIB=libcicaa.so; [ -n "${PIPE:-}" ] && LIB=libcicaa-pipe.so
-X="etc/aa.sh=../aa/stage/aa.sh,etc/aa/libcicaa.so=../aa/build/$LIB,usr/bin/hpbench=../aa/build/hpbench,etc/aa/hu.crt=../aa/stage/hu.crt,etc/aa/hu.key=../aa/stage/hu.key"
-X="$X,sbin/io-usb=../aa/stage/car/io-usb,lib/libusbdi.so.2=../aa/stage/car/libusbdi.so.2,lib/libasound.so.2=../aa/stage/car/libasound.so.2"
-X="$X,lib/dll/devu-ohci.so=../aa/stage/car/devu-ohci.so,usr/bin/aadl=../aa/build/aadl,usr/bin/cicaalive-tap=../aa/build/cicaalive-tap,usr/bin/vtapfeed=../aa/build/vtapfeed,etc/aa/vtest.h264=../aa/stage/vtest.h264"
+X="etc/aa.sh=$S/aa.sh,etc/aa/libcicaa.so=$HERE/build/$LIB,usr/bin/hpbench=$HERE/build/hpbench,etc/aa/hu.crt=$HERE/stage/hu.crt,etc/aa/hu.key=$HERE/stage/hu.key"
+X="$X,sbin/io-usb=$HERE/stage/car/io-usb,lib/libusbdi.so.2=$HERE/stage/car/libusbdi.so.2,lib/libasound.so.2=$HERE/stage/car/libasound.so.2"
+X="$X,lib/dll/devu-ohci.so=$HERE/stage/car/devu-ohci.so,usr/bin/aadl=$HERE/build/aadl,usr/bin/cicaalive-tap=$HERE/build/cicaalive-tap,usr/bin/vtapfeed=$HERE/build/vtapfeed,etc/aa/vtest.h264=$HERE/stage/vtest.h264"
 P=mnt/EFS_RO/Hmi/data/ro/Plugins/AAP
-U=../../third_party/bmw-cic-androidauto/src/plugin
+U=$THIRD_PARTY/bmw-cic-androidauto/src/plugin
 case $V in
-  aa)   X="$X,$P/AAPlugin.manifest=$U/AAPlugin.manifest,$P/AAPlugin.xml=$U/AAPlugin.xml,$P/AAPlugin.so=../aa/build/AAPlugin.so" ;;
+  aa)   X="$X,$P/AAPlugin.manifest=$U/AAPlugin.manifest,$P/AAPlugin.xml=$U/AAPlugin.xml,$P/AAPlugin.so=$HERE/build/AAPlugin.so" ;;
   none) ;;
   *) echo "variant?"; exit 2 ;;
 esac
 export M4V_EXTRA="$X"
-cd "$HERE/../m4v/coding"
-python3 mkcod.py "$N" us-best.args "$@"
+python3 "$FW_TOOLS/mkcod.py" "$N" "$PROFILE_DIR/coding.args" "$@"
 # M4V_EXTRA files are 0444 and unaligned; executables and shared objects need 0555 + 4 KiB alignment (as m4seed.json)
-cd ../../ifs
-python3 -I - "cod-$N.json" <<'EOF'
+python3 -I - "$SPECS/cod-$N.json" <<'EOF'
 import json, sys
 s = json.load(open(sys.argv[1]))
 for f in s['files']:
@@ -56,9 +54,9 @@ for f in s['files']:
         f['mode'] = '0o555'; f['align'] = 4096
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 EOF
-mkdir -p "$IMAGES"; python3 -I mkifs.py "cod-$N.json" "$IMAGES/cod-$N.ifs" > /dev/null
+mkdir -p "$IMAGES"; python3 -I "$IMAGE_BUILDER/mkifs.py" "$SPECS/cod-$N.json" "$IMAGES/cod-$N.ifs" > /dev/null
 [ -n "${NOBOOT:-}" ] && { echo "image var/images/cod-$N.ifs built (NOBOOT)"; exit 0; }
-cd ../run
+cd "$EMU/run"
 w=0
 while [ "$(pgrep -x qemu-system-sh4 | wc -l)" -ge 2 ]; do
   [ $w -ge 2700 ] && { echo "QEMU-BUSY: gave up after ${w}s"; exit 3; }

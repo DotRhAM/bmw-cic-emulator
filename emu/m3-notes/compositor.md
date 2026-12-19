@@ -1,6 +1,6 @@
 # M3c: host-surface blit fix + 8-layer software compositor (2026-12-18)
 
-Labels: **proven** = reproduced in a real emulator run this session (files/logs named), **inferred**, **untested**. No car access. Driver: `emu/m3/devg-qsm501.c`. Tests: `emu/m3c/` (`m3cb.c` blit matrix, `m3cl.c` direct libgf 8-layer test, `m3cc.c` layermanager client), runner `emu/run/m3c-run.py --mode blit|layers|lm`, IFS `emu/ifs/m3c.json`, guest script `emu/m3c/etc/m3c.sh`, cfgs `emu/m3c/etc/layermanager-car.cfg` + `qsm501.conf`.
+Labels: **proven** = reproduced in a real emulator run this session (files/logs named), **inferred**, **untested**. No car access. Driver: `emulator/guest/drivers/devg-qsm501.c`. Tests: `emu/m3c/` (`m3cb.c` blit matrix, `m3cl.c` direct libgf 8-layer test, `m3cc.c` layermanager client), runner `emu/run/m3c-run.py --mode blit|layers|lm`, IFS `emu/ifs/m3c.json`, guest script `emu/m3c/etc/m3c.sh`, cfgs `emu/m3c/etc/layermanager-car.cfg` + `qsm501.conf`.
 
 ## 1. Host-surface blit gap: root cause (proven) and fix
 - The M3b "flags=8 canvas" was **not** a host surface: our `alloc_surface` succeeded (VRAM) and the blit worked (`m3bd`, and `m3cb` cases create-flags0/8/2/64/4 all OK). `gf_surface_attach` of client memory (malloc, shm; struct flags 0x10006) also blits fine.
@@ -27,7 +27,7 @@ Labels: **proven** = reproduced in a real emulator run this session (files/logs 
 - Regression: `m3-run.py --runs 2 --shell-check` PASS (44/44 x2), `m3b-run.py --runs 3` PASS (44/44 x3), `m1-loop.py 2` clean.
 
 ## 4. The cfg for the car's 8-layer configuration
-- `layermanager.cfg`: the car's own (`emu/carfs/layermanager.cfg.car`) works unchanged except **no `splashScreen=`** (no splash png in the image; with it the server would try to load the file). Kept: `graphicChip=CARMINE`, `disableSnapshots=1`, `supportedDisplays=0`, `zone=1`, `layersOrder=-0,0,6,1,3,4,5,7,2-1,0,6,1,3,4,5,7,2`, `disableBackground=0`. `emu/m3c/etc/layermanager-car.cfg`. (The 1-layer cfg stays `emu/m3b/etc/layermanager.cfg` with `disableBackground=1`.)
+- `layermanager.cfg`: the car's own (`firmware/local/f13-us/carfs/layermanager.cfg.car`) works unchanged except **no `splashScreen=`** (no splash png in the image; with it the server would try to load the file). Kept: `graphicChip=CARMINE`, `disableSnapshots=1`, `supportedDisplays=0`, `zone=1`, `layersOrder=-0,0,6,1,3,4,5,7,2-1,0,6,1,3,4,5,7,2`, `disableBackground=0`. `emu/m3c/etc/layermanager-car.cfg`. (The 1-layer cfg stays `emu/m3b/etc/layermanager.cfg` with `disableBackground=1`.)
 - `qsm501.conf`: `layers=8,mainlayer=2`, `vsize=0x2000000` (needs patch 0020 for 32 MiB; with 8 MiB only 1 scan-out buffer fits and two full-size displayables do not fit).
 - Server behaviour observed (proven): layer 0 = background, first attachable layer = the last non-background entry of the order that is not the video layer 6 -> main layer 2, next displayable -> layer 7. `lmgrShowDisplayables(list)` replaces the visible set: a second client that shows only itself detaches the first (so the HMI/nav must show a combined list).
 

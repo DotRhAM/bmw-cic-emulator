@@ -7,12 +7,12 @@ here; **inferred**; **untested**. Results of the acceptance runs: section 8.
 
 `cic-play.py` (the shipped runner) now runs an emulated **car unit** by default: unit `car`, profile `f13-us`.
 
-    unit = PROFILE (emu/unit/profiles/<p>/profile.json: what car it is)  +  STATE (var/units/<name>/: its disks)
+    unit = PROFILE (firmware/profiles/<p>/profile.json: what car it is)  +  STATE (var/units/<name>/: its disks)
 
 | piece | profile (`f13-us`) | state (`units/<name>/`) |
 |---|---|---|
-| image | `var/images/cic.ifs`, built by `emu/unit/mkimg.sh f13-us` | — |
-| coding | `emu/m4v/coding/us-best.args` + `REMOTE_HMI=-` (SYNTHETIC, see 6) | — |
+| image | `var/images/cic.ifs`, built by `emulator/image/mkimg-unit.sh f13-us` | — |
+| coding | `firmware/profiles/f13-us/coding.args` + `REMOTE_HMI=-` (SYNTHETIC, see 6) | — |
 | flash | byte copies of the car's `fs0p1` (equalizing), `fs0p3` (EFS_RO), `fs0p5` (HBpersistence), `fs0p6` (logistics) from `private/dumps/flash-20261215` | `nv-efs.bin` (32 MiB), `nv-sys.bin` (16 MiB), copied at unit creation |
 | HDD | car layout: six qnx6 partitions of type 77 (`hd0t77`, `.1`..`.5`), mounted as `/etc/hddmgr.conf` says | `hdd.img` (sparse, 156 301 488 sectors) |
 | HDD seed | `private/dumps/hdd-20261217` minus bulk/ours (profile `hdd.seed.skip`) | unpacked at the factory boot |
@@ -25,11 +25,11 @@ coding: private; HDD seed; firmware paths) and in the state dirs. Shared code (`
 car-specific data. A second car = a second profile directory (not built: only the split).
 
 Commands: `cic-play.py` (unit car) · `--unit NAME` · `--fresh` (wipe: factory state) · `--ephemeral` (throwaway, deleted at exit;
-default for every `--test`) · `--headless` (no window; drive with `cic-ctl.py`) · `python3 emu/unit/unit.py list|report NAME`.
+default for every `--test`) · `--headless` (no window; drive with `cic-ctl.py`) · `python3 emulator/runner/unit.py list|report NAME`.
 
 ## 2. Network (proven)
 
-Guest (`emu/unit/guest/unit-boot.sh`, in the image as `/etc/unit-boot.sh`), car order (`analysis/boot/starter.cfg`):
+Guest (`emulator/guest/unit/unit-boot.sh`, in the image as `/etc/unit-boot.sh`), car order (`analysis/boot/starter.cfg`):
 io-net + the car's `npm-tcpip-v4` early, NIC driver (SDK `devn-smc9000.so` on QEMU's SMC91C111, patch 0033, **moved to 0x04800000**
 by 0034), then the HMI (`/etc/cic.sh`), then late (`--netdelay`, default 45 s after the HMI launch; car: NETINIT ~24 s after
 HMIReady) **the car's own `/EFS_RO/netinit.sh -i en0 -d -a 169.254.199.99`** from the car's EFS_RO flash (if_up, dhcp.client alias,
@@ -46,7 +46,7 @@ Active-mode FTP must advertise 169.254.199.2 (the guest connects back through sl
 
 `probes/cictarget.py`: `CIC_TARGET` unset/`car` = `config/cic.env` (unchanged); `CIC_TARGET=emu` = running unit `car`;
 `CIC_TARGET=emu:NAME`. The unit writes `target.env` (0600) while it runs: host 127.0.0.1, its ports, the FTP advertise address,
-EMULATOR-ONLY credentials (`emu/unit/emu.env`, DES crypt in the image's `/etc/shadow`; never the car's), the unit's ssh key and
+EMULATOR-ONLY credentials (`emulator/runner/emu.env`, DES crypt in the image's `/etc/shadow`; never the car's), the unit's ssh key and
 known_hosts paths. Users: `probes/connect.py` (guard unchanged and active for every target: the emulator is where it is tested;
 prints which target), `emu/installer/stage.py`, `emu/installer/rehearse.py`. `bench/ssh-deploy.sh` runs ON the unit, unchanged.
 Not switched: `emu/mirror/mirror.py` live mode still reads `config/cic.env` for its car tap (it is read-only toward the car by
@@ -90,10 +90,10 @@ installing (memory: REMOTE_HMI user-codable). Per-unit coding changes are not mo
 
 ## 7. Tripwires and the guard report
 
-- Host (`emu/unit/guard.py`): the two NV files are compared per 256 KiB unit with the session-start copy (`nv-*.base`), polled
+- Host (`emulator/runner/guard.py`): the two NV files are compared per 256 KiB unit with the session-start copy (`nv-*.base`), polled
   every 2 s (first-seen time) and at the end; each change is mapped to its car partition. Proven: a clean session (accept, nav,
   boot + quit) changes 0 units, so the devf "noise" list is empty (no `guard-noise.json` needed so far).
-- Guest (`/usr/sbin/unit-trip`, `emu/unit/guest/unit-trip.c`, emulator only, read-only): `statvfs(/mnt/EFS_RO)` every 5 ms; prints
+- Guest (`/usr/sbin/unit-trip`, `emulator/guest/unit/unit-trip.c`, emulator only, read-only): `statvfs(/mnt/EFS_RO)` every 5 ms; prints
   `UNIT-TRIP EFSRO-BASE/RW/RO <uptime ms>` and an `ls -lR /mnt/EFS_RO` at start and at every close, plus every write fake-eeprom
   logs (`UNIT-TRIP EEPROM-WRITE`). The first version (a ksh loop, 1 s) missed the installer's 240 ms G2 window (R11): replaced.
 - Verdicts per session in `units/<name>/guard/guard-*.json` (ephemeral units: next to them, `var/eph/<unit>-<pid>-<ms>/guard/`)
@@ -120,14 +120,14 @@ installing (memory: REMOTE_HMI user-codable). Per-unit coding changes are not mo
 | `m5-run.py` | **3/3** | `m4v-m5.ifs` rebuilt with `us-best.args` (was the nphb coding) |
 | `wd-test.py kill --ifs var/images/cic.ifs` (UW1) | **1 reset** | |
 | `emu/installer/rehearse.py full` R13 | **23/23** | the installer on the default unit through public interfaces (`emu/installer/README.md` 6.1) |
-| `emu/unit/negtest.py` N3 | **9/10** | the one FAIL is a real guard gap, below |
+| `emulator/runner/negtest.py` N3 | **9/10** | the one FAIL is a real guard gap, below |
 | acceptance on unit `car` | see the end of this section | |
 
 Bring-up fix (the "factory never finishes" of 11:04-11:46): QEMU's mmio-ide lost data on 32-bit PIO and on async completion
 (section 5); fixed in patch 0034; since then a new unit clones `profiles/f13-us/hdd-factory.img` and boots in ~2 min. cic-play
 now fails fast on `UNIT-FACTORY-FAILED` / `UNIT-HDD-MOUNT-FAILED` / `UNIT-ABORT` with a message saying what to do.
 
-### Negative guard test (`emu/unit/negtest.py`, throwaway unit)
+### Negative guard test (`emulator/runner/negtest.py`, throwaway unit)
 
 (a) Guarded tool, `probes/connect.py --dry-run [--allow-write] run CMD` with `CIC_TARGET=emu:<unit>`, 23 commands x 2 (H1-H8 in the
 car's names + two emulator device names): **44/46 refused**. Found and fixed (tightening only, `RAW_DEV`): with `--allow-write`,

@@ -2,12 +2,13 @@
 """mkcod.py NAME ARGSFILE [--queue FILE] [--add 'F=suffix' ...] [--clear F ...]
 Coding experiment image builder.  ALL OUTPUT IS SYNTHETIC (not car data).
   - coding files -> emu/m4v/coding/out/synthetic-NAME/  (+ SYNTHETIC.txt marker; APIX_CID is NOT shipped, the car has none, review G4)
-  - image        -> emu/ifs/out/cod-NAME.ifs   (spec emu/ifs/cod-NAME.json)
+  - image        -> var/images/cod-NAME.ifs   (spec emu/ifs/cod-NAME.json)
   - display driver (emu/m3/build) / qsm501.conf / m4v.sh are copied into out/snap/ and refreshed when the source changes;
     the driver md5 is printed for every image.
 ARGSFILE: whitespace/newline separated generator args (e.g. '--set COUNTRY=us'); '#' comments allowed."""
 import os, sys, json, shutil, subprocess, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); EMU = os.path.abspath(os.path.join(HERE, '../..'))
+sys.path.insert(0, os.path.join(EMU, '../emulator')); import paths
 name, argsf = sys.argv[1], sys.argv[2]; rest = sys.argv[3:]
 queue = None
 if '--queue' in rest: i = rest.index('--queue'); queue = os.path.abspath(rest[i + 1]); del rest[i:i + 2]
@@ -16,7 +17,7 @@ for l in open(argsf):
     l = l.split('#')[0].strip()
     if l: args += l.split()
 args += rest
-snap = os.path.join(HERE, 'out/snap'); os.makedirs(snap, exist_ok=True)
+snap = os.path.join(HERE, 'out/snap'); os.makedirs(snap, exist_ok=True); os.makedirs(paths.IMAGES, exist_ok=True)
 # The driver is the single main driver emu/m3/build/devg-qsm501.so (emu/m4v/build/devg-qsm501.so no longer exists).
 # The snapshot is refreshed whenever the source differs, so an image can never silently carry a superseded driver or conf
 # (review 2026-12-18: every cod-* run before this used the 14:18 `argbword=1` driver).
@@ -41,5 +42,5 @@ for f in spec['files']:
     out.append(f)
 spec['files'] = out
 json.dump(spec, open(os.path.join(ifs, 'cod-%s.json' % name), 'w'), indent=1)
-subprocess.check_call([sys.executable, '-I', 'mkifs.py', 'cod-%s.json' % name, 'out/cod-%s.ifs' % name], cwd=ifs, stdout=subprocess.DEVNULL)
-print('image emu/ifs/out/cod-%s.ifs  coding %s  driver md5 %s' % (name, cdir, hashlib.md5(open(os.path.join(snap, 'devg-qsm501.so'), 'rb').read()).hexdigest()[:8]))
+subprocess.check_call([sys.executable, '-I', 'mkifs.py', 'cod-%s.json' % name, paths.image('cod-%s.ifs' % name)], cwd=ifs, stdout=subprocess.DEVNULL)
+print('image var/images/cod-%s.ifs  coding %s  driver md5 %s' % (name, cdir, hashlib.md5(open(os.path.join(snap, 'devg-qsm501.so'), 'rb').read()).hexdigest()[:8]))

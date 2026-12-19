@@ -9,10 +9,10 @@
 # Then: byte-compare of the car-copied callouts against private/dumps/flash-20261215/fs0p2.img.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../.." && pwd)
+. "$HERE/../../emulator/paths.sh"
 
 docker run --rm --platform linux/386 \
-    -v "$ROOT/third_party/downloads/qnx632-sdk:/sdk:ro" \
+    -v "$SDK:/sdk:ro" \
     -v "$HERE:/w" \
     --entrypoint sh bmw-cic-sh4-sdk:qnx632 -c '
 set -eu

@@ -29,7 +29,7 @@ except ImportError:
             os.execv(alt, [alt] + sys.argv)
     sys.exit('doom-play.py needs a python with tkinter (brew python3.14)')
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
 from ifsentry import ifs_entry
 from keybridge import Keys, KeyWindow, QemuKeySource, SerialSink, KEYMAP, EV, frame
 
@@ -289,10 +289,10 @@ def run_test(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('KEYS')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog='KEYS' + __doc__.split('KEYS', 1)[1])
-    ap.add_argument('--ifs', default=os.path.join(HERE, '../ifs/out/doom.ifs'))
-    ap.add_argument('--qemu', default=os.path.join(HERE, '../qemu-build/qemu-system-sh4'))
+    ap.add_argument('--ifs', default=paths.image('doom.ifs'))
+    ap.add_argument('--qemu', default=paths.QEMU_BIN)
     ap.add_argument('--test', choices=['play', 'latency', 'burst', 'steps', 'winkeys'], default='')
-    ap.add_argument('--tag', default='P1'); ap.add_argument('--out', default=HERE)
+    ap.add_argument('--tag', default='P1'); ap.add_argument('--out', default=paths.run_dir('doom-play'))
     ap.add_argument('--doomargs', default='', help='extra Doom args, e.g. "-warp 1 -skill 2 -nomonsters" to skip the menus')
     ap.add_argument('--doomms', default='3600000', help='Doom time cap in ms (manual mode; default 1 h)')
     ap.add_argument('--headless', action='store_true', help='no QEMU window (script debugging only; the default is a visible cocoa window)')

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """doom.json = display stack (as m4v: car 8-layer cfg, qsm501 layers=8) + fake-ch4 + Doom + WAD, NO HmiMain / MTP.
-usage: python3 -I mk-doom-spec.py > doom.json ; python3 -I mkifs.py doom.json out/doom.ifs"""
+usage: python3 -I mk-doom-spec.py > doom.json ; python3 -I mkifs.py doom.json ../../var/images/doom.ifs"""
 import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 s = json.load(open(os.path.join(here, 'm4seed.json')))

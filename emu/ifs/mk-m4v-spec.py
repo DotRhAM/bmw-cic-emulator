@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """m4v.json = m4seed.json with the car's 8-layer display setup (qsm501.conf layers=8, car layermanager.cfg) and the m4v.sh guest script.
-usage: python3 -I mk-m4v-spec.py > m4v.json ; python3 -I mkifs.py m4v.json out/m4v.ifs   (extra files: env M4V_EXTRA='dst=src,dst=src')"""
+usage: python3 -I mk-m4v-spec.py > m4v.json ; python3 -I mkifs.py m4v.json ../../var/images/m4v.ifs   (extra files: env M4V_EXTRA='dst=src,dst=src')"""
 import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 s = json.load(open(os.path.join(here, 'm4seed.json')))

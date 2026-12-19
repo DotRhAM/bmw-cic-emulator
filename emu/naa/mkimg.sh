@@ -1,11 +1,11 @@
 #!/bin/sh
-# emu/naa/mkimg.sh -> emu/ifs/out/cic-naa.ifs : the cic-play image (ifs/mk-cic-spec.py) with SYNTHETIC coding us-best + REMOTE_HMI=-
+# emu/naa/mkimg.sh -> var/images/cic-naa.ifs : the cic-play image (ifs/mk-cic-spec.py) with SYNTHETIC coding us-best + REMOTE_HMI=-
 # (plugins allowed, as every plugin/AA run), Plugins/NAA (the NAA shim), /usr/bin/naad + /usr/bin/naasup, libcicaa-naa-pipe.so as
 # etc/aa/libcicaa.so (+ the car's libusbdi/libasound it links against), hu.crt/hu.key (copied BY PATH from emu/aa/stage; never
 # printed), etc/cic-naa.sh, etc/naa/naa.conf (the default settings, emu/naa/naa.conf), the route module /usr/bin/naaroute + fake dev-videoctrl (emu/fakes/videoctrl) + vctl (test tool).  No AAPlugin.  Boot: emu/run/cic-play.py --naa.  Prerequisites: ./build.sh, emu/aa/build.sh,
 # emu/aa/stage (NOBOOT=1 ./run.sh stage aa in emu/aa), emu/fakes/videoctrl/build.sh.
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); EMU=$(cd "$HERE/.." && pwd); S=$EMU/aa/stage
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../../emulator/paths.sh"; S=$EMU_AA/stage
 for f in hu.crt hu.key car/libusbdi.so.2 car/libasound.so.2; do [ -f "$S/$f" ] || { echo "missing emu/aa/stage/$f"; exit 2; }; done
 [ -f "$EMU/aa/build/libcicaa-naa-pipe.so" ] || { echo "missing emu/aa/build/libcicaa-naa-pipe.so (emu/aa/build.sh)"; exit 2; }
 C=$HERE/build/coding-cicnaa; rm -rf "$C"
@@ -31,5 +31,5 @@ for f in s['files']:
     if f['path'] == 'etc/cic-naa.sh': f['mode'] = '0o555'
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
-python3 -I mkifs.py cic-naa.json out/cic-naa.ifs > /dev/null
-echo "image emu/ifs/out/cic-naa.ifs ($(wc -c < out/cic-naa.ifs) B)"
+mkdir -p "$IMAGES"; python3 -I mkifs.py cic-naa.json "$IMAGES/cic-naa.ifs" > /dev/null
+echo "image var/images/cic-naa.ifs ($(wc -c < "$IMAGES/cic-naa.ifs") B)"

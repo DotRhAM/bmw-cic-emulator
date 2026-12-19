@@ -4,12 +4,13 @@
   CIC_TARGET=emu              the emulated unit 'car' (python3 emu/run/cic-play.py), through its 127.0.0.1 forwards
   CIC_TARGET=emu:NAME         the emulated unit NAME (cic-play.py --unit NAME)
 
-An emulated unit writes emu/run/cic-state/units/<NAME>/target.env while it runs (host, forwarded ports, the address active-mode FTP
+An emulated unit writes var/units/<NAME>/target.env while it runs (host, forwarded ports, the address active-mode FTP
 must advertise, EMULATOR-ONLY credentials).  Nothing else changes: every tool keeps its guards, and the values are never printed.
 Environment variables CIC_HOST/CIC_USER/CIC_PASS/CIC_SSH_KEY/CIC_SSH_USER still win over the file (as before).
 """
-import os
+import os, sys
 _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(_REPO, 'emulator')); import paths
 CAR_FILES = [os.path.join(_REPO, 'config', 'cic.env'), os.path.join(_REPO, 'config', 'cic.local.env')]
 CAR_DEFAULTS = {'CIC_HOST': '169.254.199.99', 'CIC_FTP_PORT': '21', 'CIC_SSH_PORT': '22', 'CIC_TELNET_PORT': '23', 'CIC_TRACE_PORT': '7331'}
 OVERRIDES = ('CIC_HOST', 'CIC_USER', 'CIC_PASS', 'CIC_SSH_KEY', 'CIC_SSH_USER')
@@ -38,10 +39,10 @@ def files():
     if s == 'car': return CAR_FILES
     if not s.startswith('emu'): raise SystemExit('CIC_TARGET=%s: expected car, emu or emu:NAME' % s)
     name = s.split(':', 1)[1] if ':' in s else 'car'
-    p = os.path.join(_REPO, 'emu', 'run', 'cic-state', 'units', name, 'target.env')
+    p = os.path.join(paths.UNITS, name, 'target.env')
     if not os.path.exists(p):           # an ephemeral unit (cic-play --ephemeral / --test): the newest one of that name
         import glob
-        eph = sorted(glob.glob(os.path.join(os.environ.get('TMPDIR', '/tmp'), 'opencode', 'units', glob.escape(name) + '-*-*', 'target.env')), key=os.path.getmtime)
+        eph = sorted(glob.glob(os.path.join(paths.EPHEMERAL, glob.escape(name) + '-*-*', 'target.env')), key=os.path.getmtime)
         if eph: p = eph[-1]
     if not os.path.exists(p):
         raise SystemExit('CIC_TARGET=%s: emulated unit %r is not running (start it: python3 emu/run/cic-play.py --unit %s)' % (s, name, name))

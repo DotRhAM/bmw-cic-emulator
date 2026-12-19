@@ -4,17 +4,17 @@ inject file (-i /dev/shmem/inj, commands typed on the guest console) and check t
 
   m5-run.py                    acceptance run (menu -> rot +1 -> press), prints PASS/FAIL 3/3, writes m5-menu/rot/press.png
   (interactive driving moved to the shipped runner: cic-play.py + cic-ctl.py, control socket; --interactive/--script retired)
-Python stdlib only.  Artefacts in --out (default this dir): m5-console<tag>.log, m5-*.png/.ppm, qemu-m5<tag>.log.
+Python stdlib only.  Artefacts in --out (default var/runs/m5-run/): m5-console<tag>.log, m5-*.png/.ppm, qemu-m5<tag>.log.
 Labels: results printed here are what this run saw (proven only for this run)."""
 import argparse, json, os, re, socket, subprocess, sys, tempfile, threading, time, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
 from ifsentry import ifs_entry
 ap = argparse.ArgumentParser()
-ap.add_argument('--ifs', default=os.path.join(HERE, '../ifs/out/m4v-m5.ifs'))
-ap.add_argument('--qemu', default=os.path.join(HERE, '../qemu-build/qemu-system-sh4'))
+ap.add_argument('--ifs', default=paths.image('m4v-m5.ifs'))
+ap.add_argument('--qemu', default=paths.QEMU_BIN)
 ap.add_argument('--tag', default='')
-ap.add_argument('--out', default=HERE)
+ap.add_argument('--out', default='')
 ap.add_argument('--menu-wait', type=int, default=45, help='seconds after launch to wait for the menu to be drawn')
 ap.add_argument('--settle', type=float, default=2.5, help='seconds to wait after an input before the screendump')
 ap.add_argument('--prime-wait', type=float, default=25)
@@ -29,6 +29,7 @@ ap.add_argument('--qemu-args', default='', help='extra QEMU arguments (shell-spl
 ap.add_argument('--snapshot', choices=['auto', 'off', 'refresh'], default='auto', help='boot snapshot at HMI-ready (emu/play-notes/snapshots.md)')
 ap.add_argument('--prof', default='', help='pcprof plugin output prefix: adds the plugin and snapshots at menu/rot/press/back (emu/tools/pcprof)')
 a = ap.parse_args()
+a.out = os.path.abspath(a.out) if a.out else paths.run_dir('m5-run'); os.makedirs(a.out, exist_ok=True)
 INJ = '/dev/shmem/inj'
 
 def qmp(sock_path, cmds, timeout=15):

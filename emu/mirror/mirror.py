@@ -20,7 +20,8 @@ emulator is write-only from this side and the guest end (mirror-rx) never transm
 import argparse, json, os, re, socket, subprocess, sys, threading, time, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, '../..'))
+sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
+ROOT = paths.ROOT
 HOSTPIPE_ADDR = 0x06400000          # cic-hostpipe of the mirror (AA uses 0x06000000 / 0x06100000 / 0x06200000)
 DEFAULT_PORT = 15302
 CAR_HOST = '169.254.199.99'
@@ -86,7 +87,7 @@ def ch2_decode(b):
 def baseline():
     """{(fb, inst, fkt): (payload bytes, origin)}"""
     base = {}
-    q = os.path.join(ROOT, 'emu/carfs/hmi/mtp-queue.txt'); probed = False
+    q = os.path.join(paths.EMU_CARFS, 'hmi/mtp-queue.txt'); probed = False
     try:
         for l in open(q):
             if l.startswith('#'):
@@ -97,7 +98,7 @@ def baseline():
                 base[(b[6], b[7], (b[8] << 8) | b[9])] = (b[12:], 'startup queue, PROBED (mkmtpqueue.py extra)' if probed else 'startup queue (first value in private/captures/)')
     except OSError: pass
     try:
-        for l in open(os.path.join(ROOT, 'emu/m4/etc/cic-most.txt')):
+        for l in open(os.path.join(paths.EMU_M4, 'etc/cic-most.txt')):
             w = l.split('#')[0].split()
             if len(w) >= 4 and w[0] == 'stat':
                 base[(int(w[1], 16), int(w[2], 16), int(w[3], 16))] = (bytes(int(x, 16) for x in w[4:]), "cic-most.txt 'stat' rule (default)")
@@ -231,7 +232,7 @@ class RxSocket:
 def read_cfg():
     """config/cic.env (parsed, never sourced; environment wins) -- same keys as bench/cic-capture.sh; values are never printed"""
     cfg = {}
-    p = os.path.join(ROOT, 'config/cic.env')
+    p = os.path.join(paths.CONFIG, 'cic.env')
     try:
         for l in open(p):
             m = re.match(r'^([A-Z_]+)=(.*)$', l.strip())
@@ -251,7 +252,7 @@ def guard_check(cmd):
     """probes/connect.py guard() (CLAUDE.md s.5 halt triggers, read-only classification); refuse if it refuses"""
     import importlib.util
     try:
-        sp = importlib.util.spec_from_file_location('cicconnect', os.path.join(ROOT, 'probes/connect.py'))
+        sp = importlib.util.spec_from_file_location('cicconnect', os.path.join(paths.PROBES, 'connect.py'))
         m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
         r = m.guard(cmd)
         ok = r[0] if isinstance(r, tuple) else bool(r)
@@ -268,7 +269,7 @@ def guard_check(cmd):
 def ssh_argv(cfg, remote):
     host = cfg.get('CIC_HOST') or CAR_HOST
     user = cfg.get('CIC_SSH_USER') or cfg.get('CIC_USER') or 'root'
-    key = cfg.get('CIC_SSH_KEY') or os.path.join(ROOT, 'config/cic_client_ed25519')
+    key = cfg.get('CIC_SSH_KEY') or os.path.join(paths.CONFIG, 'cic_client_ed25519')
     return ['/usr/bin/ssh', '-n', '-T', '-i', key, '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'BatchMode=yes',
             '-o', 'ConnectTimeout=10', '-o', 'LogLevel=ERROR', '-o', 'IdentitiesOnly=yes', '-o', 'ServerAliveInterval=5',
             '-o', 'ServerAliveCountMax=6', '%s@%s' % (user, host), remote]
@@ -520,7 +521,7 @@ class Session:
     """what cic-play --mirror uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources"""
     def __init__(s, spec, port=DEFAULT_PORT, out=None, knob='most', speed=1.0, seconds=600, trace='car', echo=True, car_cmd=''):
         s.spec = spec; s.port = port; s.rp = None; s.cp = None; s.started = False
-        if not out: out = os.path.join(ROOT, 'emu/run/mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '.mirror')
+        if not out: out = os.path.join(paths.RUNS, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '.mirror')
         os.makedirs(os.path.dirname(out), exist_ok=True)
         s.br = Bridge(out=out, port=port, knob_src=knob, echo=echo)
         if spec == 'car':
@@ -584,7 +585,7 @@ def main():
         if a.json: json.dump(rr, open(a.json, 'w'), indent=1)
         return 0
     if a.cmd not in ('replay', 'car'): ap.print_help(); return 2
-    out = a.out or os.path.join(ROOT, 'emu/run/mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '-%s.mirror' % a.cmd)
+    out = a.out or os.path.join(paths.RUNS, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '-%s.mirror' % a.cmd)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     br = Bridge(out=out, port=a.port or None, knob_src=a.knob_src, echo=True)
     if a.cmd == 'replay':

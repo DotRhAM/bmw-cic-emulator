@@ -1,7 +1,7 @@
 #!/opt/homebrew/bin/python3.14
 """Native-app handoff prototype in the CIC emulator (emu/app-notes/native-app-architecture.md).
 
-Image emu/ifs/out/cic-app.ifs (emu/app/build.sh + mkimg.sh): the cic-play CIC + Plugins/APPSHIM (handoff shim inside HmiMain) +
+Image var/images/cic-app.ifs (emu/app/build.sh + mkimg.sh): the cic-play CIC + Plugins/APPSHIM (handoff shim inside HmiMain) +
 /usr/bin/appd (supervisor) + /usr/bin/napp (native test app, own process, own layermanager displayable).
 
   app-play.py                         play: the QEMU window; CD/Multimedia (Enter), pad Left, rotate to "Native App", Enter, Enter on Open
@@ -13,7 +13,7 @@ Reuses emu/run/cic-play.py (classes and helpers; that file is not modified) and 
 (-> fake-ch4 -> raw ch4 AND fake-mtp MOST inject for HmiMain), as one physical iDrive event on the car.
 """
 import os, sys, time, json, argparse, subprocess
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
 _src = open(os.path.join(HERE, 'cic-play.py')).read()
 assert _src.rstrip().endswith('\nmain()')
 _g = {'__name__': 'cicplay', '__file__': os.path.join(HERE, 'cic-play.py')}
@@ -156,10 +156,10 @@ def run_manual(a):
 def main():
     import signal; signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--ifs', default=os.path.join(HERE, '../ifs/out/cic-app.ifs')); ap.add_argument('--qemu', default=os.path.join(HERE, '../qemu-build/qemu-system-sh4'))
+    ap.add_argument('--ifs', default=paths.image('cic-app.ifs')); ap.add_argument('--qemu', default=paths.QEMU_BIN)
     ap.add_argument('--test', choices=['handoff'], default=''); ap.add_argument('--steps', default='')
     ap.add_argument('--entry', default=ENTRY); ap.add_argument('--reentry', default=ENTRY)
-    ap.add_argument('--tag', default='N1'); ap.add_argument('--out', default=HERE); ap.add_argument('--otf', action='store_true')
+    ap.add_argument('--tag', default='N1'); ap.add_argument('--out', default=paths.run_dir('app-play')); ap.add_argument('--otf', action='store_true')
     ap.add_argument('--headless', action='store_true'); ap.add_argument('--window', action='store_true')
     ap.add_argument('--console-port', type=int, default=4446); ap.add_argument('--menu-wait', type=int, default=240); ap.add_argument('--doomargs', default='')
     a = ap.parse_args(); a.ifs = os.path.abspath(a.ifs); a.qemu = os.path.abspath(a.qemu); a.state = None; a.reg_extra = []; a.aa = False

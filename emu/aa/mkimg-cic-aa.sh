@@ -1,12 +1,12 @@
 #!/bin/sh
-# emu/aa/mkimg-cic-aa.sh -> emu/ifs/out/cic-aa.ifs : the cic-play image (ifs/mk-cic-spec.py: m4v stack + Doom + key serial path) with
+# emu/aa/mkimg-cic-aa.sh -> var/images/cic-aa.ifs : the cic-play image (ifs/mk-cic-spec.py: m4v stack + Doom + key serial path) with
 #   - SYNTHETIC coding us-best.args + REMOTE_HMI=- (plugins allowed; same coding as every AA run, emu/aa-notes/aa-probe.md)
 #   - Plugins/AAP (unmodified upstream manifest + xml, our build of AAPlugin.so), libcicaa-pipe.so as etc/aa/libcicaa.so, hu.crt/hu.key
 #     (copied BY PATH by run.sh staging; never printed), car io-usb + libs, cicaalive-tap (installed as /mnt/hbdebug/aap/cicaalive by
-#     etc/cic-aa.sh), etc/cic-aa.sh.  Boot with `emu/run/cic-play.py --aa` (cic-hostpipe, patch 0024, is in emu/qemu-build).
+#     etc/cic-aa.sh), etc/cic-aa.sh.  Boot with `emu/run/cic-play.py --aa` (cic-hostpipe, patch 0024, is in var/qemu/build).
 # Prerequisites: emu/aa/build.sh outputs, emu/aa/stage/{hu.crt,hu.key,car/*} (created by emu/aa/run.sh's staging step: NOBOOT=1 ./run.sh x aa).
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); EMU=$(cd "$HERE/.." && pwd); S=$HERE/stage
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../../emulator/paths.sh"; S=$HERE/stage
 for f in hu.crt hu.key car/io-usb car/libusbdi.so.2 car/libasound.so.2 car/devu-ohci.so; do [ -f "$S/$f" ] || { echo "missing stage/$f (run: NOBOOT=1 ./run.sh stage aa)"; exit 2; }; done
 C=$HERE/build/coding-cicaa; rm -rf "$C"
 python3 "$EMU/m4v/mkcoding_v.py" "$C" $(sed 's/#.*//' "$EMU/m4v/coding/us-best.args") --set REMOTE_HMI=- > /dev/null
@@ -29,5 +29,5 @@ for f in s['files']:   # M4V_EXTRA entries are 0444/unaligned: executables and s
     if f['path'] == 'etc/cic-aa.sh': f['mode'] = '0o555'
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
-python3 -I mkifs.py cic-aa.json out/cic-aa.ifs > /dev/null
-echo "image emu/ifs/out/cic-aa.ifs ($(wc -c < out/cic-aa.ifs) B)"
+mkdir -p "$IMAGES"; python3 -I mkifs.py cic-aa.json "$IMAGES/cic-aa.ifs" > /dev/null
+echo "image var/images/cic-aa.ifs ($(wc -c < "$IMAGES/cic-aa.ifs") B)"

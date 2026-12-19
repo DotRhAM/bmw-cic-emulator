@@ -18,7 +18,7 @@ exactly where the cold boot that made it was.
 
 Code: `emu/run/snapshot.py` (the module: key, save, restore, prune; no CLI, so the Typer CLI of the reorg can call it as is);
 `emu/run/cic-play.py` (`snap_plan`, `Cic._snap_restore`, `Cic._at_ready`), `emu/run/m5-run.py`, `emu/run/wd-test.py`,
-`emu/unit/unit.py` (`pristine`, `snap_inputs`, `snap_files`), QEMU patch 0035 (`emu/patches/README.md`).
+`emu/unit/unit.py` (`pristine`, `snap_inputs`, `snap_files`), QEMU patch 0035 (`emulator/qemu/patches/README.md`).
 
 ## Why a QEMU patch
 

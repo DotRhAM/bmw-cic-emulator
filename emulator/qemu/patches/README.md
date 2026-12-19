@@ -1,7 +1,7 @@
 # QEMU v11.1.4 patches (sh4 / r2d / sh7785)
 
-Apply in order to a clean v11.1.4 tree (`git apply patches/000N-*.patch`, 0001..0010; 0010 is a plain `diff -u` against v11.1.4 `hw/display/sm501.c`, apply with `patch -p1`). Line numbers are in the fully patched tree.
-Proven: the series applies cleanly to a fresh shallow clone of v11.1.4 and builds without warnings (`ninja qemu-system-sh4`, 1546 steps, ~40 s); the built binary passes the tests in `emu/qemu-build/tests/sh7785/` (see `emu/m1-notes/qemu-sh7785.md`).
+**Build:** `emulator/qemu/build.sh` downloads the pinned upstream v11.1.4 tarball (sha256 recorded in the script) into `var/qemu/`, extracts it to `var/qemu/src`, applies every patch here in order with `patch -p1 -F0` (any reject aborts), configures into `var/qemu/build` and builds `qemu-system-sh4`. Proven 2026-12-19: all 35 patches apply to the pristine tarball with no fuzz and the resulting source tree is identical to the former `emu/qemu-src`. The regression tests are in `emulator/qemu/tests/` (`sh7785/`, `sh4-tlb/`). Apply by hand: `patch -p1 < NNNN-*.patch` in a clean v11.1.4 tree. Line numbers below are in the fully patched tree.
+Proven: the series applies cleanly to a fresh shallow clone of v11.1.4 and builds without warnings (`ninja qemu-system-sh4`, 1546 steps, ~40 s); the built binary passes the tests in `emulator/qemu/tests/sh7785/` (see `emu/m1-notes/qemu-sh7785.md`).
 
 Series history: the former 0003 (`-cpu sh7785` registered the SH7751R interrupt sources) was superseded by 0007 and removed; the former 0004/0005 are now 0003/0004.
 
@@ -60,7 +60,7 @@ Fixes the two nondeterministic m1 failures (guest reset with `word read to SH775
 ## 0010-sm501-fb-bounds.patch
 `hw/display/sm501.c` `sm501_update_display()` (:1840): the panel/CRT frame buffer address and size are guest-programmed; `offset + width*height*bpp` beyond the 8 MB local memory went into `memory_region_snapshot_and_clear_dirty()` and QEMU died with `Bad ram offset` (abort). Found in M3a when a guest bug programmed a nonsense mode. Now: `LOG_GUEST_ERROR` ("-d guest_errors": `sm501: frame buffer 0x... + WxHxB exceeds local memory`), update skipped. Proven by `emu/run/m3-run.py --cmd '/usr/bin/smfb bad &'` (QEMU stays alive, screendump black, log line present).
 Gaps of the SM501 model that were found but NOT patched (not needed by our driver; see `emu/m3-notes/sm501.md`): no interrupt output (no vsync IRQ: `TODO : chain irq to IRL`), frame buffer pitch (`FB_OFFSET`) ignored (rows are `width*bpp`), only the panel/CRT graphics plane and hardware cursor are drawn (no video/alpha overlay), 2D engine only partly implemented.
-Not a patch: display backends. `emu/qemu-build` is now configured with `--enable-cocoa --enable-vnc --enable-png` (screendump to PNG) in addition to the flags in `emu/qemu-build/BUILD-NOTES.md`; `-display cocoa`, `-vnc :N` and QMP `screendump` (`format: png|ppm`) all work headless.
+Not a patch: display backends. the build is configured with `--enable-cocoa --enable-vnc --enable-png` (screendump to PNG) in addition to the flags in `emulator/qemu/BUILD-NOTES.md` (the exact line is in `emulator/qemu/build.sh`); `-display cocoa`, `-vnc :N` and QMP `screendump` (`format: png|ppm`) all work headless.
 
 ## 0011 — SCIF RXI/BRI vector order (2026-12-18)
 
@@ -137,7 +137,7 @@ Plain `diff -u` of `hw/display/sm501.c` against the tree after 0022 (0022 does n
 window at 0x10000 and a 64 KiB RX RAM window at 0x20000; one MMIO write moves a whole chunk to/from the chardev (4 MiB host RX FIFO, flow
 control through `can_read`). No IRQ (guest polls), no vmstate. Register map in the file header. Guest users: `emu/aa/aa_pipe_qnx.c`
 (libcicaa transport), `emu/aa/hpbench.c`. Adds one file + one meson.build line (`files('r2d.c', 'cic-keys.c', 'cic-hostpipe.c')`).
-Built in `emu/qemu-build-aa` (same configure line as `emu/qemu-build`). Proven: hpbench through an echo server, 2 MiB tx 350 MB/s, rx 520 MB/s,
+Built in a separate build dir at the time (same configure line as the main build; now part of `var/qemu/build`). Proven: hpbench through an echo server, 2 MiB tx 350 MB/s, rx 520 MB/s,
 64 KiB round trips 21 MB/s each way, 16 B round trip 3 ms, 0 corrupt chunks. Details: `emu/aa-notes/aa-transport.md`.
 
 ## 0025 - sm501 host video overlay (2026-12-18, AA picture in the CIC window)
@@ -179,7 +179,7 @@ overlay and do not touch these files); apply with `patch -p1`.
   delay-slot rule of 0021 now means "even mmu_idx".
 - Every TLB-entry change flushes the entry's whole range (64K/1M pages); associative UTLB writes flush on D 1->0; MMUCR AT/SV changes
   flush everything.
-Proven: `emu/qemu-build/tests/sh4-tlb/run.sh` = expected (pre-0027 differs only in two old bugs, see the notes); m5 t_press 5.0-5.7 s ->
+Proven: `emulator/qemu/tests/sh4-tlb/run.sh` = expected (pre-0027 differs only in two old bugs, see the notes); m5 t_press 5.0-5.7 s ->
 2.9-3.2 s, t_menu 21.4 -> 12.2-15.3 s; acceptance list and numbers in `emu/m1-notes/qemu-perf.md`.
 
 ## 0028 - TMU lost-underflow replay + sub-millisecond main-loop wait on hosts without ppoll (2026-12-18, guest clock rate)
@@ -222,7 +222,7 @@ go through the current ASID's slot and match by ASID; MMUCR.SV changes flush eve
 from all 8 slots x 2 mmu indexes. The guest's TLB-miss handler replaces an entry on every miss (221 000 misses per HMI transition):
 `tlb_flush_page_by_mmuidx` was 4.6-8.6 % of the vCPU thread. Now: shared entries or MMUCR.SV -> all slots as before; otherwise the
 slot tagged with the entry's ASID plus still untagged slots; nothing if no slot holds that ASID.
-Proven: `emu/qemu-build/tests/sh4-tlb/run.sh` = expected; acceptance list in the notes.
+Proven: `emulator/qemu/tests/sh4-tlb/run.sh` = expected; acceptance list in the notes.
 
 ## 0031 - accel/tcg: track the thread's JIT write/execute mode (2026-12-19, performance, macOS hosts)
 
@@ -257,7 +257,7 @@ Proven: the real `qo_mode()`/`qo_car_render()` (cut out of sm501.c into a harnes
 ## 0033 - r2d: SMC91C111 NIC + MII PHY, host-backed NV window, IRL interrupts as the CIC startup expects (2026-12-19, installer rehearsal)
 
 `hw/sh4/{Kconfig,r2d.c,sh7785.c}`, `hw/net/smc91c111.c`, `hw/intc/sh_intc.c`. Plain `diff -u` against the tree after 0032 (no earlier
-patch touches these hunks); apply with `patch -p1`. Built into `emu/qemu-build` (the only build) on 2026-12-19; regression on it:
+patch touches these hunks); apply with `patch -p1`. Built into `var/qemu/build` (the only build) on 2026-12-19; regression on it:
 `cic-play --test accept` 8/8, `--test nav` 16/16, installer `rehearse.py full` 24/24.
 - NIC (only with `-nic user,model=smc91c111,...`): an SMC91C111 at 0x05000000 on the FPGA IRL line of the absent CF/IDE (IRL level
   1, INTEVT 0x220, QNX irq 1); the guest runs the QNX SDK's `devn-smc9000.so ioport=0x05000000,irq=1`. smc91c111 gains the MII
@@ -280,7 +280,7 @@ Proven: telnet login prompt and active-mode FTP (STOR/RETR 5000 B) from the Mac 
 
 ## 0034 - r2d: ATA channel for the HDD, two NV windows for the car's flash file systems, NIC moved (2026-12-19, emulated car units)
 
-`hw/sh4/r2d.c`, `hw/ide/mmio.c`. Plain `diff -ru` against the tree after 0033; apply with `patch -p1`. Built into `emu/qemu-build`.
+`hw/sh4/r2d.c`, `hw/ide/mmio.c`. Plain `diff -ru` against the tree after 0033; apply with `patch -p1`. Built into `var/qemu/build`.
 Notes: `emu/unit-notes/unit.md`.
 - NV windows (replace 0033's single 0x06800000 window): `-object memory-backend-file,id=cicnv,...` (<= 32 MiB) at 0x06000000 and
   `id=cicnv2` (<= 16 MiB) at 0x05000000, each only when given. devf-ram takes the largest power of two dividing its window size as

@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -19,7 +20,8 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-PROBES = os.path.join(REPO, "probes")
+sys.path.insert(0, os.path.join(REPO, "emulator")); import paths
+PROBES = paths.PROBES
 
 
 def load(name, path):

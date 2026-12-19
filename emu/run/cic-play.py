@@ -13,7 +13,7 @@ fake-eeprom coding) in a visible QEMU window, driven from the Mac keyboard, with
                                  this configuration starts from (--snapshot auto|off|refresh; emu/play-notes/snapshots.md)
   cic-play.py --test accept      automated acceptance (headless): HMI menu, rotate moves exactly one row, press opens Radio, BACK
                                  returns, Doom over the HMI, BACK hold quits Doom and the HMI frame returns, HmiMain still alive
-  cic-play.py --aa               the same CIC with Android Auto (emu/ifs/out/cic-aa.ifs from emu/aa/mkimg-cic-aa.sh):
+  cic-play.py --aa               the same CIC with Android Auto (var/images/cic-aa.ifs from emu/aa/mkimg-cic-aa.sh):
                                  AAPlugin + libcicaa over a cic-hostpipe to the phone's head unit server (adb forward tcp:5277 tcp:5277),
                                  the AA picture is decoded on the Mac and shown INSIDE the CIC window where the car shows it (SM501
                                  host overlay, emu/aa-notes/aa-inwindow.md).  Start AA as on the car:
@@ -21,7 +21,7 @@ fake-eeprom coding) in a visible QEMU window, driven from the Mac keyboard, with
                                  the AA page then takes the iDrive (rotate/press/pad/BACK go to the phone, MENU leaves AA)
   cic-play.py --naa [--naa-conf FILE] [--naa-mode MODE]   NATIVE Android Auto (emu/naa-notes/native-aa-design.md): settings from
                                  FILE (emu/naa/naa.conf documents every key) -> /mnt/hbuser/naa/naa.conf before boot; logs (logging = on)
-                                 are copied to emu/run/naa-logs-<tag>/ when the run ends.  --test naa (phone) / naaroute / naaconf / naaui
+                                 are copied to <out>/naa-logs-<tag>/ (default out: var/runs/<test>/) when the run ends.  --test naa (phone) / naaroute / naaconf / naaui
   cic-play.py --aa --test aa     automated: AA session + display flow ("Player started."), Connect->first-frame latency, picture in
                                  the CIC window, rotate / press / BACK through the key path change it, MENU returns the menu, a
                                  phone disconnect ends the session cleanly (emu/aa-notes/aa-route.md, aa-inwindow.md)
@@ -34,10 +34,10 @@ fake-eeprom coding) in a visible QEMU window, driven from the Mac keyboard, with
                                  to the main menu, which still takes the knob
   cic-play.py --mirror car|SRC,..  SHADOW MODE (emu/mirror-notes/mirror.md): the HMI is fed the real car's MOST state + controller events
                                  (live: a READ-ONLY tap on the car over ssh, emu/mirror-notes/live-runbook.md; or recorded files); nothing
-                                 is ever sent toward the car.  Image emu/ifs/out/cic-mirror.ifs.   --test mirror: replay acceptance
+                                 is ever sent toward the car.  Image var/images/cic-mirror.ifs.   --test mirror: replay acceptance
 
 UNITS (emu/unit/unit.py): a unit = a PROFILE (the car: image, coding, flash images, HDD layout; emu/unit/profiles/) + its STATE
-(emu/run/cic-state/units/<name>/): the car's four flash file systems (EFS_RO read-only at boot, as on the car), an 80 GB HDD with the
+(var/units/<name>/): the car's four flash file systems (EFS_RO read-only at boot, as on the car), an 80 GB HDD with the
 car's six qnx6 partitions, the settings fake-mtp keeps (display brightness: every change prints 'CIC-STATE ...' and is saved in the
 unit), and a guard report per session (tripwires on the flash and the coding store, emu/unit/guard.py).  Tests run on EPHEMERAL units
 (--ephemeral, their default), so they never touch your unit.  The HMI's own rw store (/hbp, RAM flash) still starts empty each boot.
@@ -58,7 +58,8 @@ KEYS (type into the QEMU window; --headless: the small Tk "CIC keys" window)
 Console: `nc localhost <console port>` (printed at start) gives the guest serial ksh (the runner owns QEMU's stdio and bridges it).
 """
 import argparse, json, os, re, socket, sys, threading, time
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '../../emulator'))
+import paths
 import importlib.util
 _sp = importlib.util.spec_from_file_location('doomplay', os.path.join(HERE, 'doom-play.py'))
 dp = importlib.util.module_from_spec(_sp); sys.modules['doomplay'] = dp; _sp.loader.exec_module(dp)
@@ -306,7 +307,7 @@ class Cic(dp.Emu):
             if u and script == 'unit-boot.sh' and (s.has('UNIT-FACTORY-FAILED', mark) or s.has('UNIT-HDD-MOUNT-FAILED', mark) or s.has('UNIT-ABORT', mark)):
                 t = bytes(s.out[mark:]).decode('latin1'); bad = [l.strip() for l in t.splitlines() if 'FAILED' in l or 'ABORT' in l]
                 print('[cic-play] UNIT BRING-UP FAILED (unit %s, state %s): %s\n  The HDD/flash of this unit is not usable. A QEMU older than patch 0034 '
-                      '(emu/patches/README.md) corrupts HDD writes: rebuild emu/qemu-build, then start the unit again with --fresh.' % (u.name, u.dir, ' | '.join(bad[:4])), flush=True)
+                      '(emulator/qemu/patches/README.md) corrupts HDD writes: rebuild var/qemu/build (emulator/qemu/build.sh), then start the unit again with --fresh.' % (u.name, u.dir, ' | '.join(bad[:4])), flush=True)
                 ok = False; break
             if s.q.poll() is not None: break
             time.sleep(0.5)
@@ -469,7 +470,7 @@ def ctl_path(a):
     return os.path.join(u.dir, 'ctl.sock') if u else os.path.join(tempfile.gettempdir(), 'cic-play-%d.sock' % os.getpid())
 
 # ---- Android Auto (--aa): host ends of the two cic-hostpipes (emu/aa/hprelay.py -> phone, emu/aa/vidsink.py -> decoder ->
-# SM501 host overlay file, shown inside the QEMU window by emu/patches/0025) ----
+# SM501 host overlay file, shown inside the QEMU window by emulator/qemu/patches/0025) ----
 AA = os.path.abspath(os.path.join(HERE, '../aa'))
 sys.path.insert(0, AA); import carvideo          # emu/aa/carvideo.py: reference of the car's post-decode chain (QEMU 0026)
 class AaHost:
@@ -550,7 +551,7 @@ def _mirror():
         m = importlib.util.module_from_spec(sp); sys.modules['cicmirror'] = m; sp.loader.exec_module(m)
     return sys.modules['cicmirror']
 def mirror_session(a):
-    out = a.mirror_out or os.path.join(HERE, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '-%s.mirror' % ('car' if a.mirror == 'car' else 'replay'))
+    out = a.mirror_out or os.path.join(paths.RUNS, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '-%s.mirror' % ('car' if a.mirror == 'car' else 'replay'))
     ms = _mirror().Session(a.mirror, port=a.mirror_port, out=out, knob=a.mirror_knob, speed=a.mirror_speed, seconds=a.mirror_seconds,
                            trace=a.mirror_trace)
     a.qextra = list(getattr(a, 'qextra', [])) + ms.qemu_args(); a.mirror_on = True; a._mirror_session_obj = ms
@@ -582,7 +583,7 @@ def _run_manual(a, aah):
             if getattr(a, 'naa', False): print('Native Android Auto: CD/Multimedia (Enter), Left, rotate to "Android Auto", Enter, Enter on Open; MENU (key 1) leaves it, BACK held 1 s too.', flush=True)
             if a.aa: print('Android Auto: CD/Multimedia (Enter), Left, rotate to "Android Auto", Enter, Enter on Connect; the picture appears in this window (MENU = key 1 leaves it).', flush=True)
     threading.Thread(target=boot_hmi, daemon=True).start()
-    if emu.window:      # ONE window: keys typed into the QEMU window itself (hw/sh4/cic-keys.c via emu/patches/0022)
+    if emu.window:      # ONE window: keys typed into the QEMU window itself (hw/sh4/cic-keys.c via emulator/qemu/patches/0022)
         emu.front()
         QemuKeySource(emu.qkeys_path, keys, extra={'f1': emu.start_doom, 'd': emu.start_doom}, on_quit=done.set)
     try:
@@ -989,8 +990,8 @@ def _naatest():
 def main():
     import signal; signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))   # kill/pkill: still run the finally blocks (QEMU, relay, sink)
     ap = argparse.ArgumentParser(description=__doc__.split('KEYS')[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog='KEYS' + __doc__.split('KEYS', 1)[1])
-    ap.add_argument('--ifs', default=os.path.join(HERE, '../ifs/out/cic.ifs'))
-    ap.add_argument('--qemu', default=os.path.join(HERE, '../qemu-build/qemu-system-sh4'))
+    ap.add_argument('--ifs', default=paths.image('cic.ifs'))
+    ap.add_argument('--qemu', default=paths.QEMU_BIN)
     ap.add_argument('--snapshot', choices=['auto', 'off', 'refresh'], default='auto',
                     help='boot snapshots (emu/play-notes/snapshots.md): auto = start from the snapshot of this configuration when one is valid '
                          '(else cold boot and save one); off = always cold boot; refresh = cold boot and save the snapshot again')
@@ -1007,7 +1008,7 @@ def main():
     ap.add_argument('--ephemeral', action='store_true', help='throwaway unit, deleted at exit (the default of every --test)')
     ap.add_argument('--netdelay', type=int, default=45, help='s after the HMI launch until en0/inetd come up (car: ~24 s after HMIReady)')
     ap.add_argument('--nav-rounds', type=int, default=4); ap.add_argument('--nav-wait', type=int, default=25)
-    ap.add_argument('--tag', default='C1'); ap.add_argument('--out', default=HERE)
+    ap.add_argument('--tag', default='C1'); ap.add_argument('--out', default='', help='output directory of this run (default: var/runs/<test>/)')
     ap.add_argument('--headless', action='store_true', help='no QEMU window (script debugging only)')
     ap.add_argument('--window', action='store_true', help='--test: also show the QEMU window')
     ap.add_argument('--console-port', type=int, default=0, help='guest serial console bridge (default: the unit\'s slot port, else 4444)'); ap.add_argument('--doomargs', default='')
@@ -1027,7 +1028,7 @@ def main():
     ap.add_argument('--min-px', type=int, default=5000, help='--test aa: AA picture change threshold for press (pixels of the AA area in the CIC window)')
     ap.add_argument('--min-rail', type=int, default=300, help='--test aa: change threshold in the AA app rail for rotate')
     ap.add_argument('--nav', default=AA_ENTRY, help='--test aa: key sequence after the HMI is up (see run_aa nav()); default: open AA as on the car')
-    ap.add_argument('--naa', action='store_true', help='NATIVE Android Auto (emu/naa-notes/native-aa-design.md): image emu/ifs/out/cic-naa.ifs '
+    ap.add_argument('--naa', action='store_true', help='NATIVE Android Auto (emu/naa-notes/native-aa-design.md): image var/images/cic-naa.ifs '
                     '(emu/naa/mkimg.sh), NAA shim in HmiMain + naad daemon; same host pipes as --aa; entry as --aa, then Open')
     ap.add_argument('--naa-conf', default='', help='--naa: host naa.conf (emu/naa/naa.conf documents every key) put on the unit as /mnt/hbuser/naa/naa.conf '
                     'before boot (the image default + its lines, which win).  Without it the unit keeps its own naa.conf (or gets the default)')
@@ -1035,6 +1036,7 @@ def main():
                     help='--naa: shorthand for the naa.conf line "screen = MODE" (after the --naa-conf lines)')
     ap.add_argument('--naa-entry', default='enter w20 left w8 rot+2 w2 s:list enter w12 s:naapage', help='--test naa: key sequence to the NAA page')
     a = ap.parse_args()
+    a.out = os.path.abspath(a.out) if a.out else paths.run_dir(a.test or 'play'); os.makedirs(a.out, exist_ok=True)
     if a.test in ('naa', 'naaroute', 'naaconf', 'naaui'): a.naa = True
     if a.naa_conf:
         if not os.path.isfile(a.naa_conf): raise SystemExit('--naa-conf %s: no such file' % a.naa_conf)
@@ -1042,7 +1044,7 @@ def main():
     if a.naa:                       # (separate from --aa: own image/script, no AAPlugin, no MOST video-route rules)
         if a.test == 'naa' and a.aa_ports == ap.get_default('aa_ports'): a.aa_ports = '15296,15297'   # tests never share the manual ports
         if a.test in ('naaroute', 'naaconf', 'naaui') and a.aa_ports == ap.get_default('aa_ports'): a.aa_ports = '15292,15293'
-        if a.ifs == ap.get_default('ifs'): a.ifs = os.path.join(HERE, '../ifs/out/cic-naa.ifs')
+        if a.ifs == ap.get_default('ifs'): a.ifs = paths.image('cic-naa.ifs')
     if a.test == 'aacpu' and a.aa_ports == ap.get_default('aa_ports'): a.aa_ports = '15294,15295'
     if a.test == 'aa' and a.aa_ports == ap.get_default('aa_ports'): a.aa_ports = '15298,15299'   # tests never share the manual ports
     a.aa_ports = [int(x) for x in a.aa_ports.split(',')]; a.script = 'cic.sh'
@@ -1050,10 +1052,10 @@ def main():
     if a.naa: a.script = 'cic-naa.sh'
     if a.aa or a.test in ('aa', 'aacpu'):
         a.aa = True; a.script = 'cic-aa.sh'
-        if a.ifs == ap.get_default('ifs'): a.ifs = os.path.join(HERE, '../ifs/out/cic-aa.ifs')
+        if a.ifs == ap.get_default('ifs'): a.ifs = paths.image('cic-aa.ifs')
     if a.mirror or a.test == 'mirror':
         if a.aa or a.naa: raise SystemExit('--mirror is not combined with --aa/--naa')
-        if a.ifs == ap.get_default('ifs'): a.ifs = os.path.join(HERE, '../ifs/out/cic-mirror.ifs')
+        if a.ifs == ap.get_default('ifs'): a.ifs = paths.image('cic-mirror.ifs')
     a.ifs = os.path.abspath(a.ifs); a.qemu = os.path.abspath(a.qemu); a.state = None; a.unit = None
     if a.test and a.unit_name == 'car': a.ephemeral = True          # tests never touch the user's unit
     with open(a.ifs, 'rb') as f: unit_img = b'unit-boot.sh' in f.read()

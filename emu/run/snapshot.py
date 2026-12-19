@@ -20,8 +20,10 @@ qmp(cmds) -> [responses] is the runner's QMP helper.
 """
 import hashlib, json, os, shutil, subprocess, time
 
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '../..'))
-STORE = os.path.join(ROOT, 'var', 'snapshots')
+HERE = os.path.dirname(os.path.abspath(__file__))
+import sys; sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
+ROOT = paths.ROOT
+STORE = paths.SNAPSHOTS
 FORMAT = 3                       # bump when the stored layout or the restore procedure changes
 MAX_ENTRIES = 16
 MAX_BYTES = 24 << 30             # allocated bytes (st_blocks), clones counted in full: a safe over-estimate

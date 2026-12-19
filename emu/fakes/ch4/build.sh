@@ -3,9 +3,9 @@
 # (plain gcc driver, no license check, SDK mounted read-only). Output: build/fake-ch4
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../../.." && pwd)
+. "$HERE/../../../emulator/paths.sh"
 docker run --rm --platform linux/386 --entrypoint sh \
-    -v "$ROOT/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
+    -v "$SDK:/sdk:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
 sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"

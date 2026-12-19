@@ -6,7 +6,7 @@ here; **inferred**; **untested**. "Emulator" = the car's unmodified HmiMain, lib
 telnetd/login, ksh and EFS_RO tools in QEMU (patch 0033), with fake MOST/OTF/EEPROM, SYNTHETIC coding (REMOTE_HMI aktiv), the SDK's
 devf-ram and devn-smc9000.so.
 
-RESULTS: section 6 (from `runs/*.json`): full rehearsal 24/24 x3 (R3-R5); every fault 2 passing runs (powercut, corrupt, nosshd, suploop, killswitch, crashshim, crashhook).
+RESULTS: section 6 (from `var/runs/installer/*.json`): full rehearsal 24/24 x3 (R3-R5); every fault 2 passing runs (powercut, corrupt, nosshd, suploop, killswitch, crashshim, crashhook).
 
 ## 1. What the user gets
 
@@ -45,7 +45,7 @@ writes. The shim is the only frozen piece.
 ## 3. Using it on the car (the user)
 
 1. Mac: `./build.sh` (once), then
-   `python3 stage.py upload --pubkey ~/.ssh/<key>.pub --pools 200` — add `--sshd-bundle DIR` and `--gen-host-key DIR` only if
+   `python3 stage.py upload --pubkey ~/.ssh/<key>.pub --pools 200` — add `--sshd-bundle DIR` (the rehearsal uses `third_party/downloads/sshd-bundle`, override `CIC_SSHD_BUNDLE`) and `--gen-host-key DIR` only if
    the unit has no `/mnt/hbuser/openssh` yet (yours has: the installer keeps existing binaries, config, host key and
    authorized_keys). Credentials are read from `config/cic.env` at run time, never printed. Uploads go to
    `/mnt/hbuser/cicapps-stage` (HDD, ~3.5 MB with a fresh sshd bundle) and include `p1/HmiMain.text` (three FNV-1a hashes of
@@ -111,7 +111,7 @@ writes. The shim is the only frozen piece.
 ## 5. The emulated unit
 
 The installer runs against the **default emulator unit** (`emu/run/cic-play.py`, unit `car`, profile `f13-us`), not a separate
-installer image: same IFS (`emu/ifs/out/cic.ifs`), same flash model, same HDD, same ports. Full description, labels and
+installer image: same IFS (`var/images/cic.ifs`), same flash model, same HDD, same ports. Full description, labels and
 evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless marked):
 
 | piece | how |
@@ -123,7 +123,7 @@ evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless mark
 | reboot / power | `cic-ctl reset` = QMP `system_reset` (IOC reset, state kept); `cic-ctl quit` = power off; the watchdog model (fake-mtp -W) resets on a dead HmiMain |
 | guards | per session, `<unit>/guard/guard-*.json`: every changed 256 KiB unit of each emulated flash partition, every EFS_RO rw window with its duration and verdict, coding-store writes, FORBIDDEN total |
 
-## 6. Results (2026-12-19, `runs/<tag>.json`, `runs/<tag>-*.txt|png`)
+## 6. Results (2026-12-19, `var/runs/installer/<tag>.json`, `<tag>-*.txt|png`)
 
 All runs: fresh provisioned unit, Mac-side transport exactly as on the car (stage.py over active FTP, install over telnet,
 uninstall over ssh), emulator-only credentials. **Timing caveat:** every run had at least one other QEMU on the host (a leaked

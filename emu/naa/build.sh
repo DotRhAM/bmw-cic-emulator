@@ -12,14 +12,14 @@
 # libcicaa itself is not built here: emu/aa/build.sh (libcicaa-naa.so for the car, libcicaa-naa-pipe.so for the emulator).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../.." && pwd)
+. "$HERE/../../emulator/paths.sh"
 mkdir -p "$HERE/build"
 V="$HERE/../fakes/videoctrl/build/vcsig.txt"
 [ -f "$V" ] || { echo "missing $V: run emu/fakes/videoctrl/build.sh first"; exit 2; }
 read VA VL VH VS < "$V"
 printf '    { "dev-videoctrl", "emulator fake-videoctrl", { { %s, %s, %sULL } }, %s },\n' "$VA" "$VL" "$VH" "$VS" > "$HERE/build/vcsig.h"
 docker run --rm --platform linux/386 --entrypoint sh \
-    -v "$ROOT/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$ROOT/third_party/bmw-cic-androidauto/src:/aa:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
+    -v "$SDK:/sdk:ro" -v "$ROOT/third_party/bmw-cic-androidauto/src:/aa:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
 sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"

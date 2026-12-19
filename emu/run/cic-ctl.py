@@ -12,10 +12,11 @@
      inj 'LINE'                                          one fake-mtp inject line (raw MOST telegram, e.g. 'hex 00 0D ...')
      replay FILE [--speed X]                             replay controller telegrams from a :7331 capture as inj lines
      doom | status | quit
-The socket is emu/run/cic-state/units/<unit>/ctl.sock (default unit: car), or for an ephemeral unit the newest
-$TMPDIR/opencode/units/<unit>-<pid>-<ms>/ctl.sock; cic-play prints it at start."""
+The socket is var/units/<unit>/ctl.sock (default unit: car), or for an ephemeral unit the newest
+var/eph/<unit>-<pid>-<ms>/ctl.sock; cic-play prints it at start."""
 import os, re, socket, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
 
 def send(sock, line):
     s = socket.socket(socket.AF_UNIX); s.connect(sock); f = s.makefile('rw')
@@ -49,10 +50,10 @@ def main():
         a = a[2:]
     if not a: print(__doc__); return 2
     if not sock:
-        sock = os.path.join(HERE, 'cic-state', 'units', unit, 'ctl.sock')
-        if not os.path.exists(sock):        # an ephemeral unit (--ephemeral, every --test): $TMPDIR/opencode/units/<unit>-<pid>-<ms>/
+        sock = os.path.join(paths.UNITS, unit, 'ctl.sock')
+        if not os.path.exists(sock):        # an ephemeral unit (--ephemeral, every --test): var/eph/<unit>-<pid>-<ms>/
             import glob
-            eph = sorted(glob.glob(os.path.join(os.environ.get('TMPDIR', '/tmp'), 'opencode', 'units', glob.escape(unit) + '-*-*', 'ctl.sock')), key=os.path.getmtime)
+            eph = sorted(glob.glob(os.path.join(paths.EPHEMERAL, glob.escape(unit) + '-*-*', 'ctl.sock')), key=os.path.getmtime)
             if eph: sock = eph[-1]
     if not os.path.exists(sock): print('no control socket %s (is cic-play running for unit %s?)' % (sock, unit)); return 1
     if a[0] == 'replay':

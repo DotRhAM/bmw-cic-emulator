@@ -41,12 +41,8 @@ analysis/**/*.img
 /tools/
 /third_party/
 
-# Generated: builds, emulator state, test runs (moves to var/ during the reorganisation)
+# Generated: QEMU source + build, images, units, snapshots, test runs (all under var/)
 /var/
-emu/qemu-src/
-emu/qemu-build/
-emu/ifs/out/
-emu/run/cic-state/
 emu/run/*.png
 emu/run/*.ppm
 emu/run/*.log
@@ -54,7 +50,6 @@ emu/run/*.txt
 emu/run/*.out
 emu/run/*.json
 emu/run/naa-logs-*/
-emu/installer/runs/
 emu/installer/state/
 **/build/
 /out/

@@ -5,9 +5,7 @@ under QEMU, with Harman hardware replaced by fakes. Nothing here touches the car
 Local only: never commit or publish (contains car-derived binaries in `carfs/`).
 
 ```
-qemu-src/     QEMU v11.1.4 source (own .git, detached at tag) + our patches applied
-qemu-build/   built qemu-system-sh4 (sh4-softmmu; Cocoa/VNC/PNG enabled since M3a, see qemu-build/BUILD-NOTES.md)
-patches/      0001..0010 — what we changed in QEMU and why (README.md)
+(QEMU moved: patches + build script in ../emulator/qemu/, source and build in ../var/qemu/; images in ../var/images/, units in ../var/units/)
 startup/      startup-qemu-r2d: our QNX startup program (main.c, build.sh)
   vendor-qnx650/  QNX 6.5 generic startup headers (Apache-2.0), reference only
 ifs/          our own boot-image builder (mkifs.py, ifsinfo.py) and the m1.json spec
@@ -24,9 +22,9 @@ run/m3-run.py boots m3.ifs, starts io-display + m3gf, QMP screendump, pixel chec
 ## Rebuild and run
 
 ```sh
-(cd qemu-build && ninja)                              # patched QEMU
+../emulator/qemu/build.sh                             # patched QEMU -> var/qemu/build
 startup/build.sh                                      # startup program, SDK container; verifies the callouts
-(cd ifs && python3 -I mkifs.py m1.json out/m1.ifs -v) # boot image
+(cd ifs && python3 -I mkifs.py m1.json ../../var/images/m1.ifs -v) # boot image
 (cd run && python3 m1-console.py)                     # boot, type commands slowly, log to m1-console.log
 (cd run && python3 m1-loop.py 10 -j 1)                # stability table
 ```

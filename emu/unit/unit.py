@@ -2,7 +2,7 @@
 """Emulated car UNITS = PROFILE + STATE (emu/unit-notes/unit.md).  EMULATOR ONLY.
 
 A profile (emu/unit/profiles/<name>/profile.json) describes a car: image, coding input, flash images, HDD layout and seed.
-A unit's state lives in emu/run/cic-state/units/<name>/ (ephemeral units: $TMPDIR/opencode/units/<name>-<pid>/):
+A unit's state lives in var/units/<name>/ (ephemeral units: var/eph/<name>-<pid>-<ms>/):
   unit.json      profile, slot (host ports), factory state
   nv-efs.bin     QEMU patch 0034 NV window 'efs' = the car's EFS_RO flash file system (fs0p3 byte copy at creation)
   nv-sys.bin     NV window 'sys' = the car's equalizing, HBpersistence, logistics file systems (fs0p1, fs0p5, fs0p6 copies)
@@ -17,9 +17,10 @@ A unit's state lives in emu/run/cic-state/units/<name>/ (ephemeral units: $TMPDI
   unit.py report NAME             guard report of the last session
 """
 import json, os, shutil, socket, struct, subprocess, sys, tarfile, time
-HERE = os.path.dirname(os.path.abspath(__file__)); EMU = os.path.dirname(HERE); ROOT = os.path.dirname(EMU)
-UNITS = os.path.join(EMU, 'run', 'cic-state', 'units')
-PROFILE_CACHE = os.path.join(EMU, 'run', 'cic-state', 'profiles')     # per profile: hdd-factory.img (formatted + seeded HDD, cloned into new units)
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
+EMU, ROOT, UNITS = paths.EMU, paths.ROOT, paths.UNITS
+PROFILE_CACHE = paths.PROFILE_CACHE     # per profile: hdd-factory.img (formatted + seeded HDD, cloned into new units)
 EMU_ENV = os.path.join(HERE, 'emu.env')
 GUEST_IP, HOST_IP = '169.254.199.99', '169.254.199.2'
 PORT_BASE, SLOTS = 52000, 8          # slot k: 52000+100k + {21 ftp, 22 ssh, 23 telnet, 31 trace 7331, 44 console}
@@ -70,11 +71,11 @@ def mbr(sectors, parts_gib):
     return tab
 
 class Unit:
-    """state of one unit.  ephemeral=True: a throwaway unit under $TMPDIR (automated tests), deleted at close()."""
+    """state of one unit.  ephemeral=True: a throwaway unit under var/eph (automated tests), deleted at close()."""
     def __init__(s, name='car', prof=None, fresh=False, ephemeral=False):
         s.name = name; s.ephemeral = ephemeral
         if ephemeral:
-            s.dir = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'opencode', 'units', '%s-%d-%d' % (name, os.getpid(), int(time.time() * 1000) % 100000))
+            s.dir = os.path.join(paths.EPHEMERAL, '%s-%d-%d' % (name, os.getpid(), int(time.time() * 1000) % 100000))
         else:
             s.dir = os.path.join(UNITS, name)
         if fresh and os.path.isdir(s.dir):
@@ -88,8 +89,6 @@ class Unit:
         s.p = profile(s.meta['profile'])
         s.nv = {w: os.path.join(s.dir, 'nv-%s.bin' % w) for w in s.p['flash']['windows']}; s.hdd = os.path.join(s.dir, 'hdd.img'); s.state = os.path.join(s.dir, 'mtp-state.txt')
         s.target_env = os.path.join(s.dir, 'target.env'); s.seed = os.path.join(s.dir, 'seed.tar')
-        old = os.path.join(EMU, 'run', 'cic-state', 'mtp-state.txt')        # settings state of cic-play before units: now the unit 'car''s
-        if name == 'car' and not ephemeral and os.path.exists(old) and not os.path.exists(s.state): shutil.move(old, s.state)
         s._create()
         s.save()
     def save(s):
@@ -177,7 +176,7 @@ class Unit:
     # ---- boot snapshots (emu/run/snapshot.py, emu/play-notes/snapshots.md) ----
     def snap_inputs(s):
         """what a pristine unit of this profile looks like before its first boot (part of the snapshot key)"""
-        sys.path.insert(0, os.path.join(EMU, 'run')); import snapshot
+        sys.path.insert(0, paths.EMU_RUN); import snapshot
         fl = s.p['flash']; tpl = s.hdd_template(); st = os.stat(tpl)
         return {'profile': s.meta['profile'], 'profile_json': open(os.path.join(s.p['_dir'], 'profile.json')).read(),
                 'flash': {img: snapshot.file_id(os.path.join(ROOT, fl['dir'], img)) for wd in fl['windows'].values() for img, _ in wd['parts']},
@@ -231,7 +230,7 @@ def target_env_path(spec):
     p = os.path.join(UNITS, name, 'target.env')
     if not os.path.exists(p):           # an ephemeral unit: the newest one of that name
         import glob
-        eph = sorted(glob.glob(os.path.join(os.environ.get('TMPDIR', '/tmp'), 'opencode', 'units', glob.escape(name) + '-*-*', 'target.env')), key=os.path.getmtime)
+        eph = sorted(glob.glob(os.path.join(paths.EPHEMERAL, glob.escape(name) + '-*-*', 'target.env')), key=os.path.getmtime)
         if eph: p = eph[-1]
     if not os.path.exists(p): raise SystemExit('CIC_TARGET=%s: unit %s is not running (start it: python3 emu/run/cic-play.py --unit %s)' % (spec, name, name))
     return p

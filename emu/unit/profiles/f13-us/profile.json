@@ -1,7 +1,7 @@
 {
- "_comment": "PROFILE f13-us = the user's car (BMW F13, CIC 'L6', US variant).  Everything car-specific lives here or under the dumps it names: firmware sources, coding input, flash images (fs0p5 holds the car's FSC certificates and coding: PRIVATE), HDD seed.  A unit = this profile + its own STATE dir (emu/run/cic-state/units/<name>/).  emu/unit-notes/unit.md.  Paths are relative to the repo root.",
+ "_comment": "PROFILE f13-us = the user's car (BMW F13, CIC 'L6', US variant).  Everything car-specific lives here or under the dumps it names: firmware sources, coding input, flash images (fs0p5 holds the car's FSC certificates and coding: PRIVATE), HDD seed.  A unit = this profile + its own STATE dir (var/units/<name>/).  emu/unit-notes/unit.md.  Paths are relative to the repo root.",
  "name": "f13-us",
- "image": "emu/ifs/out/cic.ifs",
+ "image": "cic.ifs",
  "firmware": {
   "root": "private/dumps/hdd-20261217/root",
   "usr": "private/dumps/hdd-20261217/usr",

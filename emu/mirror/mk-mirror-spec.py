@@ -2,7 +2,7 @@
 """cic-mirror.json = cic.json (the accepted cic-play image) + the mirror's guest end and the car-side tap for an in-emulator check
 (emu/mirror-notes/mirror.md):  usr/bin/mirror-rx (host pipe -> fake-mtp/fake-ch4 inject files), usr/bin/p_mirror (the READ-ONLY car tap,
 run here against fake-ch4 only).  The fakes are whatever emu/fakes/*/build holds (mirror commands: fake-mtp 'mst/mss/mdump', fake-ch4 'raw').
-usage: python3 -I emu/mirror/mk-mirror-spec.py > emu/ifs/cic-mirror.json ; cd emu/ifs && python3 -I mkifs.py cic-mirror.json out/cic-mirror.ifs"""
+usage: python3 -I emu/mirror/mk-mirror-spec.py > emu/ifs/cic-mirror.json ; cd emu/ifs && python3 -I mkifs.py cic-mirror.json ../../var/images/cic-mirror.ifs"""
 import json, os, sys
 ifs = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../ifs')
 s = json.load(open(os.path.join(ifs, 'cic.json')))

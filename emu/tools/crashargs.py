@@ -1,8 +1,9 @@
 # Boot the image, wait for the guest reset (paused), read r14/r15, dump kprintf args.
-import subprocess,time,re,sys
-q=subprocess.Popen(['../qemu-build/qemu-system-sh4','-M','r2d','-cpu','sh7785','-display','none','-monitor','stdio',
+import subprocess,time,re,sys,os
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../emulator')); import paths
+q=subprocess.Popen([paths.QEMU_BIN,'-M','r2d','-cpu','sh7785','-display','none','-monitor','stdio',
   '-serial','null','-serial','null','-action','reboot=shutdown,shutdown=pause',
-  '-device','loader,file=../ifs/out/m1-minimal.ifs,addr=0x08010000,force-raw=on',
+  '-device','loader,file='+paths.image('m1-minimal.ifs')+',addr=0x08010000,force-raw=on',
   '-device','loader,addr=0x880117a0,cpu-num=0'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
 def cmd(c):
     q.stdin.write(c+'\n'); q.stdin.flush(); time.sleep(0.5)

@@ -3,7 +3,7 @@
 Changes: etc/cic-most.txt (fake-mtp rules for the Settings devices, emu/m4-notes/hmi-fidelity.md); devc-sersci scif0 (/dev/ser2, host key channel) RX trigger 1 byte instead of the car's 48; etc/cic.sh, etc/cic-doom.sh;
 usr/bin/doomgeneric_cic + doom2.wad (local, not committed).  Driver: the single emu/m3 one from the base spec (per-surface pixel layout,
 LEDGER B44: HMI and Doom colours both right; needs QEMU patch 0023).
-usage: python3 -I mk-cic-spec.py > cic.json ; python3 -I mkifs.py cic.json out/cic.ifs
+usage: python3 -I mk-cic-spec.py > cic.json ; python3 -I mkifs.py cic.json ../../var/images/cic.ifs
        python3 -I mk-cic-spec.py BASE.json   (other m4v base spec; emu/aa/mkimg-cic-aa.sh uses it for the Android Auto image)"""
 import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))

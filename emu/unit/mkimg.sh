@@ -1,5 +1,5 @@
 #!/bin/sh
-# emu/unit/mkimg.sh [PROFILE] -> the profile's image (f13-us: emu/ifs/out/cic.ifs), the emulator's DEFAULT image (emu/unit-notes/unit.md).
+# emu/unit/mkimg.sh [PROFILE] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image (emu/unit-notes/unit.md).
 #   = the cic-play image (ifs/mk-m4v-spec.py + ifs/mk-cic-spec.py) with the profile's coding, PLUS what makes it a car you can reach:
 #     - the car's network + login stack (io-net, npm-tcpip-v4, ifconfig, route, if_up, dhcp.client, nfm-autoip.so, inetd, telnetd,
 #       ftpd, login, devc-pty and the car's inetd.conf/ftpd.conf/ftpusers/hosts), the SDK's devn-smc9000.so (QEMU patch 0033 NIC),
@@ -11,7 +11,7 @@
 #     - /etc/unit-boot.sh (platform bring-up as the car's starter does it, then the unchanged /etc/cic.sh).
 #   No Plugins tree and no EFS_RO content beyond the HMI's ro data: the real EFS_RO is the unit's flash.  No sshd: the installer brings it.
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); EMU=$(cd "$HERE/.." && pwd); ROOT=$(cd "$EMU/.." && pwd)
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../../emulator/paths.sh"
 PROFILE=${1:-f13-us}; PJ=$HERE/profiles/$PROFILE/profile.json
 B=$HERE/build/$PROFILE; mkdir -p "$B"
 val() { python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); exec('print(d' + sys.argv[2] + ')')" "$PJ" "$1"; }
@@ -27,7 +27,7 @@ printf 'root:x:0:0:Superuser:/:/bin/ksh\nnobody:x:99:99:nobody:/:\n' > "$B/passw
 printf 'root:%s:0:0:0\n' "$(perl -e 'print crypt($ARGV[0],"em")' "$PW")" > "$B/shadow"
 printf 'root:x:0:root\nnobody:x:99:\n' > "$B/group"
 rel() { python3 -I -c "import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))" "$1" "$EMU/ifs"; }
-R=$(rel "$ROOT/$IC/root"); E=$(rel "$ROOT/$IC/efs"); S=$(rel "$ROOT/third_party/downloads/qnx632-sdk/target/qnx6/shle")
+R=$(rel "$ROOT/$IC/root"); E=$(rel "$ROOT/$IC/efs"); S=$(rel "$SDK/target/qnx6/shle")
 DR=$(rel "$ROOT/$FR"); DU=$(rel "$ROOT/$FU"); DE=$(rel "$ROOT/$FE"); BB=$(rel "$B"); G=$(rel "$HERE/guest")
 X=""
 add() { X="$X${X:+,}$1=$2"; }
@@ -65,7 +65,7 @@ s['links'] = [l for l in s['links'] if l['path'] not in ('bin/sh', 'EFS_RO', 'tm
     {'path': 'tmp', 'target': '/dev/shmem'}]           # car IFS: tmp -> /dev/shmem (analysis/boot/ifs-directory-listing.txt)
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
-OUT=$ROOT/$IMG
+mkdir -p "$IMAGES"; OUT=$IMAGES/$IMG
 cp "$B/cic.json" "unit-$PROFILE.json"            # mkifs resolves sources relative to the spec's directory
 python3 -I mkifs.py "unit-$PROFILE.json" "$OUT.tmp.$$" > /dev/null && mv -f "$OUT.tmp.$$" "$OUT"   # atomic: running QEMUs/cic-plays may be reading it
-echo "image $IMG ($(wc -c < "$OUT") B), profile $PROFILE"
+echo "image ${OUT#$ROOT/} ($(wc -c < "$OUT") B), profile $PROFILE"

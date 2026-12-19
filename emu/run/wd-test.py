@@ -6,9 +6,10 @@
   wd-test.py kill                   `slay HmiMain` (terminate)            -> same
   wd-test.py crash  [--resets 3]    image with the crash-on-create NopPlugin (G2 rehearsal): boot loop?  per boot: power-on -> console
                                     shell ('starting ksh'), -> HmiMain launched, -> plugin create(), -> reset; loop period
-Options: --ifs, --tag, --no-hmi-watchdog (model the flag present), --wd-tick/--wd-grace (ms).  Result JSON: emu/run/wd-<tag>.json."""
+Options: --ifs, --tag, --no-hmi-watchdog (model the flag present), --wd-tick/--wd-grace (ms).  Result JSON: var/runs/wd-test/wd-<tag>.json."""
 import argparse, json, os, sys, time, threading, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
 _src = open(os.path.join(HERE, 'cic-play.py')).read()            # as app-play.py: cic-play without its trailing main()
 _g = {'__name__': 'cicplay', '__file__': os.path.join(HERE, 'cic-play.py')}
 exec(compile(_src.rstrip()[:-len('main()')], os.path.join(HERE, 'cic-play.py'), 'exec'), _g)
@@ -55,10 +56,10 @@ def main():
     ap.add_argument('--snapshot', choices=['auto', 'off', 'refresh'], default=None,
                     help='boot snapshot for the FIRST boot (default auto for idle/suspend/kill: the subject is the reset after HMI-ready, '
                          'which is always a real reboot; off for crash/late: their subject is the boot loop)')
-    ap.add_argument('--qemu', default=os.path.join(HERE, '../qemu-build/qemu-system-sh4'))
+    ap.add_argument('--qemu', default=paths.QEMU_BIN)
     a = ap.parse_args()
-    a.ifs = os.path.abspath(a.ifs or os.path.join(HERE, '../ifs/out', 'cic-wdplug.ifs' if a.mode == 'crash' else 'cic-wd.ifs'))
-    a.qemu = os.path.abspath(a.qemu); a.out = HERE; a.tag = 'wd-' + a.tag; a.script = 'cic.sh'; a.state = None; a.hmi_wd = 'car'
+    a.ifs = os.path.abspath(a.ifs or paths.image('cic-wdplug.ifs' if a.mode == 'crash' else 'cic-wd.ifs'))
+    a.qemu = os.path.abspath(a.qemu); a.out = paths.run_dir('wd-test'); a.tag = 'wd-' + a.tag; a.script = 'cic.sh'; a.state = None; a.hmi_wd = 'car'
     a.menu_wait = 300; a.reg_extra = []; a.aa = False; a.doomargs = ''
     if a.snapshot is None: a.snapshot = 'off' if a.mode in ('crash', 'late') else 'auto'
     qemu_slot(4)
@@ -110,6 +111,6 @@ def main():
             res['loop_period_s'] = [round(emu.boots[i + 1]['power_on'] - emu.boots[i]['power_on'], 1) for i in range(1, len(emu.boots) - 1)]
         res['speed_ratio'] = round(emu.speed(), 2)
         emu.stop()
-        json.dump(res, open(os.path.join(HERE, '%s.json' % a.tag), 'w'), indent=1)
+        json.dump(res, open(os.path.join(a.out, '%s.json' % a.tag), 'w'), indent=1)
     print(json.dumps(res, indent=1))
 main()

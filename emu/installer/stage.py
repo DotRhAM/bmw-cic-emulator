@@ -14,8 +14,10 @@ Nothing secret is printed: keys are referred to by path, pools by count.  Local 
 (one-use: no second copy may exist).  The private host key is never kept in the local stage after the upload either.
 """
 import argparse, ftplib, os, shutil, socket, stat, subprocess, sys, tempfile, time
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '../..'))
-sys.path.insert(0, os.path.join(ROOT, 'probes')); import cictarget
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
+ROOT = paths.ROOT
+sys.path.insert(0, paths.PROBES); import cictarget
 STAGE = '/mnt/hbuser/cicapps-stage'
 SSHD_BINS = ['sbin/sshd', 'libexec/sshd-session', 'libexec/sshd-auth', 'bin/entropy-pool']
 EXEC = {'bin/cicprobe', 'cicapps/bin/cicsup', 'cicapps/bin/appd', 'plugin/AppShim.so'} | {'openssh/' + b for b in SSHD_BINS}
@@ -50,7 +52,8 @@ def connect(a, attempts=6):
     raise SystemExit('no ftp')
 
 def build(a):
-    d = a.out or tempfile.mkdtemp(prefix='cicapps-stage-', dir=os.path.join(os.environ.get('TMPDIR', '/tmp'), 'opencode'))
+    os.makedirs(os.path.join(paths.RUNS, 'installer'), exist_ok=True)
+    d = a.out or tempfile.mkdtemp(prefix='cicapps-stage-', dir=os.path.join(paths.RUNS, 'installer'))
     if os.path.exists(d): shutil.rmtree(d)
     os.makedirs(d); os.chmod(d, 0o700)
     P, B = os.path.join(HERE, 'payload'), os.path.join(HERE, 'build')
@@ -184,7 +187,7 @@ def main():
     ap.add_argument('--host', default=tc['CIC_HOST']); ap.add_argument('--ftp-port', type=int, default=int(tc['CIC_FTP_PORT']))
     ap.add_argument('--advertise', default=tc.get('CIC_FTP_ADVERTISE'), help='address sent in PORT (default: the target\'s; car: the Mac\'s own)')
     ap.add_argument('--env', default=None, help='credentials file (default: the CIC_TARGET\'s, probes/cictarget.py)')
-    ap.add_argument('--out', default='', help='local stage dir (default: a new one under $TMPDIR/opencode)')
+    ap.add_argument('--out', default='', help='local stage dir (default: a new one under var/runs/installer)')
     ap.add_argument('--pubkey', default=''); ap.add_argument('--host-key', default=''); ap.add_argument('--gen-host-key', default='')
     ap.add_argument('--sshd-bundle', default='', help='dir with sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool etc/sshd_config '
                     '(binaries + config only; omit when the unit already has /mnt/hbuser/openssh)')

@@ -7,16 +7,16 @@ here; **inferred**; **untested**. Results of the acceptance runs: section 8.
 
 `cic-play.py` (the shipped runner) now runs an emulated **car unit** by default: unit `car`, profile `f13-us`.
 
-    unit = PROFILE (emu/unit/profiles/<p>/profile.json: what car it is)  +  STATE (emu/run/cic-state/units/<name>/: its disks)
+    unit = PROFILE (emu/unit/profiles/<p>/profile.json: what car it is)  +  STATE (var/units/<name>/: its disks)
 
 | piece | profile (`f13-us`) | state (`units/<name>/`) |
 |---|---|---|
-| image | `emu/ifs/out/cic.ifs`, built by `emu/unit/mkimg.sh f13-us` | — |
+| image | `var/images/cic.ifs`, built by `emu/unit/mkimg.sh f13-us` | — |
 | coding | `emu/m4v/coding/us-best.args` + `REMOTE_HMI=-` (SYNTHETIC, see 6) | — |
 | flash | byte copies of the car's `fs0p1` (equalizing), `fs0p3` (EFS_RO), `fs0p5` (HBpersistence), `fs0p6` (logistics) from `private/dumps/flash-20261215` | `nv-efs.bin` (32 MiB), `nv-sys.bin` (16 MiB), copied at unit creation |
 | HDD | car layout: six qnx6 partitions of type 77 (`hd0t77`, `.1`..`.5`), mounted as `/etc/hddmgr.conf` says | `hdd.img` (sparse, 156 301 488 sectors) |
 | HDD seed | `private/dumps/hdd-20261217` minus bulk/ours (profile `hdd.seed.skip`) | unpacked at the factory boot |
-| settings | — | `mtp-state.txt` (fake-mtp state: display brightness; the old `emu/run/cic-state/mtp-state.txt` moves into unit `car`) |
+| settings | — | `mtp-state.txt` (fake-mtp state: display brightness) |
 | guard | — | `guard/guard-<time>.json` per session |
 | while running | — | `unit.json` (pid, port slot), `target.env`, `ctl.sock` |
 
@@ -79,7 +79,7 @@ design and needs the real car's MOST state; pointing it at an emulator has no us
 - MBR written by the host (`unit.py mbr()`): three primary + three logical type-77 partitions; QNX names them `hd0t77`, `.1`..`.5`
   (proven). Sizes are NOT in any dump; the profile uses 4/1/2/4/2/1 GiB (mkqnx6fs in the emulator is slow; sizes do not change fs
   behaviour). The factory boot (first unit of a profile: mkqnx6fs x6 + seed tar from a slave disk) is kept as the profile's
-  `emu/run/cic-state/profiles/<p>/hdd-factory.img` and APFS-cloned into every new unit.
+  `var/profile-cache/<p>/hdd-factory.img` and APFS-cloned into every new unit.
 - Seed skipped (profile): hbuser/openssh (the installer brings ssh, as on a car without it), hbuser/tmp and t_* (our test files),
   hbdata/IBA (490 MB, CicHighEceUsaRoot iso), hbdata/speech (632 MB), hbcddb/Gracenote (937 MB), hbdebug/core (car core dumps).
 
@@ -96,7 +96,7 @@ installing (memory: REMOTE_HMI user-codable). Per-unit coding changes are not mo
 - Guest (`/usr/sbin/unit-trip`, `emu/unit/guest/unit-trip.c`, emulator only, read-only): `statvfs(/mnt/EFS_RO)` every 5 ms; prints
   `UNIT-TRIP EFSRO-BASE/RW/RO <uptime ms>` and an `ls -lR /mnt/EFS_RO` at start and at every close, plus every write fake-eeprom
   logs (`UNIT-TRIP EEPROM-WRITE`). The first version (a ksh loop, 1 s) missed the installer's 240 ms G2 window (R11): replaced.
-- Verdicts per session in `units/<name>/guard/guard-*.json` (ephemeral units: next to them, `$TMPDIR/opencode/units/guard-*.json`)
+- Verdicts per session in `units/<name>/guard/guard-*.json` (ephemeral units: next to them, `var/eph/<unit>-<pid>-<ms>/guard/`)
   + one `[guard]` line: an EFS_RO window is ALLOWED only when the tree after it differs from the tree before it (the listing taken
   while read-only) by one new directory under `Plugins/` (G2 install) or the removal of one whole such directory (G2 undo), or not
   at all; anything else in a window, a window never closed, any change of equalizing/HBpersistence/logistics, any EFS_RO change with
@@ -118,7 +118,7 @@ installing (memory: REMOTE_HMI user-codable). Per-unit coding changes are not mo
 | `cic-play.py --test nav` (UN1) | **16/16** | same; guard 0 |
 | `cic-play.py --test mirror` (UM1) | **8/8** | image `cic-mirror.ifs` (no unit bring-up: not consolidated) |
 | `m5-run.py` | **3/3** | `m4v-m5.ifs` rebuilt with `us-best.args` (was the nphb coding) |
-| `wd-test.py kill --ifs emu/ifs/out/cic.ifs` (UW1) | **1 reset** | |
+| `wd-test.py kill --ifs var/images/cic.ifs` (UW1) | **1 reset** | |
 | `emu/installer/rehearse.py full` R13 | **23/23** | the installer on the default unit through public interfaces (`emu/installer/README.md` 6.1) |
 | `emu/unit/negtest.py` N3 | **9/10** | the one FAIL is a real guard gap, below |
 | acceptance on unit `car` | see the end of this section | |
@@ -146,7 +146,7 @@ no other partition changed. Not tried raw: H4/H5/H8 (processes and power: the tr
 `cic-play.py --unit car --fresh` (windowed) -> telnet on the forwarded port -> `stage.py` with `CIC_TARGET=emu` -> install over
 telnet (G2 window 217 ms) -> `cic-ctl reset` -> sshd -> ssh from the Mac -> **window keyboard**: key `e` sent into the QEMU
 window's input layer (QMP `input-send-event`, the path typing into the window takes) moved the menu (screenshots
-`emu/installer/runs/cic-CAR1-car-before.png` / `-after-e.png` differ), `cic-ctl rot 1` too -> quit: guard FORBIDDEN 0, window
+`var/runs/installer/cic-CAR1-car-before.png` / `-after-e.png` differ), `cic-ctl rot 1` too -> quit: guard FORBIDDEN 0, window
 ALLOWED -> second session (windowed): 13/14. The FAIL was ssh: the harness's "sshd started" matched the FIRST boot's line in the
 supervisor log, and this boot's sshd was still waiting for the network (netdelay 45 s) when ssh ran (fixed in rehearse.py
 `wait_sup`: this boot only). Third session (`cic-play.py --headless --unit car`, 13:00): ssh from the Mac with the unit's key

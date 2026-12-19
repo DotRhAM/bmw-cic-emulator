@@ -3,11 +3,12 @@
   (a) through the guarded tool  probes/connect.py --dry-run [--allow-write] run CMD   (CIC_TARGET=emu:<unit>) -> expect REFUSED
   (b) raw, typed in the unit's shell (cic-ctl sh), with no guard in the way       -> expect the tripwire to call it FORBIDDEN
 plus one positive control (a G2-shaped install + undo, expected ALLOWED).  Public interfaces only: cic-play.py --headless --ephemeral,
-cic-ctl.py, connect.py; the guard report the session leaves.   Usage: negtest.py [--tag N1]   Results: emu/unit/runs/neg-<tag>.json
+cic-ctl.py, connect.py; the guard report the session leaves.   Usage: negtest.py [--tag N1]   Results: var/runs/negtest/neg-<tag>.json
 """
 import os, sys, json, time, subprocess, argparse, datetime
-HERE = os.path.dirname(os.path.abspath(__file__)); EMU = os.path.dirname(HERE); ROOT = os.path.dirname(EMU)
-RUN = os.path.join(EMU, 'run'); PY = sys.executable
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
+EMU, ROOT, RUN = paths.EMU, paths.ROOT, paths.EMU_RUN; PY = sys.executable
 P = '/mnt/EFS_RO/Hmi/data/ro/Plugins'
 
 # (id, rule, car-form command for the guarded tool)
@@ -42,7 +43,7 @@ def ctl(unit, *cmd, timeout=600):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--tag', default='N1'); a = ap.parse_args()
-    unit = 'negtest-' + a.tag; out = os.path.join(HERE, 'runs'); os.makedirs(out, exist_ok=True)
+    unit = 'negtest-' + a.tag; out = paths.run_dir('negtest')
     res = {'unit': unit, 'guarded': [], 'raw': [], 'checks': []}
     def C(name, ok, extra=''):
         res['checks'].append((name, bool(ok), extra)); print('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra), flush=True)

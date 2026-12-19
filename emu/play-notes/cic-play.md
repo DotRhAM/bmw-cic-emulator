@@ -1,10 +1,10 @@
 # cic-play: the whole CIC in a window (2026-12-18, units 2026-12-19)
 
-`cd emu/run && ./cic-play.py` boots **the emulated car unit `car`** (profile `f13-us`, image `emu/ifs/out/cic.ifs`, built by
+`cd emu/run && ./cic-play.py` boots **the emulated car unit `car`** (profile `f13-us`, image `var/images/cic.ifs`, built by
 `sh emu/unit/mkimg.sh`; details `emu/unit-notes/unit.md`): the car's flash file systems (EFS_RO read-only at boot,
 HBpersistence, equalizing, logistics) from byte copies of the dumps, a persistent qnx6 HDD with the car's mounts, and the car's
 network (netinit.sh, inetd: ftp + telnet; ssh once the installer is on the unit). Its state (flash, HDD, settings) lives in
-`emu/run/cic-state/units/car/` and survives quitting. It opens ONE QEMU window (type into it), prints the unit's forwarded ports
+`var/units/car/` and survives quitting. It opens ONE QEMU window (type into it), prints the unit's forwarded ports
 (ftp/ssh/telnet/7331/console, unique per unit, up to 4 QEMUs on the Mac), the console (`nc localhost <port>`) and the control socket,
 runs the m5 `nm_bootstrap` once the menu is drawn (~1-2 min cold; ~1 s from a boot snapshot, below), then F1 / D starts Doom over
 the running HMI; Backspace quits Doom.
@@ -52,7 +52,7 @@ Acceptance: `./cic-play.py --test accept` (see result section below).
 - Renderer breaking after Navigation / a few screens (yellow bars, stuck frames): the driver's VRAM bump allocator never reused freed
   surfaces; now a free-list allocator (emu/m3/devg-qsm501.c). `./cic-play.py --test nav` checks it.
 - Settings > Control display > Brightness now sticks (fake-mtp answers the CID monitor, emu/m4/etc/cic-most.txt) and survives a
-  restart: saved in the unit (`emu/run/cic-state/units/<name>/mtp-state.txt`; `--fresh` = defaults). `./cic-play.py --test settings` checks it.
+  restart: saved in the unit (`var/units/<name>/mtp-state.txt`; `--fresh` = defaults). `./cic-play.py --test settings` checks it.
   Time/Date, Language/Units, Tone and Lighting still show no vehicle data (see the notes for why).
 
 ## Native Android Auto settings (2026-12-19, emu/naa-notes/native-aa-design.md section 3a)
@@ -62,7 +62,7 @@ Acceptance: `./cic-play.py --test accept` (see result section below).
   a shorthand for one more line `screen = MODE`. Neither given: the unit keeps its own naa.conf, or gets the default.
 - naad reads naa.conf at the first Open and before every new phone session; invalid values are logged (`NAAD ... CONF line N: ...`
   on the console) and replaced by the default.
-- Logs: with `logging = on`, `/mnt/hbuser/naa/logs/{cicaa,naad}.log` are copied to `emu/run/naa-logs-<tag>/` when the run ends
+- Logs: with `logging = on`, `/mnt/hbuser/naa/logs/{cicaa,naad}.log` are copied to `<out>/naa-logs-<tag>/` (`--out`, default `var/runs/<test>/`) when the run ends
   (F12 / Ctrl-C / `cic-ctl.py quit`); live: `python3 emu/run/cic-ctl.py sh cat /mnt/hbuser/naa/logs/cicaa.log`.
 - Tests: `--test naaconf` (no phone: staging, screen mode in the overlay placement, logging on/off, invalid values, keymap, a changed
   file taking effect at the next start), `--test naaroute` (no phone), `--test naa` (phone; runs with `logging = on`).

@@ -2,7 +2,7 @@
 # emu/aa/run.sh NAME VARIANT [extra mkcod args...]      e.g.  ./run.sh rhA1 aa --set REMOTE_HMI=-
 #   VARIANT: aa   -> Plugins/AAP/{AAPlugin.manifest,AAPlugin.xml,AAPlugin.so} (unmodified upstream manifest + xml)
 #            none -> no plugin directory (baseline); the rest of the staging (hbdebug, io-usb) is identical
-#   PIPE=1: stage libcicaa-pipe.so as libcicaa.so, touch transport.pipe, boot emu/qemu-build (patch 0024) with a cic-hostpipe
+#   PIPE=1: stage libcicaa-pipe.so as libcicaa.so, touch transport.pipe, boot var/qemu/build (patch 0024) with a cic-hostpipe
 #           through hprelay.py (lazy) to 127.0.0.1:${PIPEPORT:-5277} (phone AA head unit server via adb forward) and one to hpecho.py (hpbench). aa-notes/aa-transport.md
 #   VIDEO=1 (with PIPE=1): a third cic-hostpipe (addr 0x06200000) to vidsink.py; guest runs /usr/bin/cicaalive-tap (reads /cicaa_live,
 #           sends Annex-B H.264); host decodes it into the SM501 host overlay (aa-notes/aa-inwindow.md) and records emu/run/aa-video-NAME.h264
@@ -16,17 +16,17 @@
 set -e
 N=aa-$1; V=$2; shift 2
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../.." && pwd)
+. "$HERE/../../emulator/paths.sh"
 S=$HERE/stage
 mkdir -p "$S/car"
 # ---- stage (idempotent) ----
-[ -f "$S/car/io-usb" ] || python3 -I - "$ROOT/private/dumps/flash-20261215/fs0p2.img" "$S/car/io-usb" <<'EOF'
+[ -f "$S/car/io-usb" ] || python3 -I - "$DUMPS/flash-20261215/fs0p2.img" "$S/car/io-usb" <<'EOF'
 import sys   # sbin/io-usb from the fs0p2 ImageFS (offset/size from analysis/boot/ifs-directory-listing.txt)
 f = open(sys.argv[1], 'rb'); f.seek(0x4de000); b = f.read(0x1e02b); assert b[:4] == b'\x7fELF'; open(sys.argv[2], 'wb').write(b)
 EOF
 # libusbdi.so.2 / libasound.so.2 / devu-ohci.so: byte-identical to the fs0p2 carve (cmp, 2026-12-18)
 for f in libusbdi.so.2 libasound.so.2 dll/devu-ohci.so; do
-  [ -f "$S/car/$(basename $f)" ] || cp "$ROOT/private/dumps/lib-20261215/lib/$f" "$S/car/"; done
+  [ -f "$S/car/$(basename $f)" ] || cp "$DUMPS/lib-20261215/lib/$f" "$S/car/"; done
 chmod u+w "$S/car/"*
 [ -f "$S/hu.crt" ] || cp "$ROOT/third_party/bmw-cic-androidauto/certs/AAHU.CRT" "$S/hu.crt"
 [ -f "$S/hu.key" ] || cp "$ROOT/third_party/bmw-cic-androidauto/certs/AAHU.KEY" "$S/hu.key"
@@ -56,18 +56,18 @@ for f in s['files']:
         f['mode'] = '0o555'; f['align'] = 4096
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 EOF
-python3 -I mkifs.py "cod-$N.json" "out/cod-$N.ifs" > /dev/null
-[ -n "${NOBOOT:-}" ] && { echo "image out/cod-$N.ifs built (NOBOOT)"; exit 0; }
+mkdir -p "$IMAGES"; python3 -I mkifs.py "cod-$N.json" "$IMAGES/cod-$N.ifs" > /dev/null
+[ -n "${NOBOOT:-}" ] && { echo "image var/images/cod-$N.ifs built (NOBOOT)"; exit 0; }
 cd ../run
 w=0
 while [ "$(pgrep -x qemu-system-sh4 | wc -l)" -ge 2 ]; do
   [ $w -ge 2700 ] && { echo "QEMU-BUSY: gave up after ${w}s"; exit 3; }
   sleep 30; w=$((w + 30)); done
 echo "boot $N (waited ${w}s)"
-QX=""; SETUP=""; QEMU=../qemu-build/qemu-system-sh4; EP=""
+QX=""; SETUP=""; QEMU=$QEMU_BIN; EP=""
 if [ -n "${PIPE:-}" ]; then
   # host pipe to the phone's AA head unit server (adb forward tcp:5277 tcp:5277) + a second pipe to a local echo server (hpbench)
-  QEMU=../qemu-build/qemu-system-sh4
+  QEMU=$QEMU_BIN
   BP=${BENCHPORT:-15277}
   python3 -I ../aa/hpecho.py $BP & EP=$!
   # lazy relay: the phone connection is opened at the guest's first write, not at QEMU start (hprelay.py)
@@ -89,7 +89,7 @@ if [ -n "${PIPE:-}" ]; then
     [ -n "${VFEED:-}" ] && SETUP="$SETUP;export AA_VFEED=1 AA_NOAUTO=1"
   fi
 fi
-python3 m4v-run.py --qemu "$QEMU" --qextra "$QX" --setup "$SETUP" --ifs ../ifs/out/cod-$N.ifs --script 'ksh /etc/aa.sh' --secs ${SECS:-120} --shots ${SHOTS:-45,80,120} --otf --eep \
+python3 m4v-run.py --qemu "$QEMU" --qextra "$QX" --setup "$SETUP" --ifs "$IMAGES/cod-$N.ifs" --script 'ksh /etc/aa.sh' --secs ${SECS:-120} --shots ${SHOTS:-45,80,120} --otf --eep \
   --mtpargs="-q /etc/mtp-queue.txt" --tag cod-$N \
   --post 'ls -l /usr/Hmi/data/ro/Plugins /usr/Hmi/data/ro/Plugins/AAP /mnt/hbdebug/aap /mnt/hbdebug/aap/logs;echo PROFILE-BEGIN;cat /mnt/hbdebug/aap/hmi_profile.txt;echo PROFILE-END;echo PLUGINLOG-BEGIN;cat /mnt/hbdebug/aap/logs/plugin.log;echo PLUGINLOG-END;echo CICAALOG-BEGIN;cat /mnt/hbdebug/aap/logs/cicaa.log;echo CICAALOG-END;LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib aadl /mnt/hbdebug/aap/libcicaa.so;ls /dev/io-usb;pidin -p HmiMain;pidin -p io-usb;echo PIDIN-END;/usr/bin/sloginfo;echo SLOG-END;cat /dev/shmem/otf.log;echo OTFLOG-END' > cod-$N.res 2>&1
 [ -n "$EP" ] && kill $EP

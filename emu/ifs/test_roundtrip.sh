@@ -5,7 +5,7 @@
 # (no licence needed) and builds a small image through the ELF-startup code path.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-ROOT=$(cd "$HERE/../.." && pwd)
+. "$HERE/../../emulator/paths.sh"
 CAR=$ROOT/private/dumps/flash-20261215/fs0p2.img
 W=${TMPDIR:-/tmp}/opencode/m1-ifs/rt
 rm -rf "$W"; mkdir -p "$W"
@@ -118,7 +118,7 @@ echo "== 6. (optional) own startup: link with SDK ld, build through the ELF path
 if command -v docker >/dev/null 2>&1 && docker image inspect bmw-cic-sh4-sdk:qnx632 >/dev/null 2>&1 \
    && [ -f "$ROOT/emu/startup/build/startup-qemu-r2d" ]; then
   mkdir -p "$W/st"; cp "$ROOT/emu/startup/build/startup-qemu-r2d" "$W/st/"
-  docker run --rm --platform linux/386 -v "$ROOT/third_party/downloads/qnx632-sdk:/sdk:ro" -v "$W/st:/o" \
+  docker run --rm --platform linux/386 -v "$SDK:/sdk:ro" -v "$W/st:/o" \
     --entrypoint sh bmw-cic-sh4-sdk:qnx632 -c '/usr/local/bin/setup-sdk.sh >/dev/null;
       sh-unknown-nto-qnx6.3.0-ld -Ttext=0x88010100 -e _start -o /o/startup.elf /o/startup-qemu-r2d' 2>&1 | grep -v "requested image" || true
   $PY - "$HERE" "$W" <<'PYEOF'

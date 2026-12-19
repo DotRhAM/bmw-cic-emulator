@@ -6,19 +6,20 @@ EMULATOR ONLY: every connection goes to 127.0.0.1 forwards of the unit; the car 
                                   install over telnet -> reboot (cic-ctl reset) -> sshd -> ssh from the Mac -> QUIT the emulator,
                                   start the same unit again -> ssh still works -> uninstall over ssh -> reboot -> clean -> guard report
 Drives the emulator only through its public interfaces: cic-play.py (process), cic-ctl.py (control socket), the forwarded
-ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<unit>.  Results: runs/<tag>.json + runs/<tag>-*.txt.
+ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<unit>.  Results: var/runs/installer/<tag>.json + <tag>-*.txt.
 """
 import os, sys, time, json, socket, subprocess, argparse, signal
-HERE = os.path.dirname(os.path.abspath(__file__)); EMU = os.path.dirname(HERE); ROOT = os.path.dirname(EMU)
-RUN = os.path.join(EMU, 'run'); sys.path.insert(0, os.path.join(ROOT, 'probes')); sys.path.insert(0, os.path.join(EMU, 'unit'))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
+EMU, ROOT, RUN = paths.EMU, paths.ROOT, paths.EMU_RUN; sys.path.insert(0, paths.PROBES); sys.path.insert(0, paths.EMU_UNIT)
 import cictarget, unit as cicunit
 PY = '/opt/homebrew/bin/python3.14' if os.path.exists('/opt/homebrew/bin/python3.14') else sys.executable
-SSH_BUNDLE = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'opencode', 'ssh-work', 'bundle')
+SSH_BUNDLE = paths.SSHD_BUNDLE
 STAGE = '/mnt/hbuser/cicapps-stage'
 
 class Rehearsal:
     def __init__(s, a):
-        s.a = a; s.tag = a.tag; s.unit = 'rehearse-' + a.tag; s.chk = []; s.out = os.path.join(HERE, 'runs'); os.makedirs(s.out, exist_ok=True)
+        s.a = a; s.tag = a.tag; s.unit = 'rehearse-' + a.tag; s.chk = []; s.out = os.path.join(paths.RUNS, 'installer'); os.makedirs(s.out, exist_ok=True)
         s.p = None; s.log = open(os.path.join(s.out, '%s-log.txt' % s.tag), 'a'); s.udir = os.path.join(cicunit.UNITS, s.unit)
         os.environ['CIC_TARGET'] = 'emu:' + s.unit
     def P(s, *x):
@@ -115,7 +116,7 @@ class Rehearsal:
         s.keys = os.path.dirname(s.cfg['CIC_SSH_KEY']); os.makedirs(s.keys, exist_ok=True)
         if not os.path.exists(s.cfg['CIC_SSH_KEY']):
             subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'emu-client', '-f', s.cfg['CIC_SSH_KEY']], check=True)
-        cmd = [sys.executable, os.path.join(HERE, 'stage.py'), 'upload', '--out', os.path.join(os.environ.get('TMPDIR', '/tmp'), 'opencode', 'stage-' + s.tag),
+        cmd = [sys.executable, os.path.join(HERE, 'stage.py'), 'upload', '--out', os.path.join(paths.RUNS, 'installer', 'stage-' + s.tag),
                '--pubkey', s.cfg['CIC_SSH_KEY'] + '.pub', '--gen-host-key', os.path.join(s.keys, 'host'), '--sshd-bundle', SSH_BUNDLE,
                '--pools', '20', '--pool-size', '65536']
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800); s.save('stage', r.stdout + r.stderr)

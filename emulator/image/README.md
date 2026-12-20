@@ -22,7 +22,7 @@ guest binary, then all of these): `mkimg-unit.sh [PROFILE]` (cic.ifs, the defaul
 (`common.sh` `mkcoding`: `firmware/profiles/<profile>/coding.args` + `profile.json` coding.set, via `firmware/tools/mkcoding_v.py`) + the ONE
 guest boot script `guest/boot/cic.sh` + the extras of the image.  The runner picks the features at boot with environment variables
 (`CIC_UNIT`, `CIC_NAA`, `CIC_AA`; see the header of `cic.sh`), so every image carries the same script.  Inputs: tracked sources, `private/`,
-`third_party/`, `firmware/local/` (the AA images also need `firmware/tools/extract_aa_carfs.py` once), and `emulator/runner/emu.env` for the
+`third_party/`, `firmware/local/` (the AA images also need `firmware/tools/extract_aa_carfs.py` once), and `emulator/emu.env` for the
 unit image's emulator-only login.  A spec's `src`, `elf` and `raw` may contain `${NAME}`, expanded by `mkifs.py` to `emulator/paths.py` NAME
 (for example `${CARFS}`, `${GUEST_FAKES}`).
 

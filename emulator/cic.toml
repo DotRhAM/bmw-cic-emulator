@@ -1,0 +1,29 @@
+# Developer tuning for the `cic` tool.  Every value here is the default used when the key (or this file) is absent.
+# Any value can also be set for one run from the environment as CIC_<SECTION>_<KEY>, e.g. CIC_BOOT_NETDELAY=20.
+
+[boot]
+netdelay = 45          # s after the HMI launch until the unit's network (en0, inetd) comes up; the car needs about 24 s after HMIReady
+menu_wait = 240        # s to wait for the HMI menu to be drawn after the launch
+
+[watchdog]
+tick_ms = 30000        # MTP heartbeat watchdog period (car: 30000)
+grace_ms = 60000       # CMtpStateFSM watchdog timer (car: 60000)
+
+[keys]
+guest_speed = 0.4      # guest seconds per host second: scales key hold times, a fixed estimate for the emulated SH-4
+tap_gap = 0.3          # s between two keys of `ctl key A B`
+rotate_gap = 0.4       # s between two knob detents of `ctl rot N`
+
+[qemu]
+max_machines = 4       # most qemu-system-sh4 processes machine-wide; tests wait for a free slot
+
+[aa]
+phone_port = 5277      # host port of the phone's head unit server (adb forward tcp:5277 tcp:5277)
+
+[mirror]
+port = 15302           # host pipe port of the shadow-mode feeder
+knob = "most"          # controller events from the :7331 trace ("most") or decoded from ch4 ("ch4")
+speed = 1.0            # replay speed of recorded sources
+seconds = 900          # lifetime of the live tap on the car
+trace = "car"          # where :7331 is read for a live mirror: "car", "mac" or "off"
+autostart = true       # start feeding the HMI as soon as it is ready (false: `ctl mirror live`)

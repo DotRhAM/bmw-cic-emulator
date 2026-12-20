@@ -25,7 +25,8 @@ PROFILE_CACHE = _j(VAR, 'profile-cache')
 EPHEMERAL = _j(VAR, 'eph')                      # throwaway units of --test / --ephemeral runs (kept short: unix socket paths)
 SNAPSHOTS = _j(VAR, 'snapshots')
 RUNS = _j(VAR, 'runs')                          # default output of tests and runners: RUNS/<test>/
-SUITE = _j(VAR, 'suite')
+SUITE = _j(RUNS, 'suite')                       # one directory per `cic test` run
+CTL = _j(VAR, 'ctl')                            # control sockets of running sessions
 
 # ---- local-only inputs (gitignored) ----
 PRIVATE = _j(ROOT, 'private')
@@ -49,7 +50,7 @@ GUEST_TOOLS = _j(GUEST, 'tools')                # our small guest tools (p_ch4)
 IMAGE_BUILDER = _j(EMULATOR, 'image')           # mkifs.py, spec builders, mkimg-*.sh
 IMAGE_BASE = _j(IMAGE_BUILDER, 'base')          # base specs the builders start from
 RUNNER = _j(EMULATOR, 'runner')                 # cic-play and the other runners, unit.py, guard.py
-EMU_ENV_FILE = _j(RUNNER, 'emu.env')            # emulator-only account (gitignored)
+EMU_ENV_FILE = _j(EMULATOR, 'emu.env')           # emulator-only account (gitignored; `cic` creates it when missing)
 FIRMWARE = _j(ROOT, 'firmware')
 PROFILES = _j(FIRMWARE, 'profiles')             # <name>/profile.json + that profile's own inputs
 DEFAULT_PROFILE = 'f13-us'

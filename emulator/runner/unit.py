@@ -29,7 +29,7 @@ def profile(name):
     d = os.path.join(paths.PROFILES, name); p = json.load(open(os.path.join(d, 'profile.json'))); p['_dir'] = d; return p
 
 def emu_creds():
-    """the EMULATOR-only account (emulator/runner/emu.env); never the car's"""
+    """the EMULATOR-only account (emulator/emu.env); never the car's"""
     env = dict(l.strip().split('=', 1) for l in open(EMU_ENV) if '=' in l and not l.startswith('#'))
     return env['CIC_USER'], env['CIC_PASS']
 

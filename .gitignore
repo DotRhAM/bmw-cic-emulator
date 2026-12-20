@@ -76,3 +76,4 @@ emu/m4v/coding-*/
 emu/m4v/coding/out/
 firmware/tools/cafd/out-*/
 *.dylib
+*.egg-info/

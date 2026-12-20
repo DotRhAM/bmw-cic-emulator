@@ -46,7 +46,7 @@ Active-mode FTP must advertise 169.254.199.2 (the guest connects back through sl
 
 `probes/cictarget.py`: `CIC_TARGET` unset/`car` = `config/cic.env` (unchanged); `CIC_TARGET=emu` = running unit `car`;
 `CIC_TARGET=emu:NAME`. The unit writes `target.env` (0600) while it runs: host 127.0.0.1, its ports, the FTP advertise address,
-EMULATOR-ONLY credentials (`emulator/runner/emu.env`, DES crypt in the image's `/etc/shadow`; never the car's), the unit's ssh key and
+EMULATOR-ONLY credentials (`emulator/emu.env`, DES crypt in the image's `/etc/shadow`; never the car's), the unit's ssh key and
 known_hosts paths. Users: `probes/connect.py` (guard unchanged and active for every target: the emulator is where it is tested;
 prints which target), `emu/installer/stage.py`, `emu/installer/rehearse.py`. `bench/ssh-deploy.sh` runs ON the unit, unchanged.
 Not switched: `emu/mirror/mirror.py` live mode still reads `config/cic.env` for its car tap (it is read-only toward the car by

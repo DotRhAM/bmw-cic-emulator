@@ -3,7 +3,7 @@
 #   = the cic-play image (mk-cic-spec.py) with the profile's coding, PLUS what makes it a car you can reach:
 #     - the car's network + login stack (io-net, npm-tcpip-v4, ifconfig, route, if_up, dhcp.client, nfm-autoip.so, inetd, telnetd,
 #       ftpd, login, devc-pty and the car's inetd.conf/ftpd.conf/ftpusers/hosts), the SDK's devn-smc9000.so (QEMU patch 0033 NIC),
-#       an EMULATOR-ONLY passwd/shadow (password in emulator/runner/emu.env; never the car's);
+#       an EMULATOR-ONLY passwd/shadow (password in emulator/emu.env; never the car's);
 #     - the car's HDD stack at the car's paths (/usr/lib/io-blk.so, cam-disk.so, fs-qnx6.so, /lib/libcam.so.2) under the SDK's
 #       devb-eide (QEMU patch 0034 ATA channel), mkqnx6fs/fdisk for the factory step;
 #     - the car's tools at the car's paths (installer and guard procedures use exactly these);

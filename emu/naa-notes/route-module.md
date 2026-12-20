@@ -189,7 +189,7 @@ frames are shown on frame boundaries), real decode latency, and whether Root rea
 
 ## 5. Emulator support
 
-- `emulator/guest/fakes/videoctrl/fake-videoctrl.c` (installed as `/usr/bin/dev-videoctrl` in cic-naa.ifs, started by `cic-naa.sh` before
+- `emulator/guest/fakes/videoctrl/fake-videoctrl.c` (installed as `/usr/bin/dev-videoctrl` in cic-naa.ifs, started by `cic.sh` (CIC_NAA=1) before
   HmiMain): `/dev/videoctrl` with the car's devctls, validation, state layout and UPDATE order; on UPDATE with VP1 capture on and source
   1 it writes the SM501 host overlay's capture registers (QO_SRC/QO_SSIZE = crop, QO_CTRL bits 3..1 = the gf_vcap flags); capture off
   or another source → QO_CTRL = 0. `vctl` = test tool playing Root (and `vctl ovl` reads the overlay state).

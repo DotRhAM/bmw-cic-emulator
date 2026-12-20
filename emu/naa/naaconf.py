@@ -1,7 +1,7 @@
 """emu/naa/naaconf.py -- host side of native AA's settings file (emu/naa/naa.conf, emu/naa-notes/native-aa-design.md "Configuration"),
 used by emulator/runner/cic-play.py:
 
-  --naa-conf FILE   the active lines of FILE are typed into the guest (/dev/shmem/naa.conf.host) before /etc/cic-naa.sh runs; the
+  --naa-conf FILE   the active lines of FILE are typed into the guest (/dev/shmem/naa.conf.host) before /etc/cic.sh runs (CIC_NAA=1); the
                     script writes /mnt/hbuser/naa/naa.conf = the image's commented default + those lines (the last value of a key wins)
   --naa-mode MODE   shorthand: one more line "screen = MODE" after them
   logs              pull_logs(): /mnt/hbuser/naa/logs/* -> a host directory (cic-play does it when a --naa run ends)

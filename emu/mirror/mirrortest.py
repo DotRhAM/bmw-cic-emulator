@@ -30,7 +30,7 @@ def run_mirror(a, g):
     rep = None; filt = ''
     try:
         mark = len(emu.out)
-        res['launched'] = emu.boot_cic(script=a.script, start=mark)
+        res['launched'] = emu.boot_cic(start=mark)
         C('guest end of the host pipe up (mirror-rx)', emu.wait_for('MIRROR-RX up', 20, mark) and ms.br.feeder.connected_ev.wait(20),
           'feeder connected=%s' % ms.br.feeder.connected_ev.is_set())
         res['menu_seen'] = emu.wait_menu(a.menu_wait)

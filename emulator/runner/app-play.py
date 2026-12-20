@@ -46,7 +46,7 @@ class Run:
     def __init__(s, a):
         s.a = a; s.emu = Cic(a, window=a.window, console_port=a.console_port if a.window else 0); s.keys = None; s.prev = None
     def boot(s):
-        e = s.emu; ok = e.boot_cic(script='cic.sh'); menu = e.wait_menu(s.a.menu_wait)
+        e = s.emu; ok = e.boot_cic(); menu = e.wait_menu(s.a.menu_wait)
         s.keys = Keys(SerialSink(e.write), e.speed); e.nm_bootstrap(); return ok and menu
     def con(s, mark=0): return bytes(s.emu.out[mark:]).decode('latin1')
     def lines(s, pfx, mark=0):
@@ -151,7 +151,7 @@ def run_handoff(a):
     print(json.dumps(res, indent=1)); print('%d/%d' % (sum(1 for _, o, _ in chk if o), NCHK)); return 0 if res['ok'] else 1
 
 def run_manual(a):
-    a.script = 'cic.sh'; a.aa = False; return _g['_run_manual'](a, None)
+    a.aa = False; return _g['_run_manual'](a, None)
 
 def main():
     import signal; signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
@@ -161,7 +161,7 @@ def main():
     ap.add_argument('--entry', default=ENTRY); ap.add_argument('--reentry', default=ENTRY)
     ap.add_argument('--tag', default='N1'); ap.add_argument('--out', default=paths.run_dir('app-play')); ap.add_argument('--otf', action='store_true')
     ap.add_argument('--headless', action='store_true'); ap.add_argument('--window', action='store_true')
-    ap.add_argument('--console-port', type=int, default=4446); ap.add_argument('--menu-wait', type=int, default=240); ap.add_argument('--doomargs', default='')
+    ap.add_argument('--console-port', type=int, default=4446); ap.add_argument('--menu-wait', type=int, default=240)
     a = ap.parse_args(); a.ifs = os.path.abspath(a.ifs); a.qemu = os.path.abspath(a.qemu); a.state = None; a.reg_extra = []; a.aa = False
     if a.test: sys.exit(run_handoff(a))
     if a.steps: sys.exit(run_steps(a))

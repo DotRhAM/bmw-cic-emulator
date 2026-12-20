@@ -36,8 +36,8 @@ class WdCic(Cic):
     def snap_facts(s): return {'boot0': rel(s.boots[0])}        # boot snapshot: the cold boot's milestones (emu/play-notes/snapshots.md)
     def snap_restore_facts(s, extra):
         s.boots[0] = dict({k: s.t_start + v for k, v in extra.get('boot0', {}).items()}, power_on=s.t_start, from_snapshot=s.t_start)
-    def boot_cic(s, hmiargs='', script='cic.sh', start=0):
-        ok = Cic.boot_cic(s, hmiargs, script, start)
+    def boot_cic(s, hmiargs='', start=0):
+        ok = Cic.boot_cic(s, hmiargs, start)
         if getattr(s.a, 'mode', '') == 'crash':     # plugin create() writes the log first thing (emu/plugin/nop.cpp)
             s.typ('(/usr/bin/waitfor /dev/shmem/nop-plugin.log 900 >/dev/null 2>&1 && echo CIC-PLUGIN""-LOADED) &')
         if getattr(s.a, 'mode', '') == 'late':      # stand-in for a plugin that crashes AFTER 'Registration complete', every boot
@@ -58,15 +58,15 @@ def main():
                          'which is always a real reboot; off for crash/late: their subject is the boot loop)')
     ap.add_argument('--qemu', default=paths.QEMU_BIN)
     a = ap.parse_args()
-    a.ifs = os.path.abspath(a.ifs or paths.image('cic-wdplug.ifs' if a.mode == 'crash' else 'cic-wd.ifs'))
-    a.qemu = os.path.abspath(a.qemu); a.out = paths.run_dir('wd-test'); a.tag = 'wd-' + a.tag; a.script = 'cic.sh'; a.state = None; a.hmi_wd = 'car'
-    a.menu_wait = 300; a.reg_extra = []; a.aa = False; a.doomargs = ''
+    a.ifs = os.path.abspath(a.ifs or paths.image('cic-wdplug.ifs' if a.mode == 'crash' else 'cic-plain.ifs'))
+    a.qemu = os.path.abspath(a.qemu); a.out = paths.run_dir('wd-test'); a.tag = 'wd-' + a.tag; a.state = None; a.hmi_wd = 'car'
+    a.menu_wait = 300; a.reg_extra = []; a.aa = False
     if a.snapshot is None: a.snapshot = 'off' if a.mode in ('crash', 'late') else 'auto'
     qemu_slot(4)
     emu = WdCic(a); res = {'mode': a.mode, 'ifs': os.path.basename(a.ifs), 'no_hmi_watchdog': a.no_hmi_watchdog}
     if a.mode in ('crash', 'late'): emu.rebringup_menu = False
     try:
-        res['launched'] = emu.boot_cic(script='cic.sh')
+        res['launched'] = emu.boot_cic()
         if a.mode in ('crash', 'late'):
             end = time.time() + (900 if a.mode == 'late' else 420)
             while time.time() < end and len(emu.boots) <= a.resets and emu.q.poll() is None: time.sleep(1)

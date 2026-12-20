@@ -12,7 +12,7 @@ usage:
   cafd2coding.py build --order order.json --rules rules.json --out DIR [--params P.json]
   cafd2coding.py build --defaults-only --order order.json --out DIR
   cafd2coding.py deps --rules rules.json               # which FA fields / SA codes the rules read
-  cafd2coding.py export-params OUT.json                # (re)generate the model from analysis/hmimain/HmiMain.elf
+  cafd2coding.py export-params OUT.json                # (re)generate the model from the car's HmiMain (firmware/local/<profile>/carfs/hmi/HmiMain)
 
 order.json : {"series":"F13","type_key":"...","market":"US","country":"us","sa":["609", ...], "label":"..."}
 rules.json : {"rules":[{"feature":F,"value":ALIAS_SUFFIX|int,"when":EXPR,"confidence":..,"source":..}, ...]}

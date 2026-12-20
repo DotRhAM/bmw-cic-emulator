@@ -14,10 +14,17 @@ It does not use, wrap, or interact with the SDK's `mkifs` or any licence machine
 Load: `-device loader,file=out.bin,addr=<image_paddr>,force-raw=on -device loader,addr=<startup_vaddr>,cpu-num=0`
 (image_paddr = 0x08010000, startup_vaddr = ELF entry; both printed by `-v`).
 
-Image build scripts (each writes its spec to `var/images/specs/` and the image to `var/images/`): `mkimg-unit.sh [PROFILE]` (cic.ifs),
-`mkimg-naa.sh` (cic-naa.ifs), `mkimg-aa.sh` (cic-aa.ifs), `mkimg-m4v.sh NAME [coding-dir]` (m4v-NAME.ifs, the m5 image), `mk-mirror-spec.py`
-and `mk-wd-spec.py` (specs for cic-mirror.ifs / cic-wd.ifs, then `mkifs.py SPEC OUT`).  The base specs are in `base/`.  A spec's `src`,
-`elf` and `raw` may contain `${NAME}`, expanded by `mkifs.py` to `emulator/paths.py` NAME (for example `${CARFS}`, `${GUEST_FAKES}`).
+Image build scripts (each writes its spec to `var/images/specs/` and the image to `var/images/`; `emulator/build-all.sh` builds every
+guest binary, then all of these): `mkimg-unit.sh [PROFILE]` (cic.ifs, the default image of the emulated car), `mkimg-naa.sh` (cic-naa.ifs),
+`mkimg-aa.sh` (cic-aa.ifs), `mkimg-mirror.sh` (cic-mirror.ifs), `mkimg-plain.sh` (cic-plain.ifs: m5 and watchdog tests) and
+`mkimg-wd.sh crash|nop` (cic-wdplug.ifs, the boot-loop rehearsal).  They all go through `mk-cic-spec.py --coding DIR --extra DST=SRC,...`:
+`base/cic.json` (the car's HMI stack, our fakes and display driver) + the coding generated from the profile's coding input
+(`common.sh` `mkcoding`: `firmware/profiles/<profile>/coding.args` + `profile.json` coding.set, via `firmware/tools/mkcoding_v.py`) + the ONE
+guest boot script `guest/boot/cic.sh` + the extras of the image.  The runner picks the features at boot with environment variables
+(`CIC_UNIT`, `CIC_NAA`, `CIC_AA`; see the header of `cic.sh`), so every image carries the same script.  Inputs: tracked sources, `private/`,
+`third_party/`, `firmware/local/` (the AA images also need `firmware/tools/extract_aa_carfs.py` once), and `emulator/runner/emu.env` for the
+unit image's emulator-only login.  A spec's `src`, `elf` and `raw` may contain `${NAME}`, expanded by `mkifs.py` to `emulator/paths.py` NAME
+(for example `${CARFS}`, `${GUEST_FAKES}`).
 
 ## Layout (all proven from the car image unless marked)
 - file offset 0: `struct startup_header` (0x100 bytes, `info[48]` carried verbatim), then startup bytes

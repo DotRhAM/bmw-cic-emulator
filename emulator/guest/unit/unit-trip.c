@@ -1,4 +1,4 @@
-/* unit-trip -- EMULATOR ONLY guard tripwire, started in the background by /etc/unit-boot.sh (emu/unit-notes/unit.md, "Tripwires").
+/* unit-trip -- EMULATOR ONLY guard tripwire, started in the background by /etc/cic.sh (CIC_UNIT=1) (emu/unit-notes/unit.md, "Tripwires").
  * READ-ONLY: statvfs() of /mnt/EFS_RO, ls -lR of /mnt/EFS_RO, reads of /dev/shmem/eeprom.log.  Opens no device, writes only stdout.
  *
  *   UNIT-TRIP EFSRO-BASE <ms>   + EFS_RO listing  + UNIT-TRIP LISTING-END   at start (EFS_RO is read-only then)

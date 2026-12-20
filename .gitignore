@@ -71,7 +71,6 @@ analysis/**/*.ann
 # Binaries (car drivers carved for analysis; our own build outputs)
 *.so
 emu/doom/doomgeneric_cic
-emulator/guest/unit/unit-trip
 # Raw coding blocks (generated from coding args, or derived from this car's coding)
 emu/m4v/coding-*/
 emu/m4v/coding/out/

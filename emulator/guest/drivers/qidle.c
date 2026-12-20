@@ -4,7 +4,7 @@
  * executes the SH-4 `sleep` instruction: the vCPU halts until the next interrupt (QEMU target/sh4 helper_sleep), then the
  * kernel's idle loop continues as before.  The car's kernel stays unmodified.  Start it once, in the background, early in
  * the guest script: `/usr/bin/qidle &`.  Needs I/O privilege (root).  A second instance exits at once (the name "qidle" is
- * already attached), so scripts started under another one (cic-doom.sh under cic.sh) can carry the same line: a stacked
+ * already attached), so a script started under another one can carry the same line: a stacked
  * hook would sleep again after the wake-up interrupt and delay the next ready thread. */
 #include <stdio.h>
 #include <stdint.h>

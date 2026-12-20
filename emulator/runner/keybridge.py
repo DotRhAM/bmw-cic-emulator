@@ -1,4 +1,4 @@
-"""keybridge.py -- reusable host keyboard -> device-event bridge for the emulator (emu/doom-notes/doom-emu.md).
+"""keybridge.py -- reusable host keyboard -> device-event bridge for the emulator (emulator/runner/cic-play.py).
 
 Layers (each replaceable):
   KeyWindow  Tk capture window: KeyPress/KeyRelease -> Keys.press/release (autorepeat folded, X11 release+press pairs debounced).
@@ -60,7 +60,7 @@ class Keys:
         elif name == 'esc':
             s.sink('push', 1); s._later('esc', s.hs(s.ESC_HOLD), lambda: s._end('esc'))
         elif name in ('rotl', 'rotr'): s._rot(name)
-        elif name == 'quit':        # macro: BACK held long enough for Doom's 1 s (guest clock) quit
+        elif name == 'quit':        # macro: BACK held long (a guest-clock 1 s long press)
             s.sink('BACK', 1); s._later('quit', s.hs(s.BACK_QUIT), lambda: (s.sink('BACK', 0), s.down.discard('quit')))
     def _end(s, name): s.sink('push', 0); s.down.discard(name)
     def _refire(s):
@@ -91,10 +91,10 @@ KEYMAP = {'Up': 'up', 'Down': 'down', 'Left': 'left', 'Right': 'right', 'space':
 class KeyWindow:
     """Small focused Tk window.  on_close() is called when the window is closed or F12 pressed."""
     HELP = ('arrows  pad (diagonals ok)\nSpace/Ctrl  FIRE (hold = refire)\nEnter  knob click (menu confirm/use)\n'
-            'Esc  knob long press (Doom menu)\nQ/E or ,/.  knob rotate -1/+1 (turn)\n'
-            '1 MENU 2 BACK 3 OPTION 4 RADIO 5 CD 6 NAV 7 TEL\nhold 2 (BACK) 1 s guest-time = quit Doom\nBackspace = quit Doom (auto-timed BACK hold)\nF12 = quit emulator\n\n'
+            'Esc  knob long press\nQ/E or ,/.  knob rotate -1/+1 (turn)\n'
+            '1 MENU 2 BACK 3 OPTION 4 RADIO 5 CD 6 NAV 7 TEL\nhold 2 (BACK) 1 s guest-time = long press\nBackspace = BACK long press (auto-timed)\nF12 = quit emulator\n\n'
             'Keep this window focused while playing.')
-    def __init__(s, keys, keymap=None, title='Doom keys', help_text=None, poll=None, extra=None):
+    def __init__(s, keys, keymap=None, title='CIC keys', help_text=None, poll=None, extra=None):
         s.extra = extra or {}; s.keys = keys; s.km = keymap or KEYMAP; s.pend = {}
         s.root = r = tkinter.Tk(); r.title(title); r.geometry('460x300+40+40')
         tkinter.Label(r, justify='left', font=('Menlo', 11), text=help_text or s.HELP).pack(padx=10, pady=10, anchor='w')
@@ -131,7 +131,7 @@ QCODE_MAP = {'left': 'left', 'right': 'right', 'up': 'up', 'down': 'down', 'spc'
 
 class QemuKeySource:
     """Key events typed into the QEMU window (hw/sh4/cic-keys.c, emu/patches/0022) arrive as lines 'D <qcode>' / 'U <qcode>' on a unix
-    socket; this maps them to logical keys.  `extra` = {qcode: callable} for non-iDrive keys (e.g. 'f1': start Doom); 'f12' calls on_quit."""
+    socket; this maps them to logical keys.  `extra` = {qcode: callable} for non-iDrive keys (e.g. a function key bound to a runner action); 'f12' calls on_quit."""
     def __init__(s, path, keys, keymap=None, extra=None, on_quit=None):
         import socket
         s.keys = keys; s.km = keymap or QCODE_MAP; s.extra = extra or {}; s.on_quit = on_quit; s.stop = False

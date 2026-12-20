@@ -29,7 +29,7 @@ default for every `--test`) · `--headless` (no window; drive with `cic-ctl.py`)
 
 ## 2. Network (proven)
 
-Guest (`emulator/guest/unit/unit-boot.sh`, in the image as `/etc/unit-boot.sh`), car order (`analysis/boot/starter.cfg`):
+Guest (the `CIC_UNIT=1` part of `emulator/guest/boot/cic.sh`, in the image as `/etc/cic.sh`; it was a separate `unit-boot.sh` before phase 3c), car order (`analysis/boot/starter.cfg`):
 io-net + the car's `npm-tcpip-v4` early, NIC driver (SDK `devn-smc9000.so` on QEMU's SMC91C111, patch 0033, **moved to 0x04800000**
 by 0034), then the HMI (`/etc/cic.sh`), then late (`--netdelay`, default 45 s after the HMI launch; car: NETINIT ~24 s after
 HMIReady) **the car's own `/EFS_RO/netinit.sh -i en0 -d -a 169.254.199.99`** from the car's EFS_RO flash (if_up, dhcp.client alias,

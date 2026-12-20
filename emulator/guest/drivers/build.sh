@@ -2,7 +2,6 @@
 # emulator/guest/drivers/build.sh -- build the guest drivers with the SDK toolchain (no licence; plain gcc driver):
 #   build/devg-qsm501.so  the SM501 display driver (the car's io-display loads it as its display driver)
 #   build/qidle           idle hook that executes sleep, so an idle guest does not hold a host core at 100 %
-# (the prototype clients m3gf and smfb are built by emu/m3/build.sh)
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../paths.sh"

@@ -204,7 +204,7 @@ When a hand edit takes effect: at the next phone session (replug, phone ends AA)
 page is shown apply at the next Open. Changes made on the HMI page: section 3a.1. Editing on the car: `/mnt/hbuser/naa/naa.conf` is on the HDD (CLAUDE.md §3: PERSISTENT, not
 read at boot — only naad reads it, after an Open).
 
-Emulator: `cic-play.py --naa --naa-conf FILE` types FILE's active lines into `/dev/shmem/naa.conf.host` before `/etc/cic-naa.sh`,
+Emulator: `cic-play.py --naa --naa-conf FILE` types FILE's active lines into `/dev/shmem/naa.conf.host` before `/etc/cic.sh` (CIC_NAA=1),
 which writes naa.conf = the image default + those lines (they win). `--naa-mode MODE` = one more line `screen = MODE`. Neither given:
 the unit keeps its own naa.conf (persistent `/mnt/hbuser`) or gets the default (RAM stand-in). Helper: `emu/naa/naaconf.py`.
 
@@ -304,7 +304,7 @@ after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /pro
 ## 9. Prototype results (emulator)
 
 Files: `emu/naa/{shim.cpp,NaaShim.manifest,NaaShim.xml,naashm.h,naad.c,naasup.c,build.sh,mkimg.sh,naatest.py}`,
-`emulator/guest/boot/cic-naa.sh` (cic.sh + RAM staging; `/dev/fs0p0` guard and qidle kept), image `emu/ifs/out/cic-naa.ifs`
+`emulator/guest/boot/cic.sh` (the CIC_NAA=1 part: RAM staging; `/dev/fs0p0` guard and qidle kept), image `emu/ifs/out/cic-naa.ifs`
 (SYNTHETIC coding us-best + `REMOTE_HMI=-`). Use: `cd emu/run && ./cic-play.py --naa [--naa-conf FILE] [--naa-mode full]`; entry: CD/Multimedia (Enter),
 Left, rotate to "Android Auto", Enter, Enter on "Open". Test: `./cic-play.py --test naa --tag T`; plugin baseline:
 `./cic-play.py --test aacpu --tag T`.

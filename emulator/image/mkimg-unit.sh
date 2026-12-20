@@ -1,6 +1,6 @@
 #!/bin/sh
 # emulator/image/mkimg-unit.sh [PROFILE] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image (emu/unit-notes/unit.md).
-#   = the cic-play image (mk-m4v-spec.py + mk-cic-spec.py) with the profile's coding, PLUS what makes it a car you can reach:
+#   = the cic-play image (mk-cic-spec.py) with the profile's coding, PLUS what makes it a car you can reach:
 #     - the car's network + login stack (io-net, npm-tcpip-v4, ifconfig, route, if_up, dhcp.client, nfm-autoip.so, inetd, telnetd,
 #       ftpd, login, devc-pty and the car's inetd.conf/ftpd.conf/ftpusers/hosts), the SDK's devn-smc9000.so (QEMU patch 0033 NIC),
 #       an EMULATOR-ONLY passwd/shadow (password in emulator/runner/emu.env; never the car's);
@@ -8,19 +8,16 @@
 #       devb-eide (QEMU patch 0034 ATA channel), mkqnx6fs/fdisk for the factory step;
 #     - the car's tools at the car's paths (installer and guard procedures use exactly these);
 #     - the SDK's devf-ram, which runs the car's four flash file systems from QEMU's host-backed NV window (patch 0034);
-#     - /etc/unit-boot.sh (platform bring-up as the car's starter does it, then the unchanged /etc/cic.sh).
+#     - unit-trip (tripwires on the flash and the coding store); cic.sh with CIC_UNIT=1 brings the platform up as the car's starter does it.
 #   No Plugins tree and no EFS_RO content beyond the HMI's ro data: the real EFS_RO is the unit's flash.  No sshd: the installer brings it.
 set -e
-HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"
+HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"
 PROFILE=${1:-$DEFAULT_PROFILE}; PD=$PROFILES/$PROFILE; PJ=$PD/profile.json
 B=$IMAGE_WORK/$PROFILE; mkdir -p "$B" "$SPECS"
 val() { python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); exec('print(d' + sys.argv[2] + ')')" "$PJ" "$1"; }
-IMG=$(val "['image']"); CARGS=$(val "['coding']['args']"); CSET=$(val "['coding']['set']" | tr -d "[]',")
+IMG=$(val "['image']")
 FR=$(val "['firmware']['root']"); FU=$(val "['firmware']['usr']"); FE=$(val "['firmware']['efs']"); IC=$(val "['firmware']['installer_carfs']")
-C=$B/coding; rm -rf "$C"
-set -- ; for x in $CSET; do set -- "$@" --set "$x"; done
-python3 "$FW_TOOLS/mkcoding_v.py" "$C" $(sed 's/#.*//' "$PD/$CARGS") "$@" > /dev/null
-rm -f "$C/APIX_CID"; echo "SYNTHETIC coding for emulator experiments, NOT read from the car: $CARGS + $CSET" > "$C/SYNTHETIC.txt"
+C=$B/coding; mkcoding "$C" "$PROFILE"
 # emulator-only accounts (DES crypt as QNX 6.3 login/ftpd expect); the car's /etc/shadow is never read or copied
 PW=$(sed -n 's/^CIC_PASS=//p' "$EMU_ENV_FILE")
 printf 'root:x:0:0:Superuser:/:/bin/ksh\nnobody:x:99:99:nobody:/:\n' > "$B/passwd"
@@ -40,15 +37,13 @@ add lib/libcam.so.2 "$DR/lib/libcam.so.2"; add sbin/devb-eide "$S/sbin/devb-eide
 for f in ls sleep ln; do add "mnt/EFS_RO/bin/$f" "$E/bin/$f"; done
 for f in chmod cmp df grep netstat find tar touch uname du nicinfo mkqnx6fs fdisk; do add "mnt/EFS_RO/opt/bin/$f" "$DE/opt/bin/$f"; done
 add etc/passwd "$BB/passwd"; add etc/shadow "$BB/shadow"; add etc/group "$BB/group"
-[ "$GUEST_UNIT/unit-trip" -nt "$GUEST_UNIT/unit-trip.c" ] || sh "$GUEST_UNIT/build.sh"
-add etc/unit-boot.sh "$G/unit-boot.sh"; add usr/sbin/unit-trip "$G/unit-trip"; add etc/hddmgr.conf "$DR/etc/hddmgr.conf"
-M4V_CODING="$C" M4V_EXTRA="$X" python3 -I "$HERE/mk-m4v-spec.py" > "$B/m4v.json"
-python3 -I "$HERE/mk-cic-spec.py" "$B/m4v.json" > "$B/cic.json"
+add usr/sbin/unit-trip "$G/build/unit-trip"; add etc/hddmgr.conf "$DR/etc/hddmgr.conf"
+mkspec "$C" "$X" "$B/cic.json"
 python3 -I - "$B/cic.json" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1]))
 # the unit's EFS_RO is its flash (the car's partition): only the HMI's ro data stays in the IFS underneath (union mount)
-s['files'] = [f for f in s['files'] if f['path'] != 'etc/coding/APIX_CID' and not f['path'].startswith('mnt/EFS_RO/Hmi/data/ro/Plugins/')]
+s['files'] = [f for f in s['files'] if not f['path'].startswith('mnt/EFS_RO/Hmi/data/ro/Plugins/')]
 seen = {}
 for i, f in enumerate(s['files']): seen[f['path']] = i          # car tools override SDK ones at the same path (last one wins)
 s['files'] = [f for i, f in enumerate(s['files']) if seen[f['path']] == i]
@@ -65,5 +60,6 @@ json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
 mkdir -p "$IMAGES"; OUT=$IMAGES/$IMG
 cp "$B/cic.json" "$SPECS/unit-$PROFILE.json"
-python3 -I "$HERE/mkifs.py" "$SPECS/unit-$PROFILE.json" "$OUT.tmp.$$" > /dev/null && mv -f "$OUT.tmp.$$" "$OUT"   # atomic: running QEMUs/cic-plays may be reading it
+python3 -I "$HERE/mkifs.py" "$SPECS/unit-$PROFILE.json" "$OUT.tmp.$$" > /dev/null
+mv -f "$OUT.tmp.$$" "$OUT"   # atomic: running QEMUs/cic-plays may be reading it
 echo "image ${OUT#$ROOT/} ($(wc -c < "$OUT") B), profile $PROFILE"

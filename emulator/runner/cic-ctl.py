@@ -11,7 +11,7 @@
      mtplog [N]                                          tail of fake-mtp's log
      inj 'LINE'                                          one fake-mtp inject line (raw MOST telegram, e.g. 'hex 00 0D ...')
      replay FILE [--speed X]                             replay controller telegrams from a :7331 capture as inj lines
-     doom | status | quit
+     status | quit
 The socket is var/units/<unit>/ctl.sock (default unit: car), or for an ephemeral unit the newest
 var/eph/<unit>-<pid>-<ms>/ctl.sock; cic-play prints it at start."""
 import os, re, socket, sys, time

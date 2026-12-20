@@ -138,7 +138,7 @@ def run_naa(a, g):
     box = (dx, 0, dx + dw, 480)                         # normal: = AA_BOX
     rail = {'full': (0, 120, 128, 480), 'native': (377, 0, 457, 480)}.get(mode, (dx, 120, dx + 72 * dw // 720, 480))   # normal: = AA_RAIL; native: 1:1
     try:
-        res['launched'] = emu.boot_cic(script=a.script); res['menu_seen'] = emu.wait_menu(a.menu_wait)
+        res['launched'] = emu.boot_cic(); res['menu_seen'] = emu.wait_menu(a.menu_wait)
         keys = Keys(SerialSink(emu.write), emu.speed)
         emu.nm_bootstrap(); pm0 = emu.shotp('menu'); row0 = sel_row(pm0)
         C('HMI menu drawn', res['menu_seen'] and nonblack(pm0) > 50000 and row0 is not None, 'row %s' % row0)
@@ -235,7 +235,7 @@ def run_naaroute(a, g):
     def run(cmd): t = emu.gsh(cmd, 60); log.append('$ ' + cmd + '\n' + t); return t
     log = []
     try:
-        res['launched'] = emu.boot_cic(script=a.script); res['menu_seen'] = emu.wait_menu(a.menu_wait)
+        res['launched'] = emu.boot_cic(); res['menu_seen'] = emu.wait_menu(a.menu_wait)
         s0 = route_state(emu); C('status: capture state readable (dev-videoctrl found, firmware check passed)', s0 and 'dirty=0x0' in s0, s0)
         t = run('/usr/bin/naaroute check; echo RC=$?')
         C('check: emulator dev-videoctrl accepted by its signature', 'RC=0' in t and 'firmware ok' in t, t.strip().splitlines()[0] if t.strip() else '')
@@ -301,7 +301,7 @@ def run_naaconf(a, g):
         return tuple(int(x) for x in m.groups()) if m else None
     def wait_up(mark, secs=90): return emu.wait_for(' UP pid=', secs, mark)
     try:
-        res['launched'] = emu.boot_cic(script=a.script); res['menu_seen'] = emu.wait_menu(a.menu_wait)
+        res['launched'] = emu.boot_cic(); res['menu_seen'] = emu.wait_menu(a.menu_wait)
         keys = Keys(SerialSink(emu.write), emu.speed); emu.nm_bootstrap()
         t = run('/bin/cat %s/naa.conf' % D)
         C('cic-play staged naa.conf = the image default (commented) + the host lines at the end',
@@ -395,7 +395,7 @@ def run_naaui(a, g):
             if any(l.startswith('NAASHIM setting %d ' % i) for l in L[n0:]): return L
         return shim()
     try:
-        res['launched'] = emu.boot_cic(script=a.script); res['menu_seen'] = emu.wait_menu(a.menu_wait)
+        res['launched'] = emu.boot_cic(); res['menu_seen'] = emu.wait_menu(a.menu_wait)
         keys = Keys(SerialSink(emu.write), emu.speed); emu.nm_bootstrap()
         nav(a.naa_entry); emu.shotp('naaui-0-before-open')
         L = shim()
@@ -477,7 +477,7 @@ def run_aacpu(a, g):
     aah = AaHost(a, record=False); emu = Cic(a, window=a.window, console_port=0); res = {'test': 'aacpu', 'tag': a.tag}
     def times(): return emu.gsh('/usr/bin/pidin -p HmiMain times; /usr/bin/pidin -p cicaalive times', 60)
     try:
-        emu.boot_cic(script=a.script); emu.wait_menu(a.menu_wait); keys = Keys(SerialSink(emu.write), emu.speed); emu.nm_bootstrap()
+        emu.boot_cic(); emu.wait_menu(a.menu_wait); keys = Keys(SerialSink(emu.write), emu.speed); emu.nm_bootstrap()
         for c in g['AA_ENTRY'].split():
             if c.startswith('rot'):
                 for _ in range(int(c[4:])): keys.sink('rot', 1); time.sleep(0.4)

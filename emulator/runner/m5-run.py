@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE)); import paths
 from ifsentry import ifs_entry
 ap = argparse.ArgumentParser()
-ap.add_argument('--ifs', default=paths.image('m4v-m5.ifs'))
+ap.add_argument('--ifs', default=paths.image('cic-plain.ifs'))
 ap.add_argument('--qemu', default=paths.QEMU_BIN)
 ap.add_argument('--tag', default='')
 ap.add_argument('--out', default='')
@@ -19,7 +19,7 @@ ap.add_argument('--menu-wait', type=int, default=45, help='seconds after launch 
 ap.add_argument('--settle', type=float, default=2.5, help='seconds to wait after an input before the screendump')
 ap.add_argument('--prime-wait', type=float, default=25)
 ap.add_argument("--nm-wait", type=float, default=20)
-ap.add_argument('--guest', default='ksh /etc/m4.sh')
+ap.add_argument('--guest', default='ksh /etc/cic.sh')
 ap.add_argument('--hmiargs', default='')
 ap.add_argument('--press-cmd', default='click', help='inject command used for the press step')
 ap.add_argument('--rot-cmd', default='rot 1')
@@ -73,11 +73,11 @@ def nonblack(p):
 
 def sel_row(p):
     """index of the main-menu row carrying the orange selection frame, or None.  The frame's top edge is a run of >300 orange
-    pixels in x 520..1230; rows are 50 px apart, row 0 at y=69 (measured on m5-menu.ppm / m5-rot.ppm)."""
+    pixels in x 200..1230 (US layout frame starts at x=232, the old German one at 520); rows are 50 px apart, row 0 at y=69."""
     w, h, A = read_ppm(p)
     for y in range(h):
         n = 0
-        for x in range(520, min(w, 1230)):
+        for x in range(200, min(w, 1230)):
             i = (y * w + x) * 3
             if A[i] > 200 and 30 < A[i + 1] < 110 and A[i + 2] < 60: n += 1
         if n > 300: return (y - 69) // 50 if (y - 69) % 50 < 4 else None

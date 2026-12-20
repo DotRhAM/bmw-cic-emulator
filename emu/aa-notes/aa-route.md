@@ -41,7 +41,7 @@ content: kept local in `emu/run/`, not described here. Labels: **proven** (run n
 | `emulator/guest/fakes/mtp/fake-mtp.c` | new `-R FILE` answer rules (`stat`, `echo`, `res` incl. `*`, `cm`); no behaviour change without `-R` |
 | `emu/aa/aa-most.txt` (new) | the rules: idle statuses for D8.01/D7.01, ResultAck echo for D7/D8 methods, Set -> Status echo, `cm 03 00` = audio ConnectionMaster model (0x053/0x054 + connection list 0xC03 in the layout of `private/captures/cic7331-*.log` 03:00) |
 | `emu/aa/cicaalive-tap.c` | `cicaalive live [log]` mode: pipe 0x06200000, exits on `/dev/shmem/aap.stop` or parent change, clears reader_pid |
-| `emulator/guest/boot/cic-aa.sh` (new) | `cic.sh` + AA staging (hbdebug in RAM, libcicaa-pipe, cert/key copy, tap as `cicaalive`, io-usb); `/dev/fs0p0` guard and qidle line kept; `AA_NOAUTO` honoured |
+| `emulator/guest/boot/cic.sh`, CIC_AA=1 part (was `cic-aa.sh`) | AA staging (hbdebug in RAM, libcicaa-pipe, cert/key copy, tap as `cicaalive`, io-usb); `/dev/fs0p0` guard and qidle line kept; `AA_NOAUTO` honoured |
 | `emulator/image/mkimg-aa.sh` (new) | `emu/ifs/out/cic-aa.ifs` = cic-play image + SYNTHETIC coding us-best + `REMOTE_HMI=-` + Plugins/AAP + AA staging files |
 | `emulator/image/mk-cic-spec.py` | optional base spec argument (default unchanged) |
 | `emulator/runner/cic-play.py` | `--aa` (cic-aa image, `emu/qemu-build-aa`, hprelay + vidsink host ends, `-R /etc/aa-most.txt`, AA FBlocks in the nm_bootstrap registry, no autoconnect unless `--aa-auto`), `--test aa` (automated), `--nav`, `--reg-extra`, QEMU-slot guard for the test |

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Coding generator for m4v experiments.  Reads HmiMain's OWN static coding-feature table (1985 descriptors, 630 features; 36-byte records
 {featname*, (off<<16)|blockidx, off, (value<<8)|mask, id, valuealias*, 0,0,0}; blockidx 0x3000 HMI, 0x3001 ExBox, 0x3002 Audio_System,
-0x3003 Telefon_Telematik_Online, 0x3004 System_Adjustment, 0x3005 APIX) from analysis/hmimain/HmiMain.elf and builds Cod_Master files.
+0x3003 Telefon_Telematik_Online, 0x3004 System_Adjustment, 0x3005 APIX) from the car's HmiMain (firmware/local/<profile>/carfs/hmi/HmiMain) and builds Cod_Master files.
 NOT car data: every value other than BAUREIHE=F13 / PRODUKTLINIE=l6_w is an experiment.
 usage: mkcoding_v.py OUTDIR [--active] [--set FEATURE=alias_suffix ...] [--clear FEATURE ...] [--list]
   --active  every 2-valued feature whose alias is not 'nicht_aktiv'... set to its active alias (the one that is not 'nicht_aktiv')
   --set F=suffix   set feature F to alias va_F_suffix (or 'va_F' when suffix is '-')"""
 import os, struct, sys, collections
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../emulator')); import paths
-ELF = os.path.join(paths.ANALYSIS, 'hmimain/HmiMain.elf')
+ELF = os.path.join(paths.CARFS, 'hmi/HmiMain')
 d = open(ELF, 'rb').read()
 phoff, = struct.unpack_from('<I', d, 0x1c); n, = struct.unpack_from('<H', d, 0x2a)
 LO = [p for p in (struct.unpack_from('<8I', d, phoff + i * 32) for i in range(n)) if p[0] == 1]

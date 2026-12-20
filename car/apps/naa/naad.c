@@ -1,10 +1,11 @@
 /* naad.c -- NATIVE ANDROID AUTO DAEMON (car/apps/naa/notes/native-aa-design.md).
  *
- * One process, outside HmiMain, started by the supervisor naasup (which the NAA shim spawns on the first "Open").
- * HmiMain runs none of this code: the shim inside it only forwards focus and iDrive keys through shared memory (naashm.h).
+ * One process, outside HmiMain: an app of the platform (car/platform/README.md), started by the supervisor cicsup when the user
+ * presses "Open" on its HMI page (manifest: app.conf).  HmiMain runs none of this code: the platform shim inside it only forwards
+ * focus and iDrive keys through the app's slot of the shared memory (car/platform/cicapps.h).
  *
  *   transport + TLS + AA channels : libcicaa.so (third_party/bmw-cic-androidauto, PolyForm Noncommercial; loaded with dlopen from
- *                                   AAP_LIB, unmodified; emulator: the libcicaa-pipe.so build = upstream + emu/aa/aa_pipe_qnx.c)
+ *                                   AAP_LIB, unmodified; emulator: the libcicaa-naa-pipe.so build = upstream + aa_pipe_qnx.c)
  *   video                          : a thread that consumes libcicaa's LIVE1 ring (/cicaa_live) for the whole session (no late
  *                                   attach, no lost first IDR).  Emulator backend (NAA_EMU): Annex-B to the video cic-hostpipe ->
  *                                   host decoder -> SM501 host overlay at the Carmine video layer's depth (QEMU 0025/0026), placed
@@ -20,16 +21,20 @@
  *                                   start (= the first Open) and again before a new phone session after an edit.  naad turns it into
  *                                   libcicaa's flag files (logs.on, full_video.txt, driver.txt, gps.txt; aaaudio.on/video.txt
  *                                   removed) and the route module's route.conf.  Invalid values: logged, default used.
- *   settings page                  : naad declares the user-facing keys in shared memory (appset.h); the shim shows them on
- *                                   the HMI's AA page; a choice there comes back through shared memory and naad rewrites that
+ *   settings page                  : naad declares the user-facing keys in its slot (appset.h); the platform shim shows them
+ *                                   on the app's HMI page; a choice there comes back through shared memory and naad rewrites that
  *                                   one value in naa.conf (temp + rename), applies it, publishes the state (design 3a.1).
  *   screen ownership               : the HMI's focus word.  focus 1 -> picture on; 0 -> picture off, frames dropped, a fresh
  *                                   IDR is asked for at the next focus.  Every screen mode that covers the CIC's left column
  *                                   (centred, left, right, stretched, full) also shows the video displayable (cid 28) alone and
  *                                   re-asserts it every 500 ms while focused (HmiMain re-shows its own set while it opens a
  *                                   page, emu/app-notes run X3/X4).
- * Nothing here writes flash or opens a car device for writing.  EMULATOR build only so far (-DNAA_EMU).
- * Console lines: NAAD-... (the cic test reads them). */
+ *   status                         : a short text in its slot ("waiting for phone", "connected", ...): the page's "Status:" line.
+ *   restore                        : `naad --restore` (an on_death hook of app.conf, run by the supervisor after a crash or hang):
+ *                                   detaches the dead reader from libcicaa's ring and (emulator) switches the DSP output off.
+ * Nothing here writes flash or opens a car device for writing.  Video backend: emulator only so far (-DNAA_EMU); the car build
+ * (naad-car) runs sessions, input, settings and the route module, and drops the frames (design section 5: DSP feed not built).
+ * Output lines: NAAD ... (the supervisor writes them to log/naa.log, or the console in the emulator image; the cic tests read them). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,7 +54,7 @@
 #include <errno.h>
 #include <stddef.h>
 extern char **environ;
-#include "naashm.h"
+#include "cicapps.h"
 #include "aa_ring.h"        /* upstream interface header (ring layout), PolyForm Noncommercial */
 #include "aap_paths.h"      /* upstream paths / geometry / CICAA_IN_* (PolyForm Noncommercial) */
 
@@ -57,18 +62,22 @@ extern int lmgrComponentConnect(void);
 extern int lmgrShowDisplayables(int *, int, int);
 
 #ifndef NAA_DIR
-#define NAA_DIR "/mnt/hbuser/naa"              /* naa.conf; same dir as libcicaa's AAP_DIR (car/apps/naa/include) */
+#define NAA_DIR "/mnt/hbuser/cicapps/apps/naa" /* the app's directory: naa.conf; same dir as libcicaa's AAP_DIR (car/apps/naa/include) */
 #endif
 #ifndef NAA_PRIO
 #define NAA_PRIO 10                             /* below HmiMain (11): the HMI thread always wins */
 #endif
 #ifndef NAA_ROUTE
-#define NAA_ROUTE NAA_DIR "/naaroute"              /* route module (emulator image: /usr/bin/naaroute) */
+#define NAA_ROUTE NAA_DIR "/naaroute"              /* route module, part of the app */
 #endif
 #define VIDEO_CID 28                            /* HmiMain's video displayable (Carmine layer 6), AAPlugin Full screen path */
 #define HMI_CID   256
 
-static NaaShm *S;
+static CicAppsShm *P;
+static CicApp *S;                               /* this app's slot (CICAPP_SLOT from the supervisor) */
+enum { SESS_IDLE, SESS_STARTING, SESS_RUNNING, SESS_VIDEO, SESS_ENDED, SESS_NOLIB };
+static unsigned g_sess = SESS_IDLE;             /* phone session state (this daemon's own) */
+static volatile unsigned g_frames;              /* video frames handed to the decoder path this session */
 static volatile int g_stop;
 static long t0;
 static FILE *g_logf;                            /* NAA_DIR/logs/naad.log while logging=on */
@@ -382,6 +391,7 @@ static void settings_declare(void)
         for (v = 0; v < APPSET_NVAL; v++) snprintf(e->vtext[v], sizeof e->vtext[v], "%s", v < SET[i].n ? SET[i].txt[v] : "");
         e->ack_seq = e->want_seq;               /* a choice a previous naad never took: dropped (the page showed it as not running) */
     }
+    snprintf(st->note, sizeof st->note, "* from the next connection");
     st->err = 0; settings_publish(0);
     st->n = NSET; __asm__ __volatile__("" ::: "memory"); st->version = APPSET_VERSION;
     LOG("SETTINGS declared %u on the page", NSET);
@@ -432,7 +442,7 @@ static int aa_load(void)
 
 /* ---------------- video (emulator backend) ---------------- */
 #ifdef NAA_EMU
-#define HP_PHYS 0x06200000ul                    /* video cic-hostpipe (QEMU 0024), host end emu/aa/vidsink.py */
+#define HP_PHYS 0x06200000ul                    /* video cic-hostpipe (QEMU 0024), host end emulator/aahost/vidsink.py */
 #define HP_SIZE 0x30000
 #define HP_WIN  0x10000
 #define HR(o)   (*(volatile uint32_t *)(hp + (o)))
@@ -537,6 +547,8 @@ static void *video_thread(void *arg)
     (void)arg;
 #ifdef NAA_EMU
     if (vid_init()) return 0;
+#else
+    (void)gen; (void)last_kick; (void)t_first;  /* car build: no video backend yet (frames are dropped) */
 #endif
     fd = shm_open(RING_NAME, O_RDWR | O_CREAT, 0666);
     if (fd < 0) { LOG("ring shm_open failed"); return 0; }
@@ -599,7 +611,7 @@ static void *video_thread(void *arg)
                     else if (!routed) LOG("video: route refused -> no picture (AA keeps running)");
                     shown = routed;
                 }
-                waiting_idr = 0; frames++; bytes += h.len; S->frames = (unsigned)frames;
+                waiting_idr = 0; frames++; bytes += h.len; g_frames = (unsigned)frames;
             } else { waiting_idr = 1; dropped++; }
 #endif
         }
@@ -618,7 +630,7 @@ static void *video_thread(void *arg)
 static void input_drain(void)
 {
     while (S->ridx != S->widx) {
-        NaaEv e = S->ev[S->ridx % NAASHM_NEV]; S->ridx++;
+        CicEv e = S->ev[S->ridx % CICAPPS_NEV]; S->ridx++;
         if (e.code == 13 || e.code == 14) {
             int v = e.code == 13 ? (int)e.steps : -(int)e.steps;
             AA.input(CICAA_IN_REL, 65536, v); LOG("KEY rotary %+d", v);
@@ -636,26 +648,59 @@ static void lm_show(int cid)
     if (lm_up) { int c = cid; lmgrShowDisplayables(&c, 1, 0); }
 }
 
-int main(void)
+/* the status line of the app's page (the shim shows "Status: <text>") */
+static void status_set(const char *t)
 {
-    int f, loaded, fresh = 1; long t_restart = 0, t_re = 0, backoff = 3000; unsigned last_sess = ~0u, was = 0; pthread_t vt; pthread_attr_t at;
+    if (!strncmp(S->status, t, sizeof S->status)) return;
+    snprintf((char *)S->status, sizeof S->status, "%s", t); S->status_seq++;
+}
+static void status_update(void)
+{
+    status_set(g_sess == SESS_VIDEO ? "connected" : g_sess == SESS_RUNNING || g_sess == SESS_STARTING ? "connecting"
+               : g_sess == SESS_NOLIB ? "AA library missing" : "waiting for phone");
+}
+/* `naad --restore`: what a dead daemon leaves behind besides the route (naaroute restore) and the layermanager set (the
+   supervisor): libcicaa's ring still names it as its reader, and (emulator) the DSP output may still be on */
+static int restore(void)
+{
+    int fd = shm_open(RING_NAME, O_RDWR, 0), r = 0; ring_hdr *rh;
+    if (fd >= 0) {
+        rh = mmap(0, sizeof *rh, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
+        if (rh != MAP_FAILED && rh->magic == RING_MAGIC && rh->reader_pid && kill((pid_t)rh->reader_pid, 0) != 0) { rh->reader_pid = 0; r |= 1; }
+    }
+#ifdef NAA_EMU
+    {   void *m = mmap_device_memory(0, 0x1000, PROT_READ | PROT_WRITE | PROT_NOCACHE, 0, QL_PHYS);
+        if (m != MAP_FAILED && *(volatile uint32_t *)m == 0x514c4159u) { *(volatile uint32_t *)((volatile unsigned char *)m + QO_CTRL) &= ~1u; r |= 2; }
+    }
+#endif
+    printf("NAAD restore: ring reader %s, DSP output %s\n", r & 1 ? "cleared" : "not ours", r & 2 ? "off" : "untouched");
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    int f, loaded, fresh = 1, slot; long t_restart = 0, t_re = 0, backoff = 3000; unsigned last_sess = ~0u, was = 0; pthread_t vt; pthread_attr_t at;
+    const char *e = getenv("CICAPP_SLOT");
     t0 = ms();
-    for (f = 3; f < 256; f++) close(f);
     setvbuf(stdout, 0, _IOLBF, 0);
+    if (argc > 1 && !strcmp(argv[1], "--restore")) return restore();
+    for (f = 3; f < 256; f++) close(f);
     setprio(0, NAA_PRIO);                       /* threads created below inherit it */
     signal(SIGTERM, on_sig); signal(SIGINT, on_sig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
-    f = shm_open(NAASHM_NAME, O_RDWR | O_CREAT, 0666);
-    if (f < 0) { printf("NAAD-FAIL shm\n"); return 2; }
-    ftruncate(f, sizeof(NaaShm));
-    S = mmap(0, sizeof(NaaShm), PROT_READ | PROT_WRITE, MAP_SHARED, f, 0); close(f);
-    if (S == MAP_FAILED) { printf("NAAD-FAIL mmap\n"); return 2; }
-    if (S->magic != NAASHM_MAGIC) { S->magic = NAASHM_MAGIC; S->version = NAASHM_VERSION; }
-    S->ridx = S->widx; S->app_pid = getpid(); S->app_want = 1; S->sess = NAA_SESS_IDLE; S->frames = 0; S->lm_owned = 0;
+    slot = e ? atoi(e) : -1;
+    if (slot < 0 || slot >= CICAPPS_MAX) { printf("NAAD-FAIL no CICAPP_SLOT: naad is started by the platform supervisor (Open on its page)\n"); return 2; }
+    f = shm_open(CICAPPS_SHM, O_RDWR, 0);
+    if (f < 0) { printf("NAAD-FAIL shm %s\n", CICAPPS_SHM); return 2; }
+    P = mmap(0, sizeof(CicAppsShm), PROT_READ | PROT_WRITE, MAP_SHARED, f, 0); close(f);
+    if (P == MAP_FAILED || !CICAPPS_VALID(P)) { printf("NAAD-FAIL shm layout (not platform version %d)\n", CICAPPS_VERSION); return 2; }
+    S = &P->app[slot];
+    S->ridx = S->widx; S->app_want = WANT_BACK; g_sess = SESS_IDLE; g_frames = 0; S->screen_owned = 0;
     conf_load();
     settings_declare();
-    LOG("UP pid=%d prio=%d mode=%s", getpid(), getprio(0), SCR_NAME[C.screen]);
+    LOG("UP pid=%d prio=%d slot=%d mode=%s", getpid(), getprio(0), slot, SCR_NAME[C.screen]);
     loaded = aa_load() == 0;
-    if (!loaded) S->sess = NAA_SESS_NOLIB;
+    if (!loaded) g_sess = SESS_NOLIB;
+    status_update();
     pthread_attr_init(&at); pthread_attr_setstacksize(&at, 64 * 1024);
     if (pthread_create(&vt, &at, video_thread, 0) != 0) { LOG("video thread failed"); return 1; }
     while (!g_stop) {
@@ -668,33 +713,33 @@ int main(void)
                                                                             (autoconnect=on: also in the background after the first Open) */
                 if (!fresh && (conf_changed() || g_dirty)) conf_load();  /* naa.conf edited: takes effect at this session */
                 fresh = 0; g_sess_logging = C.logging;
-                AA.start(); S->sess = NAA_SESS_STARTING; t_restart = now + backoff; LOG("session start");
+                AA.start(); g_sess = SESS_STARTING; t_restart = now + backoff; LOG("session start");
                 busy = AA.busy();                               /* (re-read: the state below must not see the pre-start value) */
             }
-            if (busy && S->sess == NAA_SESS_STARTING && S->frames) S->sess = NAA_SESS_VIDEO;
-            if (!busy && (S->sess == NAA_SESS_STARTING || S->sess == NAA_SESS_VIDEO)) {
-                S->sess = NAA_SESS_ENDED; LOG("session ended: %s", AA.result ? AA.result() : "");
-                backoff = S->frames ? 3000 : (backoff < 30000 ? backoff * 2 : 30000);    /* a phone that never answers is not hammered */
+            if (busy && g_sess == SESS_STARTING && g_frames) g_sess = SESS_VIDEO;
+            if (!busy && (g_sess == SESS_STARTING || g_sess == SESS_VIDEO)) {
+                g_sess = SESS_ENDED; LOG("session ended: %s", AA.result ? AA.result() : "");
+                backoff = g_frames ? 3000 : (backoff < 30000 ? backoff * 2 : 30000);    /* a phone that never answers is not hammered */
             }
-            if (S->sess != last_sess) { last_sess = S->sess; LOG("session state %u (%s)", S->sess, AA.status()); }
+            if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); status_update(); }
             if (foc) input_drain(); else S->ridx = S->widx;      /* without the focus the keys are the HMI's, never ours */
-            if (AA.proj && S->sess == NAA_SESS_VIDEO && !AA.proj() && !(S->app_want & 2)) { S->app_want |= 2; LOG("phone went native -> leave at the next key"); }
+            if (AA.proj && g_sess == SESS_VIDEO && !AA.proj() && !(S->app_want & WANT_LEAVE)) { S->app_want |= WANT_LEAVE; LOG("phone went native -> leave at the next key"); }
         }
         if (foc && !was) {
             LOG("focus gained");
             if (loaded && AA.proj && AA.project && !AA.proj()) AA.project();
-            S->app_want &= ~2u;
-            if (hides_hmi()) { lm_show(VIDEO_CID); S->lm_owned = 1; t_re = now; }
+            S->app_want &= ~(unsigned)WANT_LEAVE;
+            if (hides_hmi()) { lm_show(VIDEO_CID); S->screen_owned = 1; t_re = now; }
         } else if (!foc && was) {
             LOG("focus lost");
-            if (S->lm_owned) { lm_show(HMI_CID); S->lm_owned = 0; }
+            if (S->screen_owned) { lm_show(HMI_CID); S->screen_owned = 0; }
         }
-        if (foc && hides_hmi() && now - t_re >= 500) { lm_show(VIDEO_CID); S->lm_owned = 1; t_re = now; }
-        if (S->lm_owned && !hides_hmi()) { lm_show(HMI_CID); S->lm_owned = 0; }        /* screen mode changed by a re-read */
+        if (foc && hides_hmi() && now - t_re >= 500) { lm_show(VIDEO_CID); S->screen_owned = 1; t_re = now; }
+        if (S->screen_owned && !hides_hmi()) { lm_show(HMI_CID); S->screen_owned = 0; }        /* screen mode changed by a re-read */
         was = foc;
         nap_ms(foc ? 5 : 20);
     }
-    if (S->lm_owned) { lm_show(HMI_CID); S->lm_owned = 0; }
+    if (S->screen_owned) { lm_show(HMI_CID); S->screen_owned = 0; }
     LOG("EXIT clean");
     pthread_join(vt, 0);
     return 0;

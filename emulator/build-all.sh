@@ -8,5 +8,5 @@ HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/paths.sh"
 for b in guest/startup guest/drivers guest/fakes/mtp guest/fakes/ch4 guest/fakes/otf guest/fakes/eeprom guest/fakes/videoctrl guest/unit guest/tools/p_ch4; do
     echo "== build $b"; sh "$HERE/$b/build.sh" > /dev/null
 done
-for b in $EMU/aa $EMU/plugin $CAR_NAA $CAR_MIRROR $GUEST_MIRROR_RX; do echo "== build ${b#$ROOT/}"; sh "$b/build.sh" > /dev/null; done
-for i in unit naa aa mirror plain; do sh "$IMAGE_BUILDER/mkimg-$i.sh"; done
+for b in $EMU/plugin $CAR_PLATFORM $CAR_NAA $CAR_EXAMPLE $CAR_MIRROR $GUEST_MIRROR_RX; do echo "== build ${b#$ROOT/}"; sh "$b/build.sh" > /dev/null; done
+for i in unit naa mirror plain; do sh "$IMAGE_BUILDER/mkimg-$i.sh"; done

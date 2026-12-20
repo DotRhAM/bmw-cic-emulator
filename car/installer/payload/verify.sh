@@ -2,7 +2,7 @@
 # verify.sh -- READ-ONLY health check of the cicapps install.   ksh /mnt/hbuser/cicapps-stage/verify.sh [--static|--runtime] [--dry-run]
 #   --static   files: plugin dir vs the stage, EFS_RO read-only, HDD layout, modes, pools left (no process needed)
 #   --runtime  (default: both) HmiMain up, the shim's boot hook ran, cicsup alive + heartbeat moving, entropy-pool, sshd listening,
-#              the last supervisor log lines.
+#              the platform's app slots (cicprobe apps), the last supervisor log lines.
 # Classification (CLAUDE.md 2): READ-ONLY only (ls, cmp, cat, pidin, netstat, statvfs; reads /dev/shmem/cicsup.pid).
 # --dry-run is accepted for symmetry; this script never changes anything.
 . /mnt/hbuser/cicapps-stage/lib.sh 2>/dev/null || . /mnt/hbuser/cicapps/lib.sh || { echo "lib.sh missing"; exit 1; }
@@ -19,7 +19,7 @@ if [ $MODE != runtime ]; then
         done
     else bad "no plugin directory $TARGET"; fi
     efs_ro && ok "EFS_RO mounted read-only" || bad "EFS_RO is writable (run: $MOUNT -ur $EFS)"
-    for f in $APPS/boot.sh $APPS/bin/cicsup $APPS/bin/appd $APPS/etc/cicsup.conf; do [ -f $f ] && ok "$f" || bad "missing $f"; done
+    for f in $APPS/boot.sh $APPS/bin/cicsup $APPS/bin/cicprobe $APPS/bin/app.sh $APPS/etc/cicsup.conf; do [ -f $f ] && ok "$f" || bad "missing $f"; done
     [ -e $APPS/DISABLE ] && echo "NOTE  kill switch $APPS/DISABLE is present: the supervisor does nothing"
     for f in sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool etc/sshd_config etc/ssh_host_ed25519_key etc/authorized_keys; do
         [ -f $SSHD_DIR/$f ] && ok "$SSHD_DIR/$f ($(fsize $SSHD_DIR/$f) B)" || bad "missing $SSHD_DIR/$f"; done
@@ -36,6 +36,7 @@ if [ $MODE != static ]; then
     echo "$P" | $GREP entropy-pool >/dev/null && ok "entropy-pool running" || bad "entropy-pool not running"
     echo "$P" | $GREP sshd >/dev/null && ok "sshd process present" || bad "sshd not running"
     $NETSTAT -an 2>/dev/null | $GREP '\.22 ' | $GREP LISTEN >/dev/null && ok "port 22 LISTEN" || bad "nothing listens on port 22"
+    [ -x $APPS/bin/cicprobe ] && { echo "----- platform (shared memory, read-only)"; $APPS/bin/cicprobe apps | while read l; do echo "  $l"; done; }
     [ -f $APPS/log/cicsup.log ] && echo "----- last lines of $APPS/log/cicsup.log"
     [ -f $APPS/log/cicsup.log ] && { set -A L; i=0; while read l; do L[$((i % 12))]="$l"; i=$((i + 1)); done < $APPS/log/cicsup.log
         j=$((i > 12 ? i - 12 : 0)); while [ $j -lt $i ]; do echo "  ${L[$((j % 12))]}"; j=$((j + 1)); done; }

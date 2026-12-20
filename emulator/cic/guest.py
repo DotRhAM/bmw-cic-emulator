@@ -32,7 +32,7 @@ class Spec:
     unit: object = None                    # unit.Unit, or None for images without the unit stack
     state_path: str | None = None          # host copy of the settings fake-mtp keeps (display brightness)
     snapshot: str = 'auto'                 # auto | off | refresh
-    app: str | None = None                 # naa | aa | mirror
+    app: str | None = None                 # naa | mirror
     naa_lines: list | None = None          # naa.conf lines to stage (--app naa)
     naa_conf: str | None = None
     mirror_source: str = ''
@@ -75,7 +75,7 @@ def snap_plan(spec: Spec, state: dict) -> snap.Snap:
     if spec.snapshot == 'off' or not ok:
         return snap.Snap('cic', {}, mode=spec.snapshot, eligible=ok, why=why)
     inputs = {'qemu': snap.file_id(spec.qemu), 'ifs': snap.file_id(spec.ifs), 'qextra': _norm_qextra(spec),
-              'features': {'unit': bool(u), 'naa': spec.app == 'naa', 'aa': spec.app == 'aa'},
+              'features': {'unit': bool(u), 'naa': spec.app == 'naa'},
               'netdelay': cfg.boot.netdelay, 'state': sorted(state.values()), 'watchdog': spec.watchdog,
               'wd': [cfg.watchdog.tick_ms, cfg.watchdog.grace_ms],
               'mirror': mirror_feature.source_ids(spec.mirror_source) if spec.app == 'mirror' else None,
@@ -284,19 +284,18 @@ class Guest(Qemu):
         t0 = time.time()
         ok = self.wait_for('starting ksh', 90, start)
         time.sleep(3)
-        aa, naa, u = sp.app == 'aa', sp.app == 'naa', sp.unit
+        naa, u = sp.app == 'naa', sp.unit
         if u:                                         # the emulated car's bring-up (flash, HDD, network) runs inside cic.sh
             self.type('export UNIT_FACTORY="%s" NETDELAY="%d"' % ('' if u.meta['factory_done'] else '1', cfg.boot.netdelay))
             time.sleep(0.5)
-        self.type('export CIC_UNIT="%s" CIC_NAA="%s" CIC_AA="%s"' % ('1' if u else '', '1' if naa else '', '1' if aa else ''))
+        self.type('export CIC_UNIT="%s" CIC_APPS="%s"' % ('1' if u else '', '1' if naa else ''))
         time.sleep(0.5)
-        mtp = '-q /etc/mtp-queue.txt -i /dev/shmem/inj' + (' -R /etc/aa-most.txt' if aa else '')   # AA: the video route answers
+        mtp = '-q /etc/mtp-queue.txt -i /dev/shmem/inj'
         for v in self.state.values():
             self.type('echo "%s" >> /dev/shmem/mtp-state.txt' % v)      # Settings devices + the saved state
-        noauto = ' AA_NOAUTO="1"' if aa else ''                          # AA: Connect from the AA page, as on the car
-        self.type('export HMIARGS="" LMARGS="" MTPARGS="%s" OTF="1" EEP="1" CH4OPTS=""%s' % (mtp, noauto))
+        self.type('export HMIARGS="" LMARGS="" MTPARGS="%s" OTF="1" EEP="1" CH4OPTS=""' % mtp)
         time.sleep(1)
-        # only images that carry the rules (older images' fake-mtp takes a single -R); with AA 3 rule files (fake-mtp takes 4)
+        # only images that carry the rules (older images' fake-mtp takes a single -R)
         self.type('[ -e /etc/cic-most.txt ] && MTPARGS="$MTPARGS -R /etc/cic-most.txt -R /dev/shmem/mtp-state.txt -S /dev/shmem/mtp-state.txt"')
         time.sleep(0.5)
         watchdog.typed_args(self)
@@ -365,8 +364,6 @@ class Guest(Qemu):
             return
         self.nm_prepared = True
         ent = [(0xE5, 1), (0xE5, 0xF), (0xE5, 2), (5, 0), (0xD1, 2), (0xC9, 0), (0xCF, 1), (0x10, 1), (0x6F, 1)]
-        if self.spec.app == 'aa':       # AA video route: ConnectionMaster, VideoConnectionMaster, VideoSink, AuxIn of AAPlugin's factories
-            ent += [x for x in [(0x03, 0), (0xD7, 1), (0xD8, 1), (0x24, 0x26)] if x not in ent]
         pl = b''.join(bytes([0x01, i + 1, fb, inst]) for i, (fb, inst) in enumerate(ent))
         n = 12 + len(pl)
         t = bytes([n >> 8, n & 255, 2, 0, 1, 0, 2, 0, 0x0A, 0x01, 0x0C, 0]) + pl

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""emu/aa/vidsink.py LISTEN_PORT OVERLAY_FILE LOG [--record OUT_H264] -- host end of the AA video tap (emu/aa/cicaalive-tap.c).
+"""emulator/aahost/vidsink.py LISTEN_PORT OVERLAY_FILE LOG [--record OUT_H264] -- host end of the AA video tap (emu/aa/cicaalive-tap.c).
 
 QEMU's video cic-hostpipe chardev connects here (and reconnects); everything received is the phone's Android Auto projection as
 an H.264 Annex-B stream (SPS/PPS + frames).  It is decoded on the host (one low-latency ffmpeg) into OVERLAY_FILE, which QEMU

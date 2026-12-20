@@ -1,5 +1,4 @@
-"""Native Android Auto, without the phone (naa-route, naa-conf, naa-ui) and with it (naa, aa-cpu, aa)."""
-import json
+"""Native Android Auto, the platform's first app: without the phone (naa-route, naa-conf, naa-ui) and with it (naa)."""
 import os
 import re
 import shutil
@@ -10,11 +9,12 @@ from ..screen import nonblack, pdiff, rdiff, sel_row
 from .harness import Test
 
 NAA_ENTRY = 'enter w20 left w8 rot+2 w2 s:list enter w12 s:naapage'
-AA_ENTRY = 'enter w20 left w8 rot+2 w2 s:list enter w12 s:aapage'
 AA_FAIL = ('cicaalive not installed.', 'Error; resources released.', 'Timeout', 'CIC not responding', 'Cannot communicate',
            'not compatible', 'services missing', 'Unexpected', 'busy with another', 'refused', 'Could not')
 AA_WAIT, AA_SETTLE, KEY_WAIT, MIN_PX, MIN_RAIL = 420, 10, 6.0, 5000, 300
-D = '/mnt/hbuser/naa'
+D = '/mnt/hbuser/cicapps/apps/naa'                                # the app's directory (platform: apps/<name>)
+ROUTE = D + '/naaroute'
+SHIMLOG = '/dev/shmem/cicapps-shim.log'
 
 ROUTE_RE = re.compile(r'ROUTE (\w[\w-]*) VP1 (src=\S+ cap=\S+ mode=\S+ vp=\S+ dim=\S+ std=\S+ bri=\S+ con=\S+ sat=\S+ dirty=\S+)')
 # screen mode -> (sx sy sw sh dx dy dw dh), as naad (aap_paths.h AAP_GEOM_* + Native); full with the default full_margins
@@ -36,7 +36,7 @@ def cpu_s(txt: str, name: str):
     return tot
 
 
-def route_state(c, tag: str = 'status', binary: str = '/usr/bin/naaroute'):
+def route_state(c, tag: str = 'status', binary: str = ROUTE):
     """`naaroute status` (read-only): the capture state of VP1 as a string, or None"""
     t = c.sh('%s status' % binary, 60)
     m = [x.group(2) for x in ROUTE_RE.finditer(t) if x.group(1) == tag]
@@ -67,24 +67,24 @@ def run_route(t: Test) -> int:
         c = e.ctl
         s0 = route_state(c)
         t.C('status: capture state readable (dev-videoctrl found, firmware check passed)', s0 and 'dirty=0x0' in s0, s0)
-        out = run(c, '/usr/bin/naaroute check; echo RC=$?')
+        out = run(c, ROUTE + ' check; echo RC=$?')
         t.C('check: emulator dev-videoctrl accepted by its signature', 'RC=0' in out and 'firmware ok' in out, out.strip().splitlines()[0] if out.strip() else '')
         out = run(c, '/usr/bin/naaroute-car set; echo RC=$?')
         s1 = route_state(c)
         t.C('car build refuses the emulator dev-videoctrl (unknown code hash) and changes nothing', 'ROUTE-REFUSED' in out and 'RC=3' in out and s1 == s0,
             ' | '.join(l for l in out.splitlines() if 'ROUTE' in l))
-        out = run(c, '/usr/bin/naaroute set; echo RC=$?')
+        out = run(c, ROUTE + ' set; echo RC=$?')
         s2 = route_state(c)
         t.C('set: AA route on VP1 (Root order: source, input size, viewport, deinterlace, capture, update)', 'RC=0' in out and s2 and s2.startswith(route_ours('normal')), s2)
-        out = run(c, '/usr/bin/naaroute restore; echo RC=$?')
+        out = run(c, ROUTE + ' restore; echo RC=$?')
         s3 = route_state(c)
         t.C('restore: capture state identical to before', 'RC=0' in out and s3 == s0, s3)
-        out = run(c, '/usr/bin/naaroute restore; echo RC=$?')
+        out = run(c, ROUTE + ' restore; echo RC=$?')
         t.C('restore without a record does nothing', 'nothing recorded' in out and route_state(c) == s0)
         # the HMI (Root) builds its own connection on the capture while AA holds it: rear-view camera = VP1 input 0, PAL crop
-        run(c, '/usr/bin/naaroute set')
+        run(c, ROUTE + ' set')
         run(c, '/usr/bin/vctl 1 src 0 vp 0,0,720,576 cap 1')
-        out = run(c, '/usr/bin/naaroute restore; echo RC=$?')
+        out = run(c, ROUTE + ' restore; echo RC=$?')
         s4 = route_state(c)
         t.C('HMI took the capture during AA: restore leaves the HMI connection, puts back only the deinterlace mode',
             'RC=0' in out and s4 and s4.startswith('src=0 cap=1 mode=BOB vp=0,0,720,576'), s4)
@@ -92,13 +92,13 @@ def run_route(t: Test) -> int:
         s5 = route_state(c)
         t.C('afterwards the capture is as before', s5 == s0, s5)
         # another client changes one of our fields while AA holds the capture
-        out = run(c, '/usr/bin/naaroute set; /usr/bin/vctl 1 mode 2; /usr/bin/naaroute restore; echo RC=$?')
+        out = run(c, '%s set; /usr/bin/vctl 1 mode 2; %s restore; echo RC=$?' % (ROUTE, ROUTE))
         s6 = route_state(c)
         t.C('a field the HMI changed after set is left as is (deinterlace changed by another client)', 'RC=0' in out and 'mode=ODD' in (s6 or ''), s6)
         run(c, '/usr/bin/vctl 1 mode 0')
-        out = run(c, 'echo route=di > /mnt/hbuser/naa/route.conf; /usr/bin/naaroute set; echo RC=$?')
+        out = run(c, 'echo route=di > %s/route.conf; %s set; echo RC=$?' % (D, ROUTE))
         s7 = route_state(c)
-        run(c, '/usr/bin/naaroute restore; rm /mnt/hbuser/naa/route.conf')
+        run(c, '%s restore; rm %s/route.conf' % (ROUTE, D))
         s8 = route_state(c)
         t.C('route=di (deinterlace only, for a DSP connection the HMI made itself): only the mode changes, restored after',
             'RC=0' in out and s7 == s0.replace('mode=BOB', 'mode=WEAVE') and s8 == s0, '%s / %s' % (s7, s8))
@@ -167,9 +167,9 @@ def run_conf(t: Test) -> int:
         time.sleep(4)
         kl = [l for l in c.lines('NAAD', mk2) if ' KEY ' in l]
         t.C('keymap from naa.conf: pad right (CIC 12) -> android 62', any('KEY 12 -> android 62 down' in l for l in kl), ' | '.join(kl))
-        out = run('/usr/bin/naaroute set; echo RC=$?')
+        out = run(ROUTE + ' set; echo RC=$?')
         s1 = route_state(c)
-        run('/usr/bin/naaroute restore')
+        run(ROUTE + ' restore')
         t.C('the route module takes the crop from the generated route.conf (native: vp 0,0,720,480, WEAVE)', 'RC=0' in out and s1 and s1.startswith(route_ours('native')), s1)
         # ---- run 2: naa.conf edited on the unit, daemon stopped, Open again ----
         c.key('MENU')
@@ -220,7 +220,7 @@ def run_ui(t: Test) -> int:
             return out
 
         def shim():
-            return [l.strip() for l in run('/bin/cat /dev/shmem/naashim.log').replace('\r', '\n').splitlines() if l.startswith('NAASHIM')]
+            return [l.strip() for l in run('/bin/cat ' + SHIMLOG).replace('\r', '\n').splitlines() if l.startswith('SHIM ')]
 
         def page_since(n0):
             L = shim()
@@ -238,14 +238,14 @@ def run_ui(t: Test) -> int:
             for _ in range(3):
                 e.nav('rot+1 w1 enter w3')
                 L = shim()
-                if any(l.startswith('NAASHIM setting %d ' % i) for l in L[n0:]):
+                if any(l.startswith('SHIM setting %d ' % i) for l in L[n0:]):
                     return L
             return shim()
         e.nav(NAA_ENTRY)
         e.shot('naaui-0-before-open')
         L = shim()
         t.C('before the first Open: nothing declared -> slots hidden, hint "Settings appear after Open"',
-            any(l.startswith('NAASHIM render page 0 alive 0') for l in L) and 'NAASHIM Settings appear after Open 0' in L, ' | '.join(L))
+            any(l.startswith('SHIM render page 0 alive 0') for l in L) and 'SHIM Settings appear after Open 0' in L, ' | '.join(L))
         # ---- Open: naad starts, declares, publishes from naa.conf ----
         mk = c.console_mark()
         c.key('enter')
@@ -259,8 +259,8 @@ def run_ui(t: Test) -> int:
         L, new = to_page(n0)
         e.shot('naaui-1-declared')
         t.C('Open: naad declared its settings in shared memory; the page shows them from naa.conf (Normal / Off / Off / Left)',
-            up and any('SETTINGS declared 4' in l for l in Ln) and any(l.startswith('NAASHIM render page 4 alive 1') for l in new)
-            and all(x in new for x in ('NAASHIM Screen: Normal 0', 'NAASHIM Logging: Off 1', 'NAASHIM Autoconnect: Off 2', 'NAASHIM Driver side: Left 3')), ' | '.join(new))
+            up and any('SETTINGS declared 4' in l for l in Ln) and any(l.startswith('SHIM render page 4 alive 1') for l in new)
+            and all(x in new for x in ('SHIM Screen: Normal 0', 'SHIM Logging: Off 1', 'SHIM Autoconnect: Off 2', 'SHIM Driver side: Left 3')), ' | '.join(new))
         # ---- change Screen and Logging with the iDrive on the page ----
         mk = c.console_mark()
         n0 = len(L)
@@ -273,13 +273,13 @@ def run_ui(t: Test) -> int:
         Ln = c.lines('NAAD', mk)
         log.append('\n'.join(Ln))
         t.C('page: Screen Normal -> Centred, Logging Off -> On (shown at once after each press)',
-            'NAASHIM setting 0 -> 1' in new and 'NAASHIM setting 1 -> 1' in new and 'NAASHIM Screen: Centred 0' in new and 'NAASHIM Logging: On 1' in new, ' | '.join(new))
+            'SHIM setting 0 -> 1' in new and 'SHIM setting 1 -> 1' in new and 'SHIM Screen: Centred 0' in new and 'SHIM Logging: On 1' in new, ' | '.join(new))
         summ = [l for l in Ln if 'CONF screen=' in l]
         t.C('naad: naa.conf written for both, applied now (no session runs): CONF screen=centred logging=on',
             any('SET screen = centred: naa.conf written (now)' in l for l in Ln) and any('SET logging = on: naa.conf written (now)' in l for l in Ln)
             and summ and 'screen=centred' in summ[-1] and 'logging=on' in summ[-1], ' | '.join(l for l in Ln if ' SET ' in l or 'CONF screen=' in l))
         conf = run('/bin/cat %s/naa.conf' % D).replace('\r', '')
-        dflt = run('/bin/cat /etc/naa/naa.conf').replace('\r', '')
+        dflt = run('/bin/cat /etc/cicapps/apps/naa/naa.conf').replace('\r', '')
         cl, dl = conf.strip('\n').split('\n'), dflt.strip('\n').split('\n')
         diff = [(x, y) for x, y in zip(dl, cl) if x != y]
         t.C('naa.conf on the unit: screen = centred, logging = on; every other line (comments included) byte-identical',
@@ -293,16 +293,23 @@ def run_ui(t: Test) -> int:
         L, new = to_page(n0)
         e.shot('naaui-3-reentered')
         t.C('page re-entered: shows naad\'s published values (Centred, On), no "next connection" star',
-            'NAASHIM Screen: Centred 0' in new and 'NAASHIM Logging: On 1' in new and not any(' *' in l for l in new), ' | '.join(new))
+            'SHIM Screen: Centred 0' in new and 'SHIM Logging: On 1' in new and not any(' *' in l for l in new), ' | '.join(new))
         # ---- naad killed: page greyed; Open: the new naad reads the stored values ----
         c.key('MENU')
         time.sleep(4)
+        s_before = route_state(c)
+        mk = c.console_mark()
         run('kill -9 %s; /bin/sleep 3' % pid)
+        sup = c.lines('app naa:', mk, ('echo', 'kill'))
+        log.append('\n'.join(sup))
+        t.C("supervisor: naad DIED -> the app's restore hooks ran ('naaroute restore', 'naad --restore'), screen given back, capture state unchanged",
+            any('DIED status=0x' in l and '2/2 restore hooks ok' in l for l in sup) and any("hook 'naaroute restore' -> 0" in l for l in sup)
+            and any("hook 'naad --restore' -> 0" in l for l in sup) and route_state(c) == s_before, ' | '.join(sup))
         n0 = len(L)
         L, new = to_page(n0)
         e.shot('naaui-4-notrunning')
         t.C('naad dead: the page keeps the last values greyed (disabled) with "Not running: Open starts it"',
-            any(l.startswith('NAASHIM render page 4 alive 0') for l in new) and 'NAASHIM Not running: Open starts it 4' in new and 'NAASHIM Screen: Centred 0' in new, ' | '.join(new))
+            any(l.startswith('SHIM render page 4 alive 0') for l in new) and 'SHIM Not running: Open starts it 4' in new and 'SHIM Screen: Centred 0' in new, ' | '.join(new))
         e.nav('rot-8')                                            # the HMI keeps the cursor on the (now disabled) row: back up to Open
         mk = c.console_mark()
         c.key('enter')
@@ -316,8 +323,8 @@ def run_ui(t: Test) -> int:
         L, new = to_page(n0)
         e.shot('naaui-5-restarted')
         t.C('Open after the death: new naad reads naa.conf (screen=centred logging=on) and the page shows it live again',
-            up and summ and 'screen=centred' in summ[0] and 'logging=on' in summ[0] and any(l.startswith('NAASHIM render page 4 alive 1') for l in new)
-            and 'NAASHIM Screen: Centred 0' in new, (summ[0] if summ else '') + ' | ' + ' | '.join(new))
+            up and summ and 'screen=centred' in summ[0] and 'logging=on' in summ[0] and any(l.startswith('SHIM render page 4 alive 1') for l in new)
+            and 'SHIM Screen: Centred 0' in new, (summ[0] if summ else '') + ' | ' + ' | '.join(new))
         print('NOTE reboot persistence: not tested, cic-naa.ifs has no unit bring-up and /mnt/hbuser is the RAM stand-in, lost at a reset', flush=True)
         tt = run('/usr/bin/pidin -p HmiMain')
         t.C('HmiMain alive throughout, no watchdog reset', 'HmiMain' in tt and c.status()['resets'] == 0, str(c.status()['reboots']))
@@ -391,7 +398,7 @@ def run_naa(t: Test) -> int:
         lat = t.result['latency_s'] = {k: (round(v - t_conn, 2) if v else None) for k, v in
                                        (('phone_session_start', t_ss), ('first_frame_received', t_rx), ('first_frame_decoded', t_dec), ('picture_in_window', t_win))}
         print('INFO latency after Open: %s' % lat, flush=True)
-        t.C('Open: daemon up (own process), session, phone picture in the CIC window', t_win is not None and c.lines('NAAD', mk, ('echo', 'kill')) and c.lines('NAASUP', mk, ('echo', 'kill')),
+        t.C('Open: daemon up (own process), session, phone picture in the CIC window', t_win is not None and c.lines('NAAD', mk, ('echo', 'kill')) and c.lines('app naa: started pid', mk, ('echo', 'kill')),
             'match %.2f | %s' % (_match(p0, aa['overlay'], geo) if p0 else 0, ' | '.join(c.lines('NAAD', mk)[:4])))
         if t_win is None:
             return t.finish()
@@ -456,7 +463,7 @@ def run_naa(t: Test) -> int:
         c.key('enter')
         t_rw, _ = wait_pic('naa-reopen', t_re, 60)
         t.result['reopen_s'] = round(t_rw - t_re, 2) if t_rw else None
-        t.C('reopen: AA picture back (same daemon, same session)', t_rw is not None and len(c.lines('NAASUP pid=', 0, ('echo', 'kill'))) == 1, 'picture after %s s' % t.result['reopen_s'])
+        t.C('reopen: AA picture back (same daemon, same session)', t_rw is not None and len(c.lines('app naa: started pid', 0, ('echo', 'kill'))) == 1, 'picture after %s s' % t.result['reopen_s'])
         sr = route_state(c)
         t.C('reopen: AA route set again', sr and sr.startswith(route_ours(mode)), sr)
         # ---- daemon killed while shown ----
@@ -471,8 +478,8 @@ def run_naa(t: Test) -> int:
         ov = re.search(r'OVL ctrl=0x([0-9a-f]+) stat=0x([0-9a-f]+)', c.sh('/usr/bin/vctl ovl', 30))
         ovoff = bool(ov) and not int(ov.group(1), 16) & 1 and not int(ov.group(2), 16) & 2
         t.C('kill -9 naad: supervisor restores (capture state as before Open, overlay off and not shown), HmiMain untouched',
-            c.lines('NAASUP daemon DIED', mk, ('echo', 'kill')) and any('route restore -> 0' in l for l in c.lines('NAASUP', mk, ('echo', 'kill'))) and sk == s0 and ovoff,
-            'capture %s | %s | %s' % (sk, ov.group(0) if ov else 'no overlay state', ' | '.join(c.lines('NAASUP', mk, ('echo', 'kill'))[-2:])))
+            c.lines('app naa: DIED', mk, ('echo', 'kill')) and any("hook 'naaroute restore' -> 0" in l for l in c.lines('app naa:', mk, ('echo', 'kill')))
+            and sk == s0 and ovoff, 'capture %s | %s | %s' % (sk, ov.group(0) if ov else 'no overlay state', ' | '.join(c.lines('app naa:', mk, ('echo', 'kill'))[-3:])))
         c.rot(1)
         time.sleep(4)
         pk2 = e.settle('naa-afterkill', pkd, quiet=4, cap=60)
@@ -487,50 +494,8 @@ def run_naa(t: Test) -> int:
         t.C('HMI usable after the kill: MENU + rotate', sel_row(pm2) == row0 and sel_row(pm3) == (row0 or 0) + 1, 'row %s -> %s' % (sel_row(pm2), sel_row(pm3)))
         out = t.save('naa-pidin.txt', c.sh('/usr/bin/pidin -p HmiMain; /usr/bin/pidin -p naad', 60))
         t.C('HmiMain alive throughout (same process, no reset)', 'HmiMain' in out and c.status()['resets'] == 0, 'resets %d' % c.status()['resets'])
-        t.save('naa-console.txt', '\n'.join(c.lines('NAAD') + c.lines('NAASUP') + c.lines('ROUTE') + c.lines('VCTL')))
-        t.save('naa-shim.txt', c.sh('cat /dev/shmem/naashim.log', 120))
-        t.save('naa-cicaa.txt', c.sh('cat /mnt/hbuser/naa/logs/cicaa.log', 120))
+        t.save('naa-console.txt', '\n'.join(c.lines('NAAD') + c.lines('CICSUP') + c.lines('ROUTE') + c.lines('VCTL')))
+        t.save('naa-shim.txt', c.sh('cat ' + SHIMLOG, 120))
+        t.save('naa-cicaa.txt', c.sh('cat %s/logs/cicaa.log' % D, 120))
         t.result['frames_total'] = aa_feature.frames_decoded(aa['overlay'])
-    return t.finish()
-
-
-def run_aacpu(t: Test) -> int:
-    """baseline for the comparison: the repo plugin path (AAPlugin in HmiMain + cicaalive): Connect -> first frame and guest CPU of
-    HmiMain (idle vs streaming) and cicaalive over the same window"""
-    from ..config import cfg
-    if not aa_feature.wait_phone(cfg.aa.phone_port):
-        print('PHONE-BUSY')
-        return 3
-    with t.emu(app='aa', slots=1) as e:                               # timing/CPU measurement: no other QEMU running
-        c = e.ctl
-        aa = c.status()['aa']
-
-        def times():
-            return c.sh('/usr/bin/pidin -p HmiMain times; /usr/bin/pidin -p cicaalive times', 60)
-        e.nav(AA_ENTRY, 'aacpu')
-        i0 = times()
-        time.sleep(30)
-        i1 = times()
-        hidle = (cpu_s(i1, 'HmiMain') or 0) - (cpu_s(i0, 'HmiMain') or 0)
-        t_conn = time.time()
-        c.key('enter')
-        t_win = None
-        while time.time() - t_conn < AA_WAIT:
-            time.sleep(0.3)
-            p = c.shot('aacpu-wait')
-            if p and aa_feature.ovl_match(p, aa['overlay'], step=16) > 0.6:
-                t_win = time.time()
-                break
-        t_ss, t_rx = aa_feature.log_time(aa['relay_log'], 'session start'), aa_feature.log_time(aa['vlog'], 'first frame received')
-        t.result['latency_s'] = {'phone_session_start': round(t_ss - t_conn, 2) if t_ss else None, 'first_frame_received': round(t_rx - t_conn, 2) if t_rx else None,
-                                 'picture_in_window': round(t_win - t_conn, 2) if t_win else None}
-        time.sleep(AA_SETTLE)
-        c0 = times()
-        time.sleep(30)
-        c1 = times()
-        t.result['cpu_30s'] = {'HmiMain_idle_s': round(hidle, 2), 'HmiMain_stream_s': round((cpu_s(c1, 'HmiMain') or 0) - (cpu_s(c0, 'HmiMain') or 0), 2),
-                               'cicaalive_s': round((cpu_s(c1, 'cicaalive') or 0) - (cpu_s(c0, 'cicaalive') or 0), 2)}
-        t.save('aacpu.txt', '\n----\n'.join((i0, i1, c0, c1)))
-    print(json.dumps(t.result, indent=1))
-    t.C('CPU baseline measured', t_win is not None, json.dumps(t.result['cpu_30s']))
     return t.finish()

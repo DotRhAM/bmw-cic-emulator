@@ -19,10 +19,9 @@ REGISTRY = {
     'displayoff': ('displayoff', 'run', 'test'),
     'accept': ('accept', 'run', 'test'),
     'naa-route': ('naa', 'run_route', 'test'),
+    'apps': ('apps', 'run', 'test'),
     'input': ('input', 'run', 'test'),
     'naa': ('naa', 'run_naa', 'phone'),
-    'aa': ('aa', 'run', 'phone'),
-    'aa-cpu': ('naa', 'run_aacpu', 'phone'),
 }
 
 

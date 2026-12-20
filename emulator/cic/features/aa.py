@@ -1,7 +1,7 @@
 """Android Auto host side: the phone relay and the video sink behind the two host pipes, and the check that the decoded phone
 picture is what the CIC window shows.
 
-hprelay.py (emu/aa) relays one pipe to the phone's head unit server; vidsink.py decodes the video pipe into an overlay file that QEMU
+hprelay.py (emulator/aahost) relays one pipe to the phone's head unit server; vidsink.py decodes the video pipe into an overlay file that QEMU
 (patch 0025) shows inside the window where the car shows the AA picture."""
 import importlib.util
 import os
@@ -23,9 +23,9 @@ AA_GEOM = (0, 0, 720, 360, 256, 0, 960, 480)     # source rectangle -> destinati
 
 
 def _carvideo():
-    """emu/aa/carvideo.py: the reference model of the car's post-decode video chain (QEMU patch 0026)"""
+    """emulator/aahost/carvideo.py: the reference model of the car's post-decode video chain (QEMU patch 0026)"""
     if 'carvideo' not in sys.modules:
-        sp = importlib.util.spec_from_file_location('carvideo', os.path.join(paths.EMU_AA, 'carvideo.py'))
+        sp = importlib.util.spec_from_file_location('carvideo', os.path.join(paths.AA_HOST, 'carvideo.py'))
         m = importlib.util.module_from_spec(sp)
         sys.modules['carvideo'] = m
         sp.loader.exec_module(m)
@@ -45,8 +45,8 @@ class AaHost:
         for f in (self.relay_log, self.vid, self.vlog, self.vlog + '.ffmpeg', self.ovl):
             if os.path.exists(f):
                 os.remove(f)
-        self.procs.append(subprocess.Popen([sys.executable, '-I', os.path.join(paths.EMU_AA, 'hprelay.py'), str(self.relay_port), str(phone_port), self.relay_log]))
-        self.procs.append(subprocess.Popen([sys.executable, '-I', os.path.join(paths.EMU_AA, 'vidsink.py'), str(self.video_port), self.ovl, self.vlog]
+        self.procs.append(subprocess.Popen([sys.executable, '-I', os.path.join(paths.AA_HOST, 'hprelay.py'), str(self.relay_port), str(phone_port), self.relay_log]))
+        self.procs.append(subprocess.Popen([sys.executable, '-I', os.path.join(paths.AA_HOST, 'vidsink.py'), str(self.video_port), self.ovl, self.vlog]
                                            + (['--record', self.vid] if record else [])))
         for _ in range(50):
             if os.path.exists(self.ovl):

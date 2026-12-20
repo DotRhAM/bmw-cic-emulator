@@ -1,5 +1,6 @@
 #!/bin/ksh
-# install.sh -- ONE-TIME installer: handoff shim plugin (G2) + HDD supervisor + sshd at boot.   car/installer/README.md
+# install.sh -- ONE-TIME installer of the app platform (car/platform): its shim plugin (G2) + the HDD supervisor + sshd at boot.
+#   car/installer/README.md.  Apps are added afterwards over ssh (stage.py install-app NAME: HDD only, no flash write).
 #   ksh /mnt/hbuser/cicapps-stage/install.sh [--dry-run] [-y] [--no-g2] [--no-sshd] [--replace-authorized-keys]
 # Run by the USER, as root, from a telnet or ssh shell on the unit, after stage.py uploaded the stage directory over FTP.
 # --dry-run prints every action (the read-only preflight still runs: it changes nothing).  -y pre-answers the two confirmations.
@@ -9,14 +10,14 @@
 #               (a device read, CLAUDE.md 2 "cp from a device to a file"); P1: read of three 1 MiB windows of the running
 #               HmiMain's text through /proc/PID/as opened O_RDONLY (cicprobe asfnv, the out/p_mem method), hashed and compared.
 #   EPHEMERAL   /tmp/cicinst-cod-HMI.<pid> (the coding copy in /dev/shmem, deleted right after decoding).
-#   PERSISTENT  /mnt/hbuser/cicapps (supervisor, boot.sh, config, logs, entropy pools, apps), /mnt/hbuser/openssh (only files that
+#   PERSISTENT  /mnt/hbuser/cicapps (supervisor, boot.sh, app.sh, config, logs, entropy pools, an empty apps/), /mnt/hbuser/openssh (only files that
 #               are missing: binaries, sshd_config, host key, authorized_keys; existing ones are kept), /mnt/hbuser/cicapps-backup
 #               (copy of the whole Plugins tree), the install log in /mnt/hbuser/cicapps-stage.
-#   PERSISTENT+ (G2, CLAUDE.md 1a) ONE new directory /mnt/EFS_RO/Hmi/data/ro/Plugins/NAP with 3 new files (AppShim.manifest,
-#               AppShim.xml, AppShim.so), written inside  sync; mount -uw /mnt/EFS_RO; mkdir; cp x3; sync; mount -ur /mnt/EFS_RO.
-#               No existing EFS_RO file is modified, replaced or deleted (the script refuses if NAP exists and differs).
+#   PERSISTENT+ (G2, CLAUDE.md 1a) ONE new directory /mnt/EFS_RO/Hmi/data/ro/Plugins/APP with 3 new files (CicApps.manifest,
+#               CicApps.xml, CicApps.so), written inside  sync; mount -uw /mnt/EFS_RO; mkdir; cp x3; sync; mount -ur /mnt/EFS_RO.
+#               No existing EFS_RO file is modified, replaced or deleted (the script refuses if APP exists and differs).
 #               Boot effect: HmiMain loads the shim at every boot; ~20 s after load the shim starts /bin/ksh -> boot.sh -> cicsup
-#               (supervisor) -> entropy-pool + sshd.  This is the boot persistence the proposed gate G2b covers (PROPOSED-GATE.md).
+#               (supervisor) -> entropy-pool + sshd, and the apps of apps/ when the user Opens them.  This is the boot persistence the proposed gate G2b covers (PROPOSED-GATE.md).
 #   NOT TOUCHED /dev/fs0* (any), /mnt/HBpersistence, /mnt/equalizing, starter.cfg, inetd.conf, any START_* flag, NO_HMI_WATCHDOG,
 #               HmiMain/CicHighEceUsaRoot/procnto (no slay, no kill of a system process), no reboot.
 # The user reboots afterwards (CLAUDE.md H8: never part of a script).
@@ -116,12 +117,11 @@ inst() {   # inst SRC DST MODE : copy only if different, verify by cmp
 }
 for d in $APPS $APPS/bin $APPS/etc $APPS/log $APPS/entropy $APPS/apps; do mkd $d; done
 inst $STAGE/cicapps/bin/cicsup $APPS/bin/cicsup 755
-inst $STAGE/cicapps/bin/appd $APPS/bin/appd 755
+inst $STAGE/cicapps/bin/app.sh $APPS/bin/app.sh 644
 inst $STAGE/bin/cicprobe $APPS/bin/cicprobe 755
 inst $STAGE/cicapps/boot.sh $APPS/boot.sh 644
 if [ -f $APPS/etc/cicsup.conf ]; then say "kept     $APPS/etc/cicsup.conf (exists; the staged one is $STAGE/cicapps/etc/cicsup.conf)"
 else inst $STAGE/cicapps/etc/cicsup.conf $APPS/etc/cicsup.conf 644; fi
-for f in $STAGE/cicapps/apps/*; do [ -f "$f" ] && inst $f $APPS/apps/${f##*/} 755; done
 np=0
 for f in $STAGE/entropy/pool.*; do
     [ -f "$f" ] || continue
@@ -146,6 +146,7 @@ if [ $NO_SSHD = 0 ]; then
     # the stage copies of the private host key are removed once installed (no second copy on the HDD)
     [ -f $STAGE/keys/ssh_host_ed25519_key ] && act "remove staged host key copy" $RM $STAGE/keys/ssh_host_ed25519_key
 fi
+act "sync (the HDD part is on the disk before the user's reboot)" $SYNC
 say "HDD part done ($(( $(ms) - T0 )) ms)"
 
 # ================= 3. G2: the plugin directory (PERSISTENT+, CLAUDE.md 1a) =================
@@ -190,8 +191,8 @@ say "   kill switch (supervisor does nothing at the next boot, or stops now if r
 if [ $G2_NEEDED = 1 ] && [ $DRY = 0 ]; then
 cat <<EOF | while read l; do say "$l"; done
 ---- append to CIC-CHANGES.md (CLAUDE.md section 9) ----
-## <YYYY-MM-DD HH:MM> - cicapps installer: plugin dir $PDIR (G2) + HDD supervisor/sshd
-- Target:      $TARGET (fs0p3, new dir + AppShim.manifest/.xml/.so); $APPS, $SSHD_DIR (HDD)
+## <YYYY-MM-DD HH:MM> - cicapps platform installer: plugin dir $PDIR (G2) + HDD supervisor/sshd
+- Target:      $TARGET (fs0p3, new dir + CicApps.manifest/.xml/.so); $APPS, $SSHD_DIR (HDD)
 - Class:       PERSISTENT+ (G2) / PERSISTENT (HDD)
 - Action:      ksh $STAGE/install.sh  (log: $LOG)
 - Backup:      $BK (cp -R of the whole Plugins tree, every file byte-compared before the flash step)

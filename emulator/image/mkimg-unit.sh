@@ -38,6 +38,11 @@ for f in ls sleep ln; do add "mnt/EFS_RO/bin/$f" "$E/bin/$f"; done
 for f in chmod cmp df grep netstat find tar touch uname du nicinfo mkqnx6fs fdisk; do add "mnt/EFS_RO/opt/bin/$f" "$DE/opt/bin/$f"; done
 add etc/passwd "$BB/passwd"; add etc/shadow "$BB/shadow"; add etc/group "$BB/group"
 add usr/sbin/unit-trip "$G/build/unit-trip"; add etc/hddmgr.conf "$DR/etc/hddmgr.conf"
+# the car's /dev/videoctrl (dev-videoctrl, started by srv-starter on the car): emulator fake with the car's devctls (cic.sh starts it);
+# the native AA app's route module drives the video capture through it
+add usr/bin/dev-videoctrl "$GUEST_FAKES/videoctrl/build/fake-videoctrl"; add usr/bin/vctl "$GUEST_FAKES/videoctrl/build/vctl"
+# the car's /lib USB and audio libraries (in the car's boot IFS, fs0p2): the AA library of an installed native-AA app links them
+for f in libusbdi.so.2 libasound.so.2; do [ -f "$AA_CARFS/$f" ] || { echo "missing $AA_CARFS/$f (run: python3 firmware/tools/extract_aa_carfs.py)"; exit 2; }; add lib/$f "$AA_CARFS/$f"; done
 mkspec "$C" "$X" "$B/cic.json"
 python3 -I - "$B/cic.json" <<'PY'
 import json, sys

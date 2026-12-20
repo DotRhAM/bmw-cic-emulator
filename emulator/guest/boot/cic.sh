@@ -4,9 +4,9 @@
 #   CIC_UNIT=1   emulated car unit: first its flash (/mnt/EFS_RO, ...), HDD and network, as the car's starter brings them up
 #                (UNIT_FACTORY=1 = first boot of a fresh unit: format the HDD partitions and seed them; NETDELAY = seconds after the HMI
 #                launch until the late network part, default 45)
-#   CIC_NAA=1    native Android Auto staging (RAM only): libcicaa pipe transport + HU cert/key + naa.conf in /mnt/hbuser/naa, dev-videoctrl
-#   CIC_AA=1     Android Auto staging (RAM only): AAPlugin helper files in /mnt/hbdebug/aap, libcicaa pipe transport, cicaalive stand-in,
-#                io-usb; AA_NOAUTO = no autoconnect
+#   CIC_APPS=1   the app platform as the base installer leaves it on a car (RAM stand-in for the HDD): the image's /etc/cicapps tree
+#                (boot.sh, supervisor, apps/naa ...) copied to /mnt/hbuser/cicapps; the shim (Plugins/APP, in the image) starts the
+#                supervisor at boot as on the car.  /dev/shmem/naa.conf.host lines are appended to apps/naa/naa.conf; dev-videoctrl
 #   HMIARGS LMARGS MTPARGS CH4OPTS OTF EEP INJ   passed on to HmiMain, layermanager, fake-mtp, fake-ch4; OTF/EEP start the fakes
 # EMULATOR ONLY.  This script erases /dev/fs0p0 (the RAM flash devf-ram creates below).  On the car /dev/fs0p0 is the boot
 # loader (CLAUDE.md H1): if the device already exists we are not on a fresh emulator boot, so stop before doing anything.
@@ -99,33 +99,23 @@ echo M4-RAMFS-RC=$?
 /bin/cp /etc/coding/* /hbp/coding/
 /bin/cp -R /etc/hmirw/. /hbp/rw/ && echo M4-RW-SEEDED
 [ -n "$EEP" ] && { /usr/bin/fake-eeprom -l /dev/shmem/eeprom.log & /usr/bin/waitfor /dev/eeprom 10; CPARG=-cp=/dev/eeprom/Coding/Cod_Master; }
-if [ -n "$CIC_AA" ]; then
-    # --- Android Auto staging (EMULATOR ONLY; RAM only) ---
-    # /dev/shmem has no mkdir (ENOSYS, proven): files with '/' in their names create implicit dirs
-    /bin/ln -sP /dev/shmem/hbdebug /mnt/hbdebug
-    /bin/cp /etc/aa/libcicaa.so /etc/aa/hu.crt /etc/aa/hu.key /mnt/hbdebug/aap/
-    /bin/cp /usr/bin/cicaalive-tap /mnt/hbdebug/aap/cicaalive   # (cp keeps 0555) AAPlugin spawns it at "show layer26"
-    /bin/touch /mnt/hbdebug/aap/logs.on /mnt/hbdebug/aap/transport.pipe
-    [ -z "$AA_NOAUTO" ] && /bin/touch /mnt/hbdebug/aap/autoconnect.on
-    /sbin/io-usb $IOUSBARGS &
-    /usr/bin/waitfor /dev/io-usb/io-usb 10
-    echo AA-STAGED
-elif [ -n "$CIC_NAA" ]; then
-    # --- native AA staging (EMULATOR ONLY; RAM only) ---
-    # /dev/shmem has no mkdir (ENOSYS, proven): files with '/' in their names create implicit dirs
+if [ -n "$CIC_APPS" ]; then
+    # --- the app platform (EMULATOR ONLY; RAM only) ---
+    # /dev/shmem has no mkdir (ENOSYS, proven): files with '/' in their names create implicit dirs, so the tree is copied file by file
     [ -d /mnt/hbuser ] || /bin/ln -sP /dev/shmem/hbuser /mnt/hbuser   # RAM stand-in when the unit has no HDD
-    /bin/mkdir /mnt/hbuser/naa 2>/dev/null                              # real HDD; on /dev/shmem the dir is implicit
-    /bin/cp /etc/aa/libcicaa.so /etc/aa/hu.crt /etc/aa/hu.key /mnt/hbuser/naa/
-    /bin/touch /mnt/hbuser/naa/transport.pipe
-    # naa.conf: host lines given -> default + those lines (the last value of a key wins); none -> keep the unit's own file (a
-    # persistent HDD), or the default when there is none.  naad turns it into libcicaa's flag files at every session start.
-    if [ -e /dev/shmem/naa.conf.host ]; then /bin/cat /etc/naa/naa.conf /dev/shmem/naa.conf.host > /mnt/hbuser/naa/naa.conf
-    elif [ ! -e /mnt/hbuser/naa/naa.conf ]; then /bin/cp /etc/naa/naa.conf /mnt/hbuser/naa/naa.conf; fi
+    [ -e /dev/pipe ] || { /sbin/pipe & /usr/bin/waitfor /dev/pipe 5; }    # car: starter process (pipe manager); boot.sh uses $(...)
+    while read -r f; do /bin/cp /etc/cicapps/$f /mnt/hbuser/cicapps/$f; done < /etc/cicapps.list
+    # naa.conf: host lines given -> the image default + those lines (the last value of a key wins)
+    N=/mnt/hbuser/cicapps/apps/naa
+    [ -e /dev/shmem/naa.conf.host ] && /bin/cat /etc/cicapps/apps/naa/naa.conf /dev/shmem/naa.conf.host > $N/naa.conf
     # the car's /dev/videoctrl (dev-videoctrl, started by srv-starter on the car): emulator fake with the car's devctls; the route
     # module naaroute drives the video capture through it
     /usr/bin/dev-videoctrl &
     /usr/bin/waitfor /dev/videoctrl 10
-    echo NAA-STAGED
+    echo APPS-STAGED
+elif [ -n "$CIC_UNIT" ] && [ -x /usr/bin/dev-videoctrl ]; then
+    /usr/bin/dev-videoctrl &                          # the car's dev-videoctrl (srv-starter): emulator fake with the car's devctls
+    /usr/bin/waitfor /dev/videoctrl 10
 fi
 /usr/Hmi/bin/HmiMain -c=MTP,mtp00-out,mtp00-in -ro=/usr/Hmi/data/ro -rw=/hbp/rw ${CPARG:--cp=/hbp/coding} -mp=11 -p1=11 -z=2 -p5=9 $HMIARGS &
 echo HMIPID=$!

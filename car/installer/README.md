@@ -1,4 +1,4 @@
-# car/installer — one-time installer for the shim plugin, the HDD supervisor and sshd at boot
+# car/installer — one-time installer of the app platform (shim plugin, HDD supervisor, sshd at boot); apps over ssh
 
 EMULATOR WORK ONLY. Nothing here ran on the car; the user runs the installer on the car themselves, under CLAUDE.md G2 (and the
 proposed G2b, `PROPOSED-GATE.md`). Labels: **proven** = seen in an emulator run named here or read from a file/disassembly named
@@ -10,36 +10,31 @@ RESULTS: section 6 (from `var/runs/installer/*.json`): full rehearsal 24/24 x3 (
 
 ## 1. What the user gets
 
-After **one** install (one G2 flash write of 3 small files), every boot:
+After **one** install of the platform (`car/platform`: one G2 flash write of 3 small files), every boot:
 
 ```
-HmiMain loads Plugins/NAP/AppShim.so  (create(): ctor + 3 handlers + a vtable copy whose start() posts once; nothing else)
+HmiMain loads Plugins/APP/CicApps.so  (create(): ctor + handlers + a vtable copy whose start() posts once; nothing else)
    framework start() -> post(closure, 20 s)
    20 s later, on the HMI thread:  spawn /bin/ksh -c <launcher>        (IFS binary, fds closed, prio 9, no zombie, once)
       launcher: waits for /mnt/hbuser/cicapps/boot.sh (<=120 s), exec ksh boot.sh
          boot.sh: DISABLE?  -> nothing.   else exec cicsup /mnt/hbuser/cicapps
             cicsup: entropy-pool <next one-use pool>  ->  EGD ready  ->  wait for 169.254.199.99  ->  sshd -t  ->  sshd -D -e
-                    "Open" on the shim page -> appd <app>;  svc=... daemons;  backoff 2..300 s;  heartbeat; capped logs
+                    apps/<name>/app.conf -> declared in the shared memory; "Open" on the HMI -> the app (restore hooks on death);
+                    svc=... daemons;  backoff 2..300 s;  heartbeat; capped logs
 ```
 
-Apps and the supervisor are files on the HDD: replace them over ssh/sftp/FTP, reboot (or just restart the process) — no more flash
-writes. The shim is the only frozen piece.
+Apps and the supervisor are files on the HDD: `stage.py install-app NAME` / `uninstall-app NAME` over ssh (`app.sh` on the unit) —
+no more flash writes, no mount. The shim is the only frozen piece; it serves every app (`car/platform/README.md`).
 
 ## 2. Files
 
 | path | what |
 |---|---|
-| `src/shim.cpp` | installer shim (from `emu/app/shim.cpp`, copied, not edited there): boot hook = `PluginApp::post(newRunnable(...), 20000)` made right after the framework's `start()` (per-instance vtable copy); Open no longer spawns; test knob + RAM log removed. Build variants: `AppShimCrash.so` (NULL write in create, fault test), `AppShimDbg.so` (shm markers, 3 s delay, debugging) — never shipped |
-| `src/appshm.h` | shared memory v2 (`n_boot`, `boot_pid`, `sup_pid`, `sup_beat`, `opens_seen`) |
-| `src/cicsup.c` | supervisor (kill switch, one-use entropy pools, sshd gate + respawn/backoff, app on Open, svc=, heartbeat, log cap, single instance) |
-| `src/cicprobe.c` | READ-ONLY helper for the scripts (size, free, ro, byte, remote_hmi, fnv, asfnv = FNV-1a of a window of `/proc/PID/as`, ms, stamp); never opens a device |
-| `src/appd.c`, `src/napp.c` | copies of the prototype restorer and test app |
+| `../platform/` | the platform the installer puts on the unit: shim (`CicApps.so`/`.xml`/`.manifest`), `cicsup`, `cicprobe`, `boot.sh`, `cicsup.conf`, `app.sh` (`car/platform/README.md`) |
 | `payload/install.sh`, `uninstall.sh`, `verify.sh`, `lib.sh` | the unit side (ksh, absolute car paths, `--dry-run`, §2 classification in each header) |
-| `payload/cicapps/boot.sh`, `etc/cicsup.conf`, `payload/plugin/AppShim.{manifest,xml}` | HDD launcher, supervisor config, plugin description (dir `NAP`) |
-| `stage.py` | Mac side: builds the stage, uploads it the car-verified FTP way (`car/tools/SSH-HANDOFF.md`), `refill` for entropy pools |
-| `build.sh` | SDK container build of the binaries; checks every shim import against the car's exported symbols |
+| `stage.py` | Mac side: builds the stage, uploads it the car-verified FTP way (`car/tools/SSH-HANDOFF.md`), `refill` for entropy pools, `install-app` / `uninstall-app NAME` over ssh (HDD only, every remote command through `car/tools/connect.py`'s guard) |
+| `build.sh` | runs `car/platform/build.sh` (SDK container; checks every shim import against the car's exported symbols) |
 | `rehearse.py` | end-to-end rehearsal on an emulated car unit, through the emulator's public interfaces only (`cic run --headless --unit`, `cic ctl`, the unit's forwarded ports, `CIC_TARGET=emu:<unit>`); results in `runs/` |
-| `../unit/` | the emulated car unit itself (image `mkimg.sh`, profile `profiles/f13-us`, guest bring-up, guard tripwires): `emu/unit-notes/unit.md` |
 | `PROPOSED-GATE.md` | proposed CLAUDE.md gate G2b |
 
 ## 3. Using it on the car (the user)
@@ -54,10 +49,12 @@ writes. The shim is the only frozen piece.
    It asks you to type `G2` (P1–P3 logged, you present) and `POWER` (stable power). It prints the `CIC-CHANGES.md` entry.
 3. Reboot (yours to do, H8). ~20 s after the HMI is up the supervisor starts; sshd comes up once en0 has its address.
    `ksh /mnt/hbuser/cicapps-stage/verify.sh` shows the state.
-4. Kill switch any time: `touch /mnt/hbuser/cicapps/DISABLE` (ssh, telnet, or FTP STOR of an empty file).
+4. Apps (after the reboot, sshd up): `python3 stage.py install-app naa` (build it first: `sh car/apps/naa/build.sh`); then
+   CD/Multimedia -> Apps -> Open Android Auto. `python3 stage.py uninstall-app naa` removes it. PERSISTENT (HDD) only.
+   Kill switch any time: `touch /mnt/hbuser/cicapps/DISABLE` (everything), `touch /mnt/hbuser/cicapps/apps/NAME/DISABLE` (one app).
 5. Entropy: each boot consumes exactly one pool file (`/mnt/hbuser/cicapps/entropy/pool.*`; 64 KiB each by default; the unit has no
    RNG). The log says `POOL-LOW` below 5; `python3 stage.py refill --pools 200` tops up over FTP. No pool = no sshd, telnet unchanged.
-6. Undo: `ksh /mnt/hbuser/cicapps-stage/uninstall.sh` (kill switch, then the G2 removal of `NAP` only, then the HDD tree;
+6. Undo: `ksh /mnt/hbuser/cicapps-stage/uninstall.sh` (kill switch, then the G2 removal of `APP` only, then the HDD tree with every app;
    `/mnt/hbuser/openssh` is kept unless `--remove-sshd`). It runs while HmiMain has the `.so` mapped: unlinking it works, opening
    it for writing does not ("Resource busy", emulator) — which is why neither script ever rewrites a plugin file in place.
 7. If the HMI does not come up after an install (shim crash), see 6.2 `crashshim` / `crashhook` for what the emulator showed and
@@ -91,7 +88,7 @@ writes. The shim is the only frozen piece.
 - **No log file is held open across a reset.** In the emulator's flash file system, lines appended to a file that a process kept
   open were lost at the next reset (proven: `boot.log` kept by the exec'd supervisor as stdout lost every earlier boot's line);
   `boot.sh` now opens-appends-closes per line and execs `cicsup` with stdout/stderr on `/dev/null`; `cicsup` itself already
-  opened/closed `cicsup.log` per line. The service logs (`sshd.log`, `svc.log`, `appd.log`) are held by the child and can lose
+  opened/closed `cicsup.log` per line. The service and app logs (`sshd.log`, `svc.log`, `<app>.log`) are held by the child and can lose
   their tail on a power cut (accepted; inferred to apply to the car's HDD as well, untested).
 - **sshd under the supervisor** in the foreground (`-D -e`), with the car-verified config unchanged (ListenAddress 169.254.199.99,
   port 22, publickey only, no UsePAM). The supervisor waits until that address exists (on the car en0 is configured ~24 s after
@@ -132,8 +129,13 @@ in parallel. The numbers below are emulator numbers under load (TCG, host-typed 
 
 ### 6.1 End-to-end (`rehearse.py full`)
 
+Since the platform merge (2026-12-19, phase 5b) the rehearsal has three sessions with one guard report each: base install (one G2
+window), apps over ssh (`install-app naa`, Open from the HMI, settings, kill -9 -> restore hooks, `uninstall-app`; **no** EFS_RO
+window), base uninstall (one G2 window). Runs before that used the earlier `AppShim.so` in `Plugins/NAP` and `appd`/`napp`.
+
 | run | result | note |
 |---|---|---|
+| R1 (platform, `cic test installer`, 2026-12-19) | **34/34** | three sessions: base install (G2 window 232 ms, ALLOWED), `install-app naa` over ssh -> declared -> Open from the HMI (naad running, 4 settings) -> settings press changed one naa.conf line -> kill -9 naad -> `naaroute restore` + `naad --restore` 2/2, capture state as before -> `uninstall-app` (guard: 0 FORBIDDEN, **no** EFS_RO window) -> base uninstall over ssh (undo window ALLOWED), Plugins tree = baseline, `/mnt/hbuser/cicapps` gone, telnet |
 | R13 (default unit, 2026-12-19) | **23/23** | the installer on the **default emulator unit** (`cic run --headless rehearse-R13 --fresh`; car flash images, qnx6 HDD, car netinit/inetd), driven only through cic / cic ctl / the forwarded ports / `CIC_TARGET=emu:<unit>`: fresh unit, EFS_RO ro at boot, car mounts, telnet, stage over FTP, dry-run (90 lines), install (G2 window 204 ms), idempotent, IOC reset, sshd, ssh, verify, guard report (1 window ALLOWED, 0 FORBIDDEN), QUIT + second session of the same unit, sshd again, ssh `uname -a` + `pidin`, uninstall over ssh, reset, Plugins = baseline, no daemons, telnet, guard report (undo ALLOWED). The Open/napp check of R3-R5 is not ported |
 | R10-R12 | 6/10 (stopped by me), 19/23, 21/23 | R10: two installer bugs (6.3 items 8, 9); R11: harness (telnet option negotiation in the wait, ssh retry), guest tripwire too slow for the 240 ms window; R12: cic did not hand the console to the guard (fixed) |
 | R3, R4, R5 (retired separate unit) | **24/24 each** | R5 = final code. R3 had the earlier `cicsup` (sshd-test retry, see 6.3) |
@@ -203,4 +205,5 @@ also does not loop (inferred for the car from the watchdog code reading, `watchd
   semantics, real timings, the car's reaction to a crashing plugin (only the watchdog *model* was exercised).
 - Flash wear / torn writes below the file level: the NV window is RAM-backed; a power cut loses whole unfinished files, not
   half-written flash words.
-- `appd`/`napp` beyond the Open check (the app path is the prototype's, `emu/app-notes`).
+- Apps on the car: native AA on the car's own USB/video stack (the emulated unit runs it without a phone; `cic test naa --phone`
+  is the emulator's phone test).

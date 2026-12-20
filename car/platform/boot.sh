@@ -1,4 +1,4 @@
-# boot.sh -- started once per boot by the shim's launcher (/bin/ksh, own process, fds closed, priority 9), never by the boot path.
+# boot.sh -- started once per boot by the platform shim's launcher (/bin/ksh, own process, fds closed, priority 9), never by the boot path.
 # Kill switch first; then exec the supervisor.  Edit freely over ssh/FTP: it lives on the HDD (no flash write).
 # Each log line is its own open-append-close: a file left open across a reset lost its appended lines in the emulator's
 # flash file system (rehearsal fault suploop), so neither this shell nor cicsup keeps boot.log open.

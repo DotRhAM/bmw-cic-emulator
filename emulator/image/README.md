@@ -15,8 +15,8 @@ Load: `-device loader,file=out.bin,addr=<image_paddr>,force-raw=on -device loade
 (image_paddr = 0x08010000, startup_vaddr = ELF entry; both printed by `-v`).
 
 Image build scripts (each writes its spec to `var/images/specs/` and the image to `var/images/`; `emulator/build-all.sh` builds every
-guest binary, then all of these): `mkimg-unit.sh [PROFILE]` (cic.ifs, the default image of the emulated car), `mkimg-naa.sh` (cic-naa.ifs),
-`mkimg-aa.sh` (cic-aa.ifs), `mkimg-mirror.sh` (cic-mirror.ifs), `mkimg-plain.sh` (cic-plain.ifs: the HMI alone, no unit stack and no features) and
+guest binary, then all of these): `mkimg-unit.sh [PROFILE]` (cic.ifs, the default image of the emulated car), `mkimg-naa.sh` (cic-naa.ifs:
+the app platform of car/platform with native AA installed, the example app staged), `mkimg-mirror.sh` (cic-mirror.ifs), `mkimg-plain.sh` (cic-plain.ifs: the HMI alone, no unit stack and no features) and
 `mkimg-wd.sh crash|nop` (cic-wdplug.ifs, the boot-loop rehearsal).  They all go through `mk-cic-spec.py --coding DIR --extra DST=SRC,...`:
 `base/cic.json` (the car's HMI stack, our fakes and display driver) + the coding generated from the profile's coding input
 (`common.sh` `mkcoding`: `firmware/profiles/<profile>/coding.args` + `profile.json` coding.set, via `firmware/tools/mkcoding_v.py`) + the ONE

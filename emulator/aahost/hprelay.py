@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""emu/aa/hprelay.py LISTEN_PORT TARGET_PORT LOG -- lazy TCP relay between QEMU's cic-hostpipe chardev and the phone's
+"""emulator/aahost/hprelay.py LISTEN_PORT TARGET_PORT LOG -- lazy TCP relay between QEMU's cic-hostpipe chardev and the phone's
 Android Auto head unit server (adb forward tcp:5277 tcp:5277).
 
 QEMU connects at boot and reconnects whenever the guest drops the pipe; the relay opens the phone connection only when

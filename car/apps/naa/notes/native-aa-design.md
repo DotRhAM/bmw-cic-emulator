@@ -21,20 +21,30 @@ of AA; HmiMain only hosts a small, frozen handoff shim that turns HmiMain's own 
 
 ## 1. Process model
 
+Since 2026-12-19 (phase 5b) native AA is the first app of the platform (`car/platform/README.md`): the shim and the supervisor are
+the platform's, shared by every app; naa contributes only its processes, files and manifest.
+
 ```
-  HmiMain (car binary)                         naasup (supervisor)            naad (native AA daemon, prio 10)
-  └─ Plugins/NAA/NaaShim.so  ── spawn on Open ─►  spawn, wait, heartbeat ──►   ├─ libcicaa.so (dlopen): transport, TLS, AA channels
-     focus word, key ring  ◄──── /naashim shm ─────────────────────────────►   ├─ video thread: /cicaa_live ring -> decoder path
-     (no thread, no I/O at boot)                   on death: restore          ├─ input: shim ring -> cicaa_input
-                                                                               └─ screen mode, projection state
+  HmiMain (car binary)                          cicsup (platform supervisor)     naad (native AA daemon, prio 10)
+  └─ Plugins/APP/CicApps.so  (boot hook spawns ─►  started once per boot;       ├─ libcicaa.so (dlopen): transport, TLS, AA channels
+     the supervisor; Open = a counter)               on Open: spawn naad,         ├─ video thread: /cicaa_live ring -> decoder path
+     focus word, key ring  ◄──── /cicapps shm (slot of naa) ───────────────────► ├─ input: slot key ring -> cicaa_input
+                                                     heartbeat; on death:         └─ screen mode, projection state
+                                                     on_death hooks + HMI screen
 ```
 
-| Piece | Where it runs | Does | Size (emulator build) |
-|---|---|---|---|
-| `NaaShim.so` (`car/apps/naa/shim.cpp`) | inside HmiMain, HMI thread | menu entry + page 10 ("Open"), terminalUI page 210; on Open: spawn supervisor (fds 0–2, `SPAWN_NOZOMBIE|SPAWN_SETSID`), `triggerEvent(202)`; focus field 4 -> shm; keys -> ring; leave page on BACK held ≥ 1 s / daemon dead / phone went native; page 10 settings rendered from shm (3a.1) | 10 892 B (car variant 9676 B) |
-| `naasup` (`car/apps/naa/naasup.c`) | own process | spawns `naad`, waits, kills it if the heartbeat stops 3 s, restores after any non-clean death | 5196 B |
-| `naad` (`car/apps/naa/naad.c`) | own process, prio 10 (< HmiMain 11) | session (libcicaa), video ring consumer for the whole session, input, Full-screen displayable, projection | 12 320 B + libcicaa 319 KB |
-| `libcicaa.so` | in naad | USB / pipe transport, AOA, TLS 1.2 (mbedTLS), service discovery, video / input / sensor channels, ring producer | upstream, unmodified |
+| Piece | Where it runs | Does |
+|---|---|---|
+| `CicApps.so` (`car/platform/shim.cpp`) | inside HmiMain, HMI thread | the platform's one entry "Apps": with naa the only app, its page ("Open Android Auto", status, settings); Open -> `n_opens++` in naa's slot + terminalUI page 210; focus field 4 -> slot; keys -> the slot's ring; leave on BACK held >= 1 s / app dead / `WANT_LEAVE` |
+| `cicsup` (`car/platform/cicsup.c`) | own process | declares naa from `apps/naa/app.conf`, starts `naad` on Open, kills it if the heartbeat stops `hang_ms` (3 s), after a non-clean death runs `naaroute restore` and `naad --restore` (`on_death=`) and shows the HMI's displayable again |
+| `naad` (`car/apps/naa/naad.c`) | own process, prio 10 (< HmiMain 11) | session (libcicaa), video ring consumer for the whole session, input, Full-screen displayable, projection, settings (`appset.h`), status text |
+| `libcicaa.so` | in naad | USB / pipe transport, AOA, TLS 1.2 (mbedTLS), service discovery, video / input / sensor channels, ring producer (built here with `AAP_DIR=/mnt/hbuser/cicapps/apps/naa`, `car/apps/naa/build.sh`) |
+
+Files on the unit: `/mnt/hbuser/cicapps/apps/naa/` = `app.conf`, `naa.conf`, `naad`, `naaroute`, `libcicaa.so` (+ `hu.crt`/`hu.key`
+in emulator images only), the files naad generates from naa.conf, `logs/` while logging is on. Install: `stage.py install-app naa`.
+
+Sections 2-9 below are the design record of the stand-alone prototype (`NaaShim` + `naasup` in `Plugins/NAA`, `/mnt/hbuser/naa`);
+the behaviour they prove carried over to the platform, the names and paths are the ones above.
 
 Why this split: the repo's `AAPlugin` `dlopen`s libcicaa **into HmiMain** and runs its threads (USB, TLS, video ring, poll) there,
 plus fixed-address calls into HmiMain for the route. Here HmiMain runs ~170 lines of event glue; every heavy or failure-prone part
@@ -169,7 +179,7 @@ claim; untested on this car) — treat as halt-and-ask until observed once.
 | supervisor lost | shim leaves at the next key; overlay hides itself 3 s after the last kick (emulator); car: video layer stays until the HMI shows its set (residual) | inferred |
 | HmiMain | never signalled, never waited for; shim handlers write a few shm words (spawn only on Open) | proven static / NA runs |
 
-## 3a. Configuration (`/mnt/hbuser/naa/naa.conf`, 2026-12-19)
+## 3a. Configuration (`/mnt/hbuser/cicapps/apps/naa/naa.conf`, 2026-12-19)
 
 One settings file replaces the repo AAPlugin's loose option files; the user-facing keys are also changeable on the HMI's Android
 Auto page (section 3a.1), which stores them in the same file.
@@ -201,16 +211,16 @@ the built-in margins) and `aaaudio.on`. Not covered: `mic_voice.txt` (libcicaa's
 (never read by libcicaa; naad's geometry comes from `screen`).
 
 When a hand edit takes effect: at the next phone session (replug, phone ends AA) or the next boot; `screen`/route changes made while the
-page is shown apply at the next Open. Changes made on the HMI page: section 3a.1. Editing on the car: `/mnt/hbuser/naa/naa.conf` is on the HDD (CLAUDE.md §3: PERSISTENT, not
+page is shown apply at the next Open. Changes made on the HMI page: section 3a.1. Editing on the car: `/mnt/hbuser/cicapps/apps/naa/naa.conf` is on the HDD (CLAUDE.md §3: PERSISTENT, not
 read at boot — only naad reads it, after an Open).
 
 Emulator: `cic run --app naa --naa-conf FILE` types FILE's active lines into `/dev/shmem/naa.conf.host` before `/etc/cic.sh` (CIC_NAA=1),
 which writes naa.conf = the image default + those lines (they win). `--naa-mode MODE` = one more line `screen = MODE`. Neither given:
 the unit keeps its own naa.conf (persistent `/mnt/hbuser`) or gets the default (RAM stand-in). Helper: `emulator/cic/features/naa.py`.
 
-Logs: emulator — when a `--naa` run ends, cic copies `/mnt/hbuser/naa/logs/*` to `emu/run/naa-logs-<tag>/` (over the serial
-console); while it runs, `cic ctl sh cat /mnt/hbuser/naa/logs/cicaa.log`. Car (READ-ONLY, user present):
-`ssh <car> cat /mnt/hbuser/naa/logs/cicaa.log` (and `naad.log`), or FTP GET of the same paths; switch logging off afterwards (the
+Logs: emulator — when a `--naa` run ends, cic copies `/mnt/hbuser/cicapps/apps/naa/logs/*` to `emu/run/naa-logs-<tag>/` (over the serial
+console); while it runs, `cic ctl logs naa`. Car (READ-ONLY, user present):
+`ssh <car> cat /mnt/hbuser/cicapps/apps/naa/logs/cicaa.log` (and `naad.log`), or FTP GET of the same paths; switch logging off afterwards (the
 files only grow).
 
 Test: `cic test naa-conf` (no phone; section 9.3); the page: `--test naaui` (section 3a.1).
@@ -278,10 +288,10 @@ the HMI watchdog; its death cannot reset the unit (emulator: `--hmi-wd car` defa
 
 | Item | Path | Class | Notes |
 |---|---|---|---|
-| shim (3 files: manifest, xml, `NaaShim-car.so`) | `/mnt/EFS_RO/Hmi/data/ro/Plugins/NAA/` | PERSISTENT+, **G2 only** | one new directory, nothing modified; after the no-op plugin rehearsal; frozen after review |
-| `naasup`, `naad`, `naa.conf` (+ the files naad generates from it, `logs/` while logging is on) | `/mnt/hbuser/naa/` | PERSISTENT (HDD, not read at boot) | replaceable by FTP; only spawned on Open |
-| `libcicaa.so`, `hu.crt`, `hu.key` | libcicaa's compiled `AAP_DIR` = `/mnt/hbdebug/aap/` | `/mnt/hbdebug` is **not** in CLAUDE.md §3 -> needs classification + approval; alternative: rebuild libcicaa with `AAP_DIR=/mnt/hbuser/naa` (a source change under PolyForm NC) | decision for the user |
-| patched DSP image | HDD file (`/mnt/hbuser/naa/dvd_dm642_aa.bin`), activated by a RAM path link | file: PERSISTENT; activation: EPHEMERAL (lost on reboot) | built on the car from its own image (or offline from `private/dumps/`, verified byte-diff 6 B) |
+| the platform (shim `Plugins/APP/CicApps.*`, supervisor) | `car/installer` (one G2 install for every app) | PERSISTENT+ G2 once / PERSISTENT | not naa's: `car/platform/README.md`, `car/installer/PROPOSED-GATE.md` |
+| `app.conf`, `naad`, `naaroute`, `naa.conf` (+ the files naad generates from it, `logs/` while logging is on) | `/mnt/hbuser/cicapps/apps/naa/` | PERSISTENT (HDD, not read at boot) | `stage.py install-app naa` / `uninstall-app naa`; only started on Open |
+| `libcicaa.so` | `/mnt/hbuser/cicapps/apps/naa/` (its compiled `AAP_DIR`, `include/aap_paths.h` override) | PERSISTENT | `hu.crt`/`hu.key`: how the car's AA identity is provided is a decision for the user (emulator images only copy them by path) |
+| patched DSP image | HDD file (`/mnt/hbuser/cicapps/apps/naa/dvd_dm642_aa.bin`), activated by a RAM path link | file: PERSISTENT; activation: EPHEMERAL (lost on reboot) | built on the car from its own image (or offline from `private/dumps/`, verified byte-diff 6 B) |
 | coding `REMOTE_HMI` | coding | user's own coding action | user-provided prerequisite |
 
 Read-only car checks before any install (user present; recommended, not run): `ls -lR /mnt/EFS_RO/Hmi/data/ro/Plugins`; `sloginfo`
@@ -305,9 +315,9 @@ after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /pro
 
 Files: `car/apps/naa/{shim.cpp,NaaShim.manifest,NaaShim.xml,naashm.h,naad.c,naasup.c,build.sh,mkimg.sh,emulator/cic/tests/naa.py}`,
 `emulator/guest/boot/cic.sh` (the CIC_NAA=1 part: RAM staging; `/dev/fs0p0` guard and qidle kept), image `emu/ifs/out/cic-naa.ifs`
-(SYNTHETIC coding us-best + `REMOTE_HMI=-`). Use: `cd emu/run && cic run --app naa [--naa-conf FILE] [--naa-mode full]`; entry: CD/Multimedia (Enter),
-Left, rotate to "Android Auto", Enter, Enter on "Open". Test: `cic test naa --tag T`; plugin baseline:
-`cic test aa-cpu --tag T`.
+(SYNTHETIC coding us-best + `REMOTE_HMI=-`). Use (now): `cic run --app naa [--naa-conf FILE]`; entry: CD/Multimedia (Enter), Left, rotate to "Apps",
+Enter, Enter on "Open Android Auto". Test: `cic test naa --phone`. (The repo-plugin baseline `aa-cpu` and the `--app aa` route were
+retired in phase 5b.)
 
 ### 9.1 Acceptance (`cic test naa`, 13 checks; phone through `adb forward` + hprelay; logs `emu/run/naa-NA*.out`,
 `naa-NA*-{console,keys,cpu,pidin,shim,cicaa}.txt`, screenshots `cic-NA*-naa-*.png` stay local: they show the phone)

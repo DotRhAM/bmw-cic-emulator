@@ -2,14 +2,18 @@
 """Installer rehearsal on an emulated car unit, exactly as on the car (car/installer/README.md, emu/unit-notes/unit.md).
 EMULATOR ONLY: every connection goes to 127.0.0.1 forwards of the unit; the car is never on 127.0.0.1.
 
-  rehearse.py full [--tag R1] [--out DIR]    fresh unit (`cic run --headless rehearse-R1 --fresh`) -> stage.py over FTP (CIC_TARGET) ->
-                                  install over telnet -> reboot (`cic ctl reset`) -> sshd -> ssh from the Mac -> QUIT the emulator,
-                                  start the same unit again -> ssh still works -> uninstall over ssh -> reboot -> clean -> guard report
+  rehearse.py full [--tag R1] [--out DIR]    three emulator sessions of one fresh unit, each with its own guard report:
+     1. base install: `cic run --headless rehearse-R1 --fresh` -> stage.py over FTP (CIC_TARGET) -> install over telnet (the one G2
+        window) -> reboot (`cic ctl reset`) -> sshd -> ssh from the Mac -> verify.sh -> QUIT
+     2. apps (no flash): start the same unit again -> ssh -> `stage.py install-app naa` over ssh -> the app is declared, Opens from the
+        HMI (iDrive keys), its settings page changes naa.conf -> kill -9 naad -> the supervisor runs its restore hooks (capture state
+        as before) -> `stage.py uninstall-app naa` -> QUIT; guard report: no flash window at all
+     3. base uninstall over ssh -> reboot -> Plugins tree = never installed, no platform process, telnet -> QUIT
 Drives the emulator only through its public interfaces: the `cic run` process, the control socket (cic.control.Client), the forwarded
 ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<unit>.  The unit is deleted at the end.
 Results: <out>/<tag>.json + <tag>-*.txt (default out: var/runs/installer).
 """
-import os, sys, time, json, socket, subprocess, argparse, signal
+import os, re, sys, time, json, socket, subprocess, argparse, signal
 HERE = os.path.dirname(os.path.abspath(__file__))
 _d = HERE
 while not os.path.isfile(os.path.join(_d, 'emulator', 'paths.py')):
@@ -129,6 +133,16 @@ class Rehearsal:
                '--pools', '20', '--pool-size', '65536']
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800); s.save('stage', r.stdout + r.stderr)
         s.P(r.stdout.strip().splitlines()[-3:] if r.stdout else r.stderr[-400:]); return r.returncode == 0
+    def stage_app(s, cmd, name):
+        """stage.py install-app / uninstall-app NAME (ssh, the unit's pinned host key)"""
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'stage.py'), cmd, name], capture_output=True, text=True, timeout=1800)
+        s.save('%s-%s' % (cmd, name), r.stdout + r.stderr); return r.returncode, r.stdout + r.stderr
+    def idrive(s, seq):
+        """iDrive input as the user gives it: key names, rot+N, wN (wait N s)"""
+        for k in seq.split():
+            if k.startswith('rot'): s.ctl('rot %d' % int(k[3:]), 30); time.sleep(2)
+            elif k[0] == 'w' and k[1:].isdigit(): time.sleep(int(k[1:]))
+            else: s.ctl('key ' + k, 30); time.sleep(2)
     def plugins(s): return s.sh('/mnt/EFS_RO/bin/ls -lR /mnt/EFS_RO/Hmi/data/ro/Plugins')
     def sup_log(s): return s.sh('/bin/cat /mnt/hbuser/cicapps/log/cicsup.log')
     def wait_sup(s, needle, secs=400):
@@ -170,28 +184,75 @@ def run_full(a):
         r.C('ssh from the Mac (publickey, pinned host key) on the forwarded port', rc == 0 and 'SSH_OK' in so, so.strip()[:160])
         rt = r.sh('ksh %s/verify.sh' % STAGE); r.save('verify-runtime', rt)
         r.C('verify.sh (static + runtime) after the reboot', 'VERIFY PASS' in rt)
-        # ---- a NEW emulator session of the same unit: the install persists, ssh comes back ----
+        # ---- session 2: the install persists; apps over ssh, no flash ----
         r.power_off(); g1, gp = r.guard()
-        r.C('guard report, install session: no FORBIDDEN write; EFS_RO windows ALLOWED', g1['FORBIDDEN_TOTAL'] == 0 and g1['efs_ro_windows'] and all(w['verdict'] == 'ALLOWED' for w in g1['efs_ro_windows']),
-            '%s windows %s' % (gp, [(w['verdict'], w['duration_ms'], w['detail']) for w in g1['efs_ro_windows']]))
+        r.C('guard report, install session: no FORBIDDEN write; one EFS_RO window, ALLOWED', g1['FORBIDDEN_TOTAL'] == 0 and len(g1['efs_ro_windows']) == 1
+            and all(w['verdict'] == 'ALLOWED' for w in g1['efs_ro_windows']), '%s windows %s' % (gp, [(w['verdict'], w['duration_ms'], w['detail']) for w in g1['efs_ro_windows']]))
         r.C('second session: cic run %s again, HMI menu' % r.unit, r.power_on())
         r.C('second session: sshd up again (installed state persisted on the unit\'s flash + HDD)', r.wait_sup('sshd: started', 500))
         rc, so = r.ssh('/mnt/EFS_RO/opt/bin/uname -a; /usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -E "sshd|HmiMain|cicsup"'); r.save('ssh-2', so)
         r.C('second session: ssh from the Mac, uname -a + pidin', rc == 0 and 'QNX' in so and 'sshd' in so and 'HmiMain' in so, so.strip().replace('\n', ' | ')[:200])
-        # ---- uninstall over ssh, reboot, clean ----
+        D = '/mnt/hbuser/cicapps/apps/naa'; PROBE = '/mnt/hbuser/cicapps/bin/cicprobe apps'
+        rc, io = r.stage_app('install-app', 'naa')
+        r.C('stage.py install-app naa over ssh: tar upload, app.sh install, declared by the supervisor (no mount, no flash)',
+            rc == 0 and 'declared naa: slot 0' in io and 'mount' not in io.replace('no mount', ''), ' | '.join(l for l in io.splitlines() if l.startswith(('app naa', 'declared', 'ABORT', '==')))[:300])
+        _, pr = r.ssh(PROBE); r.save('apps-1', pr)
+        r.C('the supervisor\'s slot 0: naa "Android Auto", idle', 'slot 0 name="naa" title="Android Auto" state=0 ' in pr, next((l for l in pr.splitlines() if 'slot 0' in l), ''))
+        _, conf0 = r.ssh('/bin/cat %s/naa.conf' % D)
+        _, route0 = r.ssh('%s/naaroute status' % D)
+        # the HMI: CD/Multimedia -> Apps (the platform's one entry; one app installed -> its page) -> Open
+        r.idrive('enter w20 left w8 rot+2 w3 enter w12'); r.ctl('shot apps-entry', 60)
+        r.idrive('enter w20')
+        _, pr = r.ssh(PROBE); r.save('apps-2-open', pr)
+        sl = r.sup_log().split(' START pid ')[-1]
+        r.C('Open from the HMI: the shim counts the Open, the supervisor starts naad (state running)', re.search(r'slot 0 name="naa" title="Android Auto" state=1 pid=\d+ opens=1/1 ', pr)
+            and 'app naa: started pid' in sl, next((l for l in pr.splitlines() if 'slot 0' in l), ''))
+        r.C('naad declared its settings (4) in its slot', 'settings=4' in pr, next((l for l in pr.splitlines() if 'slot 0' in l), '')[-80:])
+        # its settings page: MENU, then CD/Multimedia reopens the plugin's last page (the app's page); press the setting rows until
+        # naa.conf changes (focus walks Open -> Status -> the first setting)
+        r.idrive('MENU w6 enter w20'); r.ctl('shot apps-page', 60)
+        conf1 = conf0
+        for _ in range(3):
+            r.idrive('rot+1 w1 enter w4')
+            _, conf1 = r.ssh('/bin/cat %s/naa.conf' % D)
+            if conf1 != conf0: break
+        diff = [(x, y) for x, y in zip(conf0.splitlines(), conf1.splitlines()) if x != y]
+        r.save('apps-naa-conf', conf1)
+        r.C('settings page: one press changes exactly one naa.conf line (naad writes it; comments and the rest kept)',
+            len(conf0.splitlines()) == len(conf1.splitlines()) and len(diff) == 1, str(diff))
+        # the app dies: the supervisor runs its restore hooks
+        pid = (re.search(r'slot 0 name="naa" [^\n]*? pid=(\d+)', r.ssh(PROBE)[1]) or [None, None])[1]
+        r.idrive('MENU w4')
+        r.sh('kill -9 %s; /mnt/EFS_RO/bin/sleep 4' % pid)
+        sl = r.sup_log().split(' START pid ')[-1]; _, route1 = r.ssh('%s/naaroute status' % D); _, pr = r.ssh(PROBE)
+        r.C('kill -9 naad: supervisor reports DIED, runs naaroute restore + naad --restore (2/2 ok), capture state as before Open',
+            pid and 'app naa: DIED' in sl and '2/2 restore hooks ok' in sl and route1 == route0 and ' state=3 ' in pr,
+            ' | '.join(l for l in sl.splitlines() if 'app naa' in l)[-300:])
+        r.C('HmiMain alive after the app\'s death', 'HmiMain' in r.sh('/usr/bin/pidin -p HmiMain'))
+        rc, uo = r.stage_app('uninstall-app', 'naa')
+        _, pr = r.ssh(PROBE); _, ls = r.ssh('/mnt/EFS_RO/bin/ls -a /mnt/hbuser/cicapps/apps /mnt/hbuser/cicapps-stage/apps')
+        r.C('stage.py uninstall-app naa over ssh: apps/naa removed, slot freed, upload dir empty', rc == 0 and 'slot 0 free' in pr and 'naa' not in ls,
+            ls.strip().replace('\n', ' ')[:160])
+        r.power_off(); g2, gp = r.guard()
+        r.C('guard report, apps session: no FORBIDDEN write and NO EFS_RO window (app install/uninstall never touches the flash)',
+            g2['FORBIDDEN_TOTAL'] == 0 and not g2['efs_ro_windows'], '%s windows %s' % (gp, g2['efs_ro_windows']))
+        # ---- session 3: base uninstall over ssh, reboot, clean ----
+        r.C('third session: cic run %s again, sshd up' % r.unit, r.power_on() and r.wait_sup('sshd: started', 500))
         rc, uo = r.ssh('ksh %s/uninstall.sh -y' % STAGE, timeout=600); r.save('uninstall', uo)
-        r.C('uninstall over ssh: G2 removal of NAP, HDD tree removed', 'G2: /mnt/EFS_RO/Hmi/data/ro/Plugins/NAP removed' in uo and 'ABORT' not in uo, uo.strip().splitlines()[-1][:120] if uo.strip() else '')
+        r.C('uninstall over ssh: G2 removal of APP, HDD tree removed', 'G2: /mnt/EFS_RO/Hmi/data/ro/Plugins/APP removed' in uo and 'ABORT' not in uo, uo.strip().splitlines()[-1][:120] if uo.strip() else '')
         r.C('reboot after uninstall: HMI menu back', r.ctl('reset', 900).strip() == 'ok')
         ul = r.plugins(); r.save('uninstalled-plugins', ul)
         norm = lambda t: [l.split()[0] + ' ' + l.split()[-1] for l in t.splitlines() if l.strip() and not l.startswith('total')]
         r.C('after uninstall: Plugins tree = never-installed tree (names, modes)', norm(ul) == norm(base), '%d entries' % len(norm(ul)))
-        p = r.sh('/usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -c -E "cicsup|sshd|entropy-pool"')
-        r.C('after uninstall: no supervisor, sshd or entropy helper', p.strip().splitlines()[-1].strip() == '0' if p.strip() else False, p.strip()[-20:])
+        gone = r.sh('/mnt/EFS_RO/bin/ls /mnt/hbuser/cicapps 2>&1')
+        r.C('after uninstall: /mnt/hbuser/cicapps (platform + apps) gone', 'No such file' in gone, ' '.join(gone.split())[:200])
+        p = r.sh('/usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -c -E "cicsup|sshd|entropy-pool|naad"')
+        r.C('after uninstall: no supervisor, sshd, entropy helper or app', p.strip().splitlines()[-1].strip() == '0' if p.strip() else False, p.strip()[-20:])
         r.wait_telnet(); t = r.telnet(['/bin/echo TELNET_$((6*7))'])[0]
         r.C('after uninstall: telnet still works (the fallback)', 'TELNET_42' in t)
-        r.power_off(); g2, gp = r.guard()
-        r.C('guard report, uninstall session: no FORBIDDEN write; the G2 undo window ALLOWED', g2['FORBIDDEN_TOTAL'] == 0 and g2['efs_ro_windows'] and all(w['verdict'] == 'ALLOWED' for w in g2['efs_ro_windows']),
-            '%s windows %s' % (gp, [(w['verdict'], w['detail']) for w in g2['efs_ro_windows']]))
+        r.power_off(); g3, gp = r.guard()
+        r.C('guard report, uninstall session: no FORBIDDEN write; one EFS_RO window (the G2 undo), ALLOWED', g3['FORBIDDEN_TOTAL'] == 0 and len(g3['efs_ro_windows']) == 1
+            and all(w['verdict'] == 'ALLOWED' for w in g3['efs_ro_windows']), '%s windows %s' % (gp, [(w['verdict'], w['detail']) for w in g3['efs_ro_windows']]))
     finally:
         r.power_off()
         try: cicunit.delete(r.unit)

@@ -1,6 +1,8 @@
 """The definitive boot tests: one cold boot from scratch per configuration.  Each checks the boot itself and saves the snapshot every other
 test of that configuration starts from.  Checks: HMI launched, menu drawn, snapshot saved, health at HMI-ready (console + guest timer),
-input-ready (rotate +1 moves exactly one row), HMI watchdog armed (a heartbeat answered after HMI-ready, no failure, no reset), HmiMain alive."""
+input-ready (rotate +1 moves exactly one row), HMI watchdog armed (a heartbeat answered after HMI-ready, no failure, no reset), HmiMain alive.
+boot-naa also: the platform came up as on a car (the shim's boot hook fired once, the supervisor runs and declared the naa app)."""
+import re
 import time
 
 from ..screen import nonblack, sel_row
@@ -40,5 +42,27 @@ def run(t: Test) -> int:
         hb = text.count('Processed Heartbeat Response Message')
         t.C('HMI watchdog armed: heartbeat answered after HMI-ready, no failure, no reset',
             armed and hb > 0 and 'Watchdog failure ' not in text and 'CIC-IOC-RESET' not in text, 'armed %s, heartbeats answered %d' % (armed, hb))
+        if t.name == 'boot-naa':
+            platform(t, c)
         t.C('HmiMain still alive', e.alive())
     return t.finish()
+
+
+def platform(t: Test, c):
+    """the shim's boot hook (posted 20 s after the framework started the plugin) -> launcher -> boot.sh -> cicsup, once"""
+    probe = ''
+    end = time.time() + 120
+    while time.time() < end:
+        probe = c.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 30)
+        if re.search(r'sup=[1-9]', probe) and 'name="naa"' in probe:
+            break
+        time.sleep(5)
+    t.C('platform: boot hook fired once (boot=1), supervisor up, naa declared in its slot with its title',
+        'platform boot=1 ' in probe and re.search(r'sup=[1-9]', probe) and 'name="naa" title="Android Auto"' in probe, ' | '.join(probe.split('\n')[:2]))
+    logs = c.sh('/bin/cat /mnt/hbuser/cicapps/log/boot.log; echo ===; /bin/cat /mnt/hbuser/cicapps/log/cicsup.log; echo ===; /bin/cat /dev/shmem/cicapps-shim.log', 60)
+    parts = (logs.replace('\r', '') + '\n===\n===').split('===')
+    boot, sup, shim = parts[0], parts[1], parts[2]
+    t.C('once per boot: one boot.sh run, one supervisor START, one shim launcher spawn',
+        boot.count('boot.sh pid') == 1 and sup.count(' START pid') == 1 and shim.count('SHIM boot hook: launcher pid') == 1,
+        'boot.sh %d, START %d, hook %d' % (boot.count('boot.sh pid'), sup.count(' START pid'), shim.count('SHIM boot hook: launcher pid')))
+    t.save('platform-boot.txt', probe + '\n----\n' + logs)

@@ -1,4 +1,4 @@
-/* cicprobe.c -- READ-ONLY helper for the installer scripts (the unit has no stat/od/hexdump/date tools).
+/* cicprobe.c -- READ-ONLY helper for the installer and platform scripts (the unit has no stat/od/hexdump/date tools).
  * Every subcommand only reads: it opens files O_RDONLY, calls stat/statvfs/clock_gettime.  It never opens a device for
  * writing and never names /dev/fs*, /dev/eeprom, /dev/nvram, /dev/sysregs (CLAUDE.md H7): the coding is read from the COPY the
  * installer made in /tmp with the car's own cp.
@@ -11,7 +11,9 @@
  *   cicprobe asfnv PID VADDR LEN  FNV-1a 64 of LEN bytes at VADDR of process PID, read through /proc/PID/as opened O_RDONLY
  *                               (as out/p_mem did for CicHighEceUsaRoot, docs/CICROOT-LIVE.md): P1, running image vs carve
  *   cicprobe ms                 milliseconds since boot (CLOCK_MONOTONIC)
- *   cicprobe stamp              seconds since the epoch (the unit's clock, for names only) */
+ *   cicprobe stamp              seconds since the epoch (the unit's clock, for names only)
+ *   cicprobe apps               the platform's shared memory (/dev/shmem/cicapps, read with read() from an O_RDONLY open):
+ *                               boot hook, supervisor, and one line per app slot (verify.sh, app.sh, the rehearsal) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,6 +22,7 @@
 #include <time.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include "cicapps.h"
 static int byte_at(const char *f, long off) {
     unsigned char c; int fd = open(f, O_RDONLY);
     if (fd < 0) return -1;
@@ -37,6 +40,34 @@ static int fnv_of(const char *f, long long len, unsigned long off) {
         left -= n;
     }
     close(fd); printf("%016llx\n", h); return 0;
+}
+static void str(const char *k, const char *v, int max) {   /* k="v" with a bounded copy (the shm is written by others) */
+    char b[64]; int i;
+    for (i = 0; i < max && i < (int)sizeof b - 1 && v[i]; i++) b[i] = v[i] >= 32 && v[i] < 127 && v[i] != '"' ? v[i] : '?';
+    b[i] = 0; printf(" %s=\"%s\"", k, b);
+}
+static int apps(void) {
+    static CicAppsShm s; int fd = open("/dev/shmem" CICAPPS_SHM, O_RDONLY), n, i, k;
+    if (fd < 0) { puts("platform none (no shared memory: the shim has not run this boot)"); return 1; }
+    n = read(fd, &s, sizeof s); close(fd);
+    if (n != (int)sizeof s || !CICAPPS_VALID(&s)) { printf("platform invalid (%d bytes, magic 0x%x version %u)\n", n, s.magic, s.version); return 1; }
+    printf("platform boot=%u launcher=%u sup=%u sup_beat=%u apps_gen=%u active=%d\n", s.n_boot, s.boot_pid, s.sup_pid, s.sup_beat, s.apps_gen,
+           s.active == CICAPPS_NONE ? -1 : (int)s.active);
+    for (i = 0; i < CICAPPS_MAX; i++) {
+        CicApp *a = &s.app[i];
+        if (!a->present) { printf("slot %d free\n", i); continue; }
+        printf("slot %d", i); str("name", a->name, CICAPPS_NAME); str("title", a->title, CICAPPS_TITLE);
+        printf(" state=%u pid=%u opens=%u/%u focus=%u keys=%u leaves=%u beat=%u want=%u screen_owned=%u", a->app_state, a->app_pid,
+               a->opens_seen, a->n_opens, a->focus, a->n_keys, a->n_leaves, a->app_beat, a->app_want, a->screen_owned);
+        str("status", a->status, CICAPPS_STATUS);
+        if (a->set.version == APPSET_VERSION) {
+            printf(" settings=%u", a->set.n);
+            for (k = 0; k < (int)a->set.n && k < APPSET_MAX; k++) { printf("%s", k ? "," : " cur="); printf("%u", a->set.s[k].cur); }
+            printf(" err=%u", a->set.err);
+        } else printf(" settings=none");
+        putchar('\n');
+    }
+    return 0;
 }
 int main(int argc, char **argv) {
     struct stat st; struct statvfs vf; struct timespec t;
@@ -58,6 +89,7 @@ int main(int argc, char **argv) {
     }
     if (argc >= 2 && !strcmp(argv[1], "ms")) { clock_gettime(CLOCK_MONOTONIC, &t); printf("%ld\n", (long)(t.tv_sec * 1000L + t.tv_nsec / 1000000L)); return 0; }
     if (argc >= 2 && !strcmp(argv[1], "stamp")) { printf("%ld\n", (long)time(0)); return 0; }
-    fprintf(stderr, "usage: cicprobe size|free|ro|byte|remote_hmi|ms|stamp ...\n");
+    if (argc >= 2 && !strcmp(argv[1], "apps")) return apps();
+    fprintf(stderr, "usage: cicprobe size|free|ro|byte|remote_hmi|fnv|asfnv|ms|stamp|apps ...\n");
     return 2;
 }

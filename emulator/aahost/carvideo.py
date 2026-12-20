@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""emu/aa/carvideo.py -- reference (pure Python) of the car's AA picture chain after the H.264 decoder, the same model QEMU's
+"""emulator/aahost/carvideo.py -- reference (pure Python) of the car's AA picture chain after the H.264 decoder, the same model QEMU's
 SM501 host overlay implements in C (emu/patches/0026, emu/aa-notes/aa-video-fidelity.md):
   DM642 PAL video port (720-pixel raster, 4:2:0 -> 4:2:2 by chroma line repetition, interlaced fields)
   -> Carmine video capture (input viewport, BOB (default) / WEAVE / ODD ONLY, devg-carmine 11-bit step factors, horizontal 2-tap

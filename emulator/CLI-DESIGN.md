@@ -71,7 +71,8 @@ Every test drives the emulator through the same public interfaces a user has: th
 | `watchdog` | wd-test.py kill (suspend/crash/late are `cic test watchdog --mode …`) | no |
 | `mirror` | `--test mirror` | no |
 | `naa-route`, `naa-conf`, `naa-ui` | `--test naaroute/naaconf/naaui` | no |
-| `naa`, `aa`, `aa-cpu` | `--test naa/aa/aacpu` | yes |
+| `naa` | `--test naa` | yes |
+| `apps` | (new: the platform with two apps, car/platform) | no |
 | `installer` | `car/installer/rehearse.py full` (stays in car/installer until phase 5; `cic test installer` calls it) | no |
 | `guard` | `emu/unit/negtest.py` | no |
 

@@ -11,7 +11,7 @@ Server (inside `cic run`): a unix socket, one command per line, reply lines ende
   inj LINE              one fake-mtp inject line (raw MOST telegram, or 'rot 1', 'click')
   reset                 IOC reset (reboot; disks keep their state), returns when the HMI menu is back
   mirror live|dump|stats|status      shadow-mode feeder (runs started with --app mirror)
-  aa disconnect         drop the phone connection as a USB unplug would (runs started with --app aa|naa)
+  aa disconnect         drop the phone connection as a USB unplug would (runs started with --app naa)
   status                JSON: readiness, unit, ports, boot timings, snapshot, resets, AA and mirror facts
   quit                  end the emulator
 Client: `Client` below, and the `cic ctl` command."""
@@ -131,7 +131,7 @@ class Server:
             if arg == 'disconnect' and self.s.aa:
                 self.s.aa.disconnect_phone()
                 return 'ok'
-            return 'ERR aa disconnect (needs a run started with --app aa or naa)'
+            return 'ERR aa disconnect (needs a run started with --app naa)'
         if cmd == 'status':
             return json.dumps(self.s.status(self.ready.is_set()))
         if cmd == 'quit':
@@ -146,12 +146,13 @@ class Server:
         g = self.s.guest
         if which == 'console':
             return '\n'.join(bytes(g.console).decode('latin1').replace('\r', '\n').splitlines()[-n:])
-        files = {'mtp': '/dev/shmem/mtp.log', 'naa': '/mnt/hbuser/naa/logs/naad.log /mnt/hbuser/naa/logs/cicaa.log'}.get(which)
+        files = {'mtp': '/dev/shmem/mtp.log', 'naa': '/mnt/hbuser/cicapps/apps/naa/logs/naad.log /mnt/hbuser/cicapps/apps/naa/logs/cicaa.log',
+                 'apps': '/mnt/hbuser/cicapps/log/cicsup.log'}.get(which)
         if files:
             with self.lock:                                   # the guest has no tail: cut the last lines here
                 text = g.gsh('/bin/cat %s 2>/dev/null' % files, 120)
             return '\n'.join(text.replace('\r', '\n').splitlines()[-n:])
-        return 'ERR logs console|mtp|naa [N]'
+        return 'ERR logs console|mtp|naa|apps [N]'
 
     def _wait_line(self, arg: str) -> str:
         secs_s, from_s, pat = (arg.split(' ', 2) + ['', '', ''])[:3]       # wait-line SECS FROM PATTERN (the pattern may contain spaces)

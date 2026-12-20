@@ -18,7 +18,7 @@
  * the method of car/installer P1 -- and must equal the hashes of the analysed carve; the state array address is a literal of
  * that hashed code, so the layout read below is the layout of the code that was checked.  Any mismatch: refuse, change nothing.
  * The state file is written BEFORE the first devctl, so a crash of this program (or of naad) after a partial change is still
- * undone by the next `naaroute restore` (naad on focus loss / exit, naasup after naad died). */
+ * undone by the next `naaroute restore` (naad on focus loss / exit, the platform supervisor's on_death hook after naad died). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,7 +30,7 @@
 #include <sys/procfs.h>
 
 #ifndef NAA_DIR
-#define NAA_DIR "/mnt/hbuser/naa"
+#define NAA_DIR "/mnt/hbuser/cicapps/apps/naa"
 #endif
 #define STATE "/dev/shmem/naaroute.state"
 #define VC_DEV "/dev/videoctrl"

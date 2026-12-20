@@ -1,0 +1,103 @@
+<?xml version='1.0' encoding='utf-8'?>
+<pluginApps>
+  <pluginApp applicationType="Multimedia" applicationWeight="0" text="Apps">
+    <actions>
+      <hmiAction id="3" target="10" />
+      <hmiAction id="4" target="30" />
+      <hmiAction id="203" target="210" />
+      <raAction id="151" />
+      <raAction id="152" />
+      <raAction id="153" />
+      <raAction id="181" />
+      <raAction id="191" />
+      <raAction id="211" />
+      <raAction id="221" />
+      <raAction id="222" />
+      <raAction id="223" />
+      <raAction id="224" />
+      <raAction id="225" />
+      <raAction id="226" />
+      <raAction id="227" />
+      <raAction id="228" />
+      <raAction id="261" />
+      <raAction id="262" />
+      <raAction id="263" />
+      <raAction id="264" />
+      <raAction id="265" />
+      <raAction id="266" />
+      <raAction id="267" />
+      <raAction id="268" />
+    </actions>
+    <models>
+      <raDataModel id="171" />
+      <raDataModel id="172" />
+      <raDataModel id="173" />
+      <raDataModel id="182" />
+      <raDataModel id="183" />
+      <raDataModel id="192" />
+      <raDataModel id="193" />
+      <raDataModel id="231" />
+      <raDataModel id="232" />
+      <raDataModel id="233" />
+      <raDataModel id="234" />
+      <raDataModel id="235" />
+      <raDataModel id="236" />
+      <raDataModel id="237" />
+      <raDataModel id="238" />
+      <raDataModel id="239" />
+      <raDataModel id="271" />
+      <raDataModel id="272" />
+      <raDataModel id="273" />
+      <raDataModel id="274" />
+      <raDataModel id="275" />
+      <raDataModel id="276" />
+      <raDataModel id="277" />
+      <raDataModel id="278" />
+      <raDataModel id="279" />
+    </models>
+    <hmiStates>
+      <hmiState id="10" text="Apps">
+        <components>
+          <button id="11" action="181" text="" model="183" />
+          <label id="13" text="Status: " model="182" />
+          <button id="41" action="151" text="" model="171" />
+          <button id="42" action="152" text="" model="172" />
+          <button id="43" action="153" text="" model="173" />
+          <button id="21" action="221" text="" model="231" />
+          <button id="22" action="222" text="" model="232" />
+          <button id="23" action="223" text="" model="233" />
+          <button id="24" action="224" text="" model="234" />
+          <button id="25" action="225" text="" model="235" />
+          <button id="26" action="226" text="" model="236" />
+          <button id="27" action="227" text="" model="237" />
+          <button id="28" action="228" text="" model="238" />
+          <label id="29" text="" model="239" />
+        </components>
+      </hmiState>
+      <hmiState id="30" text="Apps">
+        <components>
+          <button id="51" action="191" text="" model="193" />
+          <label id="53" text="Status: " model="192" />
+          <button id="61" action="261" text="" model="271" />
+          <button id="62" action="262" text="" model="272" />
+          <button id="63" action="263" text="" model="273" />
+          <button id="64" action="264" text="" model="274" />
+          <button id="65" action="265" text="" model="275" />
+          <button id="66" action="266" text="" model="276" />
+          <button id="67" action="267" text="" model="277" />
+          <button id="68" action="268" text="" model="278" />
+          <label id="69" text="" model="279" />
+        </components>
+      </hmiState>
+      <terminalUI id="210" action="211" text="App">
+        <properties><property id="26" value="2,0,8" /></properties>
+        <components />
+      </terminalUI>
+    </hmiStates>
+    <events>
+      <actionEvent id="202" action="203" />
+      <actionEvent id="206" action="3" />
+      <actionEvent id="207" action="4" />
+    </events>
+  </pluginApp>
+</pluginApps>

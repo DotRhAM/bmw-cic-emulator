@@ -23,7 +23,6 @@ app.add_typer(snap_app, name='snapshot')
 
 class AppName(str, Enum):
     naa = 'naa'
-    aa = 'aa'
     mirror = 'mirror'
 
 
@@ -42,7 +41,6 @@ class ImageName(str, Enum):
     all = 'all'
     unit = 'unit'
     naa = 'naa'
-    aa = 'aa'
     mirror = 'mirror'
     plain = 'plain'
 
@@ -52,7 +50,7 @@ def run(
     unit: Annotated[str, typer.Argument(help='unit to start (created when new)')] = 'car',
     profile: Annotated[str, typer.Option(help='profile of a new unit')] = paths.DEFAULT_PROFILE,
     headless: Annotated[bool, typer.Option('--headless', help='no window (drive it with `cic ctl`)')] = False,
-    app_: Annotated[Optional[AppName], typer.Option('--app', help='boot with this feature: naa, aa or mirror')] = None,
+    app_: Annotated[Optional[AppName], typer.Option('--app', help='boot with this feature: naa (the app platform + native AA) or mirror')] = None,
     naa_conf: Annotated[Optional[str], typer.Option(help='naa.conf lines to apply (with --app naa)')] = None,
     mirror: Annotated[str, typer.Option(help='recorded source(s) or "car" (with --app mirror)')] = '',
     fresh: Annotated[bool, typer.Option('--fresh', help='wipe the unit first (factory state)')] = False,
@@ -112,9 +110,9 @@ def sh(ctx: typer.Context, command: Annotated[list[str], typer.Argument(help='sh
 
 
 @ctl_app.command()
-def logs(ctx: typer.Context, which: Annotated[str, typer.Argument(help='console, mtp or naa')] = 'console',
+def logs(ctx: typer.Context, which: Annotated[str, typer.Argument(help='console, mtp, naa or apps (the platform supervisor)')] = 'console',
          n: Annotated[int, typer.Option('-n', help='last N lines')] = 40):
-    """Show the console, fake-mtp or native-AA log."""
+    """Show the console, fake-mtp, native-AA or platform supervisor log."""
     _ctl(ctx, 'logs %s %d' % (which, n))
 
 
@@ -247,7 +245,7 @@ def mirror(ctx: typer.Context):
 def test(
     names: Annotated[Optional[list[str]], typer.Argument(help='tests to run (default: all that need no phone)')] = None,
     jobs: Annotated[int, typer.Option(help='tests at once')] = 4,
-    phone: Annotated[bool, typer.Option('--phone', help='include the tests that need the phone (naa, aa, aa-cpu)')] = False,
+    phone: Annotated[bool, typer.Option('--phone', help='include the tests that need the phone (naa)')] = False,
     keep: Annotated[bool, typer.Option('--keep', help='keep the units of the tests')] = False,
     mode: Annotated[Optional[str], typer.Option(help='watchdog test mode: kill, suspend or idle')] = None,
 ):

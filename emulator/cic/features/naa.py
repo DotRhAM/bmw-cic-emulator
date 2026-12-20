@@ -1,7 +1,8 @@
 """Native Android Auto: the settings file (naa.conf) staged into the guest before boot, and the logs pulled out afterwards.
 
 `cic run --app naa --naa-conf FILE` types the active lines of FILE into /dev/shmem/naa.conf.host before /etc/cic.sh runs; the guest
-script writes /mnt/hbuser/naa/naa.conf as the image's commented default plus those lines (the last value of a key wins).  Only active
+script writes the app's naa.conf (/mnt/hbuser/cicapps/apps/naa) as the image's commented default plus those lines (the last value of a
+key wins).  Only active
 lines are typed (comments stripped): the serial console types about 80 characters a second."""
 import os
 import re
@@ -10,6 +11,7 @@ import paths
 
 DEFAULT = os.path.join(paths.CAR_NAA, 'naa.conf')
 HOST_FILE = '/dev/shmem/naa.conf.host'
+APP_DIR = '/mnt/hbuser/cicapps/apps/naa'                       # the app's directory on the unit (platform layout)
 SCREENS = ('normal', 'centred', 'left', 'right', 'stretched', 'full', 'native')
 
 
@@ -25,7 +27,7 @@ def active_lines(path: str) -> list[str]:
 
 
 def lines_for(conf: str | None, extra: list[str] | None = None) -> list[str] | None:
-    """the lines to stage for this run (None: stage nothing, the unit keeps its own naa.conf or gets the default)"""
+    """the lines to stage for this run (None: stage nothing, the app keeps the image's default naa.conf)"""
     if not conf and not extra:
         return None
     return (active_lines(conf) if conf else []) + list(extra or [])
@@ -55,11 +57,11 @@ def stage_cmds(lines: list[str], label: str) -> list[str]:
 
 
 def pull_logs(guest, dest: str, secs: int = 300) -> list[str]:
-    """copy /mnt/hbuser/naa/logs/* from the running guest to dest (over the serial console); returns the host paths"""
-    names = [n for n in guest.gsh('/bin/ls /mnt/hbuser/naa/logs 2>/dev/null', 60).split() if re.match(r'^[\w.-]+\.log$', n)]
+    """copy the app's logs/* from the running guest to dest (over the serial console); returns the host paths"""
+    names = [n for n in guest.gsh('/bin/ls %s/logs 2>/dev/null' % APP_DIR, 60).split() if re.match(r'^[\w.-]+\.log$', n)]
     got = []
     for n in names:
-        text = guest.gsh('/bin/cat /mnt/hbuser/naa/logs/%s' % n, secs)
+        text = guest.gsh('/bin/cat %s/logs/%s' % (APP_DIR, n), secs)
         os.makedirs(dest, exist_ok=True)
         p = os.path.join(dest, n)
         body = [l for l in text.replace('\r\n', '\n').replace('\r', '\n').split('\n') if 'echo GSH' not in l]   # the wrapped command echo

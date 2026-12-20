@@ -9,14 +9,14 @@ NETSTAT=/usr/bin/netstat; [ -x $NETSTAT ] || NETSTAT=/mnt/EFS_RO/opt/bin/netstat
 
 # ---- fixed locations (never derived from input) ----
 STAGE=/mnt/hbuser/cicapps-stage          # what stage.py uploaded over FTP (HDD)
-APPS=/mnt/hbuser/cicapps                 # supervisor, boot.sh, config, logs, entropy pools, apps (HDD)
+APPS=/mnt/hbuser/cicapps                 # the platform on the HDD: supervisor, boot.sh, app.sh, config, logs, entropy pools, apps/
 SSHD_DIR=/mnt/hbuser/openssh             # the car-proven sshd layout (compiled-in prefix; car/tools/SSH-HANDOFF.md)
 BACKUPS=/mnt/hbuser/cicapps-backup       # Plugins tree backups (HDD)
 EFS=/mnt/EFS_RO
 PLUGINS=/mnt/EFS_RO/Hmi/data/ro/Plugins
-PDIR=NAP                                 # 3 characters: only 3-character plugin directories were seen to load (native-app-architecture.md 1.1)
-TARGET=/mnt/EFS_RO/Hmi/data/ro/Plugins/NAP
-PLUGIN_FILES="AppShim.manifest AppShim.xml AppShim.so"
+PDIR=APP                                 # 3 characters: only 3-character plugin directories were seen to load (native-app-architecture.md 1.1)
+TARGET=/mnt/EFS_RO/Hmi/data/ro/Plugins/APP   # the platform shim (car/platform): the only plugin, for every app
+PLUGIN_FILES="CicApps.manifest CicApps.xml CicApps.so"
 PROBE=$STAGE/bin/cicprobe; [ -x $PROBE ] || PROBE=$APPS/bin/cicprobe
 
 DRY=0; YES=0; LOG=/dev/null

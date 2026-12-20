@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""stage.py -- Mac side of the cicapps installer (car/installer/README.md).  Builds the stage directory and uploads it over FTP
+"""stage.py -- Mac side of the app platform's installer (car/installer/README.md, car/platform/README.md).  Builds the base stage
+directory (the platform: shim plugin, supervisor, app.sh, sshd) and uploads it over FTP
 exactly the car-verified way (car/tools/SSH-HANDOFF.md): active mode, MKD per level, STOR to final paths, SITE CHMOD, size check by
 LIST.  Credentials are parsed from an env file at run time (CIC_USER / CIC_PASS) and never printed.  The unit runs nothing
 until the user types  ksh /mnt/hbuser/cicapps-stage/install.sh  in a telnet/ssh shell.
@@ -7,6 +8,10 @@ until the user types  ksh /mnt/hbuser/cicapps-stage/install.sh  in a telnet/ssh 
   stage.py upload  --pubkey ~/.ssh/id_ed25519.pub [--host-key KEYFILE | --gen-host-key DIR] [--pools 200 --pool-size 65536]
   stage.py refill  --pools 100           new one-use entropy pools straight into /mnt/hbuser/cicapps/entropy (FTP, *.tmp + rename)
   stage.py build   ...                   only build the local stage directory (no network)
+  stage.py install-app NAME              one app (car/apps/NAME/files.txt) over ssh: tar stream into the stage, then app.sh install
+  stage.py uninstall-app NAME            app.sh uninstall NAME over ssh
+The app commands need the platform installed (sshd up).  They write only /mnt/hbuser (PERSISTENT): no flash, no mount, no reboot;
+every remote command passes car/tools/connect.py's guard first.
 
 Target: CIC_TARGET (car/tools/cictarget.py): unset/car = the car (169.254.199.99:21, car/tools/cic.env, PORT advertises the Mac's own
 address); CIC_TARGET=emu[:NAME] = a running emulated unit (cic run) through its forwarded FTP port, emulator-only credentials.
@@ -21,9 +26,12 @@ while not os.path.isfile(os.path.join(_d, 'emulator', 'paths.py')):
 sys.path.insert(0, os.path.join(_d, 'emulator')); import paths
 ROOT = paths.ROOT
 sys.path.insert(0, paths.CAR_TOOLS); import cictarget
+sys.path.insert(0, paths.CAR_PLATFORM); import apppkg
 STAGE = '/mnt/hbuser/cicapps-stage'
 SSHD_BINS = ['sbin/sshd', 'libexec/sshd-session', 'libexec/sshd-auth', 'bin/entropy-pool']
-EXEC = {'bin/cicprobe', 'cicapps/bin/cicsup', 'cicapps/bin/appd', 'plugin/AppShim.so'} | {'openssh/' + b for b in SSHD_BINS}
+EXEC = {'bin/cicprobe', 'cicapps/bin/cicsup', 'plugin/CicApps.so'} | {'openssh/' + b for b in SSHD_BINS}
+PLATFORM = paths.CAR_PLATFORM
+APPS = '/mnt/hbuser/cicapps'; APP_STAGE = STAGE + '/apps'
 
 def env_creds(path):
     if path is None: c = cictarget.config(); return c['CIC_USER'], c['CIC_PASS']
@@ -59,16 +67,15 @@ def build(a):
     d = a.out or tempfile.mkdtemp(prefix='cicapps-stage-', dir=os.path.join(paths.RUNS, 'installer'))
     if os.path.exists(d): shutil.rmtree(d)
     os.makedirs(d); os.chmod(d, 0o700)
-    P, B = os.path.join(HERE, 'payload'), os.path.join(HERE, 'build')
+    P, B = os.path.join(HERE, 'payload'), os.path.join(PLATFORM, 'build')
     def put(src, rel, mode=0o644):
         dst = os.path.join(d, rel); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copyfile(src, dst); os.chmod(dst, mode)
     for s in ('install.sh', 'uninstall.sh', 'verify.sh', 'lib.sh'): put(os.path.join(P, s), s)
     put(os.path.join(B, 'cicprobe'), 'bin/cicprobe', 0o755)
-    for s in ('AppShim.manifest', 'AppShim.xml'): put(os.path.join(P, 'plugin', s), 'plugin/' + s)
-    put(os.path.join(B, a.shim), 'plugin/AppShim.so', 0o755)
-    put(os.path.join(P, 'cicapps/boot.sh'), 'cicapps/boot.sh'); put(os.path.join(P, 'cicapps/etc/cicsup.conf'), 'cicapps/etc/cicsup.conf')
-    put(os.path.join(B, 'cicsup'), 'cicapps/bin/cicsup', 0o755); put(os.path.join(B, 'appd'), 'cicapps/bin/appd', 0o755)
-    if a.with_napp: put(os.path.join(B, 'napp'), 'cicapps/apps/napp', 0o755)
+    for s in ('CicApps.manifest', 'CicApps.xml'): put(os.path.join(PLATFORM, s), 'plugin/' + s)
+    put(os.path.join(B, a.shim), 'plugin/CicApps.so', 0o755)
+    put(os.path.join(PLATFORM, 'boot.sh'), 'cicapps/boot.sh'); put(os.path.join(PLATFORM, 'cicsup.conf'), 'cicapps/etc/cicsup.conf')
+    put(os.path.join(B, 'cicsup'), 'cicapps/bin/cicsup', 0o755); put(os.path.join(PLATFORM, 'app.sh'), 'cicapps/bin/app.sh')
     if a.sshd_bundle:
         for b in SSHD_BINS: put(os.path.join(a.sshd_bundle, b), 'openssh/' + b, 0o755)
         put(os.path.join(a.sshd_bundle, 'etc/sshd_config'), 'openssh/etc/sshd_config', 0o600)
@@ -183,9 +190,51 @@ def refill(a):
     finally: f.quit()
     return 0
 
+# ---------------------------------------------------------------- apps over ssh (PERSISTENT: /mnt/hbuser only)
+def ssh_run(tc, cmd, data=None, timeout=900):
+    """one remote command over ssh after connect.guard() allowed it (allow_write: /mnt/hbuser writes are PERSISTENT, CLAUDE.md 2)"""
+    import connect
+    ok, why = connect.guard(cmd, allow_write=True)
+    if not ok: raise SystemExit('guard refused the remote command:\n%s' % why)
+    key = tc.get('CIC_SSH_KEY') or connect.DEFAULT_SSH_KEY; kh = tc.get('CIC_KNOWN_HOSTS')
+    pin = ['-o', 'UserKnownHostsFile=' + kh, '-o', 'StrictHostKeyChecking=yes'] if kh and os.path.isfile(kh) else connect.SSH_OPTS
+    argv = ['ssh', '-p', str(tc['CIC_SSH_PORT']), '-i', os.path.expanduser(key), '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
+            '-o', 'ConnectTimeout=60', *pin, '%s@%s' % (tc.get('CIC_SSH_USER') or 'root', tc['CIC_HOST']), cmd]
+    for n in range(1, 4):        # TCG under load: sshd's first key exchange can time out once
+        r = subprocess.run(argv, input=data, capture_output=True, timeout=timeout)
+        if r.returncode != 255 or b'timed out' not in r.stderr: break
+        print('ssh attempt %d timed out' % n); time.sleep(10)
+    out = (r.stdout + r.stderr).decode('latin1')
+    sys.stdout.write(out); sys.stdout.flush()
+    return r.returncode, out
+
+def app_target(tc):
+    """files.txt column: the car, or an emulated unit (UNIT column: emulator stand-ins where the car's own parts cannot run there)"""
+    return 'unit' if tc.get('CIC_TARGET', 'car').startswith('emu') else 'car'
+
+def install_app(a, tc):
+    name = a.name; tgt = app_target(tc)
+    data = apppkg.tar_stream(name, tgt)
+    print('app %s: %d files (%s), %d B tar -> %s/%s, then app.sh install' % (name, len(apppkg.files(name, tgt)), tgt, len(data), APP_STAGE, name))
+    up = APP_STAGE + '/' + name
+    rc, _ = ssh_run(tc, '/bin/mkdir -p %s' % APP_STAGE)
+    if rc: return rc
+    ssh_run(tc, '[ -d %s ] && /usr/bin/rm -r %s </dev/null; /bin/echo clean' % (up, up))
+    rc, _ = ssh_run(tc, 'cd %s && /mnt/EFS_RO/opt/bin/tar -xf -' % APP_STAGE, data)
+    if rc: print('upload failed (rc %d)' % rc); return rc
+    rc, out = ssh_run(tc, 'ksh %s/bin/app.sh install %s %s%s' % (APPS, name, up, ' --dry-run' if a.dry_run else ''))
+    ssh_run(tc, '/usr/bin/rm -r %s </dev/null; /bin/echo upload removed' % up)
+    return 1 if rc or 'ABORT' in out else 0
+
+def uninstall_app(a, tc):
+    rc, out = ssh_run(tc, 'ksh %s/bin/app.sh uninstall %s%s' % (APPS, a.name, ' --dry-run' if a.dry_run else ''))
+    return 1 if rc or 'ABORT' in out else 0
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['build', 'upload', 'refill'])
+    ap.add_argument('cmd', choices=['build', 'upload', 'refill', 'install-app', 'uninstall-app'])
+    ap.add_argument('name', nargs='?', default='', help='install-app / uninstall-app: the app (car/apps/NAME)')
+    ap.add_argument('--dry-run', action='store_true', help='install-app / uninstall-app: app.sh --dry-run (upload still happens)')
     tc = cictarget.config()
     ap.add_argument('--host', default=tc['CIC_HOST']); ap.add_argument('--ftp-port', type=int, default=int(tc['CIC_FTP_PORT']))
     ap.add_argument('--advertise', default=tc.get('CIC_FTP_ADVERTISE'), help='address sent in PORT (default: the target\'s; car: the Mac\'s own)')
@@ -196,10 +245,15 @@ def main():
                     '(binaries + config only; omit when the unit already has /mnt/hbuser/openssh)')
     ap.add_argument('--pools', type=int, default=200); ap.add_argument('--pool-size', type=int, default=65536)
     ap.add_argument('--p1-ref', default=os.path.join(ROOT, 'analysis/hmimain/HmiMain.elf'))
-    ap.add_argument('--shim', default='AppShim.so', help='build/ file shipped as plugin/AppShim.so (fault injection: AppShimCrash.so, emulator only)')
-    ap.add_argument('--with-napp', action='store_true', help='also stage the test app (emu/app napp) as cicapps/apps/napp')
+    ap.add_argument('--shim', default='CicApps.so', choices=['CicApps.so', 'CicAppsCrash.so', 'CicAppsCrashHook.so'],
+                    help='car/platform/build file shipped as plugin/CicApps.so (fault injection builds: emulator only)')
     a = ap.parse_args()
     print(cictarget.describe(tc))
+    if a.cmd in ('install-app', 'uninstall-app'):
+        if not apppkg.NAME_RE.match(a.name or "") or not os.path.isdir(os.path.join(paths.CAR_APPS, a.name)): raise SystemExit('app name: 1-15 characters a-z 0-9 _ - (an app of car/apps)')
+        if a.shim != 'CicApps.so' and not tc.get('CIC_TARGET', 'car').startswith('emu'): raise SystemExit('--shim: emulator only')
+        sys.exit((install_app if a.cmd == 'install-app' else uninstall_app)(a, tc))
+    if a.shim != 'CicApps.so' and not tc.get('CIC_TARGET', 'car').startswith('emu'): raise SystemExit('--shim %s: fault injection, emulator only' % a.shim)
     if a.pool_size < 256 or a.pool_size > 16 * 1024 * 1024: raise SystemExit('--pool-size: 256 B .. 16 MiB (entropy-pool limits)')
     sys.exit({'build': lambda: (build(a), 0)[1], 'upload': lambda: upload(a), 'refill': lambda: refill(a)}[a.cmd]())
 

@@ -15,11 +15,10 @@ from .guest import Guest, Spec
 from .keys import QemuKeySource
 from .qemu import free_ports
 
-IMAGES = {None: 'cic.ifs', 'naa': 'cic-naa.ifs', 'aa': 'cic-aa.ifs', 'mirror': 'cic-mirror.ifs'}
-BUILD_HINT = {None: 'unit', 'naa': 'naa', 'aa': 'aa', 'mirror': 'mirror'}
+IMAGES = {None: 'cic.ifs', 'naa': 'cic-naa.ifs', 'mirror': 'cic-mirror.ifs'}
+BUILD_HINT = {None: 'unit', 'naa': 'naa', 'mirror': 'mirror'}
 APP_HELP = {
-    'naa': 'Native Android Auto: CD/Multimedia (Enter), Left, rotate to "Android Auto", Enter, Enter on Open; MENU (key 1) leaves it, BACK held 1 s too.',
-    'aa': 'Android Auto: CD/Multimedia (Enter), Left, rotate to "Android Auto", Enter, Enter on Connect; the picture appears in this window (MENU = key 1 leaves it).',
+    'naa': 'Native Android Auto (an app of the platform): CD/Multimedia (Enter), Left, rotate to "Android Auto", Enter, Enter on Open; MENU (key 1) leaves it, BACK held 1 s too.',
 }
 
 
@@ -171,7 +170,7 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
         else:
             console_port = free_ports(1)[0]
             print('[cic] image %s has no unit stack (flash, HDD, network): no network, no persistent disks' % os.path.basename(ifs), flush=True)
-        if app in ('naa', 'aa'):
+        if app == 'naa':
             aa = aa_feature.AaHost(out, cfg.aa.phone_port)
             spec.qextra += aa.qemu_args()
         if app == 'naa':

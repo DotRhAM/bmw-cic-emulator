@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""car/apps/naa/routequal.py -- picture quality of the route settings through the car-chain model (emu/aa/carvideo.py = QEMU 0026/0032),
+"""car/apps/naa/routequal.py -- picture quality of the route settings through the car-chain model (emulator/aahost/carvideo.py = QEMU 0026/0032),
 for car/apps/naa/notes/route-module.md section 3.  No phone, no QEMU: a frame of a test stream (default: the recorded testsrc2 stream
 emu/run/aa-video-aa-vfeed1.h264, 800x480 synthetic, no user content) is decoded with ffmpeg and sent through the model for each
 screen layout x deinterlace mode.  Reference = each panel pixel sampled in the progressive source at the capture's own horizontal steps but at its exact
@@ -14,7 +14,7 @@ _d = HERE
 while not os.path.isfile(os.path.join(_d, 'emulator', 'paths.py')):
     _d = os.path.dirname(_d)
 sys.path.insert(0, os.path.join(_d, 'emulator')); import paths
-sys.path.insert(0, paths.EMU_AA)
+sys.path.insert(0, paths.AA_HOST)
 import carvideo as cv
 FF = '/opt/homebrew/bin/ffmpeg'
 LAYOUTS = {'normal (720x360 -> 960x480, default)': (0, 0, 720, 360, 256, 0, 960, 480),

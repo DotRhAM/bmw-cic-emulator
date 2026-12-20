@@ -3,10 +3,11 @@
 #   ksh /mnt/hbuser/cicapps-stage/uninstall.sh [--dry-run] [-y] [--keep-hdd] [--remove-sshd]
 # WHAT THIS DOES TO THE UNIT (CLAUDE.md section 2):
 #   PERSISTENT   creates /mnt/hbuser/cicapps/DISABLE first (the running supervisor stops sshd/entropy-pool/apps and exits
-#                within ~1 s; it does nothing at later boots), then removes /mnt/hbuser/cicapps (unless --keep-hdd).
+#                within ~1 s, running each app's restore hooks; it does nothing at later boots), then removes /mnt/hbuser/cicapps with
+#                every installed app (unless --keep-hdd).
 #                /mnt/hbuser/openssh is KEPT (it predates the installer: the manual SSH of car/tools/SSH-HANDOFF.md) unless --remove-sshd.
 #                The Plugins backups in /mnt/hbuser/cicapps-backup are kept.
-#   PERSISTENT+  (G2 procedure) removes ONLY /mnt/EFS_RO/Hmi/data/ro/Plugins/NAP: its 3 named files, then the empty directory, inside
+#   PERSISTENT+  (G2 procedure) removes ONLY /mnt/EFS_RO/Hmi/data/ro/Plugins/APP: its 3 named files, then the empty directory, inside
 #                sync; mount -uw /mnt/EFS_RO; rm x3; rm -r <that dir>; sync; mount -ur /mnt/EFS_RO.
 #                Refuses if the directory holds any file other than the 3 it installed.
 #   NOT TOUCHED  every other EFS_RO file, /dev/fs0*, /mnt/HBpersistence, starter/inetd config, any system process; no reboot.
@@ -52,6 +53,7 @@ fi
 # ---- 3. HDD ----
 if [ $KEEP_HDD = 0 ] && [ -d $APPS ]; then act "remove the supervisor tree (HDD)" $RM -r $APPS || die "rm $APPS"; fi
 if [ $RM_SSHD = 1 ] && [ -d $SSHD_DIR ]; then act "remove sshd (HDD, --remove-sshd)" $RM -r $SSHD_DIR || die "rm $SSHD_DIR"; fi
+act "sync (the HDD removal is on the disk before the user's reboot)" $SYNC
 say "== uninstall done in $(( $(ms) - T0 )) ms.  The USER reboots; sshd/apps of this boot are already stopped."
 if [ $G2_NEEDED = 1 ] && [ $DRY = 0 ]; then
 cat <<EOF | while read l; do say "$l"; done
@@ -62,7 +64,7 @@ cat <<EOF | while read l; do say "$l"; done
 - Action:      ksh $STAGE/uninstall.sh  (log: $LOG)
 - Backup:      Plugins tree backups kept in $BACKUPS
 - Rollback:    ksh $STAGE/install.sh (re-install)
-- Verified:    after the reboot: HMI up, no NAP in the plugin scan, no cicsup/sshd process
+- Verified:    after the reboot: HMI up, no APP in the plugin scan, no cicsup/sshd process
 EOF
 fi
 exit 0

@@ -4,7 +4,7 @@
 
 **Status:** binding, not advisory. If a task appears to require breaking a rule here, **stop and escalate** — do not interpret your way past it.
 
-**Revised 2026-12-18:** two prohibitions (H2, and suspending HmiMain) are now **gated** rather than absolute, on the evidence in `docs/BOOT-CHAIN.md` and `docs/CICROOT-LIVE.md`. The gates and their prerequisites are in §1a. Everything else in this file is unchanged.
+**Revised 2026-12-18:** two prohibitions (H2, and suspending HmiMain) are now **gated** rather than absolute, on the evidence in `docs/research/BOOT-CHAIN.md` and `docs/research/CICROOT-LIVE.md`. The gates and their prerequisites are in §1a. Everything else in this file is unchanged.
 
 **Revised 2026-12-18 (later), at the user's instruction:** §6 item 3 now allows the AA head-unit cert/key to be copied by path into emulator images (never read out or shared).
 
@@ -45,19 +45,19 @@ These are hard stops. No agent performs them without the user explicitly instruc
 
 A gate is **not** standing permission. Every use needs: the user present, an explicit go-ahead **for that action in that session**, and a written test plan (commands, expected result, abort condition, recovery) stated before the first command. Halt triggers (§5) still stop the agent until that go-ahead is given.
 
-### Prerequisites (each logged in `docs/LEDGER.md` as PROVEN-HW before it counts)
+### Prerequisites (each logged in `docs/research/LEDGER.md` as PROVEN-HW before it counts)
 
 | # | Prerequisite | How it is met | Status |
 |---|---|---|---|
-| **P1** | Running HmiMain is the image we analysed | read-only compare of a live `/proc/<pid>/as` region against the `fs0p2` carve (`p_mem`), as done for ESA in `docs/CICROOT-LIVE.md` | open |
+| **P1** | Running HmiMain is the image we analysed | read-only compare of a live `/proc/<pid>/as` region against the `fs0p2` carve (`p_mem`), as done for ESA in `docs/research/CICROOT-LIVE.md` | open |
 | **P2** | Serial console works on this unit | a lead on the console port (`devc-sersci`, 57600 8N1, `/dev/ser1`, `/bin/login` from the boot `.script`), a login prompt seen and a root shell obtained | open |
 | **P3** | One HMI failure has been observed and the unit recovered | the G1 test below, with `sloginfo` captured before and after | open |
 
 ### G1 — suspend HmiMain
 
-- **Allowed:** `slay -h HmiMain`, then `slay -u HmiMain` or letting the unit reset. **No prerequisite.** Send it through `probes/connect.py --gate G1`, which lets exactly these two commands past the guard and nothing else.
+- **Allowed:** `slay -h HmiMain`, then `slay -u HmiMain` or letting the unit reset. **No prerequisite.** Send it through `car/tools/connect.py --gate G1`, which lets exactly these two commands past the guard and nothing else.
 - **Never with it:** creating `NO_HMI_WATCHDOG` (H3 stands).
-- **Expected:** the watchdog requests a component reset; escalation to a system reset is inferred (`docs/BOOT-CHAIN.md` §4). That is a reboot, not a flash write.
+- **Expected:** the watchdog requests a component reset; escalation to a system reset is inferred (`docs/research/BOOT-CHAIN.md` §4). That is a reboot, not a flash write.
 - **Still halt-and-ask, not gated:** a plain `slay HmiMain` (terminate). The starter will not restart it (`IGNORE_ALL`) and the outcome is untested.
 
 ### G2 — install a plugin directory in EFS_RO
@@ -86,7 +86,7 @@ Every command touching the unit is classified first. State the class in the same
 
 If unsure which class applies, treat it as the more dangerous one and ask.
 
-**`slay HmiMain` is not EPHEMERAL.** `starter.cfg` gives HmiMain `OnTerminate=IGNORE_ALL`, so the starter does **not** restart it. What happens next is untested; the likely outcome is a system reset (inferred, `docs/BOOT-CHAIN.md` §4). Suspending HmiMain is gate G1 (§1a); killing it stays halt-and-ask.
+**`slay HmiMain` is not EPHEMERAL.** `starter.cfg` gives HmiMain `OnTerminate=IGNORE_ALL`, so the starter does **not** restart it. What happens next is untested; the likely outcome is a system reset (inferred, `docs/research/BOOT-CHAIN.md` §4). Suspending HmiMain is gate G1 (§1a); killing it stays halt-and-ask.
 
 ---
 
@@ -138,7 +138,7 @@ Every subagent spawned on this project receives, in its prompt:
 
 1. **READ-ONLY** on `private/dumps/`. Never modify, move, `chmod`, or write inside it.
 2. **Analysis only** — subagents do **not** perform actions on the car. Car actions are the parent's, done with the user present.
-3. **Forbidden paths:** any `certs/*.CRT` or `*.KEY` in cloned repos (an AA head-unit cert *and private key* ship in `bmw-cic-androidauto`). Reference paths, never contents. **Exception (user decision 2026-12-18):** the AA head-unit cert/key from that repo may be **copied by path** into emulator images and build dirs under `emu/` for AA work in the emulator. Never print, cat, hexdump, summarise or quote their contents; never put them in `docs/`, notes, logs or commits; never send them off the Mac.
+3. **Forbidden paths:** any `certs/*.CRT` or `*.KEY` in cloned repos (an AA head-unit cert *and private key* ship in `bmw-cic-androidauto`). Reference paths, never contents. **Exception (user decision 2026-12-18):** the AA head-unit cert/key from that repo may be **copied by path** into emulator images and build dirs under `emulator/` and `var/` for AA work in the emulator. Never print, cat, hexdump, summarise or quote their contents; never put them in `docs/`, notes, logs or commits; never send them off the Mac.
 4. **No secrets in output:** see §7.
 5. Scratch only in `$TMPDIR/opencode/`.
 6. Deadline discipline: write long findings to disk, return a short summary.

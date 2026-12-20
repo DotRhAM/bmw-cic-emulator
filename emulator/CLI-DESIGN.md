@@ -21,7 +21,7 @@ This is the design of the `cic` tool that replaced `cic-play.py`, `cic-ctl.py`, 
 | `keys.py` | key names and timing (from keybridge.py) |
 | `control.py` | control socket server (inside `cic run`) and client (`cic ctl`) |
 | `screen.py` | screenshot helpers: ppm reading, diffs, `sel_row`, settle/quiet waits, slider finding |
-| `features/` | `watchdog.py`, `aa.py` (phone relay + video sink), `naa.py` (naa.conf staging, logs), `mirror.py` (bridge hookup) |
+| `features/` | `watchdog.py`, `aa.py` (phone relay + video sink), `naa.py` (naa.conf staging, logs), `mirror.py` (bridge hookup), `mirror_bridge.py` (the bridge itself; `cic mirror` runs it standalone) |
 | `guard.py` | the guard report (from unit/guard.py) |
 | `tests/` | acceptance tests, one module each; see below |
 | `suite.py` | runs tests: boot tests first, then the rest in parallel |
@@ -72,7 +72,7 @@ Every test drives the emulator through the same public interfaces a user has: th
 | `mirror` | `--test mirror` | no |
 | `naa-route`, `naa-conf`, `naa-ui` | `--test naaroute/naaconf/naaui` | no |
 | `naa`, `aa`, `aa-cpu` | `--test naa/aa/aacpu` | yes |
-| `installer` | `emu/installer/rehearse.py full` (stays in emu/installer until phase 5; `cic test installer` calls it) | no |
+| `installer` | `car/installer/rehearse.py full` (stays in car/installer until phase 5; `cic test installer` calls it) | no |
 | `guard` | `emu/unit/negtest.py` | no |
 
 ## Code style for the rewrite
@@ -89,4 +89,4 @@ Every test drives the emulator through the same public interfaces a user has: th
 - Units of tests are named `<test>-<n>-<pid>`; the settings test uses a persistent unit (created `--fresh`, restarted once, deleted) because its subject is the restart.
 - Tests: `boot`, `boot-installer` (network delay 20: the configuration of `installer` and `guard`) and `boot-naa` are the three definitive boot tests. `input` (formerly m5-run) now runs on the default unit image through `ctl inj`, so the `plain` image is no longer used by any test. `watchdog` has `kill` (default), `suspend` and `idle`; the old `crash` and `late` modes (G2 plugin boot loop on `cic-wdplug.ifs`) are not ported. `guard` calls `emulator/runner/negtest.py`, which stays there with `otftxt.py` and `evidence/`.
 - `--no-hmi-watchdog`, `--aa-auto`, `--reg-extra` were dropped (nothing used them); `--mirror` and `--naa-conf` need `--app mirror|naa`.
-- A snapshot key hashes the package's guest-facing sources and `emu/mirror/mirror.py`: any edit gives a new key, so the next run of each configuration cold boots once.
+- A snapshot key hashes the package's guest-facing sources and `emulator/cic/features/mirror_bridge.py`: any edit gives a new key, so the next run of each configuration cold boots once.

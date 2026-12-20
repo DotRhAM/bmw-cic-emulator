@@ -2,7 +2,7 @@
 # emulator/image/mkimg-naa.sh -> var/images/cic-naa.ifs : the cic image (mk-cic-spec.py) with the profile's coding (REMOTE_HMI=-: plugins
 # allowed), Plugins/NAA (the NAA shim), /usr/bin/naad + /usr/bin/naasup, libcicaa-naa-pipe.so as etc/aa/libcicaa.so (+ the car's
 # libusbdi/libasound it links against), hu.crt/hu.key (the AA repo's head-unit certificate, copied BY PATH, never printed), etc/naa/naa.conf
-# (the default settings, emu/naa/naa.conf), the route module /usr/bin/naaroute + fake dev-videoctrl (emulator/guest/fakes/videoctrl) + vctl
+# (the default settings, car/apps/naa/naa.conf), the route module /usr/bin/naaroute + fake dev-videoctrl (emulator/guest/fakes/videoctrl) + vctl
 # (test tool).  No AAPlugin.  Boot: cic run --app naa (cic.sh with CIC_NAA=1).
 # Prerequisites: emulator/build-all.sh (the guest binaries), firmware/tools/extract_aa_carfs.py (the car's USB/audio libs).
 set -e
@@ -12,7 +12,7 @@ for f in AAHU.CRT AAHU.KEY; do [ -f "$AA_CERT/$f" ] || { echo "missing $AA_CERT/
 [ -f "$EMU_AA/build/libcicaa-naa-pipe.so" ] || { echo "missing emu/aa/build/libcicaa-naa-pipe.so (emu/aa/build.sh)"; exit 2; }
 C=$IMAGE_WORK/coding-cicnaa; mkcoding "$C"
 P=mnt/EFS_RO/Hmi/data/ro/Plugins/NAA
-N=$EMU_NAA; A=$EMU_AA; F=$GUEST_FAKES
+N=$CAR_NAA; A=$EMU_AA; F=$GUEST_FAKES
 X="$P/NaaShim.manifest=$N/NaaShim.manifest,$P/NaaShim.xml=$N/NaaShim.xml,$P/NaaShim.so=$N/build/NaaShim.so"
 X="$X,usr/bin/naad=$N/build/naad,usr/bin/naasup=$N/build/naasup,etc/naa/naa.conf=$N/naa.conf"
 X="$X,usr/bin/naaroute=$N/build/naaroute,usr/bin/dev-videoctrl=$F/videoctrl/build/fake-videoctrl,usr/bin/vctl=$F/videoctrl/build/vctl,usr/bin/naaroute-car=$N/build/naaroute-car"

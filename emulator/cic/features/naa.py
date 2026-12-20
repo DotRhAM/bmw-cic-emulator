@@ -8,7 +8,7 @@ import re
 
 import paths
 
-DEFAULT = os.path.join(paths.EMU_NAA, 'naa.conf')
+DEFAULT = os.path.join(paths.CAR_NAA, 'naa.conf')
 HOST_FILE = '/dev/shmem/naa.conf.host'
 SCREENS = ('normal', 'centred', 'left', 'right', 'stretched', 'full', 'native')
 

@@ -1,10 +1,10 @@
-"""tests/test_mirror.py -- the shadow-mode mirror's car-facing transports are receive-only (emu/mirror/mirror.py, emu/mirror-notes/mirror.md).
+"""tests/test_mirror.py -- the shadow-mode mirror's car-facing transports are receive-only (emulator/cic/features/mirror_bridge.py, car/tools/mirror/notes/mirror.md).
 No car, no emulator: local stand-ins only.   python3 -m unittest tests.test_mirror -v"""
 import ast, importlib.util, os, socket, sys, tempfile, threading, time, unittest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'emulator')); import paths
-_sp = importlib.util.spec_from_file_location('mirror', os.path.join(paths.EMU_MIRROR, 'mirror.py'))
-mirror = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(mirror)
+sys.path.insert(0, paths.EMULATOR)
+from cic.features import mirror_bridge as mirror
 
 class Sink:
     def __init__(s): s.recs = []; s.most = []; s.infos = []
@@ -78,7 +78,7 @@ class TestReceiveOnly(unittest.TestCase):
 
     def test_ast_no_writes_in_car_facing_classes(self):
         """static audit: the car-facing classes call no send/write method and never touch a process stdin except DEVNULL"""
-        tree = ast.parse(open(os.path.join(ROOT, 'emu/mirror/mirror.py')).read())
+        tree = ast.parse(open(mirror.__file__).read())
         for cls in [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name in ('RxSocket', 'TraceTcp', 'CarPipe')]:
             for n in ast.walk(cls):
                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):

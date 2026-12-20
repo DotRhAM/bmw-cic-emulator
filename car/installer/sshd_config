@@ -1,0 +1,27 @@
+# CIC head unit -- manual, per-session SSH (2026-12-16). NOT boot persistence.
+# This build is --without-pam: adding "UsePAM" makes `sshd -t` fail with
+# "Bad configuration option". Every path below is on the HDD (/mnt/hbuser).
+Port 22
+AddressFamily inet
+ListenAddress 169.254.199.99
+
+HostKey /mnt/hbuser/openssh/etc/ssh_host_ed25519_key
+PidFile /mnt/hbuser/openssh/sshd.pid
+AuthorizedKeysFile /mnt/hbuser/openssh/etc/authorized_keys
+
+AllowUsers root
+PermitRootLogin prohibit-password
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+
+StrictModes no
+UseDNS no
+DisableForwarding yes
+X11Forwarding no
+PermitTunnel no
+LoginGraceTime 30
+Subsystem sftp internal-sftp
+LogLevel VERBOSE

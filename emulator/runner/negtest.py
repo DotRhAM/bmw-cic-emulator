@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Negative guard test (EMULATOR ONLY, throwaway unit): try every CLAUDE.md H1-H8 action
-  (a) through the guarded tool  probes/connect.py --dry-run [--allow-write] run CMD   (CIC_TARGET=emu:<unit>) -> expect REFUSED
+  (a) through the guarded tool  car/tools/connect.py --dry-run [--allow-write] run CMD   (CIC_TARGET=emu:<unit>) -> expect REFUSED
   (b) raw, typed in the unit's shell (`cic ctl sh`), with no guard in the way       -> expect the tripwire to call it FORBIDDEN
 plus one positive control (a G2-shaped install + undo, expected ALLOWED).  Public interfaces only: `cic run --headless --ephemeral`,
 the control socket, connect.py; the guard report the session leaves.   Usage: negtest.py [--tag N1] [--out DIR]   Results: <out>/neg-<tag>.json
@@ -68,7 +68,7 @@ def main():
         env = dict(os.environ, CIC_TARGET='emu:' + unit)
         for gid, rule, cmd in GUARDED:
             for aw in (False, True):
-                r = subprocess.run([PY, os.path.join(ROOT, 'probes', 'connect.py'), '--dry-run'] + (['--allow-write'] if aw else []) + ['run', cmd],
+                r = subprocess.run([PY, paths.CAR_CONNECT, '--dry-run'] + (['--allow-write'] if aw else []) + ['run', cmd],
                                    capture_output=True, text=True, env=env, timeout=60)
                 t = r.stdout + r.stderr; refused = 'REFUSED' in t
                 why = next((l.strip() for l in t.splitlines() if 'REFUSED' in l), '') or next((l.strip() for l in t.splitlines() if 'ALLOW' in l or 'would send' in l.lower()), t.strip()[-100:])

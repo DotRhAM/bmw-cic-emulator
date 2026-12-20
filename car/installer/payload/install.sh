@@ -1,0 +1,203 @@
+#!/bin/ksh
+# install.sh -- ONE-TIME installer: handoff shim plugin (G2) + HDD supervisor + sshd at boot.   car/installer/README.md
+#   ksh /mnt/hbuser/cicapps-stage/install.sh [--dry-run] [-y] [--no-g2] [--no-sshd] [--replace-authorized-keys]
+# Run by the USER, as root, from a telnet or ssh shell on the unit, after stage.py uploaded the stage directory over FTP.
+# --dry-run prints every action (the read-only preflight still runs: it changes nothing).  -y pre-answers the two confirmations.
+#
+# WHAT THIS DOES TO THE UNIT, classified per CLAUDE.md section 2 (every line below is in the code, nothing else is done):
+#   READ-ONLY   ls/cmp/cat of files; pidin; netstat; statvfs (cicprobe); cp FROM /dev/eeprom/Coding/Cod_Master/HMI into /tmp
+#               (a device read, CLAUDE.md 2 "cp from a device to a file"); P1: read of three 1 MiB windows of the running
+#               HmiMain's text through /proc/PID/as opened O_RDONLY (cicprobe asfnv, the out/p_mem method), hashed and compared.
+#   EPHEMERAL   /tmp/cicinst-cod-HMI.<pid> (the coding copy in /dev/shmem, deleted right after decoding).
+#   PERSISTENT  /mnt/hbuser/cicapps (supervisor, boot.sh, config, logs, entropy pools, apps), /mnt/hbuser/openssh (only files that
+#               are missing: binaries, sshd_config, host key, authorized_keys; existing ones are kept), /mnt/hbuser/cicapps-backup
+#               (copy of the whole Plugins tree), the install log in /mnt/hbuser/cicapps-stage.
+#   PERSISTENT+ (G2, CLAUDE.md 1a) ONE new directory /mnt/EFS_RO/Hmi/data/ro/Plugins/NAP with 3 new files (AppShim.manifest,
+#               AppShim.xml, AppShim.so), written inside  sync; mount -uw /mnt/EFS_RO; mkdir; cp x3; sync; mount -ur /mnt/EFS_RO.
+#               No existing EFS_RO file is modified, replaced or deleted (the script refuses if NAP exists and differs).
+#               Boot effect: HmiMain loads the shim at every boot; ~20 s after load the shim starts /bin/ksh -> boot.sh -> cicsup
+#               (supervisor) -> entropy-pool + sshd.  This is the boot persistence the proposed gate G2b covers (PROPOSED-GATE.md).
+#   NOT TOUCHED /dev/fs0* (any), /mnt/HBpersistence, /mnt/equalizing, starter.cfg, inetd.conf, any START_* flag, NO_HMI_WATCHDOG,
+#               HmiMain/CicHighEceUsaRoot/procnto (no slay, no kill of a system process), no reboot.
+# The user reboots afterwards (CLAUDE.md H8: never part of a script).
+. /mnt/hbuser/cicapps-stage/lib.sh || { echo "lib.sh missing: run stage.py first"; exit 1; }
+NO_G2=0; NO_SSHD=0; REPL_AK=0
+for a in "$@"; do case "$a" in
+    --dry-run) DRY=1;; -y) YES=1;; --no-g2) NO_G2=1;; --no-sshd) NO_SSHD=1;; --replace-authorized-keys) REPL_AK=1;;
+    *) echo "unknown option $a"; exit 2;; esac; done
+STAMP=$($PROBE stamp 2>/dev/null); [ -n "$STAMP" ] || STAMP=0
+# unique per run (the unit's clock can repeat across boots: the emulator's always starts at the same time)
+while [ -e $STAGE/install-$STAMP.log ] || [ -e $BACKUPS/Plugins-$STAMP ]; do STAMP=$((STAMP + 1)); done
+if [ $DRY = 1 ]; then LOG=/tmp/cicinst-dryrun-$STAMP.log; else LOG=$STAGE/install-$STAMP.log; fi
+: > $LOG
+T0=$(ms)
+say "== cicapps installer  stamp $STAMP  uptime ${T0} ms  dry-run=$DRY  log $LOG"
+
+# ================= 1. PREFLIGHT (read-only; any mismatch aborts before anything is changed) =================
+say "== 1. preflight (read-only)"
+[ -x $PROBE ] || die "cicprobe missing in the stage"
+for t in $CAT $CP $MV $MKDIR $MOUNT $SYNC $RM $LS $SLEEP $CHMOD $CMP $GREP $PIDIN; do [ -x $t ] || die "tool $t not found"; done
+# 1a. stage complete: MANIFEST lines "SIZE RELPATH"
+[ -f $STAGE/MANIFEST ] || die "no $STAGE/MANIFEST"
+n=0
+while read sz rel; do
+    case "$sz" in ''|\#*) continue;; esac
+    # the staged private host key is deleted by a previous run once it is installed: not a stage error then
+    [ "$rel" = keys/ssh_host_ed25519_key ] && [ ! -f $STAGE/$rel ] && [ -f $SSHD_DIR/etc/ssh_host_ed25519_key ] && continue
+    got=$(fsize $STAGE/$rel); [ "$got" = "$sz" ] || die "stage file $rel: size $got, expected $sz (re-run stage.py)"
+    n=$((n + 1))
+done < $STAGE/MANIFEST
+say "stage: $n files, sizes match MANIFEST"
+# 1b. P1 (identity of the running HMI, CLAUDE.md 1a): three 1 MiB windows of the RUNNING HmiMain's text segment, read through
+#     /proc/PID/as opened read-only (cicprobe asfnv; the method of out/p_mem, docs/CICROOT-LIVE.md), must hash like the same windows
+#     of the analysed binary (analysis/hmimain/HmiMain.elf, carved from fs0p2; stage.py writes p1/HmiMain.text = "VADDR LEN FNV").
+#     /usr/Hmi/bin/HmiMain itself is not readable at runtime (car: CICDUMP _LOG, `cp -R /usr/Hmi` got only data/ and otf/).
+REF=$STAGE/p1/HmiMain.text
+[ -f $REF ] || die "no $REF (stage.py --p1-ref)"
+hpid=$($PIDIN -F "%a %N" 2>/dev/null | $GREP 'Hmi/bin/HmiMain' | { read p rest; echo $p; })
+[ -n "$hpid" ] || die "HmiMain is not running"
+n=0
+while read va len sum; do
+    got=$($PROBE asfnv $hpid $va $len)
+    [ "$got" = "$sum" ] || die "P1: running HmiMain (pid $hpid) differs from the analysed binary at $va+$len: $got, expected $sum"
+    n=$((n + 1))
+done < $REF
+[ $n -ge 3 ] || die "P1: $REF has $n windows, expected 3"
+say "P1: running HmiMain (pid $hpid) text = analysed HmiMain in $n windows of 1 MiB (FNV-1a 64), read-only via /proc/$hpid/as"
+# 1c. REMOTE_HMI coding (plugin gate): copy the coding block to RAM with the car's cp (device read), decode offline
+#     (also in --dry-run: a device READ into RAM is READ-ONLY/EPHEMERAL; our cicprobe only ever opens the /tmp copy)
+#     /tmp is /dev/shmem on the car (IFS symlink): no directories there (mkdir = ENOSYS), so a flat file name
+COD=/tmp/cicinst-cod-HMI.$$
+$CP /dev/eeprom/Coding/Cod_Master/HMI $COD 2>/dev/null || die "cannot copy the HMI coding block to /tmp"
+set -- $($PROBE remote_hmi $COD 2>/dev/null)
+$RM $COD 2>/dev/null
+case "$1" in
+    1|2|3|4|5|6|7) say "REMOTE_HMI = $1 ($2): HmiMain will load a plugin";;
+    0) die "REMOTE_HMI = nicht_aktiv: HmiMain would refuse the plugin ('Plugin is not allowed'). A coding change is outside this installer.";;
+    *) die "coding not readable ($*)";;
+esac
+# 1d. flash state
+efs_ro || die "$EFS is not mounted read-only right now: something else left it writable; stop and investigate"
+say "EFS_RO is read-only (expected)"
+G2_NEEDED=1
+if [ $NO_G2 = 1 ]; then G2_NEEDED=0; say "--no-g2: the flash part is skipped"
+elif [ -e $TARGET ]; then
+    for f in $PLUGIN_FILES; do same $TARGET/$f $STAGE/plugin/$f || die "$TARGET exists and $f differs from the stage: refusing to modify an existing EFS_RO file (run uninstall.sh first)"; done
+    G2_NEEDED=0; say "$TARGET already holds this exact plugin: no flash write needed (idempotent)"
+fi
+for f in $PLUGIN_FILES; do [ -f $STAGE/plugin/$f ] || die "stage plugin/$f missing"; done
+need=0; for f in $PLUGIN_FILES; do need=$((need + $(fsize $STAGE/plugin/$f))); done
+efree=$($PROBE free $EFS); hfree=$($PROBE free /mnt/hbuser)
+say "free: EFS_RO $efree B (plugin needs $need B + 64 KiB margin), HDD $hfree B"
+[ $G2_NEEDED = 0 ] || [ "$efree" -gt $((need + 65536)) ] || die "not enough free space on $EFS"
+# ksh integers are 32-bit on the unit: a free count of 10+ digits overflows -gt, so compare digit counts first
+[ ${#hfree} -gt 9 ] || [ "$hfree" -gt 4194304 ] || die "less than 4 MiB free on /mnt/hbuser"
+# 1e. sshd material
+if [ $NO_SSHD = 0 ]; then
+    for f in sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool; do
+        [ -f $SSHD_DIR/$f ] || [ -f $STAGE/openssh/$f ] || die "sshd: $f neither on the unit nor in the stage"; done
+    [ -f $SSHD_DIR/etc/ssh_host_ed25519_key ] || [ -f $STAGE/keys/ssh_host_ed25519_key ] || die "sshd: no host key on the unit and none staged"
+    [ -f $SSHD_DIR/etc/authorized_keys ] || [ -f $STAGE/keys/authorized_keys ] || die "sshd: no authorized_keys on the unit and none staged (stage.py --pubkey)"
+    set -- $STAGE/entropy/pool.*; [ -f "$1" ] || [ -n "$($LS $APPS/entropy 2>/dev/null)" ] || die "no entropy pool files staged (stage.py --pools N)"
+fi
+# 1f. the user's go-ahead
+confirm "G2 prerequisites P1, P2, P3 are logged PROVEN-HW in docs/LEDGER.md, the user is present and gave the go-ahead for THIS install" "G2"
+[ $G2_NEEDED = 0 ] || confirm "Stable power: engine running or a charger on the battery, for the whole flash step" "POWER"
+say "preflight OK ($(( $(ms) - T0 )) ms)"
+
+# ================= 2. HDD part (PERSISTENT; no boot effect until the plugin exists) =================
+say "== 2. HDD: $APPS and $SSHD_DIR"
+mkd() { [ -d "$1" ] || act "mkdir (HDD)" $MKDIR "$1" || die "mkdir $1"; }
+inst() {   # inst SRC DST MODE : copy only if different, verify by cmp
+    if [ -f "$2" ] && same "$1" "$2"; then say "same     $2"; return 0; fi
+    act "copy (HDD)" $CP "$1" "$2" || die "copy $2"
+    act "mode $3" $CHMOD $3 "$2" || die "chmod $2"
+    [ $DRY = 1 ] || same "$1" "$2" || die "verify $2"
+}
+for d in $APPS $APPS/bin $APPS/etc $APPS/log $APPS/entropy $APPS/apps; do mkd $d; done
+inst $STAGE/cicapps/bin/cicsup $APPS/bin/cicsup 755
+inst $STAGE/cicapps/bin/appd $APPS/bin/appd 755
+inst $STAGE/bin/cicprobe $APPS/bin/cicprobe 755
+inst $STAGE/cicapps/boot.sh $APPS/boot.sh 644
+if [ -f $APPS/etc/cicsup.conf ]; then say "kept     $APPS/etc/cicsup.conf (exists; the staged one is $STAGE/cicapps/etc/cicsup.conf)"
+else inst $STAGE/cicapps/etc/cicsup.conf $APPS/etc/cicsup.conf 644; fi
+for f in $STAGE/cicapps/apps/*; do [ -f "$f" ] && inst $f $APPS/apps/${f##*/} 755; done
+np=0
+for f in $STAGE/entropy/pool.*; do
+    [ -f "$f" ] || continue
+    act "entropy pool (one-use, moved, never copied)" $MV $f $APPS/entropy/${f##*/} || die "move pool"
+    act "mode 600" $CHMOD 600 $APPS/entropy/${f##*/}; np=$((np + 1))
+done
+say "entropy: $np new one-use pool file(s) moved to $APPS/entropy (each is used by exactly one helper start)"
+if [ $NO_SSHD = 0 ]; then
+    for d in $SSHD_DIR $SSHD_DIR/sbin $SSHD_DIR/libexec $SSHD_DIR/bin $SSHD_DIR/etc $SSHD_DIR/empty; do mkd $d; done
+    act "privsep dir 755 root (sshd checks it)" $CHMOD 755 $SSHD_DIR/empty
+    for f in sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool; do
+        if [ -f $SSHD_DIR/$f ]; then
+            [ -f $STAGE/openssh/$f ] && ! same $STAGE/openssh/$f $SSHD_DIR/$f && say "NOTE     $SSHD_DIR/$f exists and differs from the stage: kept"
+            say "kept     $SSHD_DIR/$f"
+        else inst $STAGE/openssh/$f $SSHD_DIR/$f 755; fi
+    done
+    [ -f $SSHD_DIR/etc/sshd_config ] && say "kept     $SSHD_DIR/etc/sshd_config" || inst $STAGE/openssh/etc/sshd_config $SSHD_DIR/etc/sshd_config 600
+    if [ -f $SSHD_DIR/etc/ssh_host_ed25519_key ]; then say "kept     host key (exists; contents not read)"
+    else inst $STAGE/keys/ssh_host_ed25519_key $SSHD_DIR/etc/ssh_host_ed25519_key 600; inst $STAGE/keys/ssh_host_ed25519_key.pub $SSHD_DIR/etc/ssh_host_ed25519_key.pub 644; fi
+    if [ -f $SSHD_DIR/etc/authorized_keys ] && [ $REPL_AK = 0 ]; then say "kept     authorized_keys (exists; --replace-authorized-keys to replace)"
+    else inst $STAGE/keys/authorized_keys $SSHD_DIR/etc/authorized_keys 600; fi
+    # the stage copies of the private host key are removed once installed (no second copy on the HDD)
+    [ -f $STAGE/keys/ssh_host_ed25519_key ] && act "remove staged host key copy" $RM $STAGE/keys/ssh_host_ed25519_key
+fi
+say "HDD part done ($(( $(ms) - T0 )) ms)"
+
+# ================= 3. G2: the plugin directory (PERSISTENT+, CLAUDE.md 1a) =================
+if [ $G2_NEEDED = 1 ]; then
+    say "== 3. G2: backup of $PLUGINS, then one new directory $TARGET"
+    mkd $BACKUPS
+    BK=$BACKUPS/Plugins-$STAMP
+    [ -e $BK ] && die "backup target $BK exists"
+    act "backup the whole Plugins tree (HDD)" $CP -R $PLUGINS $BK || die "backup copy failed: nothing on the flash was changed"
+    cmptree() {   # cmptree SRC DST : every file of SRC equal in DST (depth <= 3)
+        typeset s
+        for s in $1/*; do
+            [ -e "$s" ] || continue
+            if [ -d "$s" ]; then cmptree $s $2/${s##*/} || return 1
+            else same $s $2/${s##*/} || { say "backup mismatch: $s"; return 1; }; fi
+        done
+        return 0
+    }
+    if [ $DRY = 0 ]; then cmptree $PLUGINS $BK || die "backup not readable/identical: nothing on the flash was changed"; say "backup verified (byte compare of every file): $BK"; fi
+    G2OK=1
+    g2_open || die "mount -uw $EFS failed: nothing on the flash was changed"
+    act "G2: new plugin directory" $MKDIR $TARGET || G2OK=0
+    if [ $G2OK = 1 ]; then for f in $PLUGIN_FILES; do act "G2: new file" $CP $STAGE/plugin/$f $TARGET/$f || { G2OK=0; break; }; done; fi
+    if [ $G2OK = 0 ]; then   # undo only what this run created, inside the same window
+        for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && act "G2 undo" $RM $TARGET/$f; done
+        [ -d $TARGET ] && act "G2 undo" $RM -r $TARGET
+    fi
+    g2_close
+    [ $G2OK = 1 ] || die "G2 copy failed; this run's files were removed again; EFS_RO is back to read-only"
+    if [ $DRY = 0 ]; then for f in $PLUGIN_FILES; do same $STAGE/plugin/$f $TARGET/$f || die "VERIFY FAILED $TARGET/$f: run uninstall.sh (do not reboot first)"; done; say "G2 verified: 3 files byte-identical to the stage"; fi
+else
+    say "== 3. G2: nothing to do"
+fi
+
+# ================= 4. verify + change-log entry =================
+say "== 4. verify"
+[ $DRY = 1 ] || $KSH $STAGE/verify.sh --static | while read l; do say "   $l"; done
+T1=$(ms)
+say "== done in $((T1 - T0)) ms.  Nothing runs until the next boot; the USER reboots the unit (CLAUDE.md H8)."
+say "   after the reboot: about 20 s after the HMI loads the plugin, cicsup starts entropy-pool and sshd; check with verify.sh"
+say "   kill switch (supervisor does nothing at the next boot, or stops now if running):  $TOUCH $APPS/DISABLE"
+if [ $G2_NEEDED = 1 ] && [ $DRY = 0 ]; then
+cat <<EOF | while read l; do say "$l"; done
+---- append to CIC-CHANGES.md (CLAUDE.md section 9) ----
+## <YYYY-MM-DD HH:MM> - cicapps installer: plugin dir $PDIR (G2) + HDD supervisor/sshd
+- Target:      $TARGET (fs0p3, new dir + AppShim.manifest/.xml/.so); $APPS, $SSHD_DIR (HDD)
+- Class:       PERSISTENT+ (G2) / PERSISTENT (HDD)
+- Action:      ksh $STAGE/install.sh  (log: $LOG)
+- Backup:      $BK (cp -R of the whole Plugins tree, every file byte-compared before the flash step)
+- Rollback:    ksh $STAGE/uninstall.sh  (G2 window: mount -uw; rm the 3 files + the dir; sync; mount -ur) or, from a serial/telnet shell
+               if the HMI does not come up: touch $APPS/DISABLE first; if the shim itself is the problem, the same G2 removal by hand
+- Verified:    ksh $STAGE/verify.sh (static now; --runtime after the reboot: HMI up, cicsup up, sshd listening)
+EOF
+fi
+exit 0

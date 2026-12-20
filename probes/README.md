@@ -7,7 +7,7 @@ the Python stdlib (no pip installs needed yet).
 cd /Users/isaacrivas10/Personal/bmw
 ./.venv/bin/python probes/identify.py          # find the car + VIN/gateway (HSFZ)
 ./.venv/bin/python probes/portscan.py 169.254.55.124   # TCP ports on the gateway
-./.venv/bin/python probes/connect.py info      # live unit: link/ports/ARP (see README-connect.md)
+./.venv/bin/python car/tools/connect.py info      # live unit: link/ports/ARP (see README-connect.md)
 ```
 
 ## Prereqs

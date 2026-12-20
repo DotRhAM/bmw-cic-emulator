@@ -17,7 +17,7 @@
 #   bench/cic-capture.sh pbench --push out/p_bench --push out/p_guard --run bench/pbench-run.ksh
 #   bench/cic-capture.sh old-doom --pull /mnt/hbuser/tmp/doom.out --pull /mnt/hbuser/tmp/doomguard.out
 #
-# Credentials: config/cic.env (CIC_HOST, CIC_SSH_USER|CIC_USER, CIC_SSH_KEY); environment
+# Credentials: car/tools/cic.env (CIC_HOST, CIC_SSH_USER|CIC_USER, CIC_SSH_KEY); environment
 # wins. The key is only handed to ssh(1); no password is used; nothing secret is logged.
 set -u
 
@@ -27,10 +27,10 @@ LDP='export LD_LIBRARY_PATH=/proc/boot:/lib:/lib/dll:/usr/lib'
 
 die() { echo "cic-capture: $*" >&2; exit 1; }
 
-cfg() { # $1=key -> value from env, else config/cic.env (parsed, never sourced)
+cfg() { # $1=key -> value from env, else car/tools/cic.env (parsed, never sourced)
     eval "v=\${$1:-}"
-    if [ -z "$v" ] && [ -f "$REPO/config/cic.env" ]; then
-        v=$(grep -E "^$1=" "$REPO/config/cic.env" | tail -1 | cut -d= -f2- | tr -d "\"'")
+    if [ -z "$v" ] && [ -f "$REPO/car/tools/cic.env" ]; then
+        v=$(grep -E "^$1=" "$REPO/car/tools/cic.env" | tail -1 | cut -d= -f2- | tr -d "\"'")
     fi
     printf '%s' "$v"
 }
@@ -64,7 +64,7 @@ fi
 
 HOST=$(cfg CIC_HOST); [ -n "$HOST" ] || HOST=169.254.199.99
 USER_=$(cfg CIC_SSH_USER); [ -n "$USER_" ] || USER_=$(cfg CIC_USER); [ -n "$USER_" ] || USER_=root
-KEY=$(cfg CIC_SSH_KEY); [ -n "$KEY" ] || KEY="$REPO/config/cic_client_ed25519"
+KEY=$(cfg CIC_SSH_KEY); [ -n "$KEY" ] || KEY="$REPO/car/tools/cic_client_ed25519"
 [ -f "$KEY" ] || die "SSH key not found (set CIC_SSH_KEY)"
 
 SSH() { /usr/bin/ssh -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \

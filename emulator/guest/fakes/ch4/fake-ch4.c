@@ -24,7 +24,7 @@
  *   keydown NAME | keyup NAME   hard key 0xC20 pay[6] (MENU BACK OPTION RADIO CD NAV TEL, or 0xNN)
  *   key NAME [ms]    keydown, wait ms (default 80), keyup;  hold NAME ms = same with a long wait
  *   wait MS          sleep      # comment
- *   raw HEX          one ch4 read() delivered unchanged (mirror/shadow mode, emu/mirror-notes/mirror.md); rawstat: count on stderr
+ *   raw HEX          one ch4 read() delivered unchanged (mirror/shadow mode, car/tools/mirror/notes/mirror.md); rawstat: count on stderr
  * Serial key mode (-S DEV, emu/doom-notes/doom-emu.md "Interactive play"): reads 2-byte frames from a raw serial
  * device (the guest's /dev/ser2 = SCIF0, wired to a host unix socket) and emits the same CH4 messages as the inject
  * commands.  Frame: b0 = 0x80 | down<<6 | ev (ev 0..0x3F), b1 = (~b0) & 0x7F.  ev: 1..4 pad up/right/down/left,
@@ -243,7 +243,7 @@ static int pad_mask(const char *n)
     return 0;
 }
 
-/* raw HEX (mirror / shadow mode, emu/mirror-notes/mirror.md): one recorded or live read() of the car's ch4, delivered unchanged as one
+/* raw HEX (mirror / shadow mode, car/tools/mirror/notes/mirror.md): one recorded or live read() of the car's ch4, delivered unchanged as one
  * group (one client read() returns it).  HEX without spaces (spaces are tolerated). */
 static unsigned long g_raw_groups;
 static void inj_raw(const char *t)

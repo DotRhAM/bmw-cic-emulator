@@ -234,6 +234,14 @@ def snap_clear():
     print('%d snapshots removed' % snapshot.clear())
 
 
+# ---- cic mirror ----
+@app.command(context_settings={'allow_extra_args': True, 'ignore_unknown_options': True, 'help_option_names': []})
+def mirror(ctx: typer.Context):
+    """Shadow-mode bridge: replay recorded car data, tap the car read-only, report a session, selftest (`cic mirror --help`)."""
+    from .features import mirror_bridge
+    raise typer.Exit(mirror_bridge.main(ctx.args))
+
+
 # ---- cic test ----
 @app.command()
 def test(

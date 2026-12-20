@@ -79,7 +79,7 @@ def snap_plan(spec: Spec, state: dict) -> snap.Snap:
               'netdelay': cfg.boot.netdelay, 'state': sorted(state.values()), 'watchdog': spec.watchdog,
               'wd': [cfg.watchdog.tick_ms, cfg.watchdog.grace_ms],
               'mirror': mirror_feature.source_ids(spec.mirror_source) if spec.app == 'mirror' else None,
-              'naa_conf': spec.naa_lines, 'sources': snap.sources_id(_sources() + [os.path.join(paths.EMU_MIRROR, 'mirror.py')]),
+              'naa_conf': spec.naa_lines, 'sources': snap.sources_id(_sources()),
               'unit': u.snap_inputs() if u else None}
     return snap.Snap('cic', inputs, files=u.snap_files() if u else [], mode=spec.snapshot)
 

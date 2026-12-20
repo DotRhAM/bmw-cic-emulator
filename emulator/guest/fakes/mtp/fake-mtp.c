@@ -587,8 +587,8 @@ static void rules_in(const unsigned char *d, unsigned n)
     }
 }
 
-/* ---- mirror state (shadow mode, emu/mirror-notes/mirror.md).  The car's MOST statuses (trace port :7331, live or recorded) reach
- * this process from the host bridge emu/mirror/mirror.py through the -i inject file and are the authoritative state for FBlocks
+/* ---- mirror state (shadow mode, car/tools/mirror/notes/mirror.md).  The car's MOST statuses (trace port :7331, live or recorded) reach
+ * this process from the host bridge emulator/cic/features/mirror_bridge.py through the -i inject file and are the authoritative state for FBlocks
  * that no emulator process serves.  Latest status wins.  Inject commands:
  *   mst FB INST FKT OP HEX     store (OP C = Status only) and queue the telegram to HmiMain as the car's server sent it
  *   mss FB INST FKT HEX        store only (state known before HmiMain is ready)

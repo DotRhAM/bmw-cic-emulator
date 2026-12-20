@@ -1,7 +1,7 @@
 #!/bin/sh
 # emulator/guest/fakes/videoctrl/build.sh -- fake dev-videoctrl (+ vctl test tool) for QNX 6.3.2 SH4 (SDK container, as fakes/mtp/build.sh).
 # Also writes build/vcsig.txt: vaddr/len/FNV-1a-64 of vc_devctl and the vaddr of vc_state, read from the built ELF, for the route
-# module's emulator signature entry (emu/naa/build.sh turns it into a header).
+# module's emulator signature entry (car/apps/naa/build.sh turns it into a header).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../paths.sh"

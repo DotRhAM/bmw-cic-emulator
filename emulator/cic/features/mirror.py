@@ -1,6 +1,5 @@
 """Shadow mode: the HMI is fed the real car's MOST state and controller events, live (a read-only tap on the car over ssh) or from
-recorded files.  Nothing is ever sent toward the car.  The bridge itself is emu/mirror/mirror.py."""
-import importlib.util
+recorded files.  Nothing is ever sent toward the car.  The bridge itself is emulator/cic/features/mirror_bridge.py."""
 import os
 import sys
 import time
@@ -11,13 +10,9 @@ from ..config import cfg
 
 
 def module():
-    """emu/mirror/mirror.py (the bridge, replay and car tap)"""
-    if 'cicmirror' not in sys.modules:
-        sp = importlib.util.spec_from_file_location('cicmirror', os.path.join(paths.EMU_MIRROR, 'mirror.py'))
-        m = importlib.util.module_from_spec(sp)
-        sys.modules['cicmirror'] = m
-        sp.loader.exec_module(m)
-    return sys.modules['cicmirror']
+    """emulator/cic/features/mirror_bridge.py (the bridge, replay and car tap)"""
+    from . import mirror_bridge
+    return mirror_bridge
 
 
 def session(source: str, out: str | None = None):

@@ -29,8 +29,8 @@ value can be set for one run as `CIC_<SECTION>_<KEY>`, e.g. `CIC_BOOT_NETDELAY=2
 (`--hold S`), `rot N`, `shot [NAME]` (png path), `wait-quiet`, `sh CMD` (guest shell, output back), `logs console|mtp|naa`, `wait-line
 PATTERN`, `inj LINE`, `status` (json), `reset` (IOC reset), `quit`. Tests drive the emulator only through this socket and the unit API.
 
-**Car tools against the emulator:** `CIC_TARGET=emu` (unit car) or `CIC_TARGET=emu:NAME` makes `probes/connect.py` (guard active),
-`emu/installer/stage.py` and `emu/installer/rehearse.py` use the unit's forwarded ports and EMULATOR-ONLY credentials (from the
+**Car tools against the emulator:** `CIC_TARGET=emu` (unit car) or `CIC_TARGET=emu:NAME` makes `car/tools/connect.py` (guard active),
+`car/installer/stage.py` and `car/installer/rehearse.py` use the unit's forwarded ports and EMULATOR-ONLY credentials (from the
 unit's `target.env`). Unset = the car, unchanged.
 
 **Guard report:** every session ends with a `[guard]` line and `units/<name>/guard/guard-*.json`: changed flash units per car

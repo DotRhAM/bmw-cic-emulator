@@ -1,4 +1,4 @@
-"""Tests that stay scripts of their own: the installer rehearsal (emu/installer/rehearse.py) and the negative guard test
+"""Tests that stay scripts of their own: the installer rehearsal (car/installer/rehearse.py) and the negative guard test
 (emulator/runner/negtest.py).  Both start and drive the emulator through `cic run` and the control socket."""
 import os
 import re
@@ -28,7 +28,7 @@ def _run(t: Test, cmd: list[str], env: dict, pattern: str) -> int:
 
 def run_installer(t: Test) -> int:
     """a fresh unit, the installer over FTP and telnet, reboot, ssh from the Mac, a new session of the same unit, uninstall, guard report"""
-    return _run(t, [sys.executable, os.path.join(paths.EMU_INSTALLER, 'rehearse.py'), 'full', '--out', t.out], {}, r'full: (\d+)/(\d+)')
+    return _run(t, [sys.executable, os.path.join(paths.CAR_INSTALLER, 'rehearse.py'), 'full', '--out', t.out], {}, r'full: (\d+)/(\d+)')
 
 
 def run_guard(t: Test) -> int:

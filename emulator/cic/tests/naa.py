@@ -110,7 +110,7 @@ def run_route(t: Test) -> int:
 
 # ---------------------------------------------------------------- naa-conf
 def run_conf(t: Test) -> int:
-    """the settings file (emu/naa/naa.conf) end to end, without the phone (libcicaa starts, logs, and ends its session at once).
+    """the settings file (car/apps/naa/naa.conf) end to end, without the phone (libcicaa starts, logs, and ends its session at once).
     Run 1: naa.conf staged by `cic run --naa-conf` (screen native, logging on, audio usb, an invalid deinterlace, an unknown key, a keymap
     with one bad pair), Open from the HMI.  Run 2: naa.conf changed in the guest (invalid screen -> normal, logging off), the daemon
     stopped, Open again: the new values take effect."""

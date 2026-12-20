@@ -1,0 +1,262 @@
+/* naaroute.c -- ROUTE MODULE of native Android Auto (car/apps/naa/notes/route-module.md).
+ *
+ * Sets up the CIC's video capture for the phone picture (DSP642 -> Carmine video capture -> video layer) when AA is shown, and
+ * puts the HMI's own state back afterwards.  It talks to exactly one device, /dev/videoctrl (the car's dev-videoctrl resource
+ * manager), with exactly the devctls CicHighEceUsaRoot's CVideoControlInterface sends for a video connection, in Root's order
+ * (route-module.md section 1): DEVCTL_VP_SET_SOURCE, input dimension, viewport, deinterlacing, capture on, DEVCTL_UPDATE.
+ * Every change is RAM state of dev-videoctrl (lost at the next reboot of the unit; nothing persistent is written anywhere).
+ *
+ *   naaroute check      firmware check only: is the running dev-videoctrl the analysed build? (exit 0 yes, 3 refused)
+ *   naaroute set        check, record the current capture state, apply the AA route, read it back   (exit 0 set, 3 refused)
+ *   naaroute restore    put back every field we changed, unless the HMI (Root) changed it since -- then it is the HMI's now
+ *   naaroute status     print the current capture state (read-only)
+ *
+ * Safety (CLAUDE.md): opens /dev/videoctrl (O_RDWR | O_CLOEXEC, as Root), /proc/<pid>/as and its config file route.conf O_RDONLY, and
+ * writes only its RAM state file /dev/shmem/naaroute.state.  Never opens /dev/fs0*, /dev/eeprom, /dev/nvram, /dev/sysregs; never
+ * signals a process; spawns nothing.  Does nothing unless run with an argument.  Firmware check: the running dev-videoctrl's
+ * devctl handler, its VCAP apply code and its VCAP setter code are hashed (FNV-1a 64) through /proc/<pid>/as opened O_RDONLY --
+ * the method of car/installer P1 -- and must equal the hashes of the analysed carve; the state array address is a literal of
+ * that hashed code, so the layout read below is the layout of the code that was checked.  Any mismatch: refuse, change nothing.
+ * The state file is written BEFORE the first devctl, so a crash of this program (or of naad) after a partial change is still
+ * undone by the next `naaroute restore` (naad on focus loss / exit, naasup after naad died). */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <dirent.h>
+#include <devctl.h>
+#include <sys/procfs.h>
+
+#ifndef NAA_DIR
+#define NAA_DIR "/mnt/hbuser/naa"
+#endif
+#define STATE "/dev/shmem/naaroute.state"
+#define VC_DEV "/dev/videoctrl"
+#define VP_VCAP 1                                   /* videoctrl-L6.cfg: VP #1 = VCAP; input 1 = DSP642 */
+#define SRC_DSP 1
+
+/* dev-videoctrl devctls (class 5), car addresses of the handlers in route-module.md section 1 */
+#define DC_SET_STANDARD 0x80080500u
+#define DC_SET_SOURCE   0x80080501u
+#define DC_SET_SAT      0x80080502u
+#define DC_SET_CON      0x80080503u
+#define DC_SET_BRI      0x80080504u
+#define DC_UPDATE       0x80040507u
+#define DC_SET_VIEWPORT 0x80140509u
+#define DC_SET_INDIM    0x800c050au
+#define DC_SET_CAPTURE  0x8008050bu
+#define DC_SET_DEINT    0x8008050cu
+
+enum { V_STD, V_MODE, V_SRC, V_BRI, V_SAT, V_HUE, V_CON, V_VX, V_VY, V_VW, V_VH, V_IW, V_IH, V_CAP, V_DIRTY, V_N };
+/* field groups we may change (bits of Rec.mask) */
+enum { G_SRC = 1, G_DIM = 2, G_VP = 4, G_MODE = 8, G_CAP = 16, G_BCS = 32 };
+
+typedef struct { uint32_t va, len; uint64_t fnv; } Win;
+typedef struct { const char *proc, *what; Win w[3]; uint32_t state_va; } Sig;
+static const Sig SIGS[] = {
+    /* the car: usr/bin/dev-videoctrl from fs0p2 (analysis/inputown/dev-videoctrl.elf, sha256 9a881b93...7431,
+       PLABEL PL_qnx_dev-videoctrl_09494A, built 2009/12/03): devctl handler, VCAP apply, VCAP setters; state 0x804a0e4 */
+    { "dev-videoctrl", "car dev-videoctrl PL_qnx_dev-videoctrl_09494A",
+      { { 0x08042560, 0x400, 0x45869ea928c887bdULL }, { 0x08042f60, 0x294, 0x51bf5c4199a99655ULL }, { 0x08043b20, 0x250, 0xacee85ae57ad160dULL } },
+      0x0804a0e4 },
+#ifdef NAA_EMU
+#include "build/vcsig.h"                            /* emulator: fake-videoctrl (emu/fakes/videoctrl), same check */
+#endif
+};
+
+typedef struct {
+    uint32_t magic, version, phase, pid;            /* phase 1: applying (prior recorded), 2: set */
+    uint32_t mask;
+    int32_t prior[V_N], ours[V_N];
+} Rec;
+#define REC_MAGIC 0x5452414eu                       /* "NART" */
+
+static int ro_open(const char *p) { return open(p, O_RDONLY); }
+static int fnv_as(int fd, uint32_t va, uint32_t len, uint64_t *h)
+{
+    unsigned char b[512]; uint64_t x = 0xcbf29ce484222325ULL;
+    if (lseek(fd, (off_t)va, SEEK_SET) != (off_t)va) return -1;
+    while (len) { int n = read(fd, b, len < sizeof b ? len : sizeof b), i; if (n <= 0) return -1; for (i = 0; i < n; i++) { x ^= b[i]; x *= 0x100000001b3ULL; } len -= n; }
+    *h = x; return 0;
+}
+static int proc_name(int fd, char *out, int n)
+{
+    struct { procfs_debuginfo i; char path[256]; } d; const char *b;
+    memset(&d, 0, sizeof d);
+    if (devctl(fd, DCMD_PROC_MAPDEBUG_BASE, &d, sizeof d, 0) != 0) return -1;
+    b = strrchr(d.i.path, '/'); b = b ? b + 1 : d.i.path;
+    strncpy(out, b, n - 1); out[n - 1] = 0; return 0;
+}
+/* find the dev-videoctrl process and check it; returns the open (read-only) /proc/<pid>/as fd and the matching signature */
+static int find_checked(const Sig **sig, int *pidp, char *why, int wn)
+{
+    DIR *dir = opendir("/proc"); struct dirent *e; int found = 0;
+    snprintf(why, wn, "no dev-videoctrl process");
+    if (!dir) { snprintf(why, wn, "cannot read /proc"); return -1; }
+    while ((e = readdir(dir))) {
+        char p[48], nm[64]; int fd, pid = atoi(e->d_name); unsigned s, k;
+        if (pid <= 1) continue;
+        snprintf(p, sizeof p, "/proc/%d/as", pid);
+        if ((fd = ro_open(p)) < 0) continue;
+        if (proc_name(fd, nm, sizeof nm) || strcmp(nm, "dev-videoctrl")) { close(fd); continue; }
+        found = 1;
+        for (s = 0; s < sizeof SIGS / sizeof SIGS[0]; s++) {
+            for (k = 0; k < 3 && SIGS[s].w[k].len; k++) { uint64_t h; if (fnv_as(fd, SIGS[s].w[k].va, SIGS[s].w[k].len, &h) || h != SIGS[s].w[k].fnv) break; }
+            if (k == 3 || !SIGS[s].w[k].len) { closedir(dir); *sig = &SIGS[s]; *pidp = pid; return fd; }
+        }
+        snprintf(why, wn, "dev-videoctrl pid %d is not a known build (code hash mismatch)", pid);
+        close(fd);
+    }
+    closedir(dir); (void)found;
+    return -1;
+}
+static int read_state(int asfd, const Sig *sg, int32_t *v)
+{
+    uint32_t va = sg->state_va + 60u * VP_VCAP;
+    if (lseek(asfd, (off_t)va, SEEK_SET) != (off_t)va || read(asfd, v, 60) != 60) return -1;
+    return 0;
+}
+static void show(const char *tag, const int32_t *v)
+{
+    static const char *mn[3] = { "BOB", "WEAVE", "ODD" };
+    printf("ROUTE %s VP1 src=%d cap=%d mode=%s vp=%d,%d,%d,%d dim=%dx%d std=%d bri=%d con=%d sat=%d dirty=0x%x\n", tag, v[V_SRC], v[V_CAP],
+           (unsigned)v[V_MODE] < 3 ? mn[v[V_MODE]] : "?", v[V_VX], v[V_VY], v[V_VW], v[V_VH], v[V_IW], v[V_IH], v[V_STD], v[V_BRI], v[V_CON], v[V_SAT], v[V_DIRTY]);
+}
+
+/* ---- config: NAA_DIR/route.conf, generated by naad from naa.conf at every session start (route, deinterlace, bcs, viewport =
+   the capture crop of the screen mode).  Missing: the defaults below (full route, WEAVE, B/C/S kept, Normal crop 720x360). ---- */
+typedef struct { int route; int mode; int bcs; int vp[4]; } Cfg;     /* route 2 full, 1 di only, 0 off */
+static int rd_small(const char *p, char *b, int n) { int fd = ro_open(p), k; if (fd < 0) return 0; k = read(fd, b, n - 1); close(fd); if (k < 0) k = 0; b[k] = 0; return k; }
+static void cfg_load(Cfg *c)
+{
+    char b[512], *l, *nx;
+    c->route = 2; c->mode = 1; c->bcs = 0;
+    c->vp[0] = 0; c->vp[1] = 0; c->vp[2] = 720; c->vp[3] = 360;
+    if (!rd_small(NAA_DIR "/route.conf", b, sizeof b)) return;
+    for (l = b; l && *l; l = nx) {
+        nx = strchr(l, '\n'); if (nx) *nx++ = 0;
+        if (!strncmp(l, "route=", 6)) c->route = !strncmp(l + 6, "full", 4) ? 2 : !strncmp(l + 6, "di", 2) ? 1 : 0;
+        else if (!strncmp(l, "deinterlace=", 12)) c->mode = !strncmp(l + 12, "weave", 5) ? 1 : !strncmp(l + 12, "odd", 3) ? 2 : 0;
+        else if (!strncmp(l, "bcs=", 4)) c->bcs = !strncmp(l + 4, "neutral", 7);
+        else if (!strncmp(l, "viewport=", 9)) { int v[4]; if (sscanf(l + 9, "%d,%d,%d,%d", &v[0], &v[1], &v[2], &v[3]) == 4 && v[0] >= 0 && v[1] >= 0 &&
+                                                         v[2] > 1 && v[3] > 1 && v[0] + v[2] <= 720 && v[1] + v[3] <= 576) memcpy(c->vp, v, sizeof v); }
+    }
+}
+
+/* ---- the only writer: dev-videoctrl devctls ---- */
+static int vc_open(void) { return open(VC_DEV, O_RDWR | O_CLOEXEC); }        /* Root: open(path, O_RDWR|O_CLOEXEC) 0x8076190 */
+static int vc_devctl(int fd, unsigned dcmd, int32_t *d, int n)
+{
+    int e = devctl(fd, dcmd, d, n, 0);
+    if (e) printf("ROUTE devctl 0x%08x failed: %d\n", dcmd, e);
+    return e;
+}
+/* send the groups in `mask` with values v[], in Root's order, then DEVCTL_UPDATE */
+static int vc_apply(unsigned mask, const int32_t *v)
+{
+    int fd = vc_open(), e = 0; int32_t d[5];
+    if (fd < 0) { printf("ROUTE cannot open %s\n", VC_DEV); return -1; }
+    d[0] = VP_VCAP;
+    if (mask & G_SRC) { d[1] = v[V_SRC]; e |= vc_devctl(fd, DC_SET_SOURCE, d, 8); }
+    if (mask & G_BCS) { d[1] = v[V_BRI]; e |= vc_devctl(fd, DC_SET_BRI, d, 8); d[1] = v[V_CON]; e |= vc_devctl(fd, DC_SET_CON, d, 8);
+                        d[1] = v[V_SAT]; e |= vc_devctl(fd, DC_SET_SAT, d, 8); }
+    if (mask & G_DIM) { d[1] = v[V_IW]; d[2] = v[V_IH]; e |= vc_devctl(fd, DC_SET_INDIM, d, 12); }
+    if (mask & G_VP)  { d[1] = v[V_VX]; d[2] = v[V_VY]; d[3] = v[V_VW]; d[4] = v[V_VH]; e |= vc_devctl(fd, DC_SET_VIEWPORT, d, 20); }
+    if (mask & G_MODE) { d[1] = v[V_MODE]; e |= vc_devctl(fd, DC_SET_DEINT, d, 8); }
+    if (mask & G_CAP) { d[1] = v[V_CAP]; e |= vc_devctl(fd, DC_SET_CAPTURE, d, 8); }
+    d[0] = 0; e |= vc_devctl(fd, DC_UPDATE, d, 4);                       /* Root's doUpdate: DEVCTL_UPDATE with 0 */
+    close(fd);
+    return e ? -1 : 0;
+}
+
+/* ---- RAM state file ---- */
+static int rec_load(Rec *r) { int fd = ro_open(STATE), n; if (fd < 0) return -1; n = read(fd, r, sizeof *r); close(fd); return n == (int)sizeof *r && r->magic == REC_MAGIC ? 0 : -1; }
+static int rec_save(const Rec *r)
+{
+    int fd = open(STATE, O_WRONLY | O_CREAT | O_TRUNC, 0644), n;
+    if (fd < 0) return -1;
+    n = write(fd, r, sizeof *r); close(fd);
+    return n == (int)sizeof *r ? 0 : -1;
+}
+
+static int grp_eq(unsigned g, const int32_t *a, const int32_t *b)
+{
+    switch (g) {
+    case G_SRC: return a[V_SRC] == b[V_SRC];
+    case G_DIM: return a[V_IW] == b[V_IW] && a[V_IH] == b[V_IH];
+    case G_VP: return !memcmp(a + V_VX, b + V_VX, 4 * sizeof *a);
+    case G_MODE: return a[V_MODE] == b[V_MODE];
+    case G_CAP: return a[V_CAP] == b[V_CAP];
+    case G_BCS: return a[V_BRI] == b[V_BRI] && a[V_CON] == b[V_CON] && a[V_SAT] == b[V_SAT];
+    }
+    return 0;
+}
+
+static int do_restore(int asfd, const Sig *sg)
+{
+    Rec r; int32_t cur[V_N]; unsigned g, back = 0; int tries;
+    if (rec_load(&r)) { printf("ROUTE restore: nothing recorded\n"); return 0; }
+    for (tries = 0; r.phase == 1 && r.pid != (uint32_t)getpid() && tries < 20; tries++) {   /* a `set` still running: let it finish */
+        char p[32]; snprintf(p, sizeof p, "/proc/%u", (unsigned)r.pid);
+        if (access(p, F_OK)) break;
+        usleep(50000); if (rec_load(&r)) return 0;
+    }
+    if (read_state(asfd, sg, cur)) { printf("ROUTE restore: cannot read the capture state\n"); return 1; }
+    show("before-restore", cur);
+    /* the HMI (Root) built its own connection on the capture since `set` (e.g. the rear-view camera): the source is no longer
+       ours.  Then source, crop, input size, capture on/off and B/C/S belong to that connection, whatever their values; only the
+       deinterlace mode (which Root never sets by itself) is put back, so the HMI's picture gets the mode it had before AA. */
+    int taken = (r.mask & G_SRC) && !grp_eq(G_SRC, cur, r.ours);
+    for (g = 1; g <= G_BCS; g <<= 1) {
+        if (!(r.mask & g)) continue;
+        if (grp_eq(g, cur, r.ours) && !(taken && g != G_MODE)) back |= g;    /* still ours: put the HMI's value back */
+        else printf("ROUTE restore: group 0x%x is the HMI's now (%s) -> left as is\n", g, taken ? "HMI connection on the capture" : "changed since");
+    }
+    if (back && vc_apply(back, r.prior)) { printf("ROUTE restore FAILED (record kept)\n"); return 1; }
+    unlink(STATE);
+    if (!read_state(asfd, sg, cur)) show("restored", cur);
+    printf("ROUTE restored groups=0x%x\n", back);
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    const Sig *sg = 0; int asfd, pid = 0; char why[96]; int32_t cur[V_N];
+    setvbuf(stdout, 0, _IOLBF, 0);
+    if (argc < 2) { fprintf(stderr, "usage: naaroute check|set|restore|status\n"); return 2; }
+    asfd = find_checked(&sg, &pid, why, sizeof why);
+    if (asfd < 0) { printf("ROUTE-REFUSED %s: %s\n", argv[1], why); return 3; }
+    printf("ROUTE firmware ok: %s (pid %d)\n", sg->what, pid);
+    if (!strcmp(argv[1], "check")) { close(asfd); return 0; }
+    if (!strcmp(argv[1], "status")) { int e = read_state(asfd, sg, cur); if (!e) show("status", cur); close(asfd); return e ? 1 : 0; }
+    if (!strcmp(argv[1], "restore")) { int e = do_restore(asfd, sg); close(asfd); return e; }
+    if (!strcmp(argv[1], "set")) {
+        Cfg c; Rec r; int i;
+        { Rec old; if (!rec_load(&old)) do_restore(asfd, sg); }        /* a left-over record: undo it first */
+        cfg_load(&c);
+        if (!c.route) { printf("ROUTE-REFUSED set: route=off in route.conf\n"); close(asfd); return 3; }
+        for (i = 0; i < 5; i++) { if (read_state(asfd, sg, cur)) break; if (!cur[V_DIRTY]) break; usleep(20000); }
+        if (i == 5 || cur[V_DIRTY]) { printf("ROUTE-REFUSED set: capture state unreadable or an HMI update is pending\n"); close(asfd); return 3; }
+        show("prior", cur);
+        memset(&r, 0, sizeof r); r.magic = REC_MAGIC; r.version = 1; r.phase = 1; r.pid = getpid();
+        memcpy(r.prior, cur, sizeof cur); memcpy(r.ours, cur, sizeof cur);
+        r.mask = G_MODE; r.ours[V_MODE] = c.mode;
+        if (c.route == 2) {
+            r.mask |= G_SRC | G_DIM | G_VP | G_CAP;
+            r.ours[V_SRC] = SRC_DSP; r.ours[V_IW] = 720; r.ours[V_IH] = 576;             /* PAL input, Root's eVS_VIDEOINPUTDIMENSION */
+            memcpy(r.ours + V_VX, c.vp, sizeof c.vp); r.ours[V_CAP] = 1;
+        }
+        if (c.bcs) { r.mask |= G_BCS; r.ours[V_BRI] = r.ours[V_CON] = r.ours[V_SAT] = 0; }
+        if (rec_save(&r)) { printf("ROUTE-REFUSED set: cannot write %s\n", STATE); close(asfd); return 3; }
+        if (vc_apply(r.mask, r.ours)) { printf("ROUTE set FAILED -> restoring\n"); do_restore(asfd, sg); close(asfd); return 4; }
+        if (read_state(asfd, sg, cur) || cur[V_DIRTY]) { printf("ROUTE set: readback failed -> restoring\n"); do_restore(asfd, sg); close(asfd); return 4; }
+        { unsigned g; for (g = 1; g <= G_BCS; g <<= 1) if ((r.mask & g) && !grp_eq(g, cur, r.ours)) break;
+          if (g <= G_BCS) { printf("ROUTE set: readback differs (group 0x%x) -> restoring\n", g); do_restore(asfd, sg); close(asfd); return 4; } }
+        r.phase = 2; rec_save(&r);
+        show("set", cur);
+        close(asfd); return 0;
+    }
+    close(asfd); fprintf(stderr, "usage: naaroute check|set|restore|status\n"); return 2;
+}

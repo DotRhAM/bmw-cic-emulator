@@ -12,7 +12,7 @@ private/FINDINGS.md
 
 # Credentials and keys
 *.env
-config/*.env
+car/tools/*.env
 *.key
 *.KEY
 *.crt
@@ -48,7 +48,7 @@ emu/run/*.txt
 emu/run/*.out
 emu/run/*.json
 emu/run/naa-logs-*/
-emu/installer/state/
+car/installer/state/
 **/build/
 /out/
 .tmpdis/

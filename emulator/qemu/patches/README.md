@@ -250,7 +250,7 @@ overlay's dirty rows in `sm501_ql_update()`). Plain `diff -u` against the tree a
   (`QO_FIELD_NS`) and a change of field redraws the overlay rows. Field placement (no half-line offset): inferred.
 - `emu/aa/carvideo.py` `Car(..., mode=BOB|WEAVE|ODD_ONLY, parity=0|1)` is the reference.
 - Native AA (2026-12-19): the capture bits (3..1) and QO_SRC/QO_SSIZE are written by the emulator's dev-videoctrl
-  (`emulator/guest/fakes/videoctrl`) when the route module `naaroute` sets the capture; naad writes only bit 0 (`emu/naa-notes/route-module.md`).
+  (`emulator/guest/fakes/videoctrl`) when the route module `naaroute` sets the capture; naad writes only bit 0 (`car/apps/naa/notes/route-module.md`).
 Proven: the real `qo_mode()`/`qo_car_render()` (cut out of sm501.c into a harness) vs `carvideo.py` on a decoded test-stream frame:
 0 of 460800 pixels differ for WEAVE, BOB field 0 and 1, ODD ONLY, and flags 1|4 (WEAVE wins); build without warnings; acceptance in the notes.
 
@@ -276,7 +276,7 @@ patch touches these hunks); apply with `patch -p1`. Built into `var/qemu/build` 
      sources (INTEVT 0x200..0x3C0, level 15..1) are now accepted only above IMASK; other sources unchanged.
   No other run asserts an FPGA IRL (irlmsk is 0 unless the NIC is configured), so other images see no change (inferred).
 Proven: telnet login prompt and active-mode FTP (STOR/RETR 5000 B) from the Mac to the emulated 169.254.199.99 through
-`hostfwd`; nicinfo RX/TX counters move; the installer rehearsal in `emu/installer/README.md`.
+`hostfwd`; nicinfo RX/TX counters move; the installer rehearsal in `car/installer/README.md`.
 
 ## 0034 - r2d: ATA channel for the HDD, two NV windows for the car's flash file systems, NIC moved (2026-12-19, emulated car units)
 

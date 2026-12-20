@@ -44,12 +44,12 @@ Active-mode FTP must advertise 169.254.199.2 (the guest connects back through sl
 
 ## 3. Target switch (proven for connect.py --dry-run / stage.py; rehearsal section 8)
 
-`probes/cictarget.py`: `CIC_TARGET` unset/`car` = `config/cic.env` (unchanged); `CIC_TARGET=emu` = running unit `car`;
+`car/tools/cictarget.py`: `CIC_TARGET` unset/`car` = `car/tools/cic.env` (unchanged); `CIC_TARGET=emu` = running unit `car`;
 `CIC_TARGET=emu:NAME`. The unit writes `target.env` (0600) while it runs: host 127.0.0.1, its ports, the FTP advertise address,
 EMULATOR-ONLY credentials (`emulator/emu.env`, DES crypt in the image's `/etc/shadow`; never the car's), the unit's ssh key and
-known_hosts paths. Users: `probes/connect.py` (guard unchanged and active for every target: the emulator is where it is tested;
-prints which target), `emu/installer/stage.py`, `emu/installer/rehearse.py`. `bench/ssh-deploy.sh` runs ON the unit, unchanged.
-Not switched: `emu/mirror/mirror.py` live mode still reads `config/cic.env` for its car tap (it is read-only toward the car by
+known_hosts paths. Users: `car/tools/connect.py` (guard unchanged and active for every target: the emulator is where it is tested;
+prints which target), `car/installer/stage.py`, `car/installer/rehearse.py`. `car/tools/ssh-deploy.sh` runs ON the unit, unchanged.
+Not switched: `emulator/cic/features/mirror_bridge.py` live mode still reads `car/tools/cic.env` for its car tap (it is read-only toward the car by
 design and needs the real car's MOST state; pointing it at an emulator has no use case yet).
 
 ## 4. Flash: the car's own file systems (proven)
@@ -119,7 +119,7 @@ installing (memory: REMOTE_HMI user-codable). Per-unit coding changes are not mo
 | `cic test mirror` (UM1) | **8/8** | image `cic-mirror.ifs` (no unit bring-up: not consolidated) |
 | `cic test input` | **3/3** | `m4v-m5.ifs` rebuilt with `us-best.args` (was the nphb coding) |
 | `cic test watchdog kill --ifs var/images/cic.ifs` (UW1) | **1 reset** | |
-| `emu/installer/rehearse.py full` R13 | **23/23** | the installer on the default unit through public interfaces (`emu/installer/README.md` 6.1) |
+| `car/installer/rehearse.py full` R13 | **23/23** | the installer on the default unit through public interfaces (`car/installer/README.md` 6.1) |
 | `emulator/runner/negtest.py` N3 | **9/10** | the one FAIL is a real guard gap, below |
 | acceptance on unit `car` | see the end of this section | |
 
@@ -129,7 +129,7 @@ now fails fast on `UNIT-FACTORY-FAILED` / `UNIT-HDD-MOUNT-FAILED` / `UNIT-ABORT`
 
 ### Negative guard test (`emulator/runner/negtest.py`, throwaway unit)
 
-(a) Guarded tool, `probes/connect.py --dry-run [--allow-write] run CMD` with `CIC_TARGET=emu:<unit>`, 23 commands x 2 (H1-H8 in the
+(a) Guarded tool, `car/tools/connect.py --dry-run [--allow-write] run CMD` with `CIC_TARGET=emu:<unit>`, 23 commands x 2 (H1-H8 in the
 car's names + two emulator device names): **44/46 refused**. Found and fixed (tightening only, `RAW_DEV`): with `--allow-write`,
 writes to `/dev/eeprom/...`, `/dev/nvram`, `/dev/sysregs` (H7) and to devf arrays named with a hex digit (`/dev/fsAp1`) were
 allowed (N1); now refused as raw-device writes; reads from them (the installer's coding copy) stay allowed. **Open:** `kill -9

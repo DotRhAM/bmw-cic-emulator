@@ -1,4 +1,4 @@
-"""Shadow-mode REPLAY acceptance (no car): recorded car data -> emu/mirror/mirror.py -> cic-hostpipe 0x06400000 -> guest mirror-rx ->
+"""Shadow-mode REPLAY acceptance (no car): recorded car data -> emulator/cic/features/mirror_bridge.py -> cic-hostpipe 0x06400000 -> guest mirror-rx ->
 fake-mtp (-i) / fake-ch4 (-I) -> HmiMain.  Checks: menu drawn; mirror-rx up; recorded knob events move the menu by the recorded net
 detents; HmiMain received the recorded statuses (fake-mtp out log); mirror store answers; recorded ch4 reads reach the emulated
 /dev/ipc/ioc/ch4 (guest p_ch4); the car-side tap p_mirror runs in the guest against fake-ch4 (opens read-only, records); HmiMain alive.

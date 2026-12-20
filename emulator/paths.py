@@ -35,7 +35,7 @@ CAPTURES = _j(PRIVATE, 'captures')
 THIRD_PARTY = _j(ROOT, 'third_party')
 DOWNLOADS = _j(THIRD_PARTY, 'downloads')
 SDK = _j(DOWNLOADS, 'qnx632-sdk')
-SSHD_BUNDLE = os.path.abspath(os.environ.get('CIC_SSHD_BUNDLE') or _j(DOWNLOADS, 'sshd-bundle'))   # prebuilt OpenSSH for the CIC (installer input)
+SSHD_BUNDLE = os.path.abspath(os.environ.get('CIC_SSHD_BUNDLE') or _j(VAR, 'sshd-bundle'))   # OpenSSH for the CIC (installer input; car/installer/build-sshd.sh)
 
 # ---- code and data ----
 EMULATOR = _j(ROOT, 'emulator')
@@ -62,17 +62,22 @@ LOCAL_PROFILE = _j(LOCAL, DEFAULT_PROFILE)
 CARFS = _j(LOCAL_PROFILE, 'carfs')              # hmi/, ifs/, sdk/ ... extracted from the car dumps
 INSTALLER_CARFS = _j(LOCAL_PROFILE, 'installer-carfs')   # the car's tools the unit image and the installer rehearsal use
 AA_CARFS = _j(LOCAL_PROFILE, 'aa-carfs')        # io-usb + USB/audio libs of the car for the Android Auto images (firmware/tools/extract_aa_carfs.py)
-EMU = _j(ROOT, 'emu')                           # component folders still to be moved by later steps
-EMU_INSTALLER = _j(EMU, 'installer')
-EMU_NAA = _j(EMU, 'naa')
+CAR = _j(ROOT, 'car')                           # everything installed on, or talking to, a car
+CAR_INSTALLER = _j(CAR, 'installer')            # base installer (payload/, src/, stage.py, rehearse.py, build.sh)
+CAR_NAA = _j(CAR, 'apps', 'naa')                # native Android Auto app (daemon, route module, naa.conf, notes/)
+CAR_TOOLS = _j(CAR, 'tools')                    # connect.py (the guard), cictarget.py, ssh-deploy.sh, cic.env
+CAR_MIRROR = _j(CAR_TOOLS, 'mirror')            # the read-only car tap p_mirror (+ audit, notes/)
+CAR_CONNECT = _j(CAR_TOOLS, 'connect.py')
+CAR_ENV_FILE = _j(CAR_TOOLS, 'cic.env')         # the car's login (gitignored; copy cic.env.example)
+CAR_SSH_KEY = _j(CAR_TOOLS, 'cic_client_ed25519')   # default client key for the car (gitignored)
+GUEST_MIRROR_RX = _j(GUEST_TOOLS, 'mirror-rx')  # emulator-only guest end of the mirror host pipe
+EMU = _j(ROOT, 'emu')                           # archive material still in emu/ (phase 6)
 EMU_AA = _j(EMU, 'aa')
-EMU_MIRROR = _j(EMU, 'mirror')
 EMU_PLUGIN = _j(EMU, 'plugin')
 EMU_TOOLS = _j(EMU, 'tools')
 PROBES = _j(ROOT, 'probes')
 TESTS = _j(ROOT, 'tests')
 ANALYSIS = _j(ROOT, 'analysis')
-CONFIG = _j(ROOT, 'config')
 SPECS = _j(IMAGES, 'specs')                     # generated image specs (JSON)
 IMAGE_WORK = _j(IMAGES, 'work')                 # scratch of image builds (coding blocks, accounts)
 

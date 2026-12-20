@@ -8,7 +8,7 @@
  *
  * Device (physical HP_PHYS, 0x30000 bytes): regs at 0, TX window at 0x10000, RX window at 0x20000 (64 KiB each).
  * The guest polls (no IRQ). Nothing here touches flash or any car device; it is not built for the car. */
-#include "aap_paths.h"   /* AAP_DIR: /mnt/hbdebug/aap (repo plugin path) or /mnt/hbuser/naa (native, emu/naa/include) */
+#include "aap_paths.h"   /* AAP_DIR: /mnt/hbdebug/aap (repo plugin path) or /mnt/hbuser/naa (native, car/apps/naa/include) */
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>

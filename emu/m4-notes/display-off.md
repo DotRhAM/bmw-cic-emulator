@@ -76,7 +76,7 @@ on D1.02 0x432, each answered. Results: 9/9 twice (hmi-fidelity.md section 6); `
 afterwards. The test uses fixed waits around the Telephone page (its 'Please wait' spinner never stops, so settle() would hit its cap).
 
 ## 7. Car capture that would settle the inferred parts (READ-ONLY, for the user to run later, user present)
-On the car, with the :7331 trace / mirror tap running as in emu/mirror-notes/live-runbook.md: Telephone > Options > Switch off
+On the car, with the :7331 trace / mirror tap running as in car/tools/mirror/notes/live-runbook.md: Telephone > Options > Switch off
 control display, wait 5 s, rotate, wait, press. Look for D1.02 0x432 Set/Status pairs (proves Root's answer and its timing) and any
 6F.01 0x400/0x410 traffic (backlight path); also whether rotate wakes it on the car. Separately (READ-ONLY, `sloginfo` after the
 same sequence) for Root's `CPMonitorDevCtrl: userSwitchOff/On` lines if Root logs to slog. Whether "off" survives an ignition cycle

@@ -7,7 +7,7 @@
 # submodule; tag v3.6.7). Upstream's x509 UTC-offset patch is applied to a copy in build/patched/.
 # Sources are mounted read-only. Outputs: emu/aa/build/{AAPlugin.so,libcicaa.so,libcicaa-pipe.so,aadl,hpbench,cicaalive-tap,vtapfeed}.
 # libcicaa-pipe.so = libcicaa + emu/aa/aa_pipe_qnx.c (cic-hostpipe transport, EMULATOR ONLY; see aa-notes/aa-transport.md).
-# libcicaa-naa.so / libcicaa-naa-pipe.so = the same for native AA, files under /mnt/hbuser/naa (emu/naa/include/aap_paths.h).
+# libcicaa-naa.so / libcicaa-naa-pipe.so = the same for native AA, files under /mnt/hbuser/naa (car/apps/naa/include/aap_paths.h).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../emulator/paths.sh"
@@ -30,7 +30,7 @@ for p in json.load(open(sys.argv[1])):
     print(p['soname'])
 EOF
 docker run --rm --platform linux/386 --entrypoint sh \
-    -v "$SDK:/sdk:ro" -v "$AA:/aa:ro" -v "$MB:/mb:ro" -v "$B:/b" -v "$HERE/../naa/include:/naainc:ro" -v "$HERE/aadl.c:/w/aadl.c:ro" -v "$HERE/aa_pipe_qnx.c:/w/aa_pipe_qnx.c:ro" -v "$HERE/hpbench.c:/w/hpbench.c:ro" -v "$HERE/cicaalive-tap.c:/w/cicaalive-tap.c:ro" -v "$HERE/vtapfeed.c:/w/vtapfeed.c:ro" bmw-cic-sh4-sdk:qnx632 -c '
+    -v "$SDK:/sdk:ro" -v "$AA:/aa:ro" -v "$MB:/mb:ro" -v "$B:/b" -v "$CAR_NAA/include:/naainc:ro" -v "$HERE/aadl.c:/w/aadl.c:ro" -v "$HERE/aa_pipe_qnx.c:/w/aa_pipe_qnx.c:ro" -v "$HERE/hpbench.c:/w/hpbench.c:ro" -v "$HERE/cicaalive-tap.c:/w/cicaalive-tap.c:ro" -v "$HERE/vtapfeed.c:/w/vtapfeed.c:ro" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
 sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"
@@ -59,7 +59,7 @@ $CC $F -c /w/aa_pipe_qnx.c -o obj/aa_pipe_qnx.o
 pobjs=$(echo $objs | sed "s# obj/aa_usb_qnx.o# obj/aa_usb_real.o obj/aa_pipe_qnx.o#")
 $CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa-pipe.so $pobjs -lusbdi -lasound -lc
 ntosh-strip --strip-unneeded libcicaa-pipe.so
-# ---- native AA (emu/naa): same sources, AAP_DIR re-pointed to /mnt/hbuser/naa by emu/naa/include/aap_paths.h ----
+# ---- native AA (car/apps/naa): same sources, AAP_DIR re-pointed to /mnt/hbuser/naa by car/apps/naa/include/aap_paths.h ----
 #      libcicaa-naa.so (car transport) and libcicaa-naa-pipe.so (EMULATOR ONLY, host pipe); mbedTLS objects shared
 FN=$(echo "$F" | sed "s#-I/aa/src/common#-I/naainc -I/aa/src/common#")
 nobjs=$(echo $objs | sed "s# obj/\(aa_core\|aa_usb_qnx\|cicaa\|aa_video\|aa_video_native\)\.o##g")

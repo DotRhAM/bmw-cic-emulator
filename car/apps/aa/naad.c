@@ -1,4 +1,4 @@
-/* naad.c -- NATIVE ANDROID AUTO DAEMON (car/apps/naa/notes/native-aa-design.md).
+/* naad.c -- NATIVE ANDROID AUTO DAEMON (car/apps/aa/notes/native-aa-design.md).
  *
  * One process, outside HmiMain: an app of the platform (car/platform/README.md), started by the supervisor cicsup when the user
  * presses "Open" on its HMI page (manifest: app.conf).  HmiMain runs none of this code: the platform shim inside it only forwards
@@ -11,13 +11,13 @@
  *                                   host decoder -> SM501 host overlay at the Carmine video layer's depth (QEMU 0025/0026), placed
  *                                   with the screen mode's geometry.  Car backend: DM642 load + feed (design doc section 5;
  *                                   not part of this prototype).
- *   video route                    : the route module naaroute (car/apps/naa/notes/route-module.md), run before the first picture
+ *   video route                    : the route module naaroute (car/apps/aa/notes/route-module.md), run before the first picture
  *                                   after a focus gain (`set`: DSP642 -> video capture, crop, deinterlace via /dev/videoctrl) and
  *                                   on focus loss / exit (`restore`).  Refused (unknown firmware) = no picture, AA keeps running.
  *   input                          : shim ring -> cicaa_input (rotary REL, Android keycodes: AAPlugin's default keymap + naa.conf)
  *   audio                          : none (phone audio over Bluetooth; libcicaa's default "BT audio" mode; audio=usb in naa.conf
  *                                   is accepted, logged as not available yet, and falls back to Bluetooth)
- *   configuration                  : NAA_DIR/naa.conf, the ONE settings file (car/apps/naa/naa.conf documents every key), read at
+ *   configuration                  : NAA_DIR/naa.conf, the ONE settings file (car/apps/aa/naa.conf documents every key), read at
  *                                   start (= the first Open) and again before a new phone session after an edit.  naad turns it into
  *                                   libcicaa's flag files (logs.on, full_video.txt, driver.txt, gps.txt; aaaudio.on/video.txt
  *                                   removed) and the route module's route.conf.  Invalid values: logged, default used.
@@ -30,6 +30,8 @@
  *                                   re-asserts it every 500 ms while focused (HmiMain re-shows its own set while it opens a
  *                                   page, emu/app-notes run X3/X4).
  *   status                         : a short text in its slot ("waiting for phone", "connected", ...): the page's "Status:" line.
+ *   settings without a session     : `naad --settings` / `naad --set KEY=VALUE` (the supervisor, while naad does not run): the page's
+ *                                    settings from naa.conf / one change stored; nothing else starts
  *   restore                        : `naad --restore` (an on_death hook of app.conf, run by the supervisor after a crash or hang):
  *                                   detaches the dead reader from libcicaa's ring and (emulator) switches the DSP output off.
  * Nothing here writes flash or opens a car device for writing.  Video backend: emulator only so far (-DNAA_EMU); the car build
@@ -62,7 +64,7 @@ extern int lmgrComponentConnect(void);
 extern int lmgrShowDisplayables(int *, int, int);
 
 #ifndef NAA_DIR
-#define NAA_DIR "/mnt/hbuser/cicapps/apps/naa" /* the app's directory: naa.conf; same dir as libcicaa's AAP_DIR (car/apps/naa/include) */
+#define NAA_DIR "/mnt/hbuser/cicapps/apps/aa" /* the app's directory: naa.conf; same dir as libcicaa's AAP_DIR (car/apps/aa/include) */
 #endif
 #ifndef NAA_PRIO
 #define NAA_PRIO 10                             /* below HmiMain (11): the HMI thread always wins */
@@ -89,7 +91,7 @@ static void on_sig(int s) { (void)s; g_stop = 1; }
 
 /* ---------------- configuration: NAA_DIR/naa.conf ----------------
  * key = value lines, '#' starts a comment, the last value of a key wins, unknown keys / invalid values are logged and the
- * default is used.  car/apps/naa/naa.conf is the documented default (every key, its values and what it does). */
+ * default is used.  car/apps/aa/naa.conf is the documented default (every key, its values and what it does). */
 #define NAA_CONF NAA_DIR "/naa.conf"
 #define ROUTE_CONF NAA_DIR "/route.conf"           /* the route module's input (naaroute.c): generated here, never by hand */
 enum { SCR_NORMAL, SCR_CENTRED, SCR_LEFT, SCR_RIGHT, SCR_STRETCHED, SCR_FULL, SCR_NATIVE, SCR_N };
@@ -442,7 +444,7 @@ static int aa_load(void)
 
 /* ---------------- video (emulator backend) ---------------- */
 #ifdef NAA_EMU
-#define HP_PHYS 0x06200000ul                    /* video cic-hostpipe (QEMU 0024), host end emulator/aahost/vidsink.py */
+#define HP_PHYS 0x04B00000ul                    /* video cic-hostpipe (QEMU 0024), host end emulator/aahost/vidsink.py */
 #define HP_SIZE 0x30000
 #define HP_WIN  0x10000
 #define HR(o)   (*(volatile uint32_t *)(hp + (o)))
@@ -677,6 +679,36 @@ static int restore(void)
     return 0;
 }
 
+/* `naad --settings` / `naad --set KEY=VALUE` (the supervisor, while naad does not run: app.conf settings=naad): publish the page's
+   settings from naa.conf into the slot, or store one choice (VALUE = a value name or its index on the page) atomically and publish.
+   Nothing else: no session, no route module, no video, no derived files; the stored value takes effect at the next Open. */
+static int settings_mode(int set, const char *kv)
+{
+    const char *e = getenv("CICAPP_SLOT"); int f, slot = e ? atoi(e) : -1, r = 0; unsigned i, v;
+    if (slot < 0 || slot >= CICAPPS_MAX || (f = shm_open(CICAPPS_SHM, O_RDWR, 0)) < 0) { printf("NAAD-FAIL settings: no slot (run by the supervisor)\n"); return 2; }
+    P = mmap(0, sizeof(CicAppsShm), PROT_READ | PROT_WRITE, MAP_SHARED, f, 0); close(f);
+    if (P == MAP_FAILED || !CICAPPS_VALID(P)) { printf("NAAD-FAIL settings: shm layout\n"); return 2; }
+    S = &P->app[slot];
+    if (set) {
+        char k[32]; const char *val = kv ? strchr(kv, '=') : 0; int n = val ? (int)(val - kv) : 0;
+        if (!val || n <= 0 || n >= (int)sizeof k) { LOG("SETTINGS --set %s: expected KEY=VALUE", kv ? kv : ""); return 2; }
+        memcpy(k, kv, n); k[n] = 0; val++;
+        for (i = 0; i < NSET && !lc_eq(k, SET[i].key); i++) ;
+        if (i == NSET) { LOG("SETTINGS --set: unknown key '%s'", k); return 2; }
+        for (v = 0; v < SET[i].n && !lc_eq(val, SET[i].val[v]); v++) ;
+        if (v == SET[i].n && *val >= '0' && *val <= '9') v = (unsigned)atoi(val);
+        if (v >= SET[i].n) { LOG("SETTINGS --set %s: '%s' is not a value of it", k, val); return 2; }
+        r = conf_set(SET[i].key, SET[i].val[v]);
+        if (S->set.version == APPSET_VERSION) S->set.err = (unsigned)r;
+        if (r) LOG("SET %s = %s: naa.conf not written (%s) -> unchanged", SET[i].key, SET[i].val[v], strerror(r));
+        else LOG("SET %s = %s: naa.conf written (naad not running: from the next Open)", SET[i].key, SET[i].val[v]);
+    }
+    g_quiet = 1; conf_read(&F); g_quiet = 0; C = F;
+    if (S->set.version == APPSET_VERSION && S->set.n == NSET) settings_publish(0);
+    else settings_declare();
+    return r ? 1 : 0;
+}
+
 int main(int argc, char **argv)
 {
     int f, loaded, fresh = 1, slot; long t_restart = 0, t_re = 0, backoff = 3000; unsigned last_sess = ~0u, was = 0; pthread_t vt; pthread_attr_t at;
@@ -684,6 +716,8 @@ int main(int argc, char **argv)
     t0 = ms();
     setvbuf(stdout, 0, _IOLBF, 0);
     if (argc > 1 && !strcmp(argv[1], "--restore")) return restore();
+    if (argc > 1 && !strcmp(argv[1], "--settings")) return settings_mode(0, 0);
+    if (argc > 1 && !strcmp(argv[1], "--set")) return settings_mode(1, argc > 2 ? argv[2] : 0);
     for (f = 3; f < 256; f++) close(f);
     setprio(0, NAA_PRIO);                       /* threads created below inherit it */
     signal(SIGTERM, on_sig); signal(SIGINT, on_sig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);

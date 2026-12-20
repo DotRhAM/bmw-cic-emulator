@@ -4,9 +4,11 @@
 #   CIC_UNIT=1   emulated car unit: first its flash (/mnt/EFS_RO, ...), HDD and network, as the car's starter brings them up
 #                (UNIT_FACTORY=1 = first boot of a fresh unit: format the HDD partitions and seed them; NETDELAY = seconds after the HMI
 #                launch until the late network part, default 45)
-#   CIC_APPS=1   the app platform as the base installer leaves it on a car (RAM stand-in for the HDD): the image's /etc/cicapps tree
-#                (boot.sh, supervisor, apps/naa ...) copied to /mnt/hbuser/cicapps; the shim (Plugins/APP, in the image) starts the
-#                supervisor at boot as on the car.  /dev/shmem/naa.conf.host lines are appended to apps/naa/naa.conf; dev-videoctrl
+#   CIC_APPS=1   (with CIC_UNIT, `cic run --enable-apps`) the app platform as the installer leaves it on a car: the host's payload disk
+#                /dev/hd1 (one tar: cicapps/, cicapps-defaults/, openssh/; emulator/cic/features/apps.py) unpacked into /mnt/hbuser
+#                when CIC_APPS_ID differs from the unit's cicapps/etc/payload.id (keep= files only where the unit has none), the
+#                one-use entropy pools every boot.  The shim (Plugins/APP, in the image underneath the unit's flash) starts the
+#                supervisor at boot as on the car.
 #   HMIARGS LMARGS MTPARGS CH4OPTS OTF EEP INJ   passed on to HmiMain, layermanager, fake-mtp, fake-ch4; OTF/EEP start the fakes
 # EMULATOR ONLY.  This script erases /dev/fs0p0 (the RAM flash devf-ram creates below).  On the car /dev/fs0p0 is the boot
 # loader (CLAUDE.md H1): if the device already exists we are not on a fresh emulator boot, so stop before doing anything.
@@ -65,6 +67,25 @@ EOF
         /bin/sync
         [ $HDDOK = 1 ] && echo UNIT-FACTORY-DONE || echo "UNIT-FACTORY-FAILED (HDD partitions not mountable after mkqnx6fs)"
     fi
+    if [ -n "$CIC_APPS" ]; then
+        # --- the app platform (EMULATOR ONLY): the payload disk into the unit's HDD (/mnt/hbuser, rw) ---
+        H=/mnt/hbuser; TAR=/mnt/EFS_RO/opt/bin/tar
+        /usr/bin/waitfor /dev/hd1 10
+        cd $H
+        if [ "$(/bin/cat $H/cicapps/etc/payload.id 2>/dev/null)" = "$CIC_APPS_ID" ]; then
+            $TAR -xmf /dev/hd1 cicapps/entropy && echo APPS-POOLS
+        else
+            $TAR -xmf /dev/hd1 && echo APPS-UNPACKED
+            for f in cicapps-defaults/apps/*/*; do
+                [ -f "$f" ] || continue
+                t=cicapps/${f#cicapps-defaults/}; [ -e "$t" ] || /bin/cp "$f" "$t"
+            done
+            echo "$CIC_APPS_ID" > $H/cicapps/etc/payload.id
+        fi
+        cd /
+        /bin/sync
+        echo APPS-STAGED
+    fi
     # ---- 3. network (early part): io-net + tcpip + NIC (car: io-net, then mount devn-*.so), lo0 ----
     /sbin/io-net -v -ptcpip-v4 forward &
     /usr/bin/waitfor /dev/io-net/ip0 10
@@ -99,21 +120,7 @@ echo M4-RAMFS-RC=$?
 /bin/cp /etc/coding/* /hbp/coding/
 /bin/cp -R /etc/hmirw/. /hbp/rw/ && echo M4-RW-SEEDED
 [ -n "$EEP" ] && { /usr/bin/fake-eeprom -l /dev/shmem/eeprom.log & /usr/bin/waitfor /dev/eeprom 10; CPARG=-cp=/dev/eeprom/Coding/Cod_Master; }
-if [ -n "$CIC_APPS" ]; then
-    # --- the app platform (EMULATOR ONLY; RAM only) ---
-    # /dev/shmem has no mkdir (ENOSYS, proven): files with '/' in their names create implicit dirs, so the tree is copied file by file
-    [ -d /mnt/hbuser ] || /bin/ln -sP /dev/shmem/hbuser /mnt/hbuser   # RAM stand-in when the unit has no HDD
-    [ -e /dev/pipe ] || { /sbin/pipe & /usr/bin/waitfor /dev/pipe 5; }    # car: starter process (pipe manager); boot.sh uses $(...)
-    while read -r f; do /bin/cp /etc/cicapps/$f /mnt/hbuser/cicapps/$f; done < /etc/cicapps.list
-    # naa.conf: host lines given -> the image default + those lines (the last value of a key wins)
-    N=/mnt/hbuser/cicapps/apps/naa
-    [ -e /dev/shmem/naa.conf.host ] && /bin/cat /etc/cicapps/apps/naa/naa.conf /dev/shmem/naa.conf.host > $N/naa.conf
-    # the car's /dev/videoctrl (dev-videoctrl, started by srv-starter on the car): emulator fake with the car's devctls; the route
-    # module naaroute drives the video capture through it
-    /usr/bin/dev-videoctrl &
-    /usr/bin/waitfor /dev/videoctrl 10
-    echo APPS-STAGED
-elif [ -n "$CIC_UNIT" ] && [ -x /usr/bin/dev-videoctrl ]; then
+if [ -n "$CIC_UNIT" ] && [ -x /usr/bin/dev-videoctrl ]; then
     /usr/bin/dev-videoctrl &                          # the car's dev-videoctrl (srv-starter): emulator fake with the car's devctls
     /usr/bin/waitfor /dev/videoctrl 10
 fi

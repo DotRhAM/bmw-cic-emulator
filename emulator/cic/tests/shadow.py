@@ -1,8 +1,9 @@
-"""Shadow-mode REPLAY acceptance (no car): recorded car data -> emulator/cic/features/mirror_bridge.py -> cic-hostpipe 0x06400000 -> guest mirror-rx ->
+"""Shadow mode.  `shadow`: REPLAY acceptance (no car): recorded car data -> emulator/cic/features/shadow_bridge.py -> cic-hostpipe 0x06400000 -> guest mirror-rx ->
 fake-mtp (-i) / fake-ch4 (-I) -> HmiMain.  Checks: menu drawn; mirror-rx up; recorded knob events move the menu by the recorded net
 detents; HmiMain received the recorded statuses (fake-mtp out log); mirror store answers; recorded ch4 reads reach the emulated
 /dev/ipc/ioc/ch4 (guest p_ch4); the car-side tap p_mirror runs in the guest against fake-ch4 (opens read-only, records); HmiMain alive.
-The report of which fake values were replaced by recorded ones is written to the run directory."""
+The report of which fake values were replaced by recorded ones is written to the run directory.
+`shadow-offline`: the bridge's selftest and tests/test_shadow.py (receive-only transports), no emulator, no car."""
 import json
 import os
 import re
@@ -10,7 +11,7 @@ import time
 
 import paths
 
-from ..features import mirror as feature
+from ..features import shadow as feature
 from ..screen import nonblack, pdiff, sel_row
 from .harness import Test
 
@@ -24,15 +25,15 @@ SPEC = ','.join([
 
 def run(t: Test) -> int:
     M = feature.module()
-    # the feeding starts when the test says so (`ctl mirror live`), after the guest tools that record it are running
-    with t.emu(app='mirror', mirror=SPEC, env={'CIC_MIRROR_AUTOSTART': '0'}) as e:
+    # the feeding starts when the test says so (control command `shadow live`), after the guest tools that record it are running
+    with t.emu(shadow=SPEC, env={'CIC_SHADOW_AUTOSTART': '0'}) as e:
         c = e.ctl
         up = c.wait_line('MIRROR-RX up', 20)
         for _ in range(40):
-            if json.loads(c.send('mirror status', 30))['connected']:
+            if json.loads(c.send('shadow status', 30))['connected']:
                 break
             time.sleep(0.5)
-        connected = json.loads(c.send('mirror status', 30))['connected']
+        connected = json.loads(c.send('shadow status', 30))['connected']
         t.C('guest end of the host pipe up (mirror-rx)', up and connected, 'feeder connected=%s' % connected)
         p0 = e.shot('menu')
         r0 = sel_row(p0)
@@ -41,7 +42,7 @@ def run(t: Test) -> int:
         c.sh_nowait('/usr/bin/p_mirror -s 45 -c 4,2 > /dev/shmem/pmir.out &')
         time.sleep(2)
         t_live = time.time()
-        c.ok('mirror live')
+        c.ok('shadow live')
         # expected net detents of the recording = what the bridge derives (independent of the emulator)
         exp = M.Bridge()
         rp = M.Replay([x for x in SPEC.split(',') if x], exp, speed=1e6)
@@ -51,7 +52,7 @@ def run(t: Test) -> int:
         rp.done.wait(30)
         net = sum(d for _, d in exp.model.rot_events)
         end = time.time() + 40
-        while json.loads(c.send('mirror status', 30))['rot_events'] < len(exp.model.rot_events) and time.time() < end:
+        while json.loads(c.send('shadow status', 30))['rot_events'] < len(exp.model.rot_events) and time.time() < end:
             time.sleep(0.5)
         time.sleep(3)
         p1 = e.settle('mrot', p0, quiet=4, cap=60)
@@ -59,11 +60,11 @@ def run(t: Test) -> int:
         t.C('recorded knob events move the emulated menu by the recorded net detents', r0 is not None and r1 is not None and r1 - r0 == net,
             'recorded net %+d detents (%d events), row %s -> %s, diff %d px' % (net, len(exp.model.rot_events), r0, r1, pdiff(p0, p1)))
         end = time.time() + max(5, 75 - (time.time() - t_live))
-        while not json.loads(c.send('mirror status', 30))['replay_done'] and time.time() < end:
+        while not json.loads(c.send('shadow status', 30))['replay_done'] and time.time() < end:
             time.sleep(1)
         time.sleep(max(0, 50 - (time.time() - t_live)))           # p_ch4 / p_mirror in the guest end after 45 s
-        c.ok('mirror dump')
-        c.ok('mirror stats')
+        c.ok('shadow dump')
+        c.ok('shadow stats')
         time.sleep(3)
         filt = c.sh('while read -r l; do case "$l" in *"MTP mirror"*|*"mirror answer"*|*"mirror:"*|*"err inject"*) echo "$l";; esac; done < /dev/shmem/mtp.log', 240)
         cnt = c.sh('n=0; m=0; k=0; while read -r l; do case "$l" in *"MTP out"*"fb=E0 inst=00 fkt=0515"*) n=$((n+1));; *"MTP out"*"fb=05 inst=00 fkt=0220"*) m=$((m+1));; '
@@ -84,8 +85,29 @@ def run(t: Test) -> int:
         t.C('car tap p_mirror in the guest: ch4 opened O_RDONLY|O_NONBLOCK, every read recorded', 'open ch=4 rc=0 flags=O_RDONLY|O_NONBLOCK' in pm and nr >= 170,
             '%d ch4 records; %s' % (nr, ' | '.join(l for l in pm.splitlines() if 'open ch=' in l or 'end reason' in l)[:300]))
         t.C('HmiMain still alive', e.alive())
-        report = os.path.join(e.out, 'mirror-report.txt')
+        report = os.path.join(e.out, 'shadow-report.txt')
     if os.path.exists(report):
         with open(report) as f:
             print(f.read())
+    return t.finish()
+
+
+def run_offline(t: Test) -> int:
+    """the offline checks of shadow mode: the bridge's selftest (parsers, knob decoding, the guarded fixed remote command) and the
+    receive-only unit tests (tests/test_shadow.py)"""
+    import contextlib
+    import io
+    import subprocess
+    import sys
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = feature.module().selftest()
+    print(buf.getvalue(), end='')
+    for line in buf.getvalue().splitlines():
+        if line.startswith(('PASS ', 'FAIL ')):
+            t.C('selftest: ' + line[5:], line.startswith('PASS'))
+    t.C('selftest OK', rc == 0)
+    r = subprocess.run([sys.executable, '-m', 'unittest', 'tests.test_shadow', '-v'], cwd=paths.ROOT, capture_output=True, text=True)
+    print(r.stderr[-3000:], flush=True)
+    t.C('tests/test_shadow.py: the car-facing transports are receive-only (%s)' % (r.stderr.strip().splitlines() or ['?'])[-1], r.returncode == 0)
     return t.finish()

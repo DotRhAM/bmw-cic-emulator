@@ -7,21 +7,23 @@ import importlib
 REGISTRY = {
     'boot': ('boot', 'run', 'boot'),
     'boot-installer': ('boot', 'run', 'boot'),
-    'boot-naa': ('boot', 'run', 'boot'),
+    'boot-apps': ('boot', 'run', 'boot'),
     'installer': ('external', 'run_installer', 'test'),       # longest first: this is the run order
     'guard': ('external', 'run_guard', 'test'),
-    'naa-conf': ('naa', 'run_conf', 'test'),
-    'naa-ui': ('naa', 'run_ui', 'test'),
+    'aa-conf': ('aa', 'run_conf', 'test'),
+    'aa-ui': ('aa', 'run_ui', 'test'),
+    'apps': ('apps', 'run', 'test'),
+    'doom': ('doom', 'run', 'test'),
     'nav': ('nav', 'run', 'test'),
     'settings': ('settings', 'run', 'test'),
-    'mirror': ('mirror', 'run', 'test'),
+    'shadow': ('shadow', 'run', 'test'),
     'watchdog': ('watchdog', 'run', 'test'),
     'displayoff': ('displayoff', 'run', 'test'),
     'accept': ('accept', 'run', 'test'),
-    'naa-route': ('naa', 'run_route', 'test'),
-    'apps': ('apps', 'run', 'test'),
+    'aa-route': ('aa', 'run_route', 'test'),
     'input': ('input', 'run', 'test'),
-    'naa': ('naa', 'run_naa', 'phone'),
+    'shadow-offline': ('shadow', 'run_offline', 'test'),
+    'aa': ('aa', 'run_aa', 'phone'),
 }
 
 

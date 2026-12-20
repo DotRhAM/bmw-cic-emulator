@@ -2,26 +2,34 @@
 its control socket (the same interface a user has) and the unit API."""
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 
 from .. import control, screen, unit as units
-from ..qemu import wait_for_slot
+from ..qemu import free_ports, wait_for_slot
+
+
+APPS_ENTRY = 'enter w20 left w8 rot+2 w2 s:list enter w12'      # CD/Multimedia -> the platform's entry "Apps"
 
 
 class Emu:
     """one `cic run --headless` process; use as a context manager.  The run is up (HMI ready) inside the `with` block."""
-    def __init__(self, test: 'Test', label: str, name: str, app: str | None = None, ephemeral: bool = True, fresh: bool = False,
-                 snapshot: str = 'auto', env: dict | None = None, mirror: str = '', naa_conf: str | None = None, image: str | None = None,
-                 watchdog: str = 'car', wait_ready: bool = True, slots: int | None = None, delete_unit: bool = True):
+    def __init__(self, test: 'Test', label: str, name: str, enable_apps: bool = False, ephemeral: bool = True, fresh: bool = False,
+                 snapshot: str = 'auto', env: dict | None = None, shadow: str = '', aa_conf: str | None = None, image: str | None = None,
+                 watchdog: str = 'car', wait_ready: bool = True, slots: int | None = None, delete_unit: bool = True, phone: bool = False):
         self.test, self.name, self.ephemeral, self.delete_unit = test, name, ephemeral, delete_unit
         self.out = os.path.join(test.out, label)
         os.makedirs(self.out, exist_ok=True)
         cmd = [sys.executable, '-m', 'cic', 'run', name, '--headless', '--out', self.out, '--snapshot', snapshot, '--watchdog', watchdog]
-        for flag, val in (('--app', app), ('--mirror', mirror), ('--naa-conf', naa_conf), ('--image', image)):
+        for flag, val in (('--shadow', shadow), ('--aa-conf', aa_conf), ('--image', image)):
             if val:
                 cmd += [flag, val]
+        if enable_apps:
+            cmd.append('--enable-apps')
+            if not phone:                 # never the phone's forward on 5277: a free port nobody listens on (no session can start)
+                env = dict({'CIC_AA_PHONE_PORT': str(free_ports(1)[0])}, **(env or {}))
         if ephemeral:
             cmd.append('--ephemeral')
         if fresh:
@@ -102,6 +110,42 @@ class Emu:
             else:
                 self.ctl.key(c)
                 time.sleep(2)
+
+    # -- the platform's Apps entry (--enable-apps) --
+    def app_slots(self) -> list[tuple[int, str, str]]:
+        """(slot, name, title) of the declared apps in slot order = the rows of the Apps list"""
+        p = self.ctl.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 60)
+        return [(int(a), b, c) for a, b, c in re.findall(r'^slot (\d+) name="([^"]*)" title="([^"]*)"', p.replace('\r', ''), re.M)]
+
+    def app_rows(self) -> list[str]:
+        return [n for _, n, _ in self.app_slots()]
+
+    def shim_lines(self) -> list[str]:
+        return [l.strip() for l in self.ctl.sh('/bin/cat /dev/shmem/cicapps-shim.log', 120).replace('\r', '\n').splitlines() if l.startswith('SHIM ')]
+
+    def to_app(self, name: str, tag: str = 'nav'):
+        """from the HMI main menu to the app's page: CD/Multimedia (the HMI may reopen the plugin's last page by itself), the entry
+        "Apps"; with one app that is its page, with several a list whose row (slot order) is chosen"""
+        slots = self.app_slots()
+        if not any(n == name for _, n, _ in slots):              # restored from a snapshot taken before the supervisor declared it
+            self.ctl.wait_line('app %s: declared in slot' % name, 120, 0)
+            slots = self.app_slots()
+        rows = [n for _, n, _ in slots]
+        slot, title = next((k, t) for k, n, t in slots if n == name)
+        n0 = len(self.shim_lines())
+        self.nav('enter w20', tag)
+        new = self.shim_lines()[n0:]
+        rend = [l for l in new if l.startswith('SHIM render')]
+        if not rend:
+            self.nav(APPS_ENTRY.split(' ', 2)[2], tag)            # on CD/Multimedia: Left, the entry, Enter
+            if len(rows) == 1:
+                return
+        elif len(rows) == 1 or ('SHIM Open %s %d' % (title, slot) in new and rend[-1].startswith('SHIM render app page')):
+            return                                                # the reopened page is this app's
+        elif not rend[-1].startswith('SHIM render page'):
+            self.nav('BACK w6', tag)                               # another app's page: back to the list
+        r = rows.index(name)
+        self.nav(('rot-4 w1 rot+%d w1 ' % r if r else 'rot-4 w1 ') + 'enter w8 s:%s' % name, tag)
 
     def alive(self, process: str = 'HmiMain') -> bool:
         return process in self.ctl.sh('/usr/bin/pidin', 150)

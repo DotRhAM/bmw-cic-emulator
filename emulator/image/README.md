@@ -15,12 +15,14 @@ Load: `-device loader,file=out.bin,addr=<image_paddr>,force-raw=on -device loade
 (image_paddr = 0x08010000, startup_vaddr = ELF entry; both printed by `-v`).
 
 Image build scripts (each writes its spec to `var/images/specs/` and the image to `var/images/`; `emulator/build-all.sh` builds every
-guest binary, then all of these): `mkimg-unit.sh [PROFILE]` (cic.ifs, the default image of the emulated car), `mkimg-naa.sh` (cic-naa.ifs:
-the app platform of car/platform with native AA installed, the example app staged), `mkimg-mirror.sh` (cic-mirror.ifs), `mkimg-plain.sh` (cic-plain.ifs: the HMI alone, no unit stack and no features).  They all go through `mk-cic-spec.py --coding DIR --extra DST=SRC,...`:
+guest binary, then all of these): `mkimg-unit.sh [PROFILE]` (cic.ifs, the default image: the stock car), `mkimg-unit.sh --apps`
+(cic-apps.ifs: the same plus the platform shim underneath the unit's EFS_RO flash, for `cic run --enable-apps`; the platform's HDD
+files, the apps and sshd come at boot from a payload disk, `emulator/cic/features/apps.py`), `mkimg-shadow.sh` (cic-shadow.ifs, shadow
+mode), `mkimg-plain.sh` (cic-plain.ifs: the HMI alone, no unit stack and no features).  They all go through `mk-cic-spec.py --coding DIR --extra DST=SRC,...`:
 `base/cic.json` (the car's HMI stack, our fakes and display driver) + the coding generated from the profile's coding input
 (`common.sh` `mkcoding`: `firmware/profiles/<profile>/coding.args` + `profile.json` coding.set, via `firmware/tools/mkcoding_v.py`) + the ONE
-guest boot script `guest/boot/cic.sh` + the extras of the image.  `cic image build [all|unit|naa|aa|mirror|plain]` wraps these scripts (`all` = `emulator/build-all.sh`).  `cic run` picks the features at boot with environment variables
-(`CIC_UNIT`, `CIC_NAA`, `CIC_AA`; see the header of `cic.sh`), so every image carries the same script.  Inputs: tracked sources, `private/`,
+guest boot script `guest/boot/cic.sh` + the extras of the image.  `cic image build [all|unit|apps|shadow|plain]` wraps these scripts (`all` = `emulator/build-all.sh`).  `cic run` picks the features at boot with environment variables
+(`CIC_UNIT`, `CIC_APPS`; see the header of `cic.sh`), so every image carries the same script.  Inputs: tracked sources, `private/`,
 `third_party/`, `firmware/local/` (the AA images also need `firmware/tools/extract_aa_carfs.py` once), and `emulator/emu.env` for the
 unit image's emulator-only login.  A spec's `src`, `elf` and `raw` may contain `${NAME}`, expanded by `mkifs.py` to `emulator/paths.py` NAME
 (for example `${CARFS}`, `${GUEST_FAKES}`).

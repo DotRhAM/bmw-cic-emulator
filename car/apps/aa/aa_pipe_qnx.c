@@ -8,7 +8,7 @@
  *
  * Device (physical HP_PHYS, 0x30000 bytes): regs at 0, TX window at 0x10000, RX window at 0x20000 (64 KiB each).
  * The guest polls (no IRQ). Nothing here touches flash or any car device; it is not built for the car. */
-#include "aap_paths.h"   /* AAP_DIR: the app directory (car/apps/naa/include/aap_paths.h) */
+#include "aap_paths.h"   /* AAP_DIR: the app directory (car/apps/aa/include/aap_paths.h) */
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -21,7 +21,7 @@
 int aa_usbreal_open(aa_log_fn lg, aa_status_fn st, int wait_s, aa_transport_t *t);
 void aa_usbreal_close(void);
 
-#define HP_PHYS   0x06000000
+#define HP_PHYS   0x04A00000    /* area 1 below the NV windows (0x05000000/0x06000000 = the unit's flash, QEMU 0034) */
 #define HP_SIZE   0x30000
 #define HP_WIN    0x10000
 #define R(o)      (*(volatile uint32_t *)(g_hp + (o)))

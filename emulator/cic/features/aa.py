@@ -1,10 +1,12 @@
-"""Android Auto host side: the phone relay and the video sink behind the two host pipes, and the check that the decoded phone
-picture is what the CIC window shows.
+"""Native Android Auto (the `aa` app) on the host side: the phone relay and the video sink behind the two host pipes, the check that
+the decoded phone picture is what the CIC window shows, the naa.conf lines `cic run --enable-apps --aa-conf FILE` applies, and the
+app's logs pulled out at the end of a run.
 
 hprelay.py (emulator/aahost) relays one pipe to the phone's head unit server; vidsink.py decodes the video pipe into an overlay file that QEMU
 (patch 0025) shows inside the window where the car shows the AA picture."""
 import importlib.util
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -17,6 +19,9 @@ import paths
 from ..qemu import free_ports
 from ..screen import read_ppm
 
+DEFAULT = os.path.join(paths.CAR_AA, 'naa.conf')
+APP_DIR = '/mnt/hbuser/cicapps/apps/aa'                         # the app's directory on the unit (platform layout)
+SCREENS = ('normal', 'centred', 'left', 'right', 'stretched', 'full', 'native')
 AA_BOX = (256, 0, 1216, 480)           # AA picture on the 1280x480 panel
 AA_RAIL = (256, 120, 352, 480)         # AA's left app rail
 AA_GEOM = (0, 0, 720, 360, 256, 0, 960, 480)     # source rectangle -> destination rectangle of the normal screen mode
@@ -54,8 +59,10 @@ class AaHost:
             time.sleep(0.1)
 
     def qemu_args(self) -> list[str]:
-        return ['-chardev', 'socket,id=aa,host=127.0.0.1,port=%d,reconnect-ms=100' % self.relay_port, '-device', 'cic-hostpipe,chardev=aa',
-                '-chardev', 'socket,id=vid,host=127.0.0.1,port=%d,reconnect-ms=100' % self.video_port, '-device', 'cic-hostpipe,chardev=vid,addr=0x06200000',
+        # both pipes in area 1 below the unit's NV windows (0x05000000 and 0x06000000 are its flash, QEMU patch 0034); the guest ends:
+        # car/apps/aa/aa_pipe_qnx.c and naad.c HP_PHYS
+        return ['-chardev', 'socket,id=aa,host=127.0.0.1,port=%d,reconnect-ms=100' % self.relay_port, '-device', 'cic-hostpipe,chardev=aa,addr=0x04A00000',
+                '-chardev', 'socket,id=vid,host=127.0.0.1,port=%d,reconnect-ms=100' % self.video_port, '-device', 'cic-hostpipe,chardev=vid,addr=0x04B00000',
                 '-global', 'sysbus-sm501.host-overlay=' + self.ovl]
 
     def disconnect_phone(self):
@@ -147,3 +154,56 @@ def wait_phone(port: int, cap: int = 2700) -> bool:
 def port_busy(port: int) -> bool:
     with socket.socket() as t:
         return t.connect_ex(('127.0.0.1', port)) == 0
+
+
+# ---- naa.conf ----
+def active_lines(path: str) -> list[str]:
+    """key = value lines of a naa.conf, comments and blank lines dropped"""
+    out = []
+    with open(path, encoding='utf-8', errors='replace') as f:
+        for line in f:
+            line = line.split('#', 1)[0].strip()
+            if line:
+                out.append(line)
+    return out
+
+
+def lines_for(conf: str | None) -> list[str] | None:
+    """the lines --aa-conf applies (None: nothing applied, the unit keeps its naa.conf)"""
+    return active_lines(conf) if conf else None
+
+
+def conf_text(lines: list[str]) -> str:
+    """naa.conf for this boot: the app's commented default, then the given lines (the last value of a key wins)"""
+    with open(DEFAULT, encoding='utf-8') as f:
+        text = f.read()
+    return text.rstrip('\n') + '\n# ---- set by cic run --aa-conf: these lines override the defaults above ----\n' + ''.join(l + '\n' for l in lines)
+
+
+def value(lines: list[str] | None, key: str, default: str) -> str:
+    """the value naad will use for a key: the last line wins; an invalid screen value means the default"""
+    v = default
+    for line in active_lines(DEFAULT) + list(lines or []):
+        k, sep, x = line.partition('=')
+        if sep and k.strip().lower() == key:
+            v = x.strip().lower()
+    if key == 'screen' and v not in SCREENS:
+        v = default
+    return v
+
+
+def pull_logs(guest, dest: str, secs: int = 300) -> list[str]:
+    """copy the app's logs/* from the running guest to dest (over the serial console); returns the host paths"""
+    names = [n for n in guest.gsh('/bin/ls %s/logs 2>/dev/null' % APP_DIR, 60).split() if re.match(r'^[\w.-]+\.log$', n)]
+    got = []
+    for n in names:
+        text = guest.gsh('/bin/cat %s/logs/%s' % (APP_DIR, n), secs)
+        os.makedirs(dest, exist_ok=True)
+        p = os.path.join(dest, n)
+        body = [l for l in text.replace('\r\n', '\n').replace('\r', '\n').split('\n') if 'echo GSH' not in l]   # the wrapped command echo
+        while body and not body[0].strip():
+            body.pop(0)
+        with open(p, 'w') as f:
+            f.write('\n'.join(body))
+        got.append(p)
+    return got

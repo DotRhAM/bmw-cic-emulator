@@ -1,7 +1,7 @@
 # car/platform -- one shim, one supervisor, any number of apps
 
 The app platform of the CIC: the only code of ours inside HmiMain (the shim), one supervisor on the HDD, and apps that are plain
-processes on the HDD. Native Android Auto (`car/apps/naa`) is the first app; `car/apps/example` is the minimal one.
+processes on the HDD. Native Android Auto (`car/apps/aa`) is the first app, Doom (`car/apps/doom`) another; `car/apps/example` is the minimal one.
 
 ```
 HmiMain (car binary)
@@ -63,7 +63,12 @@ How several apps are presented (evidence, emulator):
   output to `log/NAME.log`, or `console=` in cicsup.conf);
 - heartbeat watch (`hang_ms`, SIGKILL on a hang); after a death other than `exit(0)`: each `on_death=` hook (10 s cap) in the app
   directory, then the HMI's displayable is shown again if the app had taken the screen (`screen_owned`);
-- per-app kill switch `apps/NAME/DISABLE` (stopped, its hooks run, not started again).
+- per-app kill switch `apps/NAME/DISABLE` (stopped, its hooks run, not started again);
+- settings before the first Open (`settings=PROGRAM`): at the declaration, while the app is not running, `PROGRAM --settings` publishes
+  the settings block (declarations and current values from the app's own file) and exits; a choice made on the page while the app is
+  not running is stored by `PROGRAM --set KEY=INDEX` (the app validates, writes its file atomically, republishes; the supervisor then
+  acknowledges it). Both run in the app directory with a 10 s cap, start nothing else, and the value is used at the next Open. The shim
+  keeps setting rows enabled while the supervisor runs.
 
 ### app.conf
 
@@ -73,24 +78,25 @@ exec=naad                   program, relative to the app directory (or absolute)
 args=...                    optional
 priority=10                 <= 10 (HmiMain runs at 11)
 hang_ms=3000                heartbeat timeout; 0 = not watched
+settings=naad               optional: settings program; `naad --settings` / `naad --set KEY=VALUE` (below)
 on_death=naaroute restore   restore hook, repeatable, run after a non-clean death
 keep=naa.conf               file kept across an update by app.sh (repeatable)
 ```
 
 ### files.txt
 
-`DEST MODE IMAGE UNIT CAR`: one line per file of `apps/NAME`, with the source per target: `IMAGE` = the emulator's naa image,
+`DEST MODE IMAGE UNIT CAR`: one line per file of `apps/NAME`, with the source per target: `IMAGE` = the emulator (`cic run --enable-apps`),
 `UNIT` = an emulated car unit (stage.py with `CIC_TARGET=emu`), `CAR` = the car. `@empty` = an empty file, `@AA_CERT/F` = the AA head
 unit certificate/key copied by path (emulator images only, CLAUDE.md §6 item 3; `apppkg.py` refuses it for any other target), `-` = not
-installed for that target.
+installed for that target, `@DOOM_WAD` = the user's own Doom WAD (optional: left out when missing).
 
 ## Installing apps (no flash)
 
 The base installer (`car/installer`) puts the platform on the unit once (the single G2 window). After that, apps are HDD files:
 
 ```
-python3 car/installer/stage.py install-app naa       # tar over ssh into /mnt/hbuser/cicapps-stage/apps, then app.sh install
-python3 car/installer/stage.py uninstall-app naa     # app.sh uninstall over ssh
+python3 car/installer/stage.py install-app aa        # tar over ssh into /mnt/hbuser/cicapps-stage/apps, then app.sh install
+python3 car/installer/stage.py uninstall-app aa      # app.sh uninstall over ssh
 ```
 
 Class PERSISTENT (CLAUDE.md §2): only `/mnt/hbuser/cicapps/apps/NAME` and the stage directory. No mount, no `EFS_RO`, no
@@ -101,10 +107,11 @@ through its own kill switch first (the supervisor runs its restore hooks) and ke
 
 `car/apps/example/example.c` is the whole contract in ~100 lines: find the slot (`CICAPP_SLOT`, `CICAPPS_SHM`), beat at least once a
 second, publish a status text, declare settings (`appset.h`) and take the user's choices, own the screen and keys while `focus == 1`,
-exit 0 on SIGTERM. Restore whatever the app changes outside its own directory in an `on_death=` hook.
+exit 0 on SIGTERM; `--settings` / `--set` for the settings protocol. Restore whatever the app changes outside its own directory in an `on_death=` hook.
 
 ## Tests (emulator)
 
-`cic test boot-naa` (boot hook once, supervisor, naa declared), `naa-route`, `naa-conf`, `naa-ui` (native AA as the platform's app),
-`apps` (example installed next to naa: list, page, Open, setting, kill, uninstall), `installer` (base install -> ssh ->
-`install-app naa` -> Open -> settings -> kill -> `uninstall-app` -> base uninstall; guard reports per session), `naa --phone`.
+`cic test boot-apps` (boot hook once, supervisor, every app declared, settings published before any Open, sshd), `aa-route`, `aa-conf`,
+`aa-ui` (native AA as the platform's app), `apps` (all apps: settings before Open, uninstall/install, list, page, Open, setting, kill,
+uninstall), `doom`, `installer` (base install -> ssh -> `install-app aa` -> Open -> settings -> kill -> `uninstall-app` -> base
+uninstall; guard reports per session), `aa --phone`.

@@ -46,5 +46,5 @@ def reset(guest, line: str):
         guest.nm_bootstrap()
         rec['menu_back_epoch'] = time.time()
         print('[cic] HMI back after the reset (%.0f s)' % (time.time() - t), flush=True)
-        if guest.mirror:
-            guest.mirror.live()         # the new guest starts empty: send the car state again
+        if guest.shadow:
+            guest.shadow.live()         # the new guest starts empty: send the car state again

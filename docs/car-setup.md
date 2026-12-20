@@ -58,7 +58,7 @@ run unchanged against both.
 .venv/bin/python car/installer/rehearse.py full --tag R1
 ```
 
-Three sessions of one fresh unit, each with its own guard report: base install (the one G2 window), apps over ssh (`install-app naa`, Open
+Three sessions of one fresh unit, each with its own guard report: base install (the one G2 window), apps over ssh (`install-app aa`, Open
 from the HMI, change a setting, kill the app and watch the restore hook, `uninstall-app`; no flash window at all), base uninstall. Results
 are in `var/runs/installer/`. `cic test installer` runs the same thing as part of the suite; `cic test guard` checks that the guard and the
 tripwire catch every H1-H8 action in the emulator.

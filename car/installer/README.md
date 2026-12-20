@@ -49,8 +49,8 @@ no more flash writes, no mount. The shim is the only frozen piece; it serves eve
    It asks you to type `G2` (P1–P3 logged, you present) and `POWER` (stable power). It prints the `CIC-CHANGES.md` entry.
 3. Reboot (yours to do, H8). ~20 s after the HMI is up the supervisor starts; sshd comes up once en0 has its address.
    `ksh /mnt/hbuser/cicapps-stage/verify.sh` shows the state.
-4. Apps (after the reboot, sshd up): `python3 stage.py install-app naa` (build it first: `sh car/apps/naa/build.sh`); then
-   CD/Multimedia -> Apps -> Open Android Auto. `python3 stage.py uninstall-app naa` removes it. PERSISTENT (HDD) only.
+4. Apps (after the reboot, sshd up): `python3 stage.py install-app aa` (build it first: `sh car/apps/aa/build.sh`); then
+   CD/Multimedia -> Apps -> Open Android Auto. `python3 stage.py uninstall-app aa` removes it. PERSISTENT (HDD) only.
    Kill switch any time: `touch /mnt/hbuser/cicapps/DISABLE` (everything), `touch /mnt/hbuser/cicapps/apps/NAME/DISABLE` (one app).
 5. Entropy: each boot consumes exactly one pool file (`/mnt/hbuser/cicapps/entropy/pool.*`; 64 KiB each by default; the unit has no
    RNG). The log says `POOL-LOW` below 5; `python3 stage.py refill --pools 200` tops up over FTP. No pool = no sshd, telnet unchanged.
@@ -130,7 +130,7 @@ in parallel. The numbers below are emulator numbers under load (TCG, host-typed 
 ### 6.1 End-to-end (`rehearse.py full`)
 
 Since the platform merge (2026-12-19, phase 5b) the rehearsal has three sessions with one guard report each: base install (one G2
-window), apps over ssh (`install-app naa`, Open from the HMI, settings, kill -9 -> restore hooks, `uninstall-app`; **no** EFS_RO
+window), apps over ssh (`install-app aa`, Open from the HMI, settings, kill -9 -> restore hooks, `uninstall-app`; **no** EFS_RO
 window), base uninstall (one G2 window). Runs before that used the earlier `AppShim.so` in `Plugins/NAP` and `appd`/`napp`.
 
 | run | result | note |
@@ -205,5 +205,5 @@ also does not loop (inferred for the car from the watchdog code reading, `watchd
   semantics, real timings, the car's reaction to a crashing plugin (only the watchdog *model* was exercised).
 - Flash wear / torn writes below the file level: the NV window is RAM-backed; a power cut loses whole unfinished files, not
   half-written flash words.
-- Apps on the car: native AA on the car's own USB/video stack (the emulated unit runs it without a phone; `cic test naa --phone`
+- Apps on the car: native AA on the car's own USB/video stack (the emulated unit runs it without a phone; `cic test aa --phone`
   is the emulator's phone test).

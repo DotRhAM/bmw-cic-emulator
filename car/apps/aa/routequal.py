@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""car/apps/naa/routequal.py -- picture quality of the route settings through the car-chain model (emulator/aahost/carvideo.py = QEMU 0026/0032),
-for car/apps/naa/notes/route-module.md section 3.  No phone, no QEMU: a frame of a test stream (an 800x480 H.264 stream
+"""car/apps/aa/routequal.py -- picture quality of the route settings through the car-chain model (emulator/aahost/carvideo.py = QEMU 0026/0032),
+for car/apps/aa/notes/route-module.md section 3.  No phone, no QEMU: a frame of a test stream (an 800x480 H.264 stream
 without user content, e.g. a synthetic testsrc2 clip) is decoded with ffmpeg and sent through the model for each
 screen layout x deinterlace mode.  Reference = each panel pixel sampled in the progressive source at the capture's own horizontal steps but at its exact
 vertical position with every source line (bilinear), same L1 matrix: the numbers isolate what the vertical handling

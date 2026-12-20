@@ -1,4 +1,4 @@
-/* fake-videoctrl.c -- EMULATOR stand-in for the car's /usr/bin/dev-videoctrl (car/apps/naa/notes/route-module.md section 2).
+/* fake-videoctrl.c -- EMULATOR stand-in for the car's /usr/bin/dev-videoctrl (car/apps/aa/notes/route-module.md section 2).
  *
  * The car's dev-videoctrl (carve archive/analysis/inputown/dev-videoctrl.elf, sha256 9a881b93..., PLABEL PL_qnx_dev-videoctrl_09494A)
  * is the resource manager /dev/videoctrl through which CicHighEceUsaRoot's CVideoControlInterface drives the video processors:

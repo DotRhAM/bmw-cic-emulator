@@ -5,6 +5,8 @@
  *   4. settings (appset.h): declare them, keep cur/live current, take a choice (want_seq != ack_seq), store it in the app's own file
  *   5. screen + keys: while focus == 1 the app owns the screen and iDrive; keys arrive in the slot's ring (widx/ridx)
  *   6. SIGTERM: exit(0) (a clean exit: the app restored whatever it changed itself)
+ *   7. settings without running (app.conf settings=example): `example --settings` declares and publishes them from example.conf and
+ *      exits; `example --set greeting=VALUE` (a value name or its index) stores one choice and publishes; the supervisor runs both
  * This one draws nothing (the HMI's empty terminalUI page stays on the screen), counts keys and keeps one setting in example.conf.
  * Output lines "EXAMPLE ..." go to the supervisor's log/example.log.  Writes only its own directory (example.conf). */
 #include <stdio.h>
@@ -48,17 +50,30 @@ static int conf_write(int v)                    /* temp + rename (atomic on the 
 }
 static void status(const char *t) { snprintf((char *)S->status, sizeof S->status, "%s", t); S->status_seq++; }
 
-int main(void)
+int main(int argc, char **argv)
 {
     const char *e = getenv("CICAPP_SLOT"); CicAppsShm *P; AppSettings *st; AppSet *g; int fd, slot = e ? atoi(e) : -1, v;
-    unsigned keys = 0, was = 0; char t[CICAPPS_STATUS];
+    unsigned keys = 0, was = 0, err = 0; char t[CICAPPS_STATUS];
+    int mode = argc > 1 ? (!strcmp(argv[1], "--settings") ? 1 : !strcmp(argv[1], "--set") ? 2 : 0) : 0;
     setvbuf(stdout, 0, _IOLBF, 0);
     signal(SIGTERM, on_sig); signal(SIGHUP, SIG_IGN);
     if (slot < 0 || slot >= CICAPPS_MAX || (fd = shm_open(CICAPPS_SHM, O_RDWR, 0)) < 0) { printf("EXAMPLE no slot / shared memory: started by the supervisor only\n"); return 2; }
     P = mmap(0, sizeof *P, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
     if (P == MAP_FAILED || !CICAPPS_VALID(P)) { printf("EXAMPLE shared memory layout is not platform version %d\n", CICAPPS_VERSION); return 2; }
     S = &P->app[slot]; st = &S->set; g = &st->s[0];
-    S->ridx = S->widx; S->app_want = 0;
+    if (mode == 2) {                            /* --set greeting=VALUE: store, then publish below */
+        const char *a = argc > 2 ? argv[2] : "", *x = strchr(a, '=');
+        v = -1;
+        if (x && !strncmp(a, "greeting=", 9)) {
+            for (v = 2; v >= 0 && strcmp(x + 1, VAL[v]); v--) ;
+            if (v < 0 && x[1] >= '0' && x[1] <= '2' && !x[2]) v = x[1] - '0';
+        }
+        if (v < 0) { printf("EXAMPLE --set %s: expected greeting=hello|hi|hey\n", a); return 2; }
+        err = (unsigned)conf_write(v);
+        printf("EXAMPLE SET greeting = %s: %s (not running: from the next Open)\n", VAL[v], err ? strerror((int)err) : "example.conf written");
+    }
+    if (mode) S->set.version = 0;               /* re-declared below from the file */
+    else { S->ridx = S->widx; S->app_want = 0; }
     /* declare the one setting: fields first, then n, then version (the shim reads nothing before version) */
     st->version = 0; st->n = 0;
     snprintf(g->key, sizeof g->key, "greeting"); snprintf(g->label, sizeof g->label, "Greeting");
@@ -66,6 +81,7 @@ int main(void)
     for (v = 0; v < APPSET_NVAL; v++) snprintf(g->vtext[v], sizeof g->vtext[v], "%s", v < 3 ? TXT[v] : "");
     g->cur = g->live = (unsigned)conf_read(); g->now_mask = 7; g->ack_seq = g->want_seq; st->err = 0; st->note[0] = 0;
     st->n = 1; __asm__ __volatile__("" ::: "memory"); st->version = APPSET_VERSION;
+    if (mode) { st->err = err; printf("EXAMPLE SETTINGS published: greeting=%s\n", VAL[g->cur]); return 0; }
     printf("EXAMPLE UP pid=%d slot=%d greeting=%s\n", getpid(), slot, VAL[g->cur]);
     status("ready");
     while (!g_stop) {

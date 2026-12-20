@@ -1,10 +1,10 @@
 #!/bin/sh
-# car/apps/naa/build.sh -- native Android Auto, the first platform app (car/apps/naa/notes/native-aa-design.md, car/platform/README.md):
+# car/apps/aa/build.sh -- native Android Auto, the first platform app (car/apps/aa/notes/native-aa-design.md, car/platform/README.md):
 #   naad                 the AA daemon, emulator build (-DNAA_EMU: video to the emulator's host pipe + SM501 overlay)
 #   naad-car             the same source, car build (sessions, input, settings, route; no video backend yet: design section 5)
-#   naaroute             route module (car/apps/naa/notes/route-module.md), emulator build: car signature + fake-videoctrl signature
+#   naaroute             route module (car/apps/aa/notes/route-module.md), emulator build: car signature + fake-videoctrl signature
 #   naaroute-car         same source, car build: car signature only
-#                        + naaroute*.{imports,dis,strings,relplt} for car/apps/naa/audit_route.py
+#                        + naaroute*.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
 #   libcicaa-naa.so      libcicaa (third_party/bmw-cic-androidauto, PolyForm Noncommercial; unmodified sources), AAP_DIR re-pointed to
 #                        the app directory by include/aap_paths.h, car USB transport
 #   libcicaa-naa-pipe.so the same with aa_pipe_qnx.c (EMULATOR ONLY: the session goes through the QEMU host pipe when
@@ -63,7 +63,7 @@ $X-gcc -m4 -O2 -Wall -DNAA_EMU $I -o naad ../naad.c $L
 $X-gcc -m4 -O2 -Wall $I -o naad-car ../naad.c $L
 $X-gcc -m4 -O2 -Wall -DNAA_EMU -o naaroute ../naaroute.c
 $X-gcc -m4 -O2 -Wall -o naaroute-car ../naaroute.c
-for b in naaroute naaroute-car; do          # audit inputs (car/apps/naa/audit_route.py), from the unstripped binaries
+for b in naaroute naaroute-car; do          # audit inputs (car/apps/aa/audit_route.py), from the unstripped binaries
   $X-nm -D -u $b | awk "{print \$NF}" > $b.imports
   $X-objdump -d $b > $b.dis
   $X-strings -a $b > $b.strings
@@ -73,4 +73,4 @@ $X-strip naad naad-car naaroute naaroute-car
 $X-readelf -d naad | grep NEEDED
 ls -l naad naad-car naaroute naaroute-car libcicaa-naa.so libcicaa-naa-pipe.so
 '
-echo "naa build ok"
+echo "aa build ok"

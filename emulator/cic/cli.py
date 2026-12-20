@@ -14,16 +14,13 @@ unit_app = typer.Typer(help='Emulated cars: a profile plus its state on disk.', 
 image_app = typer.Typer(help='Boot images for the emulator.', no_args_is_help=True)
 qemu_app = typer.Typer(help='The patched QEMU the emulator runs on.', no_args_is_help=True)
 snap_app = typer.Typer(help='Boot snapshots: save the HMI-ready state, restore it in seconds.', no_args_is_help=True)
+shadow_app = typer.Typer(help='Shadow mode sessions (cic run --shadow records them).', no_args_is_help=True)
 app.add_typer(ctl_app, name='ctl')
 app.add_typer(unit_app, name='unit')
 app.add_typer(image_app, name='image')
 app.add_typer(qemu_app, name='qemu')
 app.add_typer(snap_app, name='snapshot')
-
-
-class AppName(str, Enum):
-    naa = 'naa'
-    mirror = 'mirror'
+app.add_typer(shadow_app, name='shadow')
 
 
 class SnapMode(str, Enum):
@@ -40,8 +37,8 @@ class Watchdog(str, Enum):
 class ImageName(str, Enum):
     all = 'all'
     unit = 'unit'
-    naa = 'naa'
-    mirror = 'mirror'
+    apps = 'apps'
+    shadow = 'shadow'
     plain = 'plain'
 
 
@@ -50,9 +47,9 @@ def run(
     unit: Annotated[str, typer.Argument(help='unit to start (created when new)')] = 'car',
     profile: Annotated[str, typer.Option(help='profile of a new unit')] = paths.DEFAULT_PROFILE,
     headless: Annotated[bool, typer.Option('--headless', help='no window (drive it with `cic ctl`)')] = False,
-    app_: Annotated[Optional[AppName], typer.Option('--app', help='boot with this feature: naa (the app platform + native AA) or mirror')] = None,
-    naa_conf: Annotated[Optional[str], typer.Option(help='naa.conf lines to apply (with --app naa)')] = None,
-    mirror: Annotated[str, typer.Option(help='recorded source(s) or "car" (with --app mirror)')] = '',
+    enable_apps: Annotated[bool, typer.Option('--enable-apps', help='the app platform, every app of car/apps and sshd (default: the stock car)')] = False,
+    aa_conf: Annotated[Optional[str], typer.Option(help='naa.conf lines for the aa app at this boot (with --enable-apps)')] = None,
+    shadow: Annotated[str, typer.Option(help='shadow mode: "car" (read-only live tap) or recorded source(s), comma-separated')] = '',
     fresh: Annotated[bool, typer.Option('--fresh', help='wipe the unit first (factory state)')] = False,
     snapshot: Annotated[SnapMode, typer.Option(help='boot snapshot: auto, off or refresh')] = SnapMode.auto,
     watchdog: Annotated[Watchdog, typer.Option(help='HMI watchdog model: car or off')] = Watchdog.car,
@@ -60,12 +57,12 @@ def run(
     out: Annotated[Optional[str], typer.Option('--out', hidden=True)] = None,
     image: Annotated[Optional[str], typer.Option('--image', hidden=True)] = None,
 ):
-    """Start a unit (window and keyboard, or --headless).
+    """Start a unit (window and keyboard, or --headless): the stock car, or with --enable-apps the app platform.
 
     Keys in the window: arrows pad, Enter press, Q/E rotate, 1-7 MENU BACK OPTION RADIO CD NAV TEL, F12 quit.
     """
     from . import session
-    code = session.run(unit, profile, headless, app_.value if app_ else None, naa_conf, mirror, fresh, snapshot.value, watchdog.value, ephemeral, out, image)
+    code = session.run(unit, profile, headless, enable_apps, aa_conf, shadow, fresh, snapshot.value, watchdog.value, ephemeral, out, image)
     raise typer.Exit(code)
 
 
@@ -110,9 +107,9 @@ def sh(ctx: typer.Context, command: Annotated[list[str], typer.Argument(help='sh
 
 
 @ctl_app.command()
-def logs(ctx: typer.Context, which: Annotated[str, typer.Argument(help='console, mtp, naa or apps (the platform supervisor)')] = 'console',
+def logs(ctx: typer.Context, which: Annotated[str, typer.Argument(help='console, mtp, aa or apps (the platform supervisor)')] = 'console',
          n: Annotated[int, typer.Option('-n', help='last N lines')] = 40):
-    """Show the console, fake-mtp, native-AA or platform supervisor log."""
+    """Show the console, fake-mtp, Android Auto app or platform supervisor log."""
     _ctl(ctx, 'logs %s %d' % (which, n))
 
 
@@ -198,7 +195,12 @@ def unit_delete(name: Annotated[str, typer.Argument(help='unit name')]):
 @image_app.command('build')
 def image_build(target: Annotated[ImageName, typer.Argument(help='image to build; all also builds the guest binaries')] = ImageName.all):
     """Build boot images from the tracked sources plus your local firmware inputs."""
-    script = ['sh', paths.EMULATOR + '/build-all.sh'] if target == ImageName.all else ['sh', '%s/mkimg-%s.sh' % (paths.IMAGE_BUILDER, target.value)]
+    if target == ImageName.all:
+        script = ['sh', paths.EMULATOR + '/build-all.sh']
+    elif target == ImageName.apps:
+        script = ['sh', paths.IMAGE_BUILDER + '/mkimg-unit.sh', '--apps']
+    else:
+        script = ['sh', '%s/mkimg-%s.sh' % (paths.IMAGE_BUILDER, target.value)]
     raise typer.Exit(subprocess.run(script).returncode)
 
 
@@ -232,12 +234,13 @@ def snap_clear():
     print('%d snapshots removed' % snapshot.clear())
 
 
-# ---- cic mirror ----
-@app.command(context_settings={'allow_extra_args': True, 'ignore_unknown_options': True, 'help_option_names': []})
-def mirror(ctx: typer.Context):
-    """Shadow-mode bridge: replay recorded car data, tap the car read-only, report a session, selftest (`cic mirror --help`)."""
-    from .features import mirror_bridge
-    raise typer.Exit(mirror_bridge.main(ctx.args))
+# ---- cic shadow ----
+@shadow_app.command('report')
+def shadow_report(session: Annotated[str, typer.Argument(help='recorded session file (*.mirror)')],
+                  json_out: Annotated[Optional[str], typer.Option('--json', help='also write the report as JSON here')] = None):
+    """Decode a recorded session: car state, controller and ch2/ch4 traffic, the fake values it would replace."""
+    from .features import shadow_bridge
+    raise typer.Exit(shadow_bridge.report_session(session, json_out or ''))
 
 
 # ---- cic test ----
@@ -245,7 +248,7 @@ def mirror(ctx: typer.Context):
 def test(
     names: Annotated[Optional[list[str]], typer.Argument(help='tests to run (default: all that need no phone)')] = None,
     jobs: Annotated[int, typer.Option(help='tests at once')] = 4,
-    phone: Annotated[bool, typer.Option('--phone', help='include the tests that need the phone (naa)')] = False,
+    phone: Annotated[bool, typer.Option('--phone', help='include the tests that need the phone (aa)')] = False,
     keep: Annotated[bool, typer.Option('--keep', help='keep the units of the tests')] = False,
     mode: Annotated[Optional[str], typer.Option(help='watchdog test mode: kill, suspend or idle')] = None,
 ):

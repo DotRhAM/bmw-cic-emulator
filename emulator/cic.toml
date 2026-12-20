@@ -20,10 +20,10 @@ max_machines = 4       # most qemu-system-sh4 processes machine-wide; tests wait
 [aa]
 phone_port = 5277      # host port of the phone's head unit server (adb forward tcp:5277 tcp:5277)
 
-[mirror]
+[shadow]
 port = 15302           # host pipe port of the shadow-mode feeder
 knob = "most"          # controller events from the :7331 trace ("most") or decoded from ch4 ("ch4")
 speed = 1.0            # replay speed of recorded sources
 seconds = 900          # lifetime of the live tap on the car
 trace = "car"          # where :7331 is read for a live mirror: "car", "mac" or "off"
-autostart = true       # start feeding the HMI as soon as it is ready (false: `ctl mirror live`)
+autostart = true       # start feeding the HMI as soon as it is ready (false: the control command `shadow live`)

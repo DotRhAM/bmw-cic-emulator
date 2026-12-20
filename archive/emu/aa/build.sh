@@ -30,7 +30,7 @@ for p in json.load(open(sys.argv[1])):
     print(p['soname'])
 EOF
 docker run --rm --platform linux/386 --entrypoint sh \
-    -v "$SDK:/sdk:ro" -v "$AA:/aa:ro" -v "$MB:/mb:ro" -v "$B:/b" -v "$CAR_NAA/include:/naainc:ro" -v "$HERE/aadl.c:/w/aadl.c:ro" -v "$HERE/aa_pipe_qnx.c:/w/aa_pipe_qnx.c:ro" -v "$HERE/hpbench.c:/w/hpbench.c:ro" -v "$HERE/cicaalive-tap.c:/w/cicaalive-tap.c:ro" -v "$HERE/vtapfeed.c:/w/vtapfeed.c:ro" bmw-cic-sh4-sdk:qnx632 -c '
+    -v "$SDK:/sdk:ro" -v "$AA:/aa:ro" -v "$MB:/mb:ro" -v "$B:/b" -v "$CAR_AA/include:/naainc:ro" -v "$HERE/aadl.c:/w/aadl.c:ro" -v "$HERE/aa_pipe_qnx.c:/w/aa_pipe_qnx.c:ro" -v "$HERE/hpbench.c:/w/hpbench.c:ro" -v "$HERE/cicaalive-tap.c:/w/cicaalive-tap.c:ro" -v "$HERE/vtapfeed.c:/w/vtapfeed.c:ro" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
 sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"

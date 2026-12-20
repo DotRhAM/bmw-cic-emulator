@@ -250,7 +250,7 @@ overlay's dirty rows in `sm501_ql_update()`). Plain `diff -u` against the tree a
   (`QO_FIELD_NS`) and a change of field redraws the overlay rows. Field placement (no half-line offset): inferred.
 - `emu/aa/carvideo.py` `Car(..., mode=BOB|WEAVE|ODD_ONLY, parity=0|1)` is the reference.
 - Native AA (2026-12-19): the capture bits (3..1) and QO_SRC/QO_SSIZE are written by the emulator's dev-videoctrl
-  (`emulator/guest/fakes/videoctrl`) when the route module `naaroute` sets the capture; naad writes only bit 0 (`car/apps/naa/notes/route-module.md`).
+  (`emulator/guest/fakes/videoctrl`) when the route module `naaroute` sets the capture; naad writes only bit 0 (`car/apps/aa/notes/route-module.md`).
 Proven: the real `qo_mode()`/`qo_car_render()` (cut out of sm501.c into a harness) vs `carvideo.py` on a decoded test-stream frame:
 0 of 460800 pixels differ for WEAVE, BOB field 0 and 1, ODD ONLY, and flags 1|4 (WEAVE wins); build without warnings; acceptance in the notes.
 

@@ -1,4 +1,4 @@
-/* naaroute.c -- ROUTE MODULE of native Android Auto (car/apps/naa/notes/route-module.md).
+/* naaroute.c -- ROUTE MODULE of native Android Auto (car/apps/aa/notes/route-module.md).
  *
  * Sets up the CIC's video capture for the phone picture (DSP642 -> Carmine video capture -> video layer) when AA is shown, and
  * puts the HMI's own state back afterwards.  It talks to exactly one device, /dev/videoctrl (the car's dev-videoctrl resource
@@ -30,7 +30,7 @@
 #include <sys/procfs.h>
 
 #ifndef NAA_DIR
-#define NAA_DIR "/mnt/hbuser/cicapps/apps/naa"
+#define NAA_DIR "/mnt/hbuser/cicapps/apps/aa"
 #endif
 #define STATE "/dev/shmem/naaroute.state"
 #define VC_DEV "/dev/videoctrl"

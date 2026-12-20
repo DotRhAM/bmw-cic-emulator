@@ -14,7 +14,7 @@ import paths
 
 from . import snapshot as snap
 from .config import cfg
-from .features import mirror as mirror_feature, naa as naa_feature, watchdog
+from .features import shadow as shadow_feature, watchdog
 from .qemu import Qemu
 from .screen import nonblack
 
@@ -32,11 +32,11 @@ class Spec:
     unit: object = None                    # unit.Unit, or None for images without the unit stack
     state_path: str | None = None          # host copy of the settings fake-mtp keeps (display brightness)
     snapshot: str = 'auto'                 # auto | off | refresh
-    app: str | None = None                 # naa | mirror
-    naa_lines: list | None = None          # naa.conf lines to stage (--app naa)
-    naa_conf: str | None = None
-    mirror_source: str = ''
-    mirror: object = None                  # features.mirror session
+    apps: bool = False                     # --enable-apps: the platform, every app, sshd
+    aa_conf: str | None = None             # --aa-conf FILE
+    payload: object = None                 # features.apps.Payload (--enable-apps)
+    shadow_source: str = ''                # --shadow car|SOURCES
+    shadow: object = None                  # features.shadow session
     watchdog: str = 'car'                  # car | off
     qextra: list = field(default_factory=list)
 
@@ -66,8 +66,8 @@ def snap_plan(spec: Spec, state: dict) -> snap.Snap:
     """what this boot does with snapshots: restore, create or cold"""
     u = spec.unit
     ok, why = True, ''
-    if spec.mirror_source == 'car':
-        ok, why = False, 'live mirror of the car: its inputs cannot be reproduced'
+    if spec.shadow_source == 'car':
+        ok, why = False, 'live shadow of the car: its inputs cannot be reproduced'
     if u and not u.meta['factory_done']:
         ok, why = False, 'factory boot of unit %s (formats the HDD)' % u.name
     elif u and not getattr(u, 'pristine', False):
@@ -75,11 +75,11 @@ def snap_plan(spec: Spec, state: dict) -> snap.Snap:
     if spec.snapshot == 'off' or not ok:
         return snap.Snap('cic', {}, mode=spec.snapshot, eligible=ok, why=why)
     inputs = {'qemu': snap.file_id(spec.qemu), 'ifs': snap.file_id(spec.ifs), 'qextra': _norm_qextra(spec),
-              'features': {'unit': bool(u), 'naa': spec.app == 'naa'},
+              'features': {'unit': bool(u), 'apps': spec.payload.id if spec.payload else None},
               'netdelay': cfg.boot.netdelay, 'state': sorted(state.values()), 'watchdog': spec.watchdog,
               'wd': [cfg.watchdog.tick_ms, cfg.watchdog.grace_ms],
-              'mirror': mirror_feature.source_ids(spec.mirror_source) if spec.app == 'mirror' else None,
-              'naa_conf': spec.naa_lines, 'sources': snap.sources_id(_sources()),
+              'shadow': shadow_feature.source_ids(spec.shadow_source) if spec.shadow_source else None,
+              'sources': snap.sources_id(_sources()),
               'unit': u.snap_inputs() if u else None}
     return snap.Snap('cic', inputs, files=u.snap_files() if u else [], mode=spec.snapshot)
 
@@ -116,7 +116,7 @@ class Guest(Qemu):
         self.rebringup_menu = True
         self.resets: list = []
         self.reboots: list = []
-        self.mirror = spec.mirror
+        self.shadow = spec.shadow
         self.nsh = 0
         self.typ_wait = False
         if spec.unit:
@@ -126,8 +126,8 @@ class Guest(Qemu):
         extra = list(spec.qextra)
         if self.snap.action == 'restore':
             self.snap.prepare_restore()
-            if self.mirror:
-                self.mirror.br.feeder.skip_backlog_once = True    # the restored guest already has the backlog (in its pipe FIFO or consumed)
+            if self.shadow:
+                self.shadow.br.feeder.skip_backlog_once = True    # the restored guest already has the backlog (in its pipe FIFO or consumed)
             extra += self.snap.qemu_args()
         super().__init__(spec.qemu, spec.ifs, spec.out, spec.window, extra)
         self.clients: list = []
@@ -231,7 +231,7 @@ class Guest(Qemu):
         return facts['launched']
 
     def _chardevs_connected(self, secs: float = 15) -> bool:
-        """every client socket chardev (host pipes: AA relay, video sink, mirror feeder) connected to its host end"""
+        """every client socket chardev (host pipes: AA relay, video sink, shadow feeder) connected to its host end"""
         end = time.time() + secs
         bad: list = []
         while time.time() < end:
@@ -284,12 +284,15 @@ class Guest(Qemu):
         t0 = time.time()
         ok = self.wait_for('starting ksh', 90, start)
         time.sleep(3)
-        naa, u = sp.app == 'naa', sp.unit
+        u = sp.unit
         if u:                                         # the emulated car's bring-up (flash, HDD, network) runs inside cic.sh
             self.type('export UNIT_FACTORY="%s" NETDELAY="%d"' % ('' if u.meta['factory_done'] else '1', cfg.boot.netdelay))
             time.sleep(0.5)
-        self.type('export CIC_UNIT="%s" CIC_APPS="%s"' % ('1' if u else '', '1' if naa else ''))
+        self.type('export CIC_UNIT="%s" CIC_APPS=""' % ('1' if u else ''))
         time.sleep(0.5)
+        if sp.payload:
+            self.type(sp.payload.guest_exports())                         # the payload disk /dev/hd1 is unpacked by cic.sh
+            time.sleep(0.5)
         mtp = '-q /etc/mtp-queue.txt -i /dev/shmem/inj'
         for v in self.state.values():
             self.type('echo "%s" >> /dev/shmem/mtp-state.txt' % v)      # Settings devices + the saved state
@@ -299,13 +302,9 @@ class Guest(Qemu):
         self.type('[ -e /etc/cic-most.txt ] && MTPARGS="$MTPARGS -R /etc/cic-most.txt -R /dev/shmem/mtp-state.txt -S /dev/shmem/mtp-state.txt"')
         time.sleep(0.5)
         watchdog.typed_args(self)
-        if sp.app == 'mirror':
-            self.type(mirror_feature.guest_cmd())                         # guest end of the host pipe
+        if sp.shadow:
+            self.type(shadow_feature.guest_cmd())                         # guest end of the host pipe
             time.sleep(0.5)
-        if naa and sp.naa_lines is not None:
-            for c in naa_feature.stage_cmds(sp.naa_lines, '--naa-conf %s' % os.path.basename(sp.naa_conf) if sp.naa_conf else 'options'):
-                self._type_fast(c)
-            time.sleep(0.3)
         mark = len(self.out_buf)
         self.type('ksh /etc/cic.sh')
         factory = bool(u and not u.meta['factory_done'])

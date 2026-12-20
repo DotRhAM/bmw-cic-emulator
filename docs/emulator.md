@@ -7,17 +7,26 @@
 A **unit** is an emulated car: a profile (which firmware, coding, flash and disk layout) plus its state in `var/units/<name>/`.
 
 ```sh
-cic run [UNIT]                    # default unit: car; created from --profile (default f13-us) when new
+cic run [UNIT]                    # the stock car: default unit car, created from --profile (default f13-us) when new
 cic run lab --headless --fresh    # no window; --fresh wipes the unit to its factory state first
-cic run --app naa                 # boot with the app platform and native Android Auto (an installed car as the base)
-cic run --app mirror --mirror car # shadow mode, see below
+cic run --enable-apps             # the app platform: Apps entry, supervisor, sshd and every app of car/apps (aa, doom, example)
+cic run --shadow car              # shadow mode, see below
 ```
+
+Without `--enable-apps` the unit is the car's firmware only: telnet and FTP as on the car, no platform, no supervisor, no sshd, no
+apps. `--enable-apps` boots `cic-apps.ifs` (the unit image plus the platform shim underneath the unit's EFS_RO flash: the flash itself
+is not written) and attaches a payload disk that `/etc/cic.sh` unpacks into the unit's `/mnt/hbuser` as the installer leaves a car:
+`cicapps/` (supervisor, `app.sh`, every app from its `files.txt`), `openssh/` and one-use entropy pools. An app's `keep=` files
+(its settings) are only written where the unit has none, so settings stay across runs. sshd accepts the emulator key
+`var/emu-keys/client_ed25519` and your `~/.ssh/id_ed25519.pub`; the banner prints the `ssh` command, and `CIC_TARGET=emu[:UNIT]` car
+tools use the same key. A unit's first boot (its factory boot) runs without `--enable-apps`.
 
 | option | meaning |
 |---|---|
 | `--profile NAME` | profile of a new unit |
 | `--headless` | no window; control with `cic ctl` |
-| `--app naa\|mirror` | boot a feature image; `--naa-conf FILE` applies naa.conf lines (with `--app naa`), `--mirror SRC` picks recorded sources or `car` |
+| `--enable-apps` | the app platform, every app and sshd (above); `--aa-conf FILE` applies naa.conf lines to the `aa` app at this boot |
+| `--shadow car\|SRC[,SRC..]` | shadow mode: the live read-only tap on the car, or recorded sources |
 | `--fresh` | wipe the unit first |
 | `--snapshot auto\|off\|refresh` | use, ignore, or re-create the boot snapshot |
 | `--watchdog car\|off` | the HMI watchdog model (below) |
@@ -47,7 +56,7 @@ is reported as FORBIDDEN; a new plugin directory inside a `mount -uw` window is 
 `cic ctl [--unit NAME] ...` talks to the unit's control socket (`var/ctl/`):
 
 `key NAMES [--hold S]` (enter MENU BACK OPTION RADIO CD NAV TEL up right down left) · `rot N` · `shot [NAME]` · `sh COMMAND` (guest shell) ·
-`logs [console|mtp|naa|apps] [-n N]` · `wait-line PATTERN` · `wait-quiet` · `inj LINE` (a fake-mtp line, for example `rot 1` or `click`) ·
+`logs [console|mtp|aa|apps] [-n N]` · `wait-line PATTERN` · `wait-quiet` · `inj LINE` (a fake-mtp line, for example `rot 1` or `click`) ·
 `reset` (IOC reset; disks keep their state) · `status` · `quit`.
 
 ## Snapshots
@@ -55,7 +64,8 @@ is reported as FORBIDDEN; a new plugin directory inside a `mount -uw` window is 
 A snapshot is the whole emulated machine (CPU, RAM, devices) plus the unit's disk files at the moment the HMI is ready. `cic test` and a pristine unit (new, or
 `--fresh`) restore it instead of cold-booting; a unit that has booted before always cold-boots, because a snapshot cannot stand in for
 its own disks. The key is a hash of everything that changes what the guest sees (QEMU binary, image,
-QEMU arguments, profile and flash dumps, the factory HDD, the tool's own sources), so a stale snapshot is never used. `cic snapshot list|prune|clear` manage the store in `var/snapshots/`.
+QEMU arguments, profile and flash dumps, the factory HDD, the `--enable-apps` payload, the tool's own sources), so the stock car and
+`--enable-apps` keep separate snapshots, so a stale snapshot is never used. `cic snapshot list|prune|clear` manage the store in `var/snapshots/`.
 
 ## The HMI watchdog
 
@@ -87,11 +97,13 @@ Replaced, because the hardware or the other control units are absent:
 
 ## Features
 
-- **Native Android Auto** (`--app naa`): the platform plus the `naa` app; the phone's head-unit server is reached through `adb forward tcp:5277 tcp:5277`
-  and a relay on the Mac, the video through a host pipe and an SM501 overlay. See [native-apps.md](native-apps.md).
-- **Shadow mode** (`cic mirror`, `--app mirror`): real or recorded CIC bus data fed into the emulator, read-only toward the car:
-  `cic mirror replay SRC`, `cic mirror report SESSION`, `cic mirror selftest`; the live tap `cic mirror car` runs a read-only probe on a
-  car over ssh and is for a session with you present. Notes: `car/tools/mirror/notes/`.
+- **Apps** (`--enable-apps`): the platform and its apps, see [native-apps.md](native-apps.md). Native Android Auto (`aa`) reaches the
+  phone's head-unit server through `adb forward tcp:5277 tcp:5277` and a relay on the Mac, the video through a host pipe and an SM501
+  overlay. Doom (`doom`) needs your own WAD.
+- **Shadow mode** (`--shadow`): real or recorded CIC bus data fed into the emulator, read-only toward the car. `cic run --shadow SRC`
+  replays recordings (session files, `:7331` trace logs, ch4 dumps; comma-separated), `cic run --shadow car` runs the read-only tap
+  `p_mirror` on a car over ssh (for a session with you present). Both record the session and print a report at the end;
+  `cic shadow report SESSION` decodes a recorded session again. Notes: `car/tools/mirror/notes/`.
 
 ## Tests
 

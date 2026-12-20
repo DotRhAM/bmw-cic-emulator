@@ -1,10 +1,10 @@
-"""tests/test_mirror.py -- the shadow-mode mirror's car-facing transports are receive-only (emulator/cic/features/mirror_bridge.py, car/tools/mirror/notes/mirror.md).
-No car, no emulator: local stand-ins only.   python3 -m unittest tests.test_mirror -v"""
+"""tests/test_shadow.py -- shadow mode: the car-facing transports are receive-only (emulator/cic/features/shadow_bridge.py, car/tools/mirror/notes/mirror.md).
+No car, no emulator: local stand-ins only.   python3 -m unittest tests.test_shadow -v"""
 import ast, importlib.util, os, socket, sys, tempfile, threading, time, unittest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'emulator')); import paths
 sys.path.insert(0, paths.EMULATOR)
-from cic.features import mirror_bridge as mirror
+from cic.features import shadow_bridge as mirror
 
 class Sink:
     def __init__(s): s.recs = []; s.most = []; s.infos = []

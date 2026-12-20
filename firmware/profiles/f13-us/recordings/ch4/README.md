@@ -9,7 +9,7 @@ The parser is plain C with no QNX dependency, so it can also be built and replay
 on the Mac:
 
 ```sh
-cc -std=c99 -o /tmp/p_ch4_host out/gfx/p_ch4_main.c
+cc -std=c99 -o /tmp/p_ch4_host var/legacy-runs/out/gfx/p_ch4_main.c
 /tmp/p_ch4_host --replay firmware/profiles/f13-us/recordings/ch4/hex-knob-20261216.out | grep -E 'summary|ROTATE'
 ```
 

@@ -10,16 +10,12 @@ import paths
 
 from . import control, unit as units
 from .config import cfg
-from .features import aa as aa_feature, mirror as mirror_feature, naa as naa_feature
+from .features import aa as aa_feature, apps as apps_feature, shadow as shadow_feature
 from .guest import Guest, Spec
 from .keys import QemuKeySource
 from .qemu import free_ports
 
-IMAGES = {None: 'cic.ifs', 'naa': 'cic-naa.ifs', 'mirror': 'cic-mirror.ifs'}
-BUILD_HINT = {None: 'unit', 'naa': 'naa', 'mirror': 'mirror'}
-APP_HELP = {
-    'naa': 'Native Android Auto (an app of the platform): CD/Multimedia (Enter), Left, rotate to "Android Auto", Enter, Enter on Open; MENU (key 1) leaves it, BACK held 1 s too.',
-}
+APPS_HELP = 'Apps: CD/Multimedia (Enter), Left, rotate to "Apps", Enter: the list of apps; Enter on one, Enter on "Open"; MENU (key 1) leaves an app.'
 
 
 class Session:
@@ -35,7 +31,7 @@ class Session:
         g, u, sp = self.guest, self.spec.unit, self.spec
         s = g.snap
         return {'hmi_ready': ready, 'name': self.name, 'unit': u.name if u else None, 'ports': getattr(u, 'ports', None), 'ephemeral': u.ephemeral if u else None,
-                'app': sp.app, 'out': sp.out, 'watchdog': sp.watchdog, 'console_port': self.console_port,
+                'apps': sp.apps, 'shadow': sp.shadow_source or None, 'out': sp.out, 'watchdog': sp.watchdog, 'console_port': self.console_port,
                 'boot': {'launched': g.boot_ok, 'boot_s': g.boot_s, 'ready_s': round(g.ready_t - g.t_start, 1) if g.ready_t else None},
                 'snapshot': {'mode': s.mode, 'action': s.action, 'why': s.why, 'saved': s.saved, 'restored': s.restored, 'health': g.snap_health, 'after': g.snap_after},
                 'resets': len(g.resets), 'reboots': g.reboots, 'ready_mark': g.ready_mark,
@@ -56,19 +52,19 @@ class Session:
             g.nm_bootstrap()
             self.server.ready.set()
             print('HMI ready (iDrive keys now drive the menu).', flush=True)
-            if g.mirror:
-                if cfg.mirror.autostart:
-                    g.mirror.live()
-                    print('Shadow mode: car state + controller events from %s now drive the HMI.' % sp.mirror_source, flush=True)
+            if g.shadow:
+                if cfg.shadow.autostart:
+                    g.shadow.live()
+                    print('Shadow mode: car state + controller events from %s now drive the HMI.' % sp.shadow_source, flush=True)
                 else:
-                    print('Shadow mode: waiting for `cic ctl mirror live`.', flush=True)
-            if sp.app in APP_HELP:
-                print(APP_HELP[sp.app], flush=True)
+                    print('Shadow mode: waiting for the control command `shadow live`.', flush=True)
+            if sp.apps:
+                print(APPS_HELP, flush=True)
 
     def serve(self) -> int:
         g, sp = self.guest, self.spec
         print('booting the CIC%s ... console: nc localhost %d ; control: cic ctl%s ...  (socket %s)%s' % (
-            ' (%s)' % sp.app if sp.app else '', self.console_port, '' if self.name == 'car' else ' --unit ' + self.name, self.server.path,
+            ' (apps)' if sp.apps else ' (shadow)' if sp.shadow_source else '', self.console_port, '' if self.name == 'car' else ' --unit ' + self.name, self.server.path,
             '' if self.headless else '; type into the QEMU window (click it once if not focused).'), flush=True)
         if not g.boot_cic():
             print('boot failed')
@@ -87,26 +83,26 @@ class Session:
         return 0
 
     def finish(self):
-        """end of the run: native-AA logs, the mirror report, then the machine, the helpers and the unit's guard report"""
+        """end of the run: native-AA logs, the shadow report, then the machine, the helpers and the unit's guard report"""
         g, sp = self.guest, self.spec
         if g is None:
             return
         try:
-            if sp.app == 'naa' and g.q.poll() is None:
+            if sp.apps and g.q.poll() is None:
                 try:
-                    got = naa_feature.pull_logs(g, os.path.join(sp.out, 'naa-logs'))
+                    got = aa_feature.pull_logs(g, os.path.join(sp.out, 'aa-logs'))
                     if got:
                         print('native AA logs copied to the Mac: %s' % ', '.join(got), flush=True)
                 except Exception as e:
                     print('native AA log pull failed: %s' % e, flush=True)
-            if g.mirror:
+            if g.shadow:
                 filt = ''
                 if g.q.poll() is None:
                     try:
                         filt = g.gsh('while read -r l; do case "$l" in *"MTP mirror"*|*"mirror answer"*|*"mirror:"*|*"err inject"*) echo "$l";; esac; done < /dev/shmem/mtp.log', 240)
                     except Exception:
                         pass
-                self.mirror_report(g.mirror.stop(filt))
+                self.shadow_report(g.shadow.stop(filt))
         finally:
             if self.server:
                 self.server.close()
@@ -114,36 +110,35 @@ class Session:
             if self.aa:
                 self.aa.stop()
 
-    def mirror_report(self, rep: dict):
+    def shadow_report(self, rep: dict):
         import json
-        m = mirror_feature.module()
-        text = m.report_text(rep)
+        text = shadow_feature.module().report_text(rep)
         print(text, flush=True)
-        base = self.guest.mirror.br.out
+        base = self.guest.shadow.br.out
         with open(base + '.report.json', 'w') as f:
             json.dump(rep, f, indent=1)
-        with open(os.path.join(self.spec.out, 'mirror-report.txt'), 'w') as f:
+        with open(os.path.join(self.spec.out, 'shadow-report.txt'), 'w') as f:
             f.write(text + '\n')
-        print('mirror session: %s (+ .report.json)' % base, flush=True)
+        print('shadow session: %s (+ .report.json; `cic shadow report %s` decodes it again)' % (base, base), flush=True)
 
 
-def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool = False, app: str | None = None, naa_conf: str | None = None,
-        mirror: str = '', fresh: bool = False, snapshot_mode: str = 'auto', watchdog: str = 'car', ephemeral: bool = False,
+def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool = False, enable_apps: bool = False, aa_conf: str | None = None,
+        shadow: str = '', fresh: bool = False, snapshot_mode: str = 'auto', watchdog: str = 'car', ephemeral: bool = False,
         out: str | None = None, image: str | None = None) -> int:
     """start a unit and serve it until it is quit; returns the exit status"""
-    if naa_conf and app != 'naa':
-        raise SystemExit('--naa-conf needs --app naa')
-    if mirror and app != 'mirror':
-        raise SystemExit('--mirror needs --app mirror')
-    if app == 'mirror' and not mirror:
-        raise SystemExit('--app mirror needs --mirror car|SOURCE[,SOURCE...]')
-    if naa_conf:
-        if not os.path.isfile(naa_conf):
-            raise SystemExit('--naa-conf %s: no such file' % naa_conf)
-        naa_conf = os.path.abspath(naa_conf)
-    ifs = os.path.abspath(image or paths.image(IMAGES[app]))
+    if aa_conf and not enable_apps:
+        raise SystemExit('--aa-conf needs --enable-apps')
+    if shadow and enable_apps:
+        raise SystemExit('--shadow and --enable-apps: one at a time (shadow mode runs on its own image)')
+    if aa_conf:
+        if not os.path.isfile(aa_conf):
+            raise SystemExit('--aa-conf %s: no such file' % aa_conf)
+        aa_conf = os.path.abspath(aa_conf)
+    stock = units.profile(profile)['image']
+    default, hint = (stock.replace('.ifs', '-apps.ifs'), 'apps') if enable_apps else ('cic-shadow.ifs', 'shadow') if shadow else (stock, 'unit')
+    ifs = os.path.abspath(image or paths.image(default))
     if not os.path.isfile(ifs):
-        raise SystemExit('image %s is missing: build it with `cic image build %s`' % (ifs, BUILD_HINT[app]))
+        raise SystemExit('image %s is missing: build it with `cic image build %s`' % (ifs, hint))
     qemu_bin = paths.QEMU_BIN
     if not os.path.isfile(qemu_bin):
         raise SystemExit('QEMU %s is missing: build it with `cic qemu build`' % qemu_bin)
@@ -151,33 +146,45 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
     os.makedirs(out, exist_ok=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))        # kill/pkill: still run the finally blocks (QEMU, relay, sink)
     with open(ifs, 'rb') as f:
-        has_unit_stack = b'etc/hddmgr.conf' in f.read()            # only the unit image carries the car's HDD/flash/network stack
+        has_unit_stack = b'etc/hddmgr.conf' in f.read()            # only the unit images carry the car's HDD/flash/network stack
+    if enable_apps and not has_unit_stack:
+        raise SystemExit('--enable-apps needs an image with the unit stack (%s has none)' % os.path.basename(ifs))
     unit = units.Unit(name, prof=profile, fresh=fresh, ephemeral=ephemeral) if has_unit_stack else None
-    spec = Spec(ifs=ifs, qemu=qemu_bin, out=out, window=not headless, unit=unit, snapshot=snapshot_mode, app=app, watchdog=watchdog,
-                naa_conf=naa_conf, mirror_source=mirror)
+    if enable_apps and not unit.meta['factory_done']:
+        raise SystemExit('unit %s has not had its factory boot yet (the first boot of profile %s formats its HDD): start it once without '
+                         '--enable-apps (cic run %s), quit, then with --enable-apps' % (name, unit.meta['profile'], name))
+    spec = Spec(ifs=ifs, qemu=qemu_bin, out=out, window=not headless, unit=unit, snapshot=snapshot_mode, apps=enable_apps, watchdog=watchdog,
+                aa_conf=aa_conf, shadow_source=shadow)
     aa = None
     sess = None
     try:
         if unit:
+            if enable_apps:
+                spec.payload = apps_feature.Payload(os.path.join(unit.dir, 'apps-payload.tar'), aa_feature.lines_for(aa_conf))
+                unit.ssh_key = apps_feature.CLIENT_KEY if spec.payload.ssh else None
             ports = unit.start()
             if not ephemeral:
                 spec.state_path = unit.state                       # the settings state lives in the unit
             if not unit.meta['factory_done'] and not os.path.exists(unit.seed):
                 unit.build_seed()
             spec.qextra += unit.qemu_args(factory=not unit.meta['factory_done'])
+            if spec.payload:
+                spec.qextra += spec.payload.qemu_args()
+                spec.payload.known_hosts(os.path.join(unit.dir, 'keys', 'known_hosts'), ports['ssh'])
             console_port = ports['console']
             print(unit.banner(), flush=True)
+            if spec.payload:
+                print('  apps: %s (payload %s)%s' % (', '.join(spec.payload.apps), spec.payload.id, '; ssh -p %d root@127.0.0.1 (key %s) once the network is up'
+                      % (ports['ssh'], apps_feature.CLIENT_KEY) if spec.payload.ssh else ''), flush=True)
         else:
             console_port = free_ports(1)[0]
             print('[cic] image %s has no unit stack (flash, HDD, network): no network, no persistent disks' % os.path.basename(ifs), flush=True)
-        if app == 'naa':
+        if enable_apps:
             aa = aa_feature.AaHost(out, cfg.aa.phone_port)
             spec.qextra += aa.qemu_args()
-        if app == 'naa':
-            spec.naa_lines = naa_feature.lines_for(naa_conf)
-        if app == 'mirror':
-            spec.mirror = mirror_feature.session(mirror, os.path.join(out, 'mirror.mirror'))
-            spec.qextra += spec.mirror.qemu_args()
+        if shadow:
+            spec.shadow = shadow_feature.session(shadow, os.path.join(out, 'shadow.mirror'))
+            spec.qextra += spec.shadow.qemu_args()
         sess = Session(name, spec, aa, console_port, headless)
         sess.start_guest()
         return sess.serve()

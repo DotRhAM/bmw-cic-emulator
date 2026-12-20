@@ -1,7 +1,7 @@
 /* appset.h -- GENERIC settings block of a platform app: the app declares its settings, the HmiMain shim renders them on the app's
  * HMI page and hands the user's choice back.  RAM only (CicApp.set in the platform's shm object, cicapps.h), fixed size, versioned.
  * Any app gets a settings page this way; the shim knows no key.  Protocol: car/platform/README.md "Settings"
- * (first user: car/apps/naa/notes/native-aa-design.md section 3a).
+ * (first user: car/apps/aa/notes/native-aa-design.md section 3a).
  *
  *   app (e.g. naad): fills s[0..n-1].key/label/type/nval/vtext, then n, then version = APPSET_VERSION (last: the shim reads nothing
  *                 before it); keeps cur / live / now_mask current; handles a choice (want_seq != ack_seq): stores it in its own

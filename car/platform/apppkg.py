@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """apppkg.py -- an app's files for one target, from car/apps/NAME/files.txt (stdlib only).
 
-files.txt lines: DEST MODE IMAGE UNIT CAR -- the source of each file for the three targets: the emulator's naa image, an emulated
-car unit, the car (relative to the app's directory; '-' = not shipped to that target; '@empty' = an empty file; '@AA_CERT/F' = file
-F of the AA repo's head-unit certificate directory, used by path only: CLAUDE.md section 6 item 3 allows it into emulator images,
-never off the Mac, so '@AA_CERT' is refused for the unit and car targets).
+files.txt lines: DEST MODE IMAGE UNIT CAR -- the source of each file for the three targets: the emulator (`cic run --enable-apps`),
+an emulated car unit (stage.py install-app with CIC_TARGET=emu), the car (relative to the app's directory; '-' = not shipped to that
+target; '@empty' = an empty file; '@AA_CERT/F' = file F of the AA repo's head-unit certificate directory, used by path only: CLAUDE.md
+section 6 item 3 allows it into emulator images, never off the Mac, so '@AA_CERT' is refused for the unit and car targets;
+'@DOOM_WAD' = the user's own Doom WAD, CIC_DOOM_WAD or third_party/BMWDoom_0.2/doom2.wad, optional: left out when missing).
 
   apppkg.py spec NAME image PREFIX EMPTY   "PREFIX/DEST=SRC,..." for an image spec (EMPTY = an existing empty file)
   apppkg.py list NAME image|unit|car       DEST MODE SRC per line
-Used by car/installer/stage.py (install-app: a tar stream over ssh) and emulator/image/mkimg-naa.sh (the app inside the naa image)."""
+Used by car/installer/stage.py (install-app: a tar stream over ssh) and emulator/cic/features/apps.py (the --enable-apps payload)."""
 import io
 import os
 import re
@@ -22,6 +23,7 @@ sys.path.insert(0, os.path.join(_d, 'emulator'))
 import paths  # noqa: E402
 
 AA_CERT = os.path.join(paths.THIRD_PARTY, 'bmw-cic-androidauto', 'certs')
+DOOM_WAD = os.environ.get('CIC_DOOM_WAD') or os.path.join(paths.THIRD_PARTY, 'BMWDoom_0.2', 'doom2.wad')
 NAME_RE = re.compile(r'^[a-z0-9_-]{1,15}$')
 
 
@@ -55,6 +57,10 @@ def files(name: str, target: str) -> list[tuple[str, int, str | None]]:
         if src == '@empty':
             out.append((dest, mode, None))
             continue
+        if src == '@DOOM_WAD':
+            if os.path.isfile(DOOM_WAD):
+                out.append((dest, mode, DOOM_WAD))
+            continue                                    # optional: the app reports "no WAD"
         if src.startswith('@AA_CERT/'):
             if target != 'image':
                 raise SystemExit('%s/files.txt: the AA head-unit certificate/key may go into emulator images only (CLAUDE.md §6 item 3)' % d)

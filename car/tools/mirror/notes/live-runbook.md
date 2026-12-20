@@ -21,7 +21,7 @@ of them. It is still held to the same standard: reviewed, and shown to be read-o
 | The trace port `:7331` (option `-t`) is only received from | `recv` is imported, `send`/`write` are not | proven (audit) |
 | Lifetime | `-s` cap (default 300, max 3600 s); SIGINT/SIGTERM end it; when ssh drops, the next stdout write (at most 5 s later, keep-alive) raises SIGPIPE and it exits | proven in source; exit-on-drop **untested** on the car |
 | Writes nothing on the unit except its own stdout | no `fopen`/`write` import; stdio goes to fd 1 only | proven (audit) |
-| Runs on QNX 6.3.2 SH4 and records every read | `cic test mirror`: p_mirror ran in the guest against fake-ch4 (`car/tools/mirror/notes/mirror.md` §6) | proven in the emulator |
+| Runs on QNX 6.3.2 SH4 and records every read | `cic test shadow` (then `cic test mirror`): p_mirror ran in the guest against fake-ch4 (`car/tools/mirror/notes/mirror.md` §6) | proven in the emulator |
 | Residual risks | (1) dev-ipc behaviour when a client's queue slot fills is not known. p_mirror reads continuously and prints each read immediately; a stalled ssh link would block the stdout write. Only the tap itself would then fall behind (per-client slots). Inferred, not tested. (2) `:7331` may keep a stale slot after an abrupt disconnect (`FINDINGS.md`: "intermittent"). `-t` is optional. | inferred |
 
 Re-run the review on the exact binary you push:
@@ -39,7 +39,7 @@ The binary that passed the audit on 2026-12-19 has sha256 `91ec13267a7a648765782
 | 0.1 | `cd /Users/isaacrivas10/Personal/bmw && sh car/tools/mirror/build.sh` (only if the sources changed) | local | `p_mirror` 12,163 B, `mirror-rx` | build error |
 | 0.2 | `python3 car/tools/mirror/audit_p_mirror.py` | local | `AUDIT PASS` | any FAIL: **do not push** |
 | 0.3 | `python3 -m unittest tests.test_mirror` | local | `OK` | any failure |
-| 0.4 | `ls var/images/cic-mirror.ifs` (else `sh emulator/image/mkimg-mirror.sh`) | local | the image exists | — |
+| 0.4 | `ls var/images/cic-shadow.ifs` (else `cic image build shadow`) | local | the image exists | — |
 | 0.5 | `pgrep -x qemu-system-sh4 \| wc -l` | local | `< 4` (machine-wide limit for functional runs) | ≥ 4: wait |
 
 ## 1. Link and transport (car connected, ignition on)
@@ -75,14 +75,14 @@ The binary that passed the audit on 2026-12-19 has sha256 `91ec13267a7a648765782
 
 | # | command | class | expected | abort if |
 |---|---|---|---|---|
-| 4.1 | `cic run --app mirror --mirror car --mirror-seconds 900` | Mac: local. Car: EPHEMERAL (`/tmp/p_mirror -s 900 -c 4,2 -t`, the ONE remote command, checked by `car/tools/connect.py`'s guard before it is sent; stdin of ssh is /dev/null) | window opens; console prints `[mirror] car: start ... note=READ-ONLY`, both `open ... O_RDONLY\|O_NONBLOCK` lines, `trace 127.0.0.1:7331 rc=0`; after ~1-2 min `HMI ready` and `Shadow mode: car state + controller events from car now drive the HMI.` | `REFUSED by the guard`; `car stderr:` with a transport error (check 1.3); any HMI/car anomaly |
+| 4.1 | `cic run --shadow car` (`CIC_SHADOW_SECONDS=900` is the default lifetime) | Mac: local. Car: EPHEMERAL (`/tmp/p_mirror -s 900 -c 4,2 -t`, the ONE remote command, checked by `car/tools/connect.py`'s guard before it is sent; stdin of ssh is /dev/null) | window opens; console prints `[mirror] car: start ... note=READ-ONLY`, both `open ... O_RDONLY\|O_NONBLOCK` lines, `trace 127.0.0.1:7331 rc=0`; after ~1-2 min `HMI ready` and `Shadow mode: car state + controller events from car now drive the HMI.` | `REFUSED by the guard`; `car stderr:` with a transport error (check 1.3); any HMI/car anomaly |
 | 4.2 | use the real iDrive (rotate, press, pad, BACK) | — | the emulated menu follows the real one (both start on the same entry only if both menus started on it; the mirror forwards events, not absolute menu positions) | — |
-| 4.3 | change something visible in the car that is reported over MOST (e.g. lights, outside temperature, time) | — | `var/legacy-runs/emu/run/mirror-sessions/*-car.mirror` grows (M lines); the report at the end lists the functions | — |
-| 4.4 | close the window (or F12) | Mac | cic prints the mirror report (fake values replaced, controller events, ch4/ch2 counts) and `mirror session: …` | — |
+| 4.3 | change something visible in the car that is reported over MOST (e.g. lights, outside temperature, time) | — | the run's `shadow.mirror` (in `var/runs/run/<time>/`) grows (M lines); the report at the end lists the functions | — |
+| 4.4 | close the window (or F12) | Mac | cic prints the shadow report (fake values replaced, controller events, ch4/ch2 counts) and `shadow session: …` | — |
 
 Trace port: `-t` reads `:7331` on the car's loopback. `FINDINGS.md` reports `:7331` as intermittent, possibly from stale client slots.
-If the report shows `trace_lines=0` while the knob was used, run again with `--mirror-trace off --mirror-knob ch4`. The controller events
-are then decoded from ch4, which carries the same E5:01 bytes (`FINDINGS.md` §0.5). `--mirror-trace mac` reads `:7331` from the Mac instead.
+If the report shows `trace_lines=0` while the knob was used, run again with `CIC_SHADOW_TRACE=off CIC_SHADOW_KNOB=ch4 cic run --shadow car`. The controller events
+are then decoded from ch4, which carries the same E5:01 bytes (`FINDINGS.md` §0.5). `CIC_SHADOW_TRACE=mac` reads `:7331` from the Mac instead.
 
 ## 5. Cleanup
 
@@ -93,8 +93,8 @@ are then decoded from ch4, which carries the same E5:01 bytes (`FINDINGS.md` §0
 
 ## 6. Afterwards (no car)
 
-- Re-run the session in the emulator: `cic run --app mirror --mirror var/legacy-runs/emu/run/mirror-sessions/<file>.mirror` (original timing; `--mirror-speed 2` doubles it).
-- Report only: `python3 emulator/cic/features/mirror_bridge.py report var/legacy-runs/emu/run/mirror-sessions/<file>.mirror --json out.json`.
+- Re-run the session in the emulator: `cic run --shadow var/runs/run/<time>/shadow.mirror` (original timing; `CIC_SHADOW_SPEED=2` doubles it).
+- Report only: `cic shadow report var/runs/run/<time>/shadow.mirror --json out.json`.
 - Session files hold car data (no VIN is decoded or printed by the tools, but MOST payloads can carry names, e.g. the paired phone). Keep them local, like `private/captures/`.
 
 ## If something goes wrong

@@ -6,13 +6,14 @@ for the real unit. Both are built from the car's own firmware, which you supply:
 - **Emulator** (`emulator/`): boots the car's unmodified HMI in a patched QEMU on macOS, with a window, iDrive keys, a control socket,
   snapshots and an acceptance suite (`cic test`).
 - **App platform** (`car/`): one small plugin that adds an "Apps" entry to the HMI, one supervisor on the unit's HDD, and apps that are
-  plain programs with a manifest. Native Android Auto is the first app. The installer is rehearsed on the emulator first.
+  plain programs with a manifest: native Android Auto (`aa`), Doom (`doom`, with your own WAD) and a minimal `example`. The installer
+  is rehearsed on the emulator first.
 - **Research** (`docs/research/`): what is known about the firmware, the HMI and the buses, with evidence labels.
 
 ## Status
 
-- The emulator boots the HMI to the menu, takes keys and knob input, runs native Android Auto against an Android phone, and is covered
-  by `cic test` (about 15 test groups).
+- The emulator boots the HMI to the menu, takes keys and knob input, and is covered by `cic test` (about 20 test groups). By default
+  it is the stock car; `cic run --enable-apps` adds the platform, every app and sshd (native Android Auto runs against an Android phone).
 - The app platform and the installer pass their emulator rehearsals. **Nothing in `car/` has been run on a real car** except read-only
   probes; every on-car behaviour in the documents is labelled `untested` unless a logged test says otherwise.
 - Only one firmware profile ships (`f13-us`, CIC with US coding). You must bring your own firmware dump; an import command is planned.
@@ -30,7 +31,8 @@ never create boot persistence outside the one gated installer, and let nothing b
 python3 -m venv .venv && .venv/bin/pip install -e .   # the `cic` command (Python 3.12+, Typer, Rich)
 .venv/bin/cic qemu build                               # patched QEMU 11.1.4 into var/qemu
 .venv/bin/cic image build                              # guest binaries and boot images into var/images (needs Docker + QNX SDK)
-.venv/bin/cic run                                      # window + keyboard; the first boot is cold and saves a boot snapshot
+.venv/bin/cic run                                      # the stock car, window + keyboard; the first boot is cold and saves a boot snapshot
+.venv/bin/cic run --enable-apps                        # the same car with the app platform, its apps and sshd
 .venv/bin/cic test                                     # the acceptance suite (no phone)
 ```
 

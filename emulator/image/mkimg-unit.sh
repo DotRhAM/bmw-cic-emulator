@@ -1,5 +1,6 @@
 #!/bin/sh
-# emulator/image/mkimg-unit.sh [PROFILE] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image (docs/research/emulator/unit-notes/unit.md).
+# emulator/image/mkimg-unit.sh [PROFILE] [--apps] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image
+#   (docs/research/emulator/unit-notes/unit.md): the stock car.  --apps: the same plus the app platform's shim (cic-apps.ifs, see below).
 #   = the cic image (mk-cic-spec.py) with the profile's coding, PLUS what makes it a car you can reach:
 #     - the car's network + login stack (io-net, npm-tcpip-v4, ifconfig, route, if_up, dhcp.client, nfm-autoip.so, inetd, telnetd,
 #       ftpd, login, devc-pty and the car's inetd.conf/ftpd.conf/ftpusers/hosts), the SDK's devn-smc9000.so (QEMU patch 0033 NIC),
@@ -10,8 +11,13 @@
 #     - the SDK's devf-ram, which runs the car's four flash file systems from QEMU's host-backed NV window (patch 0034);
 #     - unit-trip (tripwires on the flash and the coding store); cic.sh with CIC_UNIT=1 brings the platform up as the car's starter does it.
 #   No Plugins tree and no EFS_RO content beyond the HMI's ro data: the real EFS_RO is the unit's flash.  No sshd: the installer brings it.
+# --apps (var/images/cic-apps.ifs, `cic run --enable-apps`): + the platform shim Plugins/APP/CicApps.{manifest,xml,so} (the emulator build
+#   with its RAM log) in the IFS under /mnt/EFS_RO, where it shows through underneath the unit's flash (union): the unit's flash itself
+#   is not written.  + naaroute-car (the aa-route test).  The platform's HDD files, every app and sshd come at boot from the host
+#   payload disk (emulator/cic/features/apps.py), not from this image.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"
+APPS=; [ "${2:-}" = --apps ] && APPS=1; [ "${1:-}" = --apps ] && { APPS=1; shift; }
 PROFILE=${1:-$DEFAULT_PROFILE}; PD=$PROFILES/$PROFILE; PJ=$PD/profile.json
 B=$IMAGE_WORK/$PROFILE; mkdir -p "$B" "$SPECS"
 val() { python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); exec('print(d' + sys.argv[2] + ')')" "$PJ" "$1"; }
@@ -43,12 +49,22 @@ add usr/sbin/unit-trip "$G/build/unit-trip"; add etc/hddmgr.conf "$DR/etc/hddmgr
 add usr/bin/dev-videoctrl "$GUEST_FAKES/videoctrl/build/fake-videoctrl"; add usr/bin/vctl "$GUEST_FAKES/videoctrl/build/vctl"
 # the car's /lib USB and audio libraries (in the car's boot IFS, fs0p2): the AA library of an installed native-AA app links them
 for f in libusbdi.so.2 libasound.so.2; do [ -f "$AA_CARFS/$f" ] || { echo "missing $AA_CARFS/$f (run: python3 firmware/tools/extract_aa_carfs.py)"; exit 2; }; add lib/$f "$AA_CARFS/$f"; done
+if [ -n "$APPS" ]; then
+    PB=$CAR_PLATFORM/build; P=mnt/EFS_RO/Hmi/data/ro/Plugins/APP
+    for f in CicApps-emu.so cicsup cicprobe; do [ -f "$PB/$f" ] || { echo "missing $PB/$f (sh car/platform/build.sh)"; exit 2; }; done
+    [ -f "$CAR_AA/build/naaroute-car" ] || { echo "missing $CAR_AA/build/naaroute-car (sh car/apps/aa/build.sh)"; exit 2; }
+    add usr/bin/naaroute-car "$CAR_AA/build/naaroute-car"
+    APPX="$P/CicApps.manifest=$CAR_PLATFORM/CicApps.manifest,$P/CicApps.xml=$CAR_PLATFORM/CicApps.xml,$P/CicApps.so=$PB/CicApps-emu.so"
+fi
 mkspec "$C" "$X" "$B/cic.json"
-python3 -I - "$B/cic.json" <<'PY'
+python3 -I - "$B/cic.json" "${APPX:-}" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1]))
 # the unit's EFS_RO is its flash (the car's partition): only the HMI's ro data stays in the IFS underneath (union mount)
 s['files'] = [f for f in s['files'] if not f['path'].startswith('mnt/EFS_RO/Hmi/data/ro/Plugins/')]
+for e in filter(None, sys.argv[2].split(',')):          # --apps: the platform shim, underneath the flash's Plugins tree
+    d, src = e.split('=', 1)
+    s['files'].append({'path': d, 'src': src, 'mode': '0o555' if d.endswith('.so') else '0o444', **({'align': 4096} if d.endswith('.so') else {})})
 seen = {}
 for i, f in enumerate(s['files']): seen[f['path']] = i          # car tools override SDK ones at the same path (last one wins)
 s['files'] = [f for i, f in enumerate(s['files']) if seen[f['path']] == i]
@@ -63,8 +79,9 @@ s['links'] = [l for l in s['links'] if l['path'] not in ('bin/sh', 'EFS_RO', 'tm
     {'path': 'tmp', 'target': '/dev/shmem'}]           # car IFS: tmp -> /dev/shmem (archive/analysis/boot/ifs-directory-listing.txt)
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
-mkdir -p "$IMAGES"; OUT=$IMAGES/$IMG
-cp "$B/cic.json" "$SPECS/unit-$PROFILE.json"
-python3 -I "$HERE/mkifs.py" "$SPECS/unit-$PROFILE.json" "$OUT.tmp.$$" > /dev/null
+mkdir -p "$IMAGES"; OUT=$IMAGES/$IMG; SPEC=$SPECS/unit-$PROFILE.json
+[ -n "$APPS" ] && { OUT=$IMAGES/${IMG%.ifs}-apps.ifs; SPEC=$SPECS/unit-$PROFILE-apps.json; }
+cp "$B/cic.json" "$SPEC"
+python3 -I "$HERE/mkifs.py" "$SPEC" "$OUT.tmp.$$" > /dev/null
 mv -f "$OUT.tmp.$$" "$OUT"   # atomic: running QEMUs may be reading it
 echo "image ${OUT#$ROOT/} ($(wc -c < "$OUT") B), profile $PROFILE"

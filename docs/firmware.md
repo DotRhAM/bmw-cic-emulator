@@ -35,7 +35,7 @@ Gitignored, never committed:
 | `private/dumps/hdd-<date>/root`, `usr`, `EFS_RO` | file trees from the unit (`/`, `/usr`, `/mnt/EFS_RO`) | the HMI, libraries and tools in the boot image |
 | `private/dumps/lib-<date>/lib` | the car's `/lib` | Android Auto images only (USB and audio libraries) |
 | `firmware/local/<profile>/carfs/` | files extracted from the root image: `ifs/` (procnto, libc, ksh ...), `hmi/` (HmiMain, mtp-queue), `sdk/`, `layermanager.cfg.car` | the boot image's base specs (`emulator/image/base/*.json` refer to it as `${CARFS}`) |
-| `firmware/local/<profile>/installer-carfs/` | the car's tools used by the installer rehearsal (EFS_RO tools, root files) | `mkimg-unit.sh`, `mkimg-naa.sh` |
+| `firmware/local/<profile>/installer-carfs/` | the car's tools used by the installer rehearsal (EFS_RO tools, root files) | `mkimg-unit.sh` (also `--apps`) |
 | `firmware/local/<profile>/aa-carfs/` | the car's `io-usb`, `libusbdi`, `libasound`, `devu-ohci` | created by `python3 firmware/tools/extract_aa_carfs.py [PROFILE]` (read-only from the dumps) |
 | `firmware/local/<profile>/HmiMain.elf` | the running HMI binary carved from the root image | the installer's P1 identity hashes (`car/installer/stage.py`) |
 

@@ -1,7 +1,8 @@
 """The definitive boot tests: one cold boot from scratch per configuration.  Each checks the boot itself and saves the snapshot every other
 test of that configuration starts from.  Checks: HMI launched, menu drawn, snapshot saved, health at HMI-ready (console + guest timer),
 input-ready (rotate +1 moves exactly one row), HMI watchdog armed (a heartbeat answered after HMI-ready, no failure, no reset), HmiMain alive.
-boot-naa also: the platform came up as on a car (the shim's boot hook fired once, the supervisor runs and declared the naa app)."""
+boot-apps also: the platform came up as on a car (the shim's boot hook fired once, the supervisor runs and declared every app), the
+settings of aa and example are published before any Open and nothing was started, sshd answers on the unit's forwarded port."""
 import re
 import time
 
@@ -12,7 +13,7 @@ from .harness import Test
 VARIANTS = {
     'boot': {},
     'boot-installer': {'env': {'CIC_BOOT_NETDELAY': '20'}},      # the configuration of the installer and guard tests (telnet up sooner)
-    'boot-naa': {'app': 'naa'},
+    'boot-apps': {'enable_apps': True},
 }
 
 
@@ -42,27 +43,47 @@ def run(t: Test) -> int:
         hb = text.count('Processed Heartbeat Response Message')
         t.C('HMI watchdog armed: heartbeat answered after HMI-ready, no failure, no reset',
             armed and hb > 0 and 'Watchdog failure ' not in text and 'CIC-IOC-RESET' not in text, 'armed %s, heartbeats answered %d' % (armed, hb))
-        if t.name == 'boot-naa':
-            platform(t, c)
+        if t.name == 'boot-apps':
+            platform(t, c, e)
         t.C('HmiMain still alive', e.alive())
     return t.finish()
 
 
-def platform(t: Test, c):
-    """the shim's boot hook (posted 20 s after the framework started the plugin) -> launcher -> boot.sh -> cicsup, once"""
-    probe = ''
-    end = time.time() + 120
-    while time.time() < end:
-        probe = c.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 30)
-        if re.search(r'sup=[1-9]', probe) and 'name="naa"' in probe:
-            break
-        time.sleep(5)
-    t.C('platform: boot hook fired once (boot=1), supervisor up, naa declared in its slot with its title',
-        'platform boot=1 ' in probe and re.search(r'sup=[1-9]', probe) and 'name="naa" title="Android Auto"' in probe, ' | '.join(probe.split('\n')[:2]))
+def platform(t: Test, c, e):
+    """the shim's boot hook (posted 20 s after the framework started the plugin) -> launcher -> boot.sh -> cicsup, once; every app declared,
+    settings published without starting anything; sshd"""
+    import subprocess
+    from ..features import apps as apps_feature
+    for n in ('aa', 'example'):                                       # the supervisor's settings runs at its first scan (console lines)
+        c.wait_line("app %s: settings '" % n, 180, 0)
+    probe = c.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 30)
+    t.C('platform: boot hook fired once (boot=1), supervisor up, aa declared in its slot with its title',
+        'platform boot=1 ' in probe and re.search(r'sup=[1-9]', probe) and 'name="aa" title="Android Auto"' in probe, ' | '.join(probe.split('\n')[:2]))
+    t.C('every app of car/apps declared: aa, doom, example', all('name="%s"' % n in probe for n in apps_feature.app_names()), ' '.join(apps_feature.app_names()))
+    line = {n: next((l for l in probe.splitlines() if 'name="%s"' % n in l), '') for n in ('aa', 'example', 'doom')}
+    t.C('settings before any Open: aa (4) and example (1) published from their files by the supervisor, apps idle (state=0)',
+        ' state=0 ' in line['aa'] and 'settings=4' in line['aa'] and ' state=0 ' in line['example'] and 'settings=1' in line['example'],
+        '%s | %s' % (line['aa'][-60:], line['example'][-60:]))
+    ps = c.sh('/usr/bin/pidin -p naad; /usr/bin/pidin -p example; /usr/bin/pidin -p doom', 60)
+    t.C('nothing started by it: no naad, example or doom process', not re.search(r'\b(naad|example|doom)\b', ps.replace('-p naad', '').replace('-p example', '').replace('-p doom', '')), ps.strip()[-120:])
     logs = c.sh('/bin/cat /mnt/hbuser/cicapps/log/boot.log; echo ===; /bin/cat /mnt/hbuser/cicapps/log/cicsup.log; echo ===; /bin/cat /dev/shmem/cicapps-shim.log', 60)
     parts = (logs.replace('\r', '') + '\n===\n===').split('===')
     boot, sup, shim = parts[0], parts[1], parts[2]
     t.C('once per boot: one boot.sh run, one supervisor START, one shim launcher spawn',
         boot.count('boot.sh pid') == 1 and sup.count(' START pid') == 1 and shim.count('SHIM boot hook: launcher pid') == 1,
         'boot.sh %d, START %d, hook %d' % (boot.count('boot.sh pid'), sup.count(' START pid'), shim.count('SHIM boot hook: launcher pid')))
+    cfg = c.status()
+    port = cfg['ports']['ssh']
+    up = c.wait_line('sshd: started', 400, 0)                     # the supervisor's line (console=/dev/ser1)
+    up = up and c.wait_line('UNIT-NET-EN0-UP', 400, 0)             # en0 (the forwarded port's way in) is late, as on the car
+    ok, out = False, ''
+    for _ in range(3 if up else 0):                                   # TCG under load: a first key exchange can time out
+        r = subprocess.run(['ssh', '-p', str(port), '-i', apps_feature.CLIENT_KEY, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
+                            '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'ConnectTimeout=60', 'root@127.0.0.1',
+                            '/bin/echo SSH_$((6*7))'], capture_output=True, text=True, timeout=180)
+        out = (r.stdout + r.stderr).strip()
+        ok = 'SSH_42' in r.stdout
+        if ok:
+            break
+    t.C('sshd with the emulator key answers on the forwarded ssh port', ok, out[-120:])
     t.save('platform-boot.txt', probe + '\n----\n' + logs)

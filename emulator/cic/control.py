@@ -6,13 +6,13 @@ Server (inside `cic run`): a unix socket, one command per line, reply lines ende
   shot [NAME]           screenshot, replies the .png path (the .ppm lies beside it)
   wait-quiet [SECS]     until the screen stops changing, replies the .png path
   sh CMD                guest shell command on the serial console, replies its output;  sh-nowait CMD  types it without waiting
-  logs console|mtp|naa [N]      last N lines            console-size / console-from OFFSET     the console history by byte offset
+  logs console|mtp|aa|apps [N]  last N lines            console-size / console-from OFFSET     the console history by byte offset
   wait-line SECS FROM PATTERN    wait for a console line containing PATTERN (searching from byte offset FROM)
   inj LINE              one fake-mtp inject line (raw MOST telegram, or 'rot 1', 'click')
   reset                 IOC reset (reboot; disks keep their state), returns when the HMI menu is back
-  mirror live|dump|stats|status      shadow-mode feeder (runs started with --app mirror)
-  aa disconnect         drop the phone connection as a USB unplug would (runs started with --app naa)
-  status                JSON: readiness, unit, ports, boot timings, snapshot, resets, AA and mirror facts
+  shadow live|dump|stats|status      shadow-mode feeder (runs started with --shadow)
+  aa disconnect         drop the phone connection as a USB unplug would (runs started with --enable-apps)
+  status                JSON: readiness, unit, ports, boot timings, snapshot, resets, AA and shadow facts
   quit                  end the emulator
 Client: `Client` below, and the `cic ctl` command."""
 import glob
@@ -125,19 +125,19 @@ class Server:
             p = g.shot('ctl-reset')
             self.ready.set()
             return 'ok' if p and screen.nonblack(p) > 50000 else 'ERR HMI menu not drawn after the reset'
-        if cmd == 'mirror':
-            return self._mirror(arg)
+        if cmd == 'shadow':
+            return self._shadow(arg)
         if cmd == 'aa':
             if arg == 'disconnect' and self.s.aa:
                 self.s.aa.disconnect_phone()
                 return 'ok'
-            return 'ERR aa disconnect (needs a run started with --app naa)'
+            return 'ERR aa disconnect (needs a run started with --enable-apps)'
         if cmd == 'status':
             return json.dumps(self.s.status(self.ready.is_set()))
         if cmd == 'quit':
             threading.Thread(target=self.s.quit, daemon=True).start()
             return 'bye'
-        return 'ERR unknown command %r (key, hold, rot, shot, wait-quiet, sh, logs, wait-line, inj, reset, mirror, aa, status, quit)' % cmd
+        return 'ERR unknown command %r (key, hold, rot, shot, wait-quiet, sh, logs, wait-line, inj, reset, shadow, aa, status, quit)' % cmd
 
     def _logs(self, arg: str) -> str:
         w = arg.split()
@@ -146,13 +146,13 @@ class Server:
         g = self.s.guest
         if which == 'console':
             return '\n'.join(bytes(g.console).decode('latin1').replace('\r', '\n').splitlines()[-n:])
-        files = {'mtp': '/dev/shmem/mtp.log', 'naa': '/mnt/hbuser/cicapps/apps/naa/logs/naad.log /mnt/hbuser/cicapps/apps/naa/logs/cicaa.log',
+        files = {'mtp': '/dev/shmem/mtp.log', 'aa': '/mnt/hbuser/cicapps/apps/aa/logs/naad.log /mnt/hbuser/cicapps/apps/aa/logs/cicaa.log',
                  'apps': '/mnt/hbuser/cicapps/log/cicsup.log'}.get(which)
         if files:
             with self.lock:                                   # the guest has no tail: cut the last lines here
                 text = g.gsh('/bin/cat %s 2>/dev/null' % files, 120)
             return '\n'.join(text.replace('\r', '\n').splitlines()[-n:])
-        return 'ERR logs console|mtp|naa|apps [N]'
+        return 'ERR logs console|mtp|aa|apps [N]'
 
     def _wait_line(self, arg: str) -> str:
         secs_s, from_s, pat = (arg.split(' ', 2) + ['', '', ''])[:3]       # wait-line SECS FROM PATTERN (the pattern may contain spaces)
@@ -167,10 +167,10 @@ class Server:
             time.sleep(0.3)
         return 'ERR no console line with %r within %s s' % (pat, secs)
 
-    def _mirror(self, arg: str) -> str:
-        ms = self.s.guest.mirror
+    def _shadow(self, arg: str) -> str:
+        ms = self.s.guest.shadow
         if not ms:
-            return 'ERR mirror: the run was not started with --app mirror'
+            return 'ERR shadow: the run was not started with --shadow'
         if arg == 'live':
             ms.live()
         elif arg == 'dump':
@@ -182,7 +182,7 @@ class Server:
             return json.dumps({'connected': ms.br.feeder.connected_ev.is_set(), 'rot_events': len(ms.br.model.rot_events),
                                'replay_done': bool(rp and rp.done.is_set())})
         else:
-            return 'ERR mirror live|dump|stats|status'
+            return 'ERR shadow live|dump|stats|status'
         return 'ok'
 
     def close(self):

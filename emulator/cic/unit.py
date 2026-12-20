@@ -92,6 +92,7 @@ class Unit:
     """state of one unit.  ephemeral=True: a throwaway unit under var/eph (automated tests), deleted at close()."""
     def __init__(s, name='car', prof=None, fresh=False, ephemeral=False):
         s.name = name; s.ephemeral = ephemeral
+        s.ssh_key = None                    # --enable-apps: the emulator client key the unit's sshd accepts (features/apps.py)
         if ephemeral:
             s.dir = os.path.join(paths.EPHEMERAL, '%s-%d-%d' % (name, os.getpid(), int(time.time() * 1000) % 100000))
         else:
@@ -231,7 +232,7 @@ class Unit:
                     'CIC_TARGET_KIND=emu\nCIC_HOST=127.0.0.1\nCIC_FTP_PORT=%d\nCIC_SSH_PORT=%d\nCIC_TELNET_PORT=%d\nCIC_TRACE_PORT=%d\n'
                     'CIC_FTP_ADVERTISE=%s\nCIC_USER=%s\nCIC_PASS=%s\nCIC_SSH_KEY=%s\nCIC_KNOWN_HOSTS=%s\nCIC_UNIT_DIR=%s\n'
                     % (s.name, s.meta['profile'], s.ports['ftp'], s.ports['ssh'], s.ports['telnet'], s.ports['trace'], HOST_IP, user, pw,
-                       os.path.join(s.dir, 'keys', 'client_ed25519'), os.path.join(s.dir, 'keys', 'known_hosts'), s.dir))
+                       s.ssh_key or os.path.join(s.dir, 'keys', 'client_ed25519'), os.path.join(s.dir, 'keys', 'known_hosts'), s.dir))
         return s.ports
     def stop(s, console_text=''):
         """end of session: guard report, release the unit"""

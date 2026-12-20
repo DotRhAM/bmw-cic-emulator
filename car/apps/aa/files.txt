@@ -1,5 +1,5 @@
-# files.txt -- the files of the app in /mnt/hbuser/cicapps/apps/naa, per target (car/platform/apppkg.py):
-#   IMAGE  the emulator's naa image (cic run --app naa): emulator video backend, host-pipe transport, the AA repo's HU certificate
+# files.txt -- the files of the app in /mnt/hbuser/cicapps/apps/aa, per target (car/platform/apppkg.py):
+#   IMAGE  the emulator (cic run --enable-apps): emulator video backend, host-pipe transport, the AA repo's HU certificate
 #   UNIT   an emulated car unit (stage.py install-app with CIC_TARGET=emu:...): the car's daemon and libcicaa; only the route module is
 #          the emulator build, whose firmware check knows the emulator's dev-videoctrl (the car build refuses it, as it must)
 #   CAR    the car

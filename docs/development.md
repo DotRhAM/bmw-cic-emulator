@@ -5,7 +5,7 @@
 ```
 emulator/
   cic/             the `cic` Python package (Typer): cli, session, unit, snapshot, guard, control socket, keys, screen, suite
-    features/        native AA, mirror, watchdog
+    features/        apps (the --enable-apps payload), aa (native AA host side), shadow, watchdog
     tests/           acceptance tests, plus negtest.py (the guard negative test)
   qemu/            build.sh and patches/ (QEMU 11.1.4 + numbered patches), tests/ of the patches
   guest/           code that runs inside the emulated CIC: boot/ (cic.sh, the one boot script), drivers/, fakes/, startup/, tools/, unit/
@@ -15,11 +15,11 @@ emulator/
 car/
   installer/       stage.py (Mac side), payload/ (install, uninstall, verify on the unit), rehearse.py, build-sshd.sh
   platform/        the shim, the supervisor, app.sh, cicprobe, car-symbols/ (the car's exported symbols the shim is checked against)
-  apps/            naa/ (native Android Auto), example/
+  apps/            aa/ (native Android Auto), doom/, example/
   tools/           connect.py (the guard), cictarget.py, ftp-put.py, ssh-deploy.sh, mirror/ (read-only car tap)
 firmware/          profiles/, tools/, local/ (yours)
 sdk/               the cross-build container
-tests/             test_mirror.py (unittest)
+tests/             test_shadow.py (unittest)
 docs/              user documents; research/ = findings
 archive/           kept, not shipped
 ```
@@ -33,18 +33,19 @@ Rules of the tree: product code (`emulator/`, `car/`, `firmware/`) never reads f
 cic test                      # everything that needs no phone, boot tests first; --jobs N, --keep
 cic test accept nav           # chosen tests
 cic test watchdog --mode idle # watchdog modes: kill (default), suspend, idle
-cic test --phone              # adds `naa` (needs an Android phone with the head-unit server reachable on adb forward 5277)
+cic test aa --phone           # the phone test (needs an Android phone with the head-unit server reachable on adb forward 5277)
 ```
 
 | test | checks |
 |---|---|
-| `boot`, `boot-installer`, `boot-naa` | cold boots of the three configurations: HMI up, input, snapshot saved, watchdog armed; naa: the platform came up |
+| `boot`, `boot-installer`, `boot-apps` | cold boots of the three configurations: HMI up, input, snapshot saved, watchdog armed; boot-apps: the platform came up, every app declared, settings published without starting anything, sshd answers |
 | `accept` | menu, one-row rotation, press, BACK, HmiMain alive |
 | `nav`, `settings`, `displayoff`, `input` | navigation start screen, brightness setting kept, control display off, MOST-path input |
 | `watchdog` | a killed, suspended or idle HmiMain triggers the modelled reset chain |
-| `mirror` | replay of recorded car data (shadow mode) |
-| `naa-route`, `naa-conf`, `naa-ui` | the route module, naa.conf handling, the settings page |
-| `apps` | the example app beside naa: list, open, setting, kill, uninstall |
+| `shadow`, `shadow-offline` | replay of recorded car data (shadow mode); the bridge's selftest and the receive-only unit tests (no emulator) |
+| `aa-route`, `aa-conf`, `aa-ui` | the route module, naa.conf handling, the settings page (also before the first Open) |
+| `apps` | every app installed: settings before Open, uninstall/install, list, open, setting, kill, uninstall |
+| `doom` | Doom from Apps: it renders, takes keys, MENU and kill give the HMI back |
 | `installer` | the full installer rehearsal (base install, apps over ssh, uninstall) with guard reports |
 | `guard` | every H1-H8 action is refused by `connect.py` and tripped in the emulator |
 
@@ -52,10 +53,10 @@ Tests use only public interfaces: `cic run`, the control socket, the unit's forw
 snapshot of its configuration unless it measures boot behaviour. Other checks:
 
 ```sh
-python3 tests/test_mirror.py                 # or: python3 -m unittest tests.test_mirror
+python3 -m unittest tests.test_shadow        # shadow mode's receive-only transports (also part of `cic test shadow-offline`)
 python3 car/tools/test_connect_ssh.py        # the guard's ssh transport
 python3 car/platform/audit_shim.py           # static audit of the car build of the shim
-python3 car/apps/naa/audit_route.py          # static audit of the route module
+python3 car/apps/aa/audit_route.py          # static audit of the route module
 python3 car/tools/mirror/audit_p_mirror.py   # the mirror tap is receive-only
 ```
 
@@ -69,7 +70,7 @@ itself.
 
 Everything under `emulator/guest/` is cross-built in the SDK container (`sh <dir>/build.sh`; `emulator/build-all.sh` builds all of it) and
 packed into the boot image by `emulator/image/mkimg-*.sh`. There is one guest boot script, `guest/boot/cic.sh`, parameterised by environment
-variables that `cic run` types in (`CIC_UNIT`, `CIC_APPS`, `CIC_AA`, ...). It aborts if `/dev/fs0p0` exists: the emulator never has the car's
+variables that `cic run` types in (`CIC_UNIT`, `CIC_APPS`, `CIC_APPS_ID`, ...). It aborts if `/dev/fs0p0` exists: the emulator never has the car's
 flash devices. Add a fake by writing a resource manager under `guest/fakes/<name>/`, listing it in `build-all.sh` and the base spec.
 
 ## Style
@@ -85,4 +86,4 @@ flash devices. Add a fake by writing a resource manager under `guest/fakes/<name
 
 `docs/research/INDEX.md` routes to the findings: boot chain, the HMI's IPC and plugin framework, the MOST/MTP protocol, Android Auto, input
 ownership, the dump review. Treat them as hypotheses to re-check against a dump. Component design notes stay beside their component
-(`car/apps/naa/notes/`, `car/tools/mirror/notes/`, `car/installer/README.md`).
+(`car/apps/aa/notes/`, `car/tools/mirror/notes/`, `car/installer/README.md`).

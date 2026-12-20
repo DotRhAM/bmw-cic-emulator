@@ -1,11 +1,11 @@
-"""emulator/cic/features/mirror_bridge.py -- shadow-mode mirror: real CIC data (live from the car, or recorded) -> the QEMU emulator, READ-ONLY toward the car.
+"""emulator/cic/features/shadow_bridge.py -- shadow mode: real CIC data (live from the car, or recorded) -> the QEMU emulator, READ-ONLY
+toward the car.
 
 Notes: car/tools/mirror/notes/mirror.md (architecture, evidence labels), car/tools/mirror/notes/live-runbook.md (the live session, user present).
 
-  cic mirror replay SRC.. [--speed X] [--out SESSION] [--port P]     feed recorded files into an emulator listening on the host pipe
-  cic mirror car [--seconds N] [--trace car|mac|off] [--out SESSION]   live: run the READ-ONLY tap p_mirror on the car over ssh, record
-  cic mirror report SESSION [--json OUT]                               decode a recorded session: state, ch2, ch4, replaced fake values
-  cic mirror selftest                                                  offline checks (no emulator, no car)
+  cic run --shadow car|SRC[,SRC..]    boot with the host pipe + the guest's mirror-rx, feed the live tap or the recordings, record the session
+  cic shadow report SESSION           decode a recorded session: state, ch2, ch4, replaced fake values
+  cic test shadow                     the offline checks (selftest() and tests/test_shadow.py; no emulator, no car)
 
 SRC (replay): a session file (*.mirror, written by this tool), a :7331 trace log (private/captures/cic7331-*.log, knob-rot.log ...), or a p_ch4
 --hexall dump; prefix 'ch2:' / 'ch4:' / 'most:' / 'session:' to force the kind; suffix '@H:MM:SS.mmm-H:MM:SS.mmm' cuts a 7331 log to a
@@ -16,11 +16,11 @@ a TCP connection to :7331 that is never written to (RxSocket has no send method)
 integers and checked by car/tools/connect.py's guard.  Nothing the emulated HMI sends is forwarded anywhere: the host pipe toward the
 emulator is write-only from this side and the guest end (mirror-rx) never transmits.
 """
-import argparse, json, os, re, socket, subprocess, sys, threading, time, collections
+import json, os, re, socket, subprocess, sys, threading, time, collections
 
 import paths
 ROOT = paths.ROOT
-HOSTPIPE_ADDR = 0x06400000          # cic-hostpipe of the mirror (AA uses 0x06000000 / 0x06100000 / 0x06200000)
+HOSTPIPE_ADDR = 0x06400000          # cic-hostpipe of the mirror (the shadow image has no unit stack; AA, with the unit stack, uses 0x04A00000 / 0x04B00000)
 DEFAULT_PORT = 15302
 CAR_HOST = '169.254.199.99'
 TRACE_PORT = 7331
@@ -57,7 +57,7 @@ def telegram(fb, inst, fkt, op, pl):
     return bytes([n >> 8, n & 255, 2, 0, 1, 0, fb, inst, fkt >> 8, fkt & 255, op & 15, 0]) + bytes(pl)
 
 # ------------------------------------------------------------------------------------------------------------------------------
-# ch4 frames (docs/research/CH4-WIRE-FORMAT.md, out/gfx/p_ch4_main.c): [seq][cnt] L b1 b2 src inst FktID16 FBlock b8 plen b10 b11 payload FA DE
+# ch4 frames (docs/research/CH4-WIRE-FORMAT.md, var/legacy-runs/out/gfx/p_ch4_main.c): [seq][cnt] L b1 b2 src inst FktID16 FBlock b8 plen b10 b11 payload FA DE
 def ch4_frames(b):
     """yield (src_fb, src_inst, fkt, fblock, payload) for every well-framed message in one read(); same predicate as p_ch4"""
     i = 0; out = []
@@ -398,7 +398,7 @@ class Bridge:
         s.t0 = time.time(); s.model = Model(knob_src); s.lk = threading.Lock(); s.live = False; s.echo = echo
         s.feeder = Feeder(port) if port else None
         s.rec = open(out, 'w') if out else None; s.out = out
-        if s.rec: s.rec.write('# cic-mirror session v1 start=%s (emulator/cic/features/mirror_bridge.py; t = host seconds since start)\n' % time.strftime('%Y-%m-%dT%H:%M:%S'))
+        if s.rec: s.rec.write('# cic-mirror session v1 start=%s (emulator/cic/features/shadow_bridge.py; t = host seconds since start)\n' % time.strftime('%Y-%m-%dT%H:%M:%S'))
         s.infos = []; s.fwd = collections.Counter(); s.sources = []
     def _t(s): return time.time() - s.t0
     def _recw(s, l):
@@ -516,10 +516,10 @@ def qemu_args(port):
 GUEST_CMD = 'CH4OPTS="-I /dev/shmem/ch4inj"; /usr/bin/mirror-rx -a %x &' % HOSTPIPE_ADDR   # typed by cic before /etc/cic.sh
 
 class Session:
-    """what cic run --app mirror --mirror uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources"""
+    """what cic run --shadow uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources"""
     def __init__(s, spec, port=DEFAULT_PORT, out=None, knob='most', speed=1.0, seconds=600, trace='car', echo=True, car_cmd=''):
         s.spec = spec; s.port = port; s.rp = None; s.cp = None; s.started = False
-        if not out: out = os.path.join(paths.RUNS, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '.mirror')
+        if not out: out = os.path.join(paths.RUNS, 'shadow-sessions', time.strftime('%Y%m%dT%H%M%S') + '.mirror')
         os.makedirs(os.path.dirname(out), exist_ok=True)
         s.br = Bridge(out=out, port=port, knob_src=knob, echo=echo)
         if spec == 'car':
@@ -563,54 +563,9 @@ def selftest():
     C('guard refuses a halt trigger', guard_check('slay HmiMain')[0] is False)
     print('selftest %s' % ('OK' if ok else 'FAILED')); return 0 if ok else 1
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(prog='cic mirror', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sp = ap.add_subparsers(dest='cmd')
-    r = sp.add_parser('replay'); r.add_argument('src', nargs='+'); r.add_argument('--speed', type=float, default=1.0)
-    c = sp.add_parser('car'); c.add_argument('--seconds', type=int, default=600); c.add_argument('--trace', choices=['car', 'mac', 'off'], default='car')
-    c.add_argument('--car-cmd', default='', help='instead of ssh: a local command producing p_mirror records (tests)')
-    for x in (r, c):
-        x.add_argument('--out', default=''); x.add_argument('--port', type=int, default=0, help='feed an emulator on this host-pipe port (0 = record only)')
-        x.add_argument('--knob-src', choices=['most', 'ch4'], default='most'); x.add_argument('--json', default='')
-        x.add_argument('--live-after', type=float, default=0, help='switch from store-only to forwarding after N s (standalone use)')
-    rp = sp.add_parser('report'); rp.add_argument('session'); rp.add_argument('--json', default='')
-    sp.add_parser('selftest')
-    a = ap.parse_args(argv)
-    if a.cmd == 'selftest': return selftest()
-    if a.cmd == 'report':
-        br = Bridge(); rp = Replay(['session:' + a.session], br, speed=1e9); rp.start(); rp.done.wait()
-        rr = br.report(); rr['session'] = a.session; print(report_text(rr))
-        if a.json: json.dump(rr, open(a.json, 'w'), indent=1)
-        return 0
-    if a.cmd not in ('replay', 'car'): ap.print_help(); return 2
-    out = a.out or os.path.join(paths.RUNS, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '-%s.mirror' % a.cmd)
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    br = Bridge(out=out, port=a.port or None, knob_src=a.knob_src, echo=True)
-    if a.cmd == 'replay':
-        rp = Replay(a.src, br, speed=a.speed); br.sources.append(rp); br.prime(rp.initial_most())
-        if a.port: print('waiting for the emulator on port %d ...' % a.port, flush=True); br.feeder.connected_ev.wait()
-        time.sleep(a.live_after); br.go_live(); rp.start()
-        try:
-            while not rp.done.wait(1): pass
-        except KeyboardInterrupt: pass
-    else:
-        if a.car_cmd: argv = ['/bin/sh', '-c', a.car_cmd]
-        else:
-            remote = car_remote_cmd(a.seconds, a.trace == 'car'); ok, why = guard_check(remote)
-            if not ok: print('REFUSED by the guard: %s' % why); return 3
-            argv = ssh_argv(read_cfg(), remote)
-            print('car: running the read-only tap for %d s (Ctrl-C ends it; the remote side ends within 5 s)' % a.seconds, flush=True)
-        cp = CarPipe(argv, br); br.sources.append(cp)
-        if a.trace == 'mac' and not a.car_cmd:
-            try: br.sources.append(TraceTcp(read_cfg().get('CIC_HOST') or CAR_HOST, TRACE_PORT, br))
-            except OSError as e: br.info('trace port: %s' % e)
-        t_live = time.time() + a.live_after
-        try:
-            while cp.p.poll() is None:
-                if not br.live and time.time() >= t_live: br.go_live()
-                time.sleep(0.5)
-            time.sleep(0.5)
-        except KeyboardInterrupt: pass
-    br.stop(); rr = br.report(); print(report_text(rr)); print('session: %s' % out)
-    if a.json: json.dump(rr, open(a.json, 'w'), indent=1)
+def report_session(session, json_out=''):
+    """`cic shadow report SESSION`: decode a recorded session (state, ch2, ch4, the fake values it would replace)"""
+    br = Bridge(); rp = Replay(['session:' + session], br, speed=1e9); rp.start(); rp.done.wait()
+    rr = br.report(); rr['session'] = session; print(report_text(rr))
+    if json_out: json.dump(rr, open(json_out, 'w'), indent=1)
     return 0

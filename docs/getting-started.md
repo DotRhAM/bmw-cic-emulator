@@ -22,7 +22,7 @@ From a fresh clone to a booted emulator. macOS only.
 .venv/bin/cic image build       # guest binaries, car/ binaries, then the boot images in var/images
 ```
 
-`cic image build` takes a target (`all` is the default; also `unit`, `naa`, `aa`, `mirror`, `plain`) and wraps `emulator/build-all.sh` and the
+`cic image build` takes a target (`all` is the default; also `unit`, `apps`, `shadow`, `plain`) and wraps `emulator/build-all.sh` and the
 `emulator/image/mkimg-*.sh` scripts. A missing input stops the build with a message naming the file and where it belongs. The emulator's
 own login for the guest is created in `emulator/emu.env` the first time it is needed; it is gitignored and unrelated to any car's login.
 

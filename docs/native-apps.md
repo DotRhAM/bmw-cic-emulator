@@ -16,10 +16,14 @@ HmiMain
 ```
 
 The **shim** only registers pages and relays: it shows the title and status text an app publishes, lists its settings, and hands "Open", focus
-and keys back through shared memory. With one app installed, Apps opens that app's page directly; with several, a list.
+and keys back through shared memory. With one app installed, Apps opens that app's page directly; with several, a list. Settings are
+shown and changeable before the first Open: the supervisor has the app publish them without starting it (below).
 
 The **supervisor** `cicsup` declares each `apps/<name>/app.conf` (rescanned every 2 s, so install and update need no restart), starts an app
 when the HMI opens it, watches its heartbeat, runs its restore hooks after a death, and supervises sshd. Stock limits: four app slots.
+For an app with `settings=`, it runs `PROGRAM --settings` when it declares the app (the page then shows the settings from the app's
+file), and `PROGRAM --set KEY=INDEX` for a choice made on the page while the app is not running; the app writes its file and
+republishes, nothing else starts, and the value is used at the next Open.
 
 ## app.conf
 
@@ -29,6 +33,7 @@ exec=naad                   program, relative to the app directory
 args=...                    optional
 priority=10                 at most 10 (HmiMain runs at 11)
 hang_ms=3000                heartbeat timeout; 0 = not watched
+settings=naad              optional: the program of the settings protocol (--settings / --set KEY=VALUE)
 on_death=naaroute restore   restore hook, repeatable, run after a death other than exit(0)
 keep=naa.conf               file kept across an update (repeatable)
 ```
@@ -38,32 +43,36 @@ keep=naa.conf               file kept across an update (repeatable)
 Needs the platform installed and sshd up. Writes only under `/mnt/hbuser`, no flash, no mount, no reboot; every remote command passes the guard.
 
 ```sh
-sh car/apps/naa/build.sh                       # build it (SDK container)
-python3 car/installer/stage.py install-app naa
-python3 car/installer/stage.py uninstall-app naa
+sh car/apps/aa/build.sh                       # build it (SDK container)
+python3 car/installer/stage.py install-app aa
+python3 car/installer/stage.py uninstall-app aa
 ```
 
 `CIC_TARGET=emu:NAME` points these at an emulated unit. An app's files and their sources per target (emulator image, emulated unit, car) are listed in
 `car/apps/<name>/files.txt`. An update first stops the app through its kill switch so the restore hooks run, and keeps its `keep=` files.
 
+In the emulator `cic run --enable-apps` installs every app of `car/apps` (files.txt, IMAGE column) together with the platform and sshd;
+`stage.py install-app` / `uninstall-app` with `CIC_TARGET=emu:UNIT` work on such a unit too.
+
 ## Writing an app
 
 `car/apps/example/` is the whole contract in about 100 lines of C: find the slot from `CICAPP_SLOT` and `CICAPPS_SHM`, beat the heartbeat at
 least once a second, publish a status text, declare settings and take the user's choices, own the screen and keys while `focus == 1`, exit 0 on
-SIGTERM. Anything the app changes outside its own directory is put back by an `on_death=` hook. `cic test apps` installs the example next to
-native AA on the emulator and exercises list, page, Open, a setting, kill and uninstall.
+SIGTERM, and (with `settings=example`) publish or store its settings with `--settings` / `--set` and exit. Anything the app changes outside
+its own directory is put back by an `on_death=` hook. `cic test apps` exercises the settings before Open, uninstall and install, list,
+page, Open, a setting, kill and uninstall on the emulator.
 
-## Native Android Auto
+## Native Android Auto (`aa`)
 
-`car/apps/naa/`: `naad` (the AA daemon, over the car's USB), the route module `naaroute` (sets the CIC's video capture for the phone picture and
+`car/apps/aa/`: `naad` (the AA daemon, over the car's USB), the route module `naaroute` (sets the CIC's video capture for the phone picture and
 restores it), and `naa.conf`. In the emulator the phone is reached over `adb forward tcp:5277 tcp:5277` and the video goes to a host overlay
-(`cic run --app naa`; tests that need the phone: `cic test --phone`). On a car there is no video backend built yet (`naad-car`): sessions, input,
+(`cic run --enable-apps`; the test that needs the phone: `cic test aa --phone`). On a car there is no video backend built yet (`naad-car`): sessions, input,
 settings and the route are implemented, the picture is not.
 
 Open it from the HMI: CD/Multimedia, Apps, Open Android Auto. MENU leaves it.
 
-Settings page and file: the same keys, in `/mnt/hbuser/cicapps/apps/naa/naa.conf`, one `key = value` per line, last line wins, invalid values are
-logged and defaulted. Changes apply at the next phone session. The defaults are:
+Settings page and file: the same keys, in `/mnt/hbuser/cicapps/apps/aa/naa.conf`, one `key = value` per line, last line wins, invalid values are
+logged and defaulted. Changes apply at the next phone session; made before the first Open, they apply at that Open. The defaults are:
 
 | key | values | meaning |
 |---|---|---|
@@ -81,6 +90,16 @@ logged and defaulted. Changes apply at the next phone session. The defaults are:
 | `bcs` | keep, neutral | brightness/contrast/saturation while AA is shown |
 | `route_viewport` | auto, `x,y,w,h` | capture crop |
 
-`cic run --app naa --naa-conf FILE` applies the lines of a file at boot. Design and evidence: `car/apps/naa/notes/native-aa-design.md` and
+`cic run --enable-apps --aa-conf FILE` applies the lines of a file at boot (naa.conf = the default plus those lines). Design and evidence: `car/apps/aa/notes/native-aa-design.md` and
 `route-module.md`. The AA protocol library is a third-party component under its own licence; the head-unit certificate it ships is used only by
 copying its path into emulator images and is never printed or committed.
+
+## Doom (`doom`)
+
+`car/apps/doom/`: doomgeneric (fetched by `build.sh` into `third_party/doomgeneric`, GPL-2.0, never committed) with a platform layer. It
+draws into its own layermanager displayable, shown alone while its page has the focus; MENU (or any hard key the HMI takes) gives the
+screen back and pauses the game, Open shows it again, a kill or crash makes the supervisor show the HMI's displayable. Keys: pad =
+arrows, knob press = fire and enter, knob rotation = left/right, BACK = Doom's menu. The WAD is yours: `third_party/BMWDoom_0.2/doom2.wad`
+or the file `CIC_DOOM_WAD` names is installed with the app; without one the app shows "no WAD". The engine emulates the version of the WAD's attract demos (lump DEMO1; a v1.666 doom2.wad runs as v1.666), else a demo desyncs and ends the game. `cic test doom` covers it in the
+emulator. On a car: untested (the display path was proven there with an earlier standalone build; the app has not run on a car).
+

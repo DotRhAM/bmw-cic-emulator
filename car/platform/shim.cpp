@@ -194,12 +194,12 @@ static void render_app(bmw::PluginApp* app, const PageIds& p, unsigned k, const 
         unsigned v = waiting ? e->want : e->cur;
         bool pending = alive && (waiting ? !(v < 32 && (e->now_mask >> v & 1)) : e->live != e->cur);
         slot_text(app, p, i, e, v, pending); star = star || pending;
-        props(app, p.cmp_slot0 + i, 1, alive);              /* greyed while the app is not running */
+        props(app, p.cmp_slot0 + i, 1, alive || sup_alive(s));   /* changeable while the app or the supervisor runs (it stores it) */
     }
     char note[APPSET_NOTE + 1]; note[0] = 0;
     if (st) cat(note, 0, sizeof note, st->note, APPSET_NOTE);
     /* page width ~30 characters */
-    const char* hint = !a ? "Not installed" : !n ? "Settings appear after Open" : !alive ? "Not running: Open starts it"
+    const char* hint = !a ? "Not installed" : !n ? "" : !alive ? "Not running: Open starts it"
                      : st->err ? "Could not save the change" : star ? (note[0] ? note : "* takes effect later") : "";
     app->updateModel(p.model_hint, hint); slog(hint, n);
     props(app, p.cmp_hint, 1, 1);
@@ -316,7 +316,7 @@ static bool onOpenApp(void* obj, const bmw::Parcel&) { open_app(static_cast<bmw:
 template <unsigned R> static bool onRow(void* obj, const bmw::Parcel&) { choose(static_cast<bmw::PluginApp*>(obj), R); return true; }
 template <unsigned PAGE, unsigned I> static bool onSlot(void* obj, const bmw::Parcel&) {
     bmw::PluginApp* app = static_cast<bmw::PluginApp*>(obj); CicApp* a = slot(shm(), page_app(PAGE)); AppSettings* st = settings(a);
-    if (st && I < st->n && I < APPSET_MAX && app_alive(a)) {
+    if (st && I < st->n && I < APPSET_MAX && (app_alive(a) || sup_alive(shm()))) {   /* not running: the supervisor stores it */
         AppSet* e = &st->s[I]; unsigned nv = e->nval;
         if (nv && nv <= APPSET_NVAL) {
             unsigned base = e->want_seq != e->ack_seq ? e->want : e->cur;

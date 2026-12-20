@@ -98,7 +98,12 @@ bmw/                          git repository
 4. `cic-play` package refactor + tests on public interfaces. Fold side runners. Tests.
 5. `car/`: installer + one shim/supervisor + naa as the first app. Installer rehearsal + naa tests.
 6. Research docs move to `docs/research/`; build-process notes and prototypes to `archive/`. New `docs/` + README written from them.
-7. Firmware import: list what the emulator needs to boot (and what can live outside `private/`). Out-of-box profile.
+7. Firmware and dumps (user decisions 2026-12-20):
+   - USB dump path back in the product: `archive/cic-usb/` → `car/usb/` (readable sources, encoder, README; cleaned up, one source per script). `cic usb prepare <stick>` builds/encodes `copie_scr.sh` + payload onto the stick and verifies it; `cic usb import <stick>` reads the dump back into a profile under `firmware/local/<name>`. Releases ship a ready-made stick zip (deterministic, identical to `cic usb prepare` output).
+   - `cic firmware import` for the ssh path; both paths end in a profile that `cic run --profile <name>` boots.
+   - The user's car dumps may be committed (user: nothing private). First: a personal-data scan of the dumps (HDD especially: phonebooks, call lists, Bluetooth link keys, nav history/addresses, last position), listed by path/type only, never contents; the user decides include / delete / reset to factory per item. Storage: Git LFS or a checksummed separate download (2.4 GB), not plain git. Needs a narrow CLAUDE.md §7 amendment approved by the user; captures and FINDINGS.md stay private unless the user says otherwise.
+   - List what the emulator needs to boot; the committed dump becomes the out-of-box default profile.
+   - `docs/firmware.md`: three ways in (ssh dump, USB stick, default profile).
 
 ## Open questions for later
 - Which dump files the emulator actually needs to boot. This decides what can leave `private/` (phase 7).

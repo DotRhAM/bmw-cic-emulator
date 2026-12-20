@@ -11,7 +11,7 @@ DEFAULTS: dict[str, dict] = {
     'keys': {'guest_speed': 0.4, 'tap_gap': 0.3, 'rotate_gap': 0.4},
     'qemu': {'max_machines': 4},
     'aa': {'phone_port': 5277},
-    'mirror': {'port': 15302, 'knob': 'most', 'speed': 1.0, 'seconds': 900, 'trace': 'car', 'autostart': True},
+    'shadow': {'port': 15302, 'knob': 'most', 'speed': 1.0, 'seconds': 900, 'trace': 'car', 'autostart': True},
 }
 FILE = os.path.join(paths.EMULATOR, 'cic.toml')
 

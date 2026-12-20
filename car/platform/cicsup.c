@@ -13,6 +13,10 @@
  *      Its heartbeat is watched (hang_ms); when it dies other than by exit(0), or hangs (SIGKILL), the app's own restore hooks
  *      (on_death= lines, run in the app directory, 10 s each) run, then the HMI's displayable is shown again if the app had replaced
  *      the visible set (screen_owned).  An app's own kill switch: BASE/apps/NAME/DISABLE (stopped, not started).
+ *      Settings (settings=PROGRAM in app.conf): when the app is declared and not running, `PROGRAM --settings` publishes its settings
+ *      (declarations + current values from its own file) into the slot and exits, so the page shows them before the first Open; a
+ *      choice made on the page while the app is not running is stored by `PROGRAM --set KEY=INDEX` (the app validates and writes its
+ *      file, then republishes; the supervisor then acknowledges the choice).  Both run in the app directory, 10 s cap each.
  *   5. extra daemons: svc=NAME:CMD lines, respawned like sshd.
  *   6. heartbeat in the shared memory (sup_beat, sup_pid) and logs with a size cap (BASE/log/cicsup.log, one rotation; the service
  *      and app logs the same).  console=DEVICE in cicsup.conf: the supervisor's lines and the apps' output also/instead go there.
@@ -49,7 +53,7 @@ typedef struct {
 } Svc;
 typedef struct {                       /* an installed app (supervisor-private part of a slot) */
     int used, disabled, nhooks, prio; long hang_ms;
-    char name[CICAPPS_NAME], dir[256], title[CICAPPS_TITLE], exec[256], args[256], hooks[MAXHOOK][256];
+    char name[CICAPPS_NAME], dir[256], title[CICAPPS_TITLE], exec[256], args[256], hooks[MAXHOOK][256], settings[256];
     time_t mtime; off_t size;
     pid_t pid; long started, beat_t; unsigned beat; int beating;
 } App;
@@ -208,10 +212,10 @@ static int valid_name(const char *n) {
     return 1;
 }
 /* app.conf: key=value lines, '#' comments.  title, exec (relative to the app dir or absolute), args, priority (1..10), hang_ms
-   (0 = no hang check), on_death (repeatable).  Unknown keys are ignored (keep= is read by app.sh). */
+   (0 = no hang check), on_death (repeatable), settings (the program of the settings protocol, relative or absolute).  Unknown keys are ignored (keep= is read by app.sh). */
 static void parse_app(App *a) {
     char p[300], l[512]; FILE *f;
-    snprintf(a->title, sizeof a->title, "%s", a->name); a->exec[0] = a->args[0] = 0; a->prio = 10; a->hang_ms = 3000; a->nhooks = 0;
+    snprintf(a->title, sizeof a->title, "%s", a->name); a->exec[0] = a->args[0] = a->settings[0] = 0; a->prio = 10; a->hang_ms = 3000; a->nhooks = 0;
     snprintf(p, sizeof p, "%s/app.conf", a->dir);
     if (!(f = fopen(p, "r"))) return;
     while (fgets(l, sizeof l, f)) {
@@ -223,6 +227,7 @@ static void parse_app(App *a) {
         else if (!strcmp(l, "args")) snprintf(a->args, sizeof a->args, "%s", v);
         else if (!strcmp(l, "priority")) { a->prio = atoi(v); if (a->prio < 1) a->prio = 1; if (a->prio > 10) a->prio = 10; }
         else if (!strcmp(l, "hang_ms")) a->hang_ms = atol(v);
+        else if (!strcmp(l, "settings")) snprintf(a->settings, sizeof a->settings, "%s", v);
         else if (!strcmp(l, "on_death") && a->nhooks < MAXHOOK) snprintf(a->hooks[a->nhooks++], sizeof a->hooks[0], "%s", v);
     }
     fclose(f);
@@ -243,6 +248,52 @@ static void declare(int i) {                   /* slot i of the shared memory = 
         __asm__ __volatile__("" ::: "memory"); c->present = 1;
     } else { c->name[0] = c->title[0] = 0; c->set.version = 0; c->app_state = APP_IDLE; c->app_pid = 0; }
     shm->apps_gen++;
+}
+/* the environment of an app's processes: CICAPP_SLOT/NAME/DIR/SHM + the supervisor's own (without CICAPP_*) */
+static char g_env[4][300], *g_envp[64];
+static char **app_env(int i) {
+    App *a = &apps[i]; int n, k;
+    snprintf(g_env[0], sizeof g_env[0], "CICAPP_SLOT=%d", i); snprintf(g_env[1], sizeof g_env[1], "CICAPP_NAME=%s", a->name);
+    snprintf(g_env[2], sizeof g_env[2], "CICAPP_DIR=%s", a->dir); snprintf(g_env[3], sizeof g_env[3], "CICAPP_SHM=%s", CICAPPS_SHM);
+    for (k = 0; k < 4; k++) g_envp[k] = g_env[k];
+    for (n = 0; environ[n] && k < 63; n++) if (strncmp(environ[n], "CICAPP_", 7)) g_envp[k++] = environ[n];
+    g_envp[k] = 0;
+    return g_envp;
+}
+/* the app's settings program with one or two arguments (--settings | --set KEY=INDEX), in the app directory, HOOK_MS cap */
+static int run_settings(int i, const char *a1, const char *a2) {
+    App *a = &apps[i]; char path[300], *av[4], ln[CICAPPS_NAME + 8]; int fds[3], st = 0, k; pid_t p; long t0 = now_ms(); struct inheritance inh;
+    if (a->settings[0] == '/') snprintf(path, sizeof path, "%s", a->settings); else snprintf(path, sizeof path, "%s/%s", a->dir, a->settings);
+    if (!exists(path)) { logf_("app %s: settings program %s missing", a->name, path); return -1; }
+    av[0] = path; av[1] = (char *)a1; av[2] = (char *)a2; av[3] = 0;
+    snprintf(ln, sizeof ln, "%s.log", a->name);
+    fds[0] = open("/dev/null", O_RDONLY); fds[1] = out_fd(ln, 1); fds[2] = fds[1];
+    memset(&inh, 0, sizeof inh);
+    inh.flags = SPAWN_EXPLICIT_SCHED; inh.policy = SCHED_RR; inh.param.sched_priority = a->prio;
+    chdir(a->dir); p = spawn(path, 3, fds, &inh, av, app_env(i)); chdir("/");
+    for (k = 0; k < 2; k++) if (fds[k] >= 0) close(fds[k]);
+    if (p <= 0) { logf_("app %s: settings: spawn failed errno %d", a->name, errno); return -1; }
+    while (waitpid(p, &st, WNOHANG) != p) {
+        if (now_ms() - t0 > HOOK_MS) { kill(p, SIGKILL); waitpid(p, &st, 0); logf_("app %s: settings %s killed after %d ms", a->name, a1, HOOK_MS); return -1; }
+        usleep(20000);
+    }
+    st = WIFEXITED(st) ? WEXITSTATUS(st) : 128;
+    logf_("app %s: settings '%s %s%s%s' -> %d (%ld ms)", a->name, a->settings, a1, a2 ? " " : "", a2 ? a2 : "", st, now_ms() - t0);
+    return st;
+}
+/* choices made on the page while the app does not run: stored through its settings program, then acknowledged */
+static void settings_pending(int i) {
+    App *a = &apps[i]; CicApp *c = &shm->app[i]; AppSettings *st = &c->set; unsigned k, n;
+    if (!a->settings[0] || a->pid > 0 || st->version != APPSET_VERSION) return;
+    n = st->n < APPSET_MAX ? st->n : APPSET_MAX;
+    for (k = 0; k < n; k++) {
+        AppSet *e = &st->s[k]; unsigned seq = e->want_seq, v = e->want; char kv[APPSET_KEY + 16];
+        if (seq == e->ack_seq) continue;
+        __asm__ __volatile__("" ::: "memory");
+        snprintf(kv, sizeof kv, "%.*s=%u", APPSET_KEY - 1, e->key, v);
+        run_settings(i, "--set", kv);
+        e->ack_seq = seq;
+    }
 }
 static int run_hook(App *a, const char *hook) {
     char cmd[256], *av[16], path[300]; int fds[3], st = 0, i; pid_t p; long t0 = now_ms(); struct inheritance inh;
@@ -290,16 +341,12 @@ static void app_stop(int i, const char *why) {
 }
 static void app_start(int i) {
     App *a = &apps[i]; CicApp *c = &shm->app[i];
-    char exe[300], cmd[300], *av[24], env[5][300], *envp[64], ln[CICAPPS_NAME + 8]; int n = 0, k, fds[3]; struct inheritance inh; pid_t p;
+    char exe[300], cmd[300], *av[24], **envp, ln[CICAPPS_NAME + 8]; int n = 0, k, fds[3]; struct inheritance inh; pid_t p;
     if (a->exec[0] == '/') snprintf(exe, sizeof exe, "%s", a->exec); else snprintf(exe, sizeof exe, "%s/%s", a->dir, a->exec);
     if (!a->exec[0] || !exists(exe)) { c->app_state = APP_UNAVAILABLE; logf_("app %s: program %s missing", a->name, a->exec[0] ? exe : "(no exec= in app.conf)"); return; }
     snprintf(cmd, sizeof cmd, "%s", a->args);
     av[0] = exe; n = 1 + split(cmd, av + 1, 23);
-    snprintf(env[0], sizeof env[0], "CICAPP_SLOT=%d", i); snprintf(env[1], sizeof env[1], "CICAPP_NAME=%s", a->name);
-    snprintf(env[2], sizeof env[2], "CICAPP_DIR=%s", a->dir); snprintf(env[3], sizeof env[3], "CICAPP_SHM=%s", CICAPPS_SHM);
-    for (k = 0; k < 4; k++) envp[k] = env[k];
-    for (n = 0; environ[n] && k < 63; n++) if (strncmp(environ[n], "CICAPP_", 7)) envp[k++] = environ[n];
-    envp[k] = 0;
+    envp = app_env(i);
     snprintf(ln, sizeof ln, "%s.log", a->name);
     fds[0] = open("/dev/null", O_RDONLY); fds[1] = out_fd(ln, 1); fds[2] = fds[1];
     memset(&inh, 0, sizeof inh);
@@ -333,6 +380,7 @@ static void scan_apps(void) {
         if (dz && apps[f].pid > 0) app_stop(f, "its DISABLE file appeared");
         declare(f);
         logf_("app %s: declared in slot %d: title '%s', exec %s%s", apps[f].name, f, apps[f].title, apps[f].exec, dz ? " (DISABLE present: not started)" : "");
+        if (shm && apps[f].settings[0] && apps[f].pid <= 0) run_settings(f, "--settings", 0);   /* the page shows them before any Open */
     }
     if (d) closedir(d);
     for (i = 0; i < CICAPPS_MAX; i++) if (apps[i].used && !seen[i]) {
@@ -345,6 +393,7 @@ static void apps_tick(void) {
     int i; long t = now_ms();
     for (i = 0; i < CICAPPS_MAX; i++) {
         App *a = &apps[i]; CicApp *c = &shm->app[i];
+        if (a->used) settings_pending(i);             /* before an Open: the app then starts with the stored choice */
         if (a->used && c->n_opens != c->opens_seen) {
             unsigned n = c->n_opens;
             if (a->pid > 0) logf_("open %s: already runs (pid %d)", a->name, a->pid);

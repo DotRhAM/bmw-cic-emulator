@@ -295,10 +295,14 @@ def run_ui(t: Test) -> int:
         t.C('naad: naa.conf written for both, applied now (no session runs): CONF screen=centred logging=on',
             any('SET screen = centred: naa.conf written (now)' in l for l in Ln) and any('SET logging = on: naa.conf written (now)' in l for l in Ln)
             and summ and 'screen=centred' in summ[-1] and 'logging=on' in summ[-1], ' | '.join(l for l in Ln if ' SET ' in l or 'CONF screen=' in l))
-        conf = run('/bin/cat %s/naa.conf' % D).replace('\r', '')
         with open(aa_feature.DEFAULT) as f:
             dflt = f.read()
-        cl, dl = conf.strip('\n').split('\n'), dflt.strip('\n').split('\n')
+        dl = dflt.strip('\n').split('\n')
+        for _ in range(2):                                        # the cat shares the serial console with naad/shim log output: read
+            c.wait_quiet(4)                                       # when it is quiet, and once more if a log line got mixed in
+            cl = run('/bin/cat %s/naa.conf' % D).replace('\r', '').strip('\n').split('\n')
+            if len(cl) == len(dl):
+                break
         diff = [(x, y) for x, y in zip(dl, cl) if x != y]
         t.C('naa.conf on the unit: screen = centred, logging = on, driver = right; every other line (comments included) byte-identical',
             len(cl) == len(dl) and sorted(diff) == sorted([('screen = normal', 'screen = centred'), ('logging = off', 'logging = on'), ('driver = left', 'driver = right')]), '%d/%d lines, diff %s' % (len(cl), len(dl), diff))

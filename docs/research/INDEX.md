@@ -21,6 +21,8 @@ one document.
 |---|---|---|---|
 | `LEDGER.md` | 190 | every open item with an ID, status and pointer. Single source of truth for "what is left" | always, first |
 | `REVIEW-PACKET.md` | 155 | claim ledger from the 2026-12-15 pass: 29 claims, status, file, verify command, what breaks if wrong | auditing a claim, or briefing a reviewer |
+| `INSTALLER-WORKLOG.md` | 212 | the installer's emulator rehearsal log up to phase 5c (run tags, fault runs, design decisions); the current reference is `car/installer/README.md` | tracing why the installer is the way it is |
+| `INSTALLER-PROPOSED-GATE.md` | 71 | the proposal that became gate G2b in CLAUDE.md (2026-12-20) | the reasoning behind G2b |
 
 ## PROVEN ON HARDWARE — the authoritative record
 

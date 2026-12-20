@@ -63,6 +63,7 @@ install)
     if [ -e $A/$name/app.conf ]; then
         # settings the app keeps across an update: keep=FILE lines of the NEW app.conf, copied from the installed app into the upload
         $GREP '^keep=' "$src/app.conf" 2>/dev/null | while IFS== read k f; do
+            case "$f" in ''|.*|*/*) say "ignored keep=$f (a plain file name of the app directory only)"; continue;; esac
             [ -f "$A/$name/$f" ] && act "keep $f (the installed app's)" $CP "$A/$name/$f" "$src/$f"
         done
         stop_app $name

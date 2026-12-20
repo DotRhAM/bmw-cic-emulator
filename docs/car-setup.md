@@ -22,23 +22,42 @@ the supervisor; `apps/NAME/DISABLE` stops one app.
 |---|---|
 | H1 | never write any `/dev/fs0*`. The installer does not. |
 | H2 / G2 | `mount -uw /mnt/EFS_RO` only for the install window: create **one new directory** under `Plugins/` and files in it; never modify, replace or delete an existing EFS_RO file. |
-| H3, H6 | nothing in `/mnt/HBpersistence`; no `START_*` flags, `starter.cfg` edits or other boot persistence. The plugin directory is the one exception, under G2. |
+| G2b | the shim may start the HDD supervisor at boot, under the conditions in CLAUDE.md section 1a (create() does almost nothing, one delayed spawn per HmiMain process, kill switch, the supervisor writes only under `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh`, `/dev/shmem`). `car/platform/audit_shim.py` checks the shim side of them on every build; the supervisor side is by review of `cicsup.c`. |
+| H3, H6 | nothing in `/mnt/HBpersistence`; no `START_*` flags, `starter.cfg` edits or other boot persistence. The plugin directory (G2) and the supervisor it starts (G2b) are the exceptions. |
 | H8 | you reboot, not the tools. |
-| P1-P3 | before G2 may be used, each is logged in `docs/research/LEDGER.md` as proven on hardware: P1 the running HmiMain is the analysed image (the installer's `cicprobe asfnv` checks three 1 MiB windows read-only), P2 a serial console works on this unit, P3 one HMI failure was observed and the unit recovered. |
+| P1, P2, P4 | before G2 may be used, each is logged in `docs/research/LEDGER.md`: P1 the running HmiMain is the analysed image (the installer checks three 1 MiB windows read-only, `cicprobe asfnv`), P2 a serial console works on this unit, P4 this installer version passed its emulator rehearsal. P3 (one HMI failure observed and recovered) is recommended, not blocking. |
 
 Per use of G2: you present, an explicit go-ahead for that action, a written test plan, stable power (engine running or a charger), and a
 `CIC-CHANGES.md` entry afterwards (the installer prints it). The installer asks you to type `G2` and `POWER`.
 
+### Where the installer does not yet do what G2 asks
+
+| G2 says | the installer today |
+|---|---|
+| back up the whole `Plugins/` tree **to the Mac** over FTP, automatically, and refuse if that fails | `install.sh` copies `Plugins/` to the unit's HDD (`/mnt/hbuser/cicapps-backup`) and byte-compares it; there is no automatic FTP download to the Mac yet. Until there is, fetch it yourself before installing: `python3 car/tools/connect.py ftp get ...` of each file, or an FTP client |
+| the first car install is the shim with **only the status app** | the status app does not exist yet (a later phase). The base install puts the shim, the supervisor and sshd on the unit and no app; apps come later with `stage.py install-app` |
+| P4: the rehearsal "plus its fault runs" | the full install/uninstall rehearsal is `cic test installer`; the shim's fault runs are `cic test watchdog --mode crash` and `--mode late`, not part of `rehearse.py` |
+| P1: the running image is the analysed one | the preflight hashes HmiMain's text only; the framework libraries the shim depends on (`libAppFramework`, `libCoreFramework`) are not checked (review 2026-12-20, I4) |
+
 A plugin is loaded on every boot. If the shim crashed HmiMain, the inferred path is a reset loop. Recovery is the serial console (P2):
-`mount -uw /mnt/EFS_RO`, remove the `APP` directory, `sync`, `mount -ur /mnt/EFS_RO`. The time window inside such a loop is untested, which is
-why P2 comes first. The emulator showed a crashing shim without a boot loop in its model (`car/installer/README.md` section 6.2); that is
-a model result.
+`mount -uw /mnt/EFS_RO`, remove the `APP` directory, `sync`, `mount -ur /mnt/EFS_RO`. The time window inside such a loop is untested on a
+car. In the emulator's watchdog model (a model result, not the car): a shim that crashes after registration (`cic test watchdog --mode
+late`) gives a reset loop of about 75 s per boot, with the HMI menu up for a short time in each; one that crashes in `create()`
+(`--mode crash`) leaves HmiMain dead without any reset, because the HMI never registered with the heartbeat watchdog.
 
 ## Connecting: the guard
 
-All remote commands of the tools go through `car/tools/connect.py`, which classifies each command by its destination and refuses what
-CLAUDE.md prohibits (`/dev/fs0*` writes, `mount -uw`, writes under EFS_RO/HBpersistence/equalizing/logistics, `slay` of system processes,
-`reboot`, ...). It is read-only unless `--allow-write` is given, and `--gate G1` lifts exactly `slay -h/-u HmiMain`.
+All remote commands of the tools go through `car/tools/connect.py`. Its guard fails closed: it sends only commands it can classify. It
+refuses shell syntax that hides what runs (newlines, `$` expansion, backticks, `\`, subshells, braces, `if`/`for`/`while`/`case`/`!`,
+here-documents, variable assignments), wrappers and interpreters (`env`, `exec`, `nohup`, `on`, `nice`, `time`, `xargs`, `eval`, `awk`,
+`sed`, `perl`), unknown programs, `find` with an action, and any write whose destination it cannot resolve to one absolute path. Among
+what it can classify it refuses what CLAUDE.md prohibits: flash tools, any `mount` with arguments, writes to `/dev/fs0*` or any raw
+device, writes, moves or links in EFS_RO, HBpersistence, equalizing and logistics, signals to system processes, power commands, the
+section 5 halt-trigger words outside the documented read forms (`cat /dev/fs0pN`, `cp /dev/fs0pN /mnt/hbuser/<file>`), and the G2
+installer other than `--dry-run`. `ksh -c '...'` is checked as a command in its own right. It is read-only unless `--allow-write` is given,
+and `--gate G1` lifts exactly `slay -h/-u HmiMain`. One known gap is accepted: `kill <numeric pid>` is sent with a warning, because the
+guard cannot tell which process the number is (check `/usr/bin/pidin` first). `cic test guard-offline` runs every known bypass and every
+command the project's own tools send against it.
 
 ```sh
 cp car/tools/cic.env.example car/tools/cic.env     # fill in; gitignored, never print it
@@ -58,14 +77,15 @@ run unchanged against both.
 .venv/bin/python car/installer/rehearse.py full --tag R1
 ```
 
-Three sessions of one fresh unit, each with its own guard report: base install (the one G2 window), apps over ssh (`install-app aa`, Open
+Three sessions of one fresh unit, each with its own guard report: base install (including a telnet session dropped inside the G2
+window, which the installer's trap closes), apps over ssh (`install-app aa`, Open
 from the HMI, change a setting, kill the app and watch the restore hook, `uninstall-app`; no flash window at all), base uninstall. Results
 are in `var/runs/installer/`. `cic test installer` runs the same thing as part of the suite; `cic test guard` checks that the guard and the
 tripwire catch every H1-H8 action in the emulator.
 
 ## On the car
 
-Prerequisites: P1-P3 logged, coding `REMOTE_HMI` active (HmiMain loads non-PIM plugins only then; you code it yourself), a client ssh key,
+Prerequisites: P1, P2 and P4 logged, `Plugins/` backed up to the Mac (see the table above), coding `REMOTE_HMI` active (HmiMain loads non-PIM plugins only then; you code it yourself), a client ssh key,
 stable power, a built platform.
 
 ```sh
@@ -92,4 +112,5 @@ Each boot consumes one entropy pool (the unit has no random source). `stage.py r
 `ksh /mnt/hbuser/cicapps-stage/uninstall.sh` runs the kill switch, removes the `APP` plugin directory in one G2 window, and removes the HDD
 tree (`/mnt/hbuser/openssh` stays unless `--remove-sshd`). Apps alone: `stage.py uninstall-app NAME`, no flash.
 
-Details, design decisions and the emulator results: `car/installer/README.md`, `car/platform/README.md`, `car/tools/README-connect.md`.
+Details: `car/installer/README.md`, `car/platform/README.md`, `car/tools/README-connect.md`; the rehearsal history is in
+`docs/research/INSTALLER-WORKLOG.md`.

@@ -31,6 +31,7 @@ FLASH_DEVICES = {
     'car': {n: '/dev/fs0p%d' % n for n in range(8)},
     'emu': {3: '/dev/fs9p0', 1: '/dev/fsAp0', 5: '/dev/fsAp1', 6: '/dev/fsAp2'},
 }
+HMI_RW = 'hmi-rw'          # optional dump item: /usr/Hmi/data/rw of the car (-> /mnt/HBpersistence/Hmi/data/rw), the HMI's own rw store
 NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$')
 
 
@@ -234,6 +235,11 @@ def import_dump(dump: str, name: str, template: str = TEMPLATE, force: bool = Fa
         prof['firmware'] = {'root': rel + '/root', 'usr': rel + '/usr', 'efs': rel + '/EFS_RO', 'installer_carfs': rel + '/installer-carfs'}
         prof['flash']['dir'] = rel + '/flash'
         prof['hdd']['seed']['src'] = rel + '/seed'
+        prof.pop('hmi_rw', None)
+        if os.path.isdir(os.path.join(dump, HMI_RW)):          # optional: the HMI's rw store (the image seeds it when present)
+            shutil.copytree(os.path.join(dump, HMI_RW), os.path.join(tmp, HMI_RW), symlinks=False)
+            prof['hmi_rw'] = rel + '/' + HMI_RW
+            log('copied the HMI rw store (%s/)' % HMI_RW)
         with open(os.path.join(tmp, 'profile.json'), 'w') as f:
             json.dump(prof, f, indent=1)
         for fn in ('coding.args', 'needs.txt', 'carfs.map'):
@@ -361,13 +367,20 @@ def pull_ssh(dump: str, target: str | None = None, log=print) -> list[str]:
             for m in t.getmembers():
                 if m.name.startswith('/') or '..' in m.name.split('/'):
                     raise SystemExit('refusing tar member %r' % m.name)
-            t.extractall(to)
+            t.extractall(to, filter='data')
 
     log('read /mnt/EFS_RO files -> EFS_RO/')
     try:
         pull_tar('/mnt/EFS_RO', sorted(needs.efs), os.path.join(dump, 'EFS_RO'))
     except (RuntimeError, tarfile.TarError) as e:
         problems.append('EFS_RO: %s' % e)
+    try:                                                    # optional: the HMI's rw store (read; a unit without it is not a problem)
+        names = [n for n in run('/bin/ls /usr/Hmi/data/rw/').decode('utf-8', 'replace').split() if n not in ('.', '..')]
+        if names:
+            log('read /usr/Hmi/data/rw (%d entries) -> %s/' % (len(names), HMI_RW))
+            pull_tar('/usr/Hmi/data/rw', names, os.path.join(dump, HMI_RW))
+    except (RuntimeError, tarfile.TarError) as e:
+        log('no HMI rw store pulled (%s): the image will start the HMI with an empty one' % str(e)[:80])
     for d in needs.seed:
         skip = {s.split('/', 1)[1] for s in needs.skip if s.startswith(d + '/')}
         try:

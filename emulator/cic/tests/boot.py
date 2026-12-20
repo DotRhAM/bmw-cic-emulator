@@ -56,6 +56,7 @@ def platform(t: Test, c, e):
     from ..features import apps as apps_feature
     for n in ('aa', 'example'):                                       # the supervisor's settings runs at its first scan (console lines)
         c.wait_line("app %s: settings '" % n, 180, 0)
+    c.wait_line('apps: scan complete', 300, 0)                       # every app declared (one line after the first scan)
     probe = c.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 30)
     t.C('platform: boot hook fired once (boot=1), supervisor up, aa declared in its slot with its title',
         'platform boot=1 ' in probe and re.search(r'sup=[1-9]', probe) and 'name="aa" title="Android Auto"' in probe, ' | '.join(probe.split('\n')[:2]))

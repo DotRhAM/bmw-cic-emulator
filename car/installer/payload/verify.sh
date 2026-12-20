@@ -5,7 +5,7 @@
 #              the platform's app slots (cicprobe apps), the last supervisor log lines.
 # Classification (CLAUDE.md 2): READ-ONLY only (ls, cmp, cat, pidin, netstat, statvfs; reads /dev/shmem/cicsup.pid).
 # --dry-run is accepted for symmetry; this script never changes anything.
-. /mnt/hbuser/cicapps-stage/lib.sh 2>/dev/null || . /mnt/hbuser/cicapps/lib.sh || { echo "lib.sh missing"; exit 1; }
+. /mnt/hbuser/cicapps-stage/lib.sh 2>/dev/null || { echo "lib.sh missing (/mnt/hbuser/cicapps-stage): run stage.py upload first"; exit 1; }
 MODE=all
 for a in "$@"; do case "$a" in --static) MODE=static;; --runtime) MODE=runtime;; --dry-run) ;; *) echo "unknown option $a"; exit 2;; esac; done
 BAD=0

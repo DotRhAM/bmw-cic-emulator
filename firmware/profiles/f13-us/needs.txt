@@ -3,7 +3,9 @@
 #         efs    <path>   EFS_RO/<path>, a file of /mnt/EFS_RO
 #         hbdata <path>   hbdata/<path>, a file of /mnt/hbdata
 #         seed   <dir>    <dir>/ of the dump (/mnt/<dir>): copied into the unit's HDD at its factory boot; sizes = after the skips
-#         skip   <path>   left out of a seed directory
+#         skip   <path>   left out of a seed directory (car/usb/dump.sh carries the same list): what we put on the car (cicapps*,
+#                         openssh, test files), the owner's personal data that booting does not need (contacts and media DBs,
+#                         media enrolments, navigation persistence, lookup caches), bulk content and crash dumps
 # Not needed: fs0p0 fs0p4 fs0p7 (the emulator boots its own startup code), /mnt/HBpersistence and /mnt/equalizing as FILES (fs0p5, fs0p1 hold them),
 # the HDD bulk data (Gracenote, speech, IBA), and everything under /etc, /usr, /bin of the car (the root image fs0p2 holds those).
 # carfs.map says which of these items each local input is made from; `cic test usb` checks the two files agree.
@@ -46,8 +48,26 @@ efs     opt/bin/nicinfo  14244
 efs     opt/bin/tar  320028
 efs     opt/bin/touch  5976
 efs     opt/bin/uname  4152
+efs     Hmi/data/ro/Plugins/A4AApp/A4AApp.manifest  476
+efs     Hmi/data/ro/Plugins/A4AApp/A4AApp.xml  380
+efs     Hmi/data/ro/Plugins/PIM/PIM.manifest  524
+efs     Hmi/data/ro/Plugins/PIM/PIM.xml  41657
+efs     Hmi/data/ro/Plugins/PIM/PIM_Text.db  6
+efs     Hmi/data/ro/Plugins/PIM/libPIM.so  5
+efs     Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.terminalui  543
+efs     Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.xml  5178
+efs     Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp_ALL_Images.zip  22
+efs     Hmi/data/ro/license.txt  156999
+efs     Hmi/data/ro/stations_de_DE.txt  13022
+efs     Hmi/data/ro/stations_en_GB.txt  8443
+efs     Hmi/data/ro/stations_en_US.txt  108
+efs     Hmi/data/ro/stations_es_ES.txt  8228
+efs     Hmi/data/ro/stations_fr_FR.txt  10888
+efs     Hmi/data/ro/stations_it_IT.txt  5640
+efs     Hmi/data/ro/stations_ja_JP.txt  13037
+efs     Hmi/data/ro/stations_nl_NL.txt  5131
 hbdata  hmi/res/ResDB.vehicle-argb8888-f13  1927481
-seed    hbuser  11389969
+seed    hbuser  3239
 seed    hbdata  67619589
 seed    hbdebug  8152
 skip    hbuser/openssh
@@ -57,6 +77,14 @@ skip    hbuser/t_gfx_anim
 skip    hbuser/t_knob
 skip    hbuser/t_knob2
 skip    hbuser/t_unreg
+skip    hbuser/cicapps
+skip    hbuser/cicapps-stage
+skip    hbuser/cicapps-backup
+skip    hbuser/SQL
+skip    hbuser/textenrolements
+skip    hbuser/navigation
+skip    hbuser/Gracenote
+skip    hbuser/online/SGBrowser
 skip    hbdata/IBA
 skip    hbdata/speech
 skip    hbdebug/core

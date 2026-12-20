@@ -517,283 +517,283 @@
   },
   {
    "path": "etc/hmirw/ResDB.vehicle-f13-76617",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/ResDB.vehicle-f13-76617",
+   "src": "@HMIRW@/ResDB.vehicle-f13-76617",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/reg_hu.efs.ffs",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/reg_hu.efs.ffs",
+   "src": "@HMIRW@/reg_hu.efs.ffs",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/reg_hu.efs.ffs.1",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/reg_hu.efs.ffs.1",
+   "src": "@HMIRW@/reg_hu.efs.ffs.1",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/statistics_1.dat",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/statistics_1.dat",
+   "src": "@HMIRW@/statistics_1.dat",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/statistics_2.dat",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/statistics_2.dat",
+   "src": "@HMIRW@/statistics_2.dat",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/reg_hu.efs.ffs.0",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/reg_hu.efs.ffs.0",
+   "src": "@HMIRW@/reg_hu.efs.ffs.0",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_desc.xml",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_desc.xml",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_desc.xml",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_textdb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_textdb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_textdb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_2_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_2_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_2_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_desc.xml",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_desc.xml",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_desc.xml",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_2_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_2_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_2_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_2_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_2_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_2_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_2_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_2_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_2_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_desc.xml.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_desc.xml.md5",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_desc.xml.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_textdb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_textdb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_textdb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_desc.xml.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_desc.xml.md5",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_desc.xml.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_textdb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_textdb.zip",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_textdb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_desc.xml",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_desc.xml",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_desc.xml",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_textdb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_textdb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_textdb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_2_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_2_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_2_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_2_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_2_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_2_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_desc.xml",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_desc.xml",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_desc.xml",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_2_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_2_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_2_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_textdb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_textdb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_textdb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_desc.xml.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_desc.xml.md5",
+   "src": "@HMIRW@/RHMI-Cache/3506D5F7-EDFF-4362-B2EE-F568FA888E17_desc.xml.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_textdb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_textdb.zip",
+   "src": "@HMIRW@/RHMI-Cache/DAA3E1F7-DB52-4427-B79C-46D4EACA5B16_textdb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_imagedb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_imagedb.zip",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_imagedb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_textdb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_textdb.zip",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_textdb.zip",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_2_imagedb.zip.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_2_imagedb.zip.md5",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_2_imagedb.zip.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_desc.xml.md5",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_desc.xml.md5",
+   "src": "@HMIRW@/RHMI-Cache/D554DDAE-EA06-4E80-967D-8DD2AF9C43F7_desc.xml.md5",
    "mode": "0o644"
   },
   {
    "path": "etc/hmirw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_textdb.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/hbpersistence-hmi-rw/rw/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_textdb.zip",
+   "src": "@HMIRW@/RHMI-Cache/E23E0CE5-AE77-4316-B066-A7859CC169C7_textdb.zip",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_fr_FR.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_fr_FR.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_fr_FR.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_de_DE.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_de_DE.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_de_DE.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_en_GB.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_en_GB.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_en_GB.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_it_IT.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_it_IT.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_it_IT.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_ja_JP.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_ja_JP.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_ja_JP.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_es_ES.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_es_ES.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_es_ES.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_nl_NL.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_nl_NL.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_nl_NL.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/stations_en_US.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/stations_en_US.txt",
+   "src": "@EFS@/Hmi/data/ro/stations_en_US.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/license.txt",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/license.txt",
+   "src": "@EFS@/Hmi/data/ro/license.txt",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp_ALL_Images.zip",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp_ALL_Images.zip",
+   "src": "@EFS@/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp_ALL_Images.zip",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.xml",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.xml",
+   "src": "@EFS@/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.xml",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.terminalui",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.terminalui",
+   "src": "@EFS@/Hmi/data/ro/Plugins/TerminalUIApp/TerminalUIApp.terminalui",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/A4AApp/A4AApp.xml",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/A4AApp/A4AApp.xml",
+   "src": "@EFS@/Hmi/data/ro/Plugins/A4AApp/A4AApp.xml",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/A4AApp/A4AApp.manifest",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/A4AApp/A4AApp.manifest",
+   "src": "@EFS@/Hmi/data/ro/Plugins/A4AApp/A4AApp.manifest",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/PIM/libPIM.so",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/PIM/libPIM.so",
+   "src": "@EFS@/Hmi/data/ro/Plugins/PIM/libPIM.so",
    "mode": "0o755",
    "align": 4096
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM.manifest",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM.manifest",
+   "src": "@EFS@/Hmi/data/ro/Plugins/PIM/PIM.manifest",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM.xml",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM.xml",
+   "src": "@EFS@/Hmi/data/ro/Plugins/PIM/PIM.xml",
    "mode": "0o644"
   },
   {
    "path": "mnt/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM_Text.db",
-   "src": "${PRIVATE}/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/PIM/PIM_Text.db",
+   "src": "@EFS@/Hmi/data/ro/Plugins/PIM/PIM_Text.db",
    "mode": "0o644"
   }
  ],

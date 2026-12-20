@@ -65,3 +65,7 @@ archive/emu/m4v/coding/out/
 firmware/tools/cafd/out-*/
 *.dylib
 *.egg-info/
+
+# Editor settings and generated disassemblies of the QEMU test programs
+.vscode/
+emulator/qemu/tests/**/*.dis

@@ -1,6 +1,6 @@
 # lib.sh -- shared by install.sh / uninstall.sh / verify.sh.  POSIX ksh (QNX 6.3.2 ksh), run as root from a telnet or ssh shell.
 # Absolute tool paths only: the unit's PATH is effectively empty (car/tools/SSH-HANDOFF.md section 0).  Car paths, all proven present
-# on this unit (docs/research/SSH-ON-CIC.md C6, archive/analysis/boot/ifs-directory-listing.txt, private/dumps/live-ftp-20261215/mnt/EFS_RO).
+# on this unit (docs/research/SSH-ON-CIC.md C6, archive/analysis/boot/ifs-directory-listing.txt, the EFS_RO dump).
 CAT=/bin/cat; CP=/bin/cp; MV=/bin/mv; MKDIR=/bin/mkdir; MOUNT=/bin/mount; SYNC=/bin/sync; KSH=/bin/ksh
 RM=/usr/bin/rm; TOUCH=/usr/bin/touch; PIDIN=/usr/bin/pidin
 LS=/mnt/EFS_RO/bin/ls; SLEEP=/mnt/EFS_RO/bin/sleep
@@ -40,7 +40,27 @@ confirm() {   # confirm "question" "EXPECTED-ANSWER"
     echo "CONFIRM  $1 -> $ans" >> $LOG
 }
 efs_ro() { [ "$($PROBE ro $EFS 2>/dev/null)" = 1 ]; }
-# G2 window: mount -uw ... always followed by sync + mount -ur, also when a step inside failed
-g2_open()  { act "G2: sync before remount" $SYNC; act "G2: EFS_RO read-write (window opens)" $MOUNT -uw $EFS || return 1; G2T0=$(ms); return 0; }
-g2_close() { act "G2: sync" $SYNC; act "G2: EFS_RO read-only (window closes)" $MOUNT -ur $EFS; G2T1=$(ms)
+# G2 window: mount -uw ... always followed by sync + mount -ur, also when a step inside failed, and also when the script is stopped
+# inside the window: a dropped telnet/ssh session (HUP, PIPE), Ctrl-C (INT), TERM, or any exit (die) runs g2_abort through the trap
+# that g2_open sets and g2_close clears.  g2_abort runs the caller's G2_UNDO (install.sh: remove what this run created, so no
+# half-written plugin directory is left for the next boot), then sync + mount -ur, and writes to the log only (the terminal may be gone).
+G2_WIN=0; G2_UNDO=:
+g2_abort() {
+    trap '' HUP INT TERM PIPE; trap - EXIT
+    [ $G2_WIN = 1 ] || exit 1
+    exec >>$LOG 2>&1
+    echo "G2 TRAP: stopped inside the window: undo this run's files, sync, EFS_RO read-only"
+    [ $DRY = 1 ] || { $G2_UNDO; $SYNC; $MOUNT -ur $EFS; }
+    G2_WIN=0
+    [ $DRY = 1 ] || { efs_ro && echo "G2 TRAP: EFS_RO is read-only again" || echo "G2 TRAP: WARNING: EFS_RO is NOT read-only: run  $MOUNT -ur $EFS  now"; }
+    exit 1
+}
+g2_open()  { act "G2: sync before remount" $SYNC; trap g2_abort EXIT HUP INT TERM PIPE
+             act "G2: EFS_RO read-write (window opens)" $MOUNT -uw $EFS || { trap - EXIT HUP INT TERM PIPE; return 1; }
+             G2_WIN=1; G2T0=$(ms); return 0; }
+# rehearsal only (emulator): with -y and $STAGE/HOLD_G2 present the window is held open until that file is removed, so a test can
+# drop the session inside it.  A user run (no -y) never holds.
+g2_hold()  { [ $YES = 1 ] && [ $DRY = 0 ] && [ -f $STAGE/HOLD_G2 ] || return 0
+             say "G2 HOLD: window held open (rehearsal: $STAGE/HOLD_G2)"; while [ -f $STAGE/HOLD_G2 ]; do $SLEEP 1; done; }
+g2_close() { act "G2: sync" $SYNC; act "G2: EFS_RO read-only (window closes)" $MOUNT -ur $EFS; G2_WIN=0; trap - EXIT HUP INT TERM PIPE; G2T1=$(ms)
              [ $DRY = 1 ] || { efs_ro && say "G2: EFS_RO is read-only again (window $((G2T1 - G2T0)) ms)" || say "WARNING: EFS_RO is NOT read-only: run  $MOUNT -ur $EFS  now"; }; }

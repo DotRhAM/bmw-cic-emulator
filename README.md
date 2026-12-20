@@ -12,11 +12,13 @@ for the real unit. Both are built from the car's own firmware, which you supply:
 
 ## Status
 
-- The emulator boots the HMI to the menu, takes keys and knob input, and is covered by `cic test` (about 20 test groups). By default
+- The emulator boots the HMI to the menu, takes keys and knob input, and is covered by `cic test` (24 test groups). By default
   it is the stock car; `cic run --enable-apps` adds the platform, every app and sshd (native Android Auto runs against an Android phone).
 - The app platform and the installer pass their emulator rehearsals. **Nothing in `car/` has been run on a real car** except read-only
   probes; every on-car behaviour in the documents is labelled `untested` unless a logged test says otherwise.
-- Only one firmware profile ships (`f13-us`, CIC with US coding). You bring your own firmware dump: `cic firmware import` (ssh) or the USB stick (`cic usb prepare` / `import`) turns it into a profile.
+- Only one firmware profile is defined (`f13-us`, CIC with US coding), and its firmware is not shipped. You bring your own dump:
+  `cic firmware import` over ssh (recommended) or, as a fallback, the USB stick (`cic usb prepare` / `import`; the car's USB mechanism
+  writes the stick script to its flash, see `docs/firmware.md`) turns it into a profile.
 - macOS only (the QEMU build and the window use Cocoa).
 
 ## Safety
@@ -27,16 +29,21 @@ never create boot persistence outside the one gated installer, and let nothing b
 
 ## Quick start
 
+You need your own firmware first: a clean clone has none, and the build stops at the first missing input. Get a dump of your head unit
+and import it as a profile ([docs/firmware.md](docs/firmware.md)); `docs/getting-started.md` lists the other prerequisites (Docker, the
+QNX 6.3.2 SDK). Today one more input is the author's own (the HMI startup queue, `docs/firmware.md` "Open items"), so an import on another
+machine does not complete yet, and `cic image build all` (which also builds the guest binaries) builds the default profile's images too,
+so on a clean clone it stops at the first of the author's inputs. Both are open items.
+
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -e .   # the `cic` command (Python 3.12+, Typer, Rich)
 .venv/bin/cic qemu build                               # patched QEMU 11.1.4 into var/qemu
-.venv/bin/cic image build                              # guest binaries and boot images into var/images (needs Docker + QNX SDK)
-.venv/bin/cic run                                      # the stock car, window + keyboard; the first boot is cold and saves a boot snapshot
-.venv/bin/cic run --enable-apps                        # the same car with the app platform, its apps and sshd
-.venv/bin/cic test                                     # the acceptance suite (no phone)
+.venv/bin/cic firmware import --name mycar             # your dump over ssh (or the USB fallback: cic usb ...)
+.venv/bin/cic image build unit --profile mycar         # the boot image of your profile into var/images (Docker + QNX SDK)
+.venv/bin/cic run --profile mycar                      # the stock car, window + keyboard; the first boot is cold and saves a boot snapshot
+.venv/bin/cic run --profile mycar --enable-apps        # the same car with the app platform, its apps and sshd
+.venv/bin/cic test                                     # the acceptance suite (no phone; it uses the default profile's dumps)
 ```
-
-The image build needs your firmware dump and the QNX 6.3.2 SDK. `docs/getting-started.md` lists exactly what goes where.
 
 ## Documents
 
@@ -46,7 +53,7 @@ The image build needs your firmware dump and the QNX 6.3.2 SDK. `docs/getting-st
 | [docs/emulator.md](docs/emulator.md) | `cic run/ctl/unit/snapshot/test`, units, snapshots, what is emulated and what is faked |
 | [docs/car-setup.md](docs/car-setup.md) | the one-time installer on a car, the safety gates, rehearsing it first |
 | [docs/native-apps.md](docs/native-apps.md) | the platform, installing and writing apps, native Android Auto |
-| [docs/firmware.md](docs/firmware.md) | three ways to get your firmware in (ssh, USB stick, default profile), what the emulator needs, read-only guarantees |
+| [docs/firmware.md](docs/firmware.md) | getting your firmware in (ssh, the USB fallback, the default profile), what the emulator needs, what each path writes |
 | [docs/development.md](docs/development.md) | repository layout, tests, QEMU patches, conventions |
 | [docs/research/](docs/research/INDEX.md) | research notes |
 | [CLAUDE.md](CLAUDE.md) | the binding safety rules |

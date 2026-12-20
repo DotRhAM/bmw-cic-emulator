@@ -1,23 +1,9 @@
-# Docker build context is the repo root, but images must never receive these:
+# Docker build context is the repo root (sdk/Dockerfile), but images must never receive these:
 # they are hundreds of megabytes, they are this car's data, or they are secrets.
-private/dumps/
-third_party/downloads/
-tools/
-private/captures/
+private/
+third_party/
+firmware/local/
+var/
 .venv/
-config/
 *.env
 .git/
-
-# Build leftovers are regenerated inside the container anyway.
-out/*.o
-out/*.elf
-out/t_gfx
-out/t_gfx_anim
-out/t_knob
-out/t_knob2
-out/p_guard
-out/p_layers
-out/p_vcap
-out/p_plane
-out/p_ch4

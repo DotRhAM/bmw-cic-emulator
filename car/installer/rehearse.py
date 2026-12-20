@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Installer rehearsal on an emulated car unit, exactly as on the car (car/installer/README.md, docs/research/emulator/unit-notes/unit.md).
+"""Installer rehearsal on an emulated car unit, exactly as on the car (car/installer/README.md, docs/research/INSTALLER-WORKLOG.md).
 EMULATOR ONLY: every connection goes to 127.0.0.1 forwards of the unit; the car is never on 127.0.0.1.
 
   rehearse.py full [--tag R1] [--out DIR]    three emulator sessions of one fresh unit, each with its own guard report:
@@ -113,6 +113,26 @@ class Rehearsal:
             sk.sendall(('%s; echo %s""%s\r\n' % (c, m[:3], m[3:])).encode()); rd(m.encode() + b'\r', cap=timeout)
             t = buf.decode('latin1'); j = t.find('\n'); k = t.rfind(m); res.append(t[j + 1:k] if k > j >= 0 else t)
         sk.sendall(b'exit\r\n'); sk.close(); return res
+    def telnet_drop(s, cmd, marker, timeout=900):
+        """log in over telnet, start CMD, and close the connection (no exit, no Ctrl-C: a dropped session) as soon as MARKER is printed"""
+        sk = socket.create_connection(('127.0.0.1', int(s.cfg['CIC_TELNET_PORT'])), timeout=30); buf = b''
+        def rd(until, cap):
+            nonlocal buf; end = time.time() + cap
+            while time.time() < end:
+                sk.settimeout(0.5)
+                try: d = sk.recv(4096)
+                except socket.timeout: continue
+                if not d: return False
+                i = 0
+                while i < len(d):
+                    if d[i] == 255 and i + 2 < len(d) and d[i + 1] in (251, 252, 253, 254): sk.sendall(bytes([255, 254 if d[i + 1] in (251, 252) else 252, d[i + 2]])); i += 3; continue
+                    buf += d[i:i + 1]; i += 1
+                if until in buf: return True
+            return False
+        rd(b'login:', 60); sk.sendall(s.cfg['CIC_USER'].encode() + b'\r\n'); rd(b'assword', 20)
+        sk.sendall(s.cfg['CIC_PASS'].encode() + b'\r\n'); rd(b'#', 20); buf = b''
+        sk.sendall((cmd + '\r\n').encode()); seen = rd(marker.encode(), timeout)
+        sk.close(); return seen, buf.decode('latin1')
     def ssh(s, cmd, timeout=180):
         """ssh as the user would, with the key and pinned host key the unit's target.env names"""
         kh = s.cfg['CIC_KNOWN_HOSTS']
@@ -172,6 +192,21 @@ def run_full(a):
         t = r.telnet(['/bin/echo TELNET_$((6*7))'])[0]
         r.C('telnet login from the Mac (emulator-only account from target.env)', 'TELNET_42' in t, t.strip()[-60:])
         r.C('stage.py upload with CIC_TARGET=emu:%s (active FTP, MKD/STOR/SITE CHMOD/LIST)' % r.unit, r.stage())
+        # ---- a session dropped inside the G2 window: the trap must undo this run's files and leave EFS_RO read-only ----
+        T = '/mnt/EFS_RO/Hmi/data/ro/Plugins/APP'
+        r.telnet(['/usr/bin/touch %s/HOLD_G2' % STAGE])
+        seen, dout = r.telnet_drop('ksh %s/install.sh -y' % STAGE, 'G2 HOLD'); r.save('install-dropped', dout)
+        ro = ''
+        for _ in range(30):                     # the trap runs once the window's 1 s sleep returns
+            ro = r.sh('/mnt/hbuser/cicapps/bin/cicprobe ro /mnt/EFS_RO').strip()
+            if ro.endswith('1'): break
+            time.sleep(2)
+        left = r.sh('/mnt/EFS_RO/bin/ls %s 2>&1' % T)
+        r.telnet(['/usr/bin/rm -f %s/HOLD_G2' % STAGE])
+        tl = r.sh('/mnt/EFS_RO/opt/bin/grep -h "G2 TRAP" %s/install-*.log' % STAGE); r.save('install-dropped-trap', tl)
+        r.C('session dropped inside the G2 window (telnet closed while the window was held open): EFS_RO read-only again, this run\'s plugin '
+            'directory removed, the trap logged it', seen and ro.endswith('1') and 'No such file' in left and 'EFS_RO is read-only again' in tl,
+            'held %s, ro=%s, dir: %s, trap: %s' % (seen, ro[-1:], left.strip()[:60], tl.strip().replace('\n', ' | ')[:200]))
         o = r.telnet(['ksh %s/install.sh --dry-run -y' % STAGE, 'ksh %s/install.sh -y' % STAGE]); r.save('install-dryrun', o[0]); r.save('install', o[1])
         r.C('install --dry-run: preflight passes, changes nothing', 'DRY-RUN' in o[0] and 'preflight OK' in o[0] and 'ABORT' not in o[0], '%d DRY-RUN lines' % o[0].count('DRY-RUN'))
         r.C('install over telnet: preflight, HDD part, G2 window, verify', 'G2 verified' in o[1] and 'ABORT' not in o[1],
@@ -186,7 +221,7 @@ def run_full(a):
         r.C('verify.sh (static + runtime) after the reboot', 'VERIFY PASS' in rt)
         # ---- session 2: the install persists; apps over ssh, no flash ----
         r.power_off(); g1, gp = r.guard()
-        r.C('guard report, install session: no FORBIDDEN write; one EFS_RO window, ALLOWED', g1['FORBIDDEN_TOTAL'] == 0 and len(g1['efs_ro_windows']) == 1
+        r.C('guard report, install session: no FORBIDDEN write; two EFS_RO windows (the dropped one, closed by the trap, and the install), both ALLOWED', g1['FORBIDDEN_TOTAL'] == 0 and len(g1['efs_ro_windows']) == 2
             and all(w['verdict'] == 'ALLOWED' for w in g1['efs_ro_windows']), '%s windows %s' % (gp, [(w['verdict'], w['duration_ms'], w['detail']) for w in g1['efs_ro_windows']]))
         r.C('second session: cic run %s again, HMI menu' % r.unit, r.power_on())
         r.C('second session: sshd up again (installed state persisted on the unit\'s flash + HDD)', r.wait_sup('sshd: started', 500))

@@ -430,7 +430,7 @@ Paths, in order of intrusiveness:
 
 1. **`/etc/starter.cfg`** — add a `<Process>` + a `<Package>` with `HostsProcess`, then restart `srv-starter` (or reboot). Everything is plain XML; `EnvironmentTable` lets you set `LD_LIBRARY_PATH` per process. **Constraint: `/etc` is `dr-xr-xr-x` on a RAM-backed IFS image** (`ls -l /` in `info/root.txt`), so an edit does not survive reboot. To make it stick you must rebuild the `fs0p2` image, or add the process from a script that runs after mount.
 2. **`/HBpersistence/copie_scr.sh`** shows the supported "run something at boot from the writable flash" pattern: `/mnt/persistency` = `/mnt/HBpersistence` (flash, `drwxrwxr-x`), and `/bin/if-test -n -f … /bin/createHBpersistence.sh` is the hook mechanism. `/mnt/persistency/START_L6ROOT` is the flag that makes the unit "start the main application from the original files built into the read-only IFS" (verbatim from `config_start_l6root.sh`), and `config_start_nol6root.sh` removes it to make the unit "not start the main application".
-3. **`inetd` is enabled** with `ftp stream tcp nowait root /usr/sbin/ftpd in.ftpd -l` and `telnet … telnetd`. `passwd` has `root:x:0:0:…:/bin/ksh` and `shadow` has a DES hash (`root:KPcKrCeGUgGeA:…`), so **telnet needs the password** (`/etc/shadow` is in the dump; the hash is crackable offline, but I did not attempt it).
+3. **`inetd` is enabled** with `ftp stream tcp nowait root /usr/sbin/ftpd in.ftpd -l` and `telnet … telnetd`. `passwd` has `root:x:0:0:…:/bin/ksh` and `shadow` has a DES hash (`root:<REDACTED: the hash is in private/FINDINGS.md>:…`), so **telnet needs the password** (`/etc/shadow` is in the dump; the hash is crackable offline, but I did not attempt it).
 4. **`/mnt/hbuser`, `/mnt/hbdata`, `/mnt/hbmedia`, `/mnt/hbdebug`** are HDD `qnx6` mounts with `drwxrwxr-x` — writable and persistent. `/tmp` is `-> /dev/shmem` (RAM).
 
 ### 5.4 The `/usr` discrepancy you must know about
@@ -585,3 +585,12 @@ grep -n 'grab ' private/dumps/CICDUMP-20261215-1321/files/HBpersistence/HBpersis
 ### Bottom line
 
 The library layer is **genuinely dynamic, SONAME-based, with intact `.dynsym`** — a separately compiled SH4 process *can* sit alongside BMW's stack, and the HMI framework (`bmw`-namespace C++ in `libCoreFramework.A.so` / `libAppFramework.A.so` / `libhmibidi.so`) is linkable/`dlopen`-able in principle. What stops you today is not a design barrier in the binaries: it is **(a) `/lib` was never captured**, so `libm`/`libsocket`/`libasound`/`GLES`/`libecpp-ne.so.4` are missing and `HmiMain`'s own dependency chain is already broken in the dump; **(b) no headers or toolchain artefacts of any kind**; and **(c) the two binaries you most want to study (`srv-starter-QNX`, `CicHighEceUsaRoot`) are absent**, while the root image you *do* have (`fs0p2`) is the fallback variant, not the live `/usr`.
+
+---
+
+## Correction 2026-12-20 (CLAUDE.md §8, §7)
+
+An earlier version of this document quoted the `root:` line of the car's `/etc/shadow` (section 5, the account files). That line is a
+password hash, which CLAUDE.md §7 forbids outside `private/FINDINGS.md`. It has been replaced in place by a pointer to `private/FINDINGS.md`;
+nothing else in this document was changed. The hash is still present in the git history before this commit (history rewrite: the user's
+decision, see the review of 2026-12-20).

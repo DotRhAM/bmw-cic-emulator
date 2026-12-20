@@ -1,3 +1,6 @@
+> Adopted 2026-12-20: this proposal became gate G2b in CLAUDE.md section 1a (with changes; CLAUDE.md is the binding text). Kept as the
+> reasoning behind it.
+
 # Proposed CLAUDE.md wording: gate G2b (boot-started HDD supervisor)
 
 **Status: proposal for the user to accept, edit or reject. CLAUDE.md is not edited by this work.**

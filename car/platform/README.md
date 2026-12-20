@@ -25,7 +25,8 @@ HmiMain (car binary)
 | `cicprobe.c` | read-only helper (`apps` prints the shared memory; `ms`, `size`, `free`, `ro`, `stamp`, `asfnv`, `remote_hmi` for the installer) |
 | `app.sh` | `install NAME SRCDIR` / `uninstall NAME` / `list` on the unit (HDD only) |
 | `apppkg.py` | an app's files per target from `car/apps/NAME/files.txt` (image / unit / car), tar stream for `stage.py install-app` |
-| `audit_shim.py` | static audit of the car build of the shim (imports, call graph, strings, loops, XML ids) |
+| `audit_shim.py` | static audit of the car build of the shim (imports, call graph, strings, loops, XML ids; bound to the built file by its sha256); run by `build.sh`, `stage.py build` and `cic test audits` |
+| `audit_helpers.py` | no car binary imports an SH-4 helper with a non-standard calling convention (libgcc is linked before libc); run by the car builds and `cic test audits` |
 | `build.sh` | SDK container build of all of the above |
 
 ## The shim (inside HmiMain)

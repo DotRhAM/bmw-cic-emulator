@@ -116,7 +116,13 @@ class Emu:
 
     # -- the platform's Apps entry (--enable-apps) --
     def app_slots(self) -> list[tuple[int, str, str]]:
-        """(slot, name, title) of the declared apps in slot order = the rows of the Apps list"""
+        """(slot, name, title) of the declared apps in slot order = the rows of the Apps list.  The first call waits for the
+        supervisor's first complete scan ("apps: scan complete"): it declares apps one at a time and runs each app's --settings
+        program in between, so a read during the scan sees only part of the list."""
+        if not getattr(self, '_scanned', False):
+            if not self.ctl.wait_line('apps: scan complete', 300, 0):
+                raise RuntimeError('the supervisor did not finish its first app scan (see %s)' % self.log_path)
+            self._scanned = True
         p = self.ctl.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 60)
         return [(int(a), b, c) for a, b, c in re.findall(r'^slot (\d+) name="([^"]*)" title="([^"]*)"', p.replace('\r', ''), re.M)]
 
@@ -135,6 +141,10 @@ class Emu:
             slots = self.app_slots()
         rows = [n for _, n, _ in slots]
         slot, title = next((k, t) for k, n, t in slots if n == name)
+        # start from the main menu, confirmed: under load an earlier MENU may not have taken effect yet, and the Enter below would then
+        # press the focused row of an app page (a setting) instead of opening CD/Multimedia
+        self.ctl.key('MENU')
+        self.ctl.wait_quiet(4)
         n0 = len(self.shim_lines())
         self.nav('enter w20', tag)
         new = self.shim_lines()[n0:]
@@ -148,7 +158,19 @@ class Emu:
         elif not rend[-1].startswith('SHIM render page'):
             self.nav('BACK w6', tag)                               # another app's page: back to the list
         r = rows.index(name)
-        self.nav(('rot-4 w1 rot+%d w1 ' % r if r else 'rot-4 w1 ') + 'enter w8 s:%s' % name, tag)
+        for attempt in range(2):                                  # a key lost under load: the row press is confirmed by the shim's log
+            n1 = len(self.shim_lines())
+            self.nav(('rot-4 w1 rot+%d w1 ' % r if r else 'rot-4 w1 ') + 'enter w8 s:%s' % name, tag)
+            new = self.shim_lines()[n1:]
+            if not any(l.startswith('SHIM render app page') for l in new):
+                self.ctl.wait_quiet(4)                            # a slow HMI: let the screen settle, then read the log again
+                new = self.shim_lines()[n1:]
+            if any(l.startswith('SHIM render app page') for l in new):
+                return
+            print('to_app %s: no app page after the row press (attempt %d): %s' % (name, attempt + 1, ' | '.join(new[-4:])), flush=True)
+            rend = [l for l in new if l.startswith('SHIM render')]
+            if new and not (rend and re.match(r'SHIM render page \d+ apps', rend[-1])):
+                return                                            # not on the list (e.g. a setting was pressed): never press again
 
     def alive(self, process: str = 'HmiMain') -> bool:
         return process in self.ctl.sh('/usr/bin/pidin', 150)

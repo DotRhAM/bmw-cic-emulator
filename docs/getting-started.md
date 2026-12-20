@@ -10,7 +10,7 @@ From a fresh clone to a booted emulator. macOS only.
 | QEMU build dependencies (Homebrew: ninja, pkg-config, glib, pixman, libpng), curl, tar, patch | the patched QEMU | `cic qemu build` downloads QEMU 11.1.4 (hash-pinned) and applies `emulator/qemu/patches/` |
 | Docker | the guest and car binaries are cross-built in a container | build the image once: `docker build --platform linux/386 -t bmw-cic-sh4-sdk:qnx632 sdk/` |
 | QNX Software Development Platform 6.3.2 (SH-4 target) | the cross compiler, mounted read-only into that container | unpacked at `third_party/downloads/qnx632-sdk` (you obtain it; it is not redistributable) |
-| Your CIC firmware | the HMI and system files the emulator runs | `firmware/local/<profile>/`, made by `cic firmware import` or `cic usb import` from a dump of your car; see [firmware.md](firmware.md) |
+| Your CIC firmware | the HMI and system files the emulator runs | `firmware/local/<profile>/`, made by `cic firmware import` (ssh, recommended) or `cic usb import` (the USB fallback) from a dump of your car; see [firmware.md](firmware.md) |
 | ffmpeg (optional) | native Android Auto video decode on the Mac | on `PATH` |
 
 `private/`, `third_party/`, `firmware/local/` and `var/` are gitignored. Your firmware never enters a commit.
@@ -43,8 +43,11 @@ Keys, typed into the QEMU window (click it once if it has no focus):
 |---|---|
 | arrow keys | controller pad (up, down, left, right) |
 | Enter | controller push |
-| Q / E | turn the knob left / right |
+| Q / E, or , / . | turn the knob left / right |
 | 1 2 3 4 5 6 7 | MENU, BACK, OPTION, RADIO, CD, NAV, TEL |
+| Space, Ctrl | fire (Doom) |
+| Esc | long press |
+| Backspace, Delete | BACK held long |
 | F12 | quit |
 
 Without a window, `cic run --headless` and drive it from another terminal:

@@ -3,6 +3,9 @@
 # it writes ONLY to the USB stick (/fs/usb0). It never touches flash, never
 # remounts anything, never installs anything. Purpose: confirm the CIC runs
 # our copie_scr.sh, and capture the system layout so we can plan the dump.
+# The car's USB update mechanism (not this script) stores the decoded script as
+# /mnt/HBpersistence/copie_scr.sh on its flash (fs0p5) and runs it from there:
+# car/usb/README.md, "Warning".
 PATH=/bin:/usr/bin:/sbin:/usr/sbin:/opt/bin:/mnt/EFS_RO/opt/bin:/mnt/EFS_RO/bin:/proc/boot
 USB=/fs/usb0
 OUT="$USB/PROOF.TXT"

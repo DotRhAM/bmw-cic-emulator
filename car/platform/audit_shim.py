@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """car/platform/audit_shim.py -- machine check of the BUILT platform shim (build/CicApps.so, the car build: the only code of ours inside
-HmiMain) against its rules (car/platform/README.md, CLAUDE.md G2 and the proposed G2b, car/installer/PROPOSED-GATE.md):
+HmiMain) against its rules (car/platform/README.md, CLAUDE.md G2 and G2b):
   1. imports within an explicit allow-list; nothing that does file I/O, waits, sleeps, signals other than kill(pid, 0), creates threads,
      sends messages, maps devices, loads code or mounts is imported at all
   2. exports: only pluginAppInfo, shim_create, shim_destroy (+ the linker's own symbols); no .ctors/.init_array/DT_INIT: nothing runs
@@ -16,7 +16,7 @@ HmiMain) against its rules (car/platform/README.md, CLAUDE.md G2 and the propose
      APPSET_MAX, NCMP, 16) or a size argument; no while/goto outside the emulator-only RAM log; the fault-injection writes only
      under SHIM_CRASH / SHIM_CRASH_HOOK
   6. CicApps.xml and CicApps.manifest agree with the shim's ids and the plugin directory
-Inputs written by car/platform/build.sh: build/CicApps.{imports,exports,dis,strings,relplt,dynamic,sections}.  Read-only.  Exit 0 = PASS."""
+Inputs written by car/platform/build.sh: build/CicApps.{imports,exports,dis,strings,relplt,dynamic,sections,sha256}.  Read-only.  Exit 0 = PASS."""
 import os, re, sys
 import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__)); B = os.path.join(HERE, 'build'); N = 'CicApps'
@@ -40,14 +40,24 @@ FW = {'_ZN3bmw11BasicStringIcEC1EPKc', '_ZN3bmw11BasicStringIcED1Ev', '_ZN3bmw11
       '_ZN3bmw9PluginApp17addHandlerWithMapEjjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE', '_ZN3bmw9PluginApp4postEPNS_8RunnableEj',
       '_ZN3bmw9PluginAppC1ERNS_11IDispatcherENS_11BasicStringIcEERKNS_6BundleES7_', '_ZNK3bmw3MapIjNS_7VariantEE10getAssocAtERKjRj',
       '_ZNK3bmw7Variant4typeEv'}
-LIBC = {'_Znwj', '__movstrSI12_i4', 'clock_gettime', 'close', 'ftruncate', 'kill', 'memcpy', 'memset', 'mmap', 'shm_open', 'spawn', 'strncmp'}
+LIBC = {'_Znwj', 'clock_gettime', 'close', 'ftruncate', 'kill', 'memcpy', 'memset', 'mmap', 'shm_open', 'spawn'}
 FORBID = re.compile(r'^(open|open64|read|write|creat|fopen|freopen|fread|fwrite|fprintf|printf|unlink|rename|mkdir|rmdir|chmod|stat|lstat|'
                     r'opendir|readdir|sleep|usleep|nanosleep|delay|select|poll|wait|waitpid|pthread_.*|Thread.*|MsgSend.*|MsgReceive.*|'
                     r'devctl|ioctl|socket|connect|send.*|recv.*|mmap_device_memory|mmap_device_io|dlopen|dlsym|exec.*|system|popen|fork|vfork|'
                     r'spawnl.*|spawnv.*|posix_spawn.*|malloc|calloc|realloc|free|mount|umount|sysmgr_reboot|setprio|sched_set.*|signal|sigaction|'
                     r'raise|slay|name_open|shm_unlink|truncate|InterruptAttach.*|SyncMutex.*)$')
 
+# ---- 0. the audit inputs belong to the file that ships ----
+import hashlib
+so = os.path.join(B, N + '.so')
+want = open(os.path.join(B, N + '.sha256')).read().split()[0] if os.path.isfile(os.path.join(B, N + '.sha256')) else ''
+got = hashlib.sha256(open(so, 'rb').read()).hexdigest()
+C('audit inputs were made from this build/CicApps.so (sha256 %s)' % got[:16], want == got, 'recorded %s' % (want[:16] or 'none'))
+
 # ---- 1. imports ----
+sys.path.insert(0, HERE); import audit_helpers
+hlp = {n for n in audit_helpers.imports(so) if audit_helpers.NONSTD.search(n)}
+C('no SH-4 helper with a non-standard calling convention is imported (libgcc linked before libc)', not hlp, ', '.join(sorted(hlp)))
 imps = {l.strip().split('@')[0] for l in rd('imports').splitlines() if l.strip()}
 C('imports within the allow-list (framework calls + %d libc functions)' % len(LIBC), imps <= FW | LIBC, 'extra: %s' % sorted(imps - FW - LIBC) if imps - FW - LIBC else '%d imports' % len(imps))
 bad = sorted(i for i in imps if FORBID.match(i))

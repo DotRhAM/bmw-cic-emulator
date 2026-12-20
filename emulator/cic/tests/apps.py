@@ -42,7 +42,7 @@ def run(t: Test) -> int:
             e.to_app('example')
             return shim()[n0:]
 
-        c.wait_line("app example: settings '", 180, 0)
+        c.wait_line('apps: scan complete', 300, 0)          # the supervisor's first scan: every app declared
         p = probe()
         t.C('platform up: supervisor running, aa, doom and example declared', re.search(r'sup=[1-9]', p) and all('name="%s"' % n in p for n in ('aa', 'doom', 'example')),
             ' | '.join(l[:40] for l in p.splitlines()[:4]))

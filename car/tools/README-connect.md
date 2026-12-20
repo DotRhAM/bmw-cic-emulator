@@ -31,9 +31,10 @@ Global flags: `--dry-run` (print the verdict, send nothing), `--allow-write`,
 
 ## The guard (the point of this file)
 
-`guard(cmd) -> (allowed, reason)`. It tokenises with `shlex`, splits pipes/`;`/
-redirects, and classifies each simple command **by its destinations** — never by
-the presence of a token. So:
+`guard(cmd) -> (allowed, reason)`. It fails closed: a command is sent only if the guard can classify it with certainty. It
+tokenises with `shlex`, splits `;` `&&` `||` `|` `&` and redirects, and classifies each simple command **by its destinations**, never by
+the presence of a token, after resolving every destination to one absolute path (`//dev/fs0p3`, `..`, and a relative path after
+`cd /abs &&` are resolved; a relative path with an unknown working directory, a glob or `~` is refused). So:
 
 ```
 cp /dev/fs0p3 /mnt/hbuser/fs0p3.img     ALLOWED  (the documented dump: reads flash)
@@ -42,19 +43,25 @@ cp /mnt/hbuser/x /dev/fs0p3             REFUSED  [R3 flash-write]
 
 | rule | blocks |
 |---|---|
-| R0 | unparseable quoting — fails closed |
+| R0 | what hides the real command: newlines, `$` expansion, backticks, `\`, subshells, braces, shell keywords (`if for while case !`), here-documents, variable assignments, quoted operators, unparseable quoting |
 | R1 | `flashit`, `flashctl`, `devf-generic`, `mkqnx6fs`, `chkqnx6fs`, `chkfsys` |
-| R2 | `mount -uw` / `mount -u -w` (remounting a flash fs writable) |
+| R2 | `mount` with any argument, `umount` (`mount` alone lists) |
 | R3 | any write whose **destination** is `/dev/fs0*` |
-| R4 | writes to other raw block devices (`/dev/hd*`, `/dev/cd*`, …) |
-| R5 | writes/deletes/chmod anywhere under `/mnt/HBpersistence`, `/mnt/EFS_RO`, `/mnt/equalizing`, `/mnt/logistics`, or `rm -rf /` / `/mnt` |
-| R6 | `slay`/`kill`/`killall`/`pkill` on `CicHighEce*`, `procnto*`, `HmiMain`, `srv-starter*` |
-| R7 | `reboot`, `shutdown`, `poweroff`, `halt` |
+| R4 | writes to other raw devices (`/dev/hd*`, `/dev/eeprom`, `/dev/nvram`, `/dev/sysregs`, the emulator's `/dev/fs9*`, ...) |
+| R5 | writes, deletes, moves (both ends of `mv`), links (both ends of `ln`) or chmod under `/mnt/HBpersistence`, `/mnt/EFS_RO`, `/mnt/equalizing`, `/mnt/logistics`, `/proc`, or of `/`, `/mnt`, `/bin`, `/sbin`, `/usr`, `/etc`, `/lib`, `/dev` themselves |
+| R6 | signals to `CicHighEce*`, `procnto*`, `HmiMain`, `srv-starter*` |
+| R7 | `reboot`, `shutdown` (any `*shutdown*`), `poweroff`, `halt` |
 | R8 | any other write, unless `--allow-write` |
+| R9 | anything it does not know: wrappers (`env`, `exec`, `nohup`, `on`, `nice`, `time`, `xargs`, `eval`, `command`), interpreters (`awk`, `sed`, `perl`), `find` with an action, programs run by path other than the project's reviewed ones (`cicprobe`, shadow's `/tmp/p_mirror` in its fixed form, `app.sh install|uninstall|list`), shell scripts other than those |
+| R10 | a write whose destination cannot be resolved to one absolute path |
+| R11 | the CLAUDE.md section 5 halt-trigger words anywhere in the command, outside the documented read forms (`cat /dev/fs0pN`, `cp /dev/fs0pN <file>`, `dd if=/dev/fs0pN of=<file>`) and the G1 / numeric-kill cases below; `slay` of anything else. One narrow exception: a flash-tool *name* (`mkqnx6fs`, `chkfsys`, ...) inside a path operand of a file reader (`tar`, `cat`, `ls`, `md5`, ...) that is not the command word and not in a redirect, because the firmware import reads `/mnt/EFS_RO/opt/bin/mkqnx6fs` as a file; `reboot`/`shutdown`/`poweroff`/`mount -u`/`rm -rf /mnt/` have no exception |
+| R12 | `install.sh` / `uninstall.sh` other than `ksh <path>/install.sh --dry-run` (the G2 window is run by you, in a shell, never by a tool; `-y` never) |
 
-`--allow-write` only lifts R8. R1–R7 are always on. Numeric-PID `kill` is allowed
-but warns: the guard cannot resolve an integer, so check `pidin` first —
-`CicHighEceUsaRoot` owns `SHUTDOWN_SYSTEM`, and killing it reboots the car.
+`ksh -c '...'` is checked as a command of its own. `--allow-write` only lifts R8. Everything else is always on. `--gate G1` lifts R6 for
+exactly `slay -h HmiMain` and `slay -u HmiMain`. **Known gap (accepted):** `kill <numeric pid>` is sent with a warning: the guard cannot
+resolve an integer, so check `pidin` first (`CicHighEceUsaRoot` owns `SHUTDOWN_SYSTEM`, killing it reboots the car). The offline tests
+`car/tools/test_guard.py` (every known bypass refused, every command of the project's own tools allowed, the gap pinned) and
+`test_connect_ssh.py` run in `cic test guard-offline`.
 
 Every refusal names its rule and what to do instead, and prints to stderr:
 **nothing is transmitted.** Exit code 2.

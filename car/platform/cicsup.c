@@ -361,7 +361,7 @@ static void app_start(int i) {
 }
 /* BASE/apps/NAME/app.conf -> slots: new apps take the lowest free slot, known ones keep theirs, removed ones free it */
 static void scan_apps(void) {
-    DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, i;
+    DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
     while (d && (e = readdir(d))) {
         char dir[256], conf[300], dis[300]; struct stat st; int f = -1, dz;
         if (!valid_name(e->d_name)) continue;
@@ -378,7 +378,7 @@ static void scan_apps(void) {
         apps[f].mtime = st.st_mtime; apps[f].size = st.st_size; apps[f].disabled = dz;
         parse_app(&apps[f]);
         if (dz && apps[f].pid > 0) app_stop(f, "its DISABLE file appeared");
-        declare(f);
+        declare(f); changed = 1;
         logf_("app %s: declared in slot %d: title '%s', exec %s%s", apps[f].name, f, apps[f].title, apps[f].exec, dz ? " (DISABLE present: not started)" : "");
         if (shm && apps[f].settings[0] && apps[f].pid <= 0) run_settings(f, "--settings", 0);   /* the page shows them before any Open */
     }
@@ -386,8 +386,12 @@ static void scan_apps(void) {
     for (i = 0; i < CICAPPS_MAX; i++) if (apps[i].used && !seen[i]) {
         if (apps[i].pid > 0) app_stop(i, "its directory was removed");
         logf_("app %s: removed from slot %d", apps[i].name, i);
-        apps[i].used = 0; declare(i);
+        apps[i].used = 0; declare(i); changed = 1;
     }
+    /* one line per scan that changed the slots, after every declaration and --settings run of it: readers (the tests) know the
+       list is complete */
+    for (i = 0; i < CICAPPS_MAX; i++) n += apps[i].used;
+    if (changed) logf_("apps: scan complete: %d declared", n);
 }
 static void apps_tick(void) {
     int i; long t = now_ms();

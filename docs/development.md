@@ -33,7 +33,7 @@ Rules of the tree: product code (`emulator/`, `car/`, `firmware/`) never reads f
 ```sh
 cic test                      # everything that needs no phone, boot tests first; --jobs N, --keep
 cic test accept nav           # chosen tests
-cic test watchdog --mode idle # watchdog modes: kill (default), suspend, idle
+cic test watchdog --mode idle # watchdog modes: kill (default), suspend, idle, crash, late
 cic test aa --phone           # the phone test (needs an Android phone with the head-unit server reachable on adb forward 5277)
 ```
 
@@ -42,7 +42,7 @@ cic test aa --phone           # the phone test (needs an Android phone with the 
 | `boot`, `boot-installer`, `boot-apps` | cold boots of the three configurations: HMI up, input, snapshot saved, watchdog armed; boot-apps: the platform came up, every app declared, settings published without starting anything, sshd answers |
 | `accept` | menu, one-row rotation, press, BACK, HmiMain alive |
 | `nav`, `settings`, `displayoff`, `input` | navigation start screen, brightness setting kept, control display off, MOST-path input |
-| `watchdog` | a killed, suspended or idle HmiMain triggers the modelled reset chain |
+| `watchdog` | `kill`/`suspend`: a dead or hung HmiMain triggers the modelled reset chain once; `idle`: no false reset in 10 minutes; `crash`: the shim's fault build that crashes in `create()` leaves HmiMain dead and, in this model, resets nothing (the console shell answers); `late`: the build that crashes in the boot hook gives a boot loop, measured per boot (neither is in the default run) |
 | `shadow`, `shadow-offline` | replay of recorded car data (shadow mode); the bridge's selftest and the receive-only unit tests (no emulator) |
 | `aa-route`, `aa-conf`, `aa-ui` | the route module, naa.conf handling, the settings page (also before the first Open) |
 | `apps` | every app installed: settings before Open, uninstall/install, list, open, setting, kill, uninstall |
@@ -50,17 +50,28 @@ cic test aa --phone           # the phone test (needs an Android phone with the 
 | `usb` | the encoder reproduces the stick script the car ran; `cic usb prepare/zip/import`; the dump script's read-only shape; needs.txt and carfs.map agree; an import's inputs and image equal the reference profile's (no emulator) |
 | `firmware-import` | `cic firmware import` over ssh against an emulated unit: pulled flash equals the unit's, the emulator's device names, the guard still refuses writes |
 | `import-boot` | a profile imported from a stick-shaped dump cold-boots to HMI-ready, then restores from its snapshot |
-| `installer` | the full installer rehearsal (base install, apps over ssh, uninstall) with guard reports |
-| `guard` | every H1-H8 action is refused by `connect.py` and tripped in the emulator |
+| `installer` | the full installer rehearsal (base install, a session dropped inside the G2 window, apps over ssh, uninstall) with guard reports |
+| `guard` | every H1-H8 action is refused by `connect.py` (except the accepted numeric `kill <pid>` gap, an expected failure) and tripped in the emulator |
+| `guard-offline` | `car/tools/test_guard.py` (every known guard bypass refused, every command of the project's tools allowed) and `test_connect_ssh.py` (no emulator) |
+| `audits` | the static audits of the built car binaries: no SH-4 helper with a non-standard convention imported (`audit_helpers.py`), the shim (`audit_shim.py`), the route module, the mirror tap (no emulator) |
 
 Tests use only public interfaces: `cic run`, the control socket, the unit's forwarded ports and the guard report. A test restores the boot
-snapshot of its configuration unless it measures boot behaviour. Other checks:
+snapshot of its configuration unless it measures boot behaviour. The three hidden `cic run` options (`--ephemeral`, `--out`, `--image`) exist
+for the tests only.
+
+`cic test` exits 0 when every check passed or failed only as a declared, accepted gap (`EXPECTED_FAIL` in `emulator/cic/suite.py`, today
+the guard's numeric `kill <pid>`); it prints those at the end. Any other failure fails the run.
+
+The car builds (`car/platform/build.sh`, `car/apps/aa/build.sh`) end with their audits and fail if one does; `stage.py build` refuses to
+stage a shim whose audit fails. Run singly:
 
 ```sh
 python3 -m unittest tests.test_shadow        # shadow mode's receive-only transports (also part of `cic test shadow-offline`)
+python3 car/tools/test_guard.py              # the guard's bypass and legitimate-flow tests (also `cic test guard-offline`)
 python3 car/tools/test_connect_ssh.py        # the guard's ssh transport
+python3 car/platform/audit_helpers.py        # no non-standard SH-4 helper imported by any car binary
 python3 car/platform/audit_shim.py           # static audit of the car build of the shim
-python3 car/apps/aa/audit_route.py          # static audit of the route module
+python3 car/apps/aa/audit_route.py           # static audit of the route module
 python3 car/tools/mirror/audit_p_mirror.py   # the mirror tap is receive-only
 ```
 

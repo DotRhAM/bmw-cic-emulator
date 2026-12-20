@@ -14,6 +14,19 @@ from .config import cfg
 from .qemu import running_machines
 from .tests import REGISTRY
 
+# Known, accepted gaps: test -> prefixes of the check names allowed to fail.  A run whose only failures are these exits 0 and lists them;
+# any other failed check (or a test that ends without its FAIL lines, e.g. a crash) still fails the suite.
+EXPECTED_FAIL = {
+    'guard': ['guarded tool refuses a numeric kill PID'],     # connect.py cannot resolve a PID (user decision; car/tools/test_guard.py KNOWN_GAP)
+}
+
+
+def _expected_only(name: str, log_text: str) -> list[str]:
+    """the failed checks of a test when every one is a declared expected failure, else []"""
+    failed = re.findall(r'^FAIL (.*)$', log_text, re.M)
+    allowed = EXPECTED_FAIL.get(name, [])
+    return failed if failed and all(any(f.startswith(a) for a in allowed) for f in failed) else []
+
 
 def _launch(name: str, out: str, keep: bool, mode: str | None):
     cmd = [sys.executable, '-m', 'cic.tests', name, '--out', os.path.join(out, name)] + (['--keep'] if keep else []) + (['--mode', mode] if mode and name == 'watchdog' else [])
@@ -44,7 +57,11 @@ def _run_phase(names: list[str], jobs: int, out: str, keep: bool, mode: str | No
                 txt = f.read()
             m = re.findall(r'^(\d+)/(\d+)$', txt, re.M)
             r = res[n] = {'rc': p.returncode, 'wall_s': round(time.time() - t0), 'checks': '%s/%s' % m[-1] if m else None, 'boots': _snapshots(out, n)}
-            print('%-15s rc=%s %4d s  %-8s boots %s' % (n, r['rc'], r['wall_s'], r['checks'], r['boots']), flush=True)
+            exp = _expected_only(n, txt) if p.returncode else []
+            r['ok'] = p.returncode == 0 or bool(exp)
+            if exp:
+                r['expected_fail'] = exp
+            print('%-15s rc=%s %4d s  %-8s boots %s%s' % (n, r['rc'], r['wall_s'], r['checks'], r['boots'], '  (expected failures only)' if exp else ''), flush=True)
             del running[n]
         while pending and len(running) < jobs and running_machines() < cfg.qemu.max_machines:
             n = pending.pop(0)
@@ -65,6 +82,8 @@ def run(names: list[str], jobs: int = 4, phone: bool = False, keep: bool = False
         return 2
     chosen = names or [n for n, (_, _, kind) in REGISTRY.items() if kind != 'phone' or phone]
     out = os.path.join(paths.SUITE, time.strftime('%Y%m%dT%H%M%S'))
+    if os.path.exists(out):                                    # two runs started in the same second
+        out += '-%d' % os.getpid()
     os.makedirs(out, exist_ok=True)
     boots = [n for n in chosen if REGISTRY[n][2] == 'boot']
     # explicitly named tests that need a snapshot still start from it when one exists, else they make it (their first run)
@@ -83,4 +102,10 @@ def run(names: list[str], jobs: int = 4, phone: bool = False, keep: bool = False
     with open(os.path.join(out, 'summary.json'), 'w') as f:
         json.dump(summary, f, indent=1)
     print('suite: boot tests %d s, tests %d s, total %d s (%.1f min); logs %s' % (t1 - t0, time.time() - t1, total, total / 60, out), flush=True)
-    return 0 if res and all(r['rc'] == 0 for r in res.values()) else 1
+    for n, r in res.items():
+        for f in r.get('expected_fail', []):
+            print('expected failure (known, accepted gap) %s: %s' % (n, f), flush=True)
+    bad = [n for n, r in res.items() if not r['ok']]
+    if bad:
+        print('FAILED: %s' % ', '.join(bad), flush=True)
+    return 0 if res and not bad else 1

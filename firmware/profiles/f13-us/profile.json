@@ -8,6 +8,7 @@
   "efs": "private/dumps/hdd-20261217/EFS_RO",
   "installer_carfs": "firmware/local/f13-us/installer-carfs"
  },
+ "hmi_rw": "private/dumps/hdd-20261217/hbpersistence-hmi-rw/rw",
  "coding": {
   "_comment": "SYNTHETIC best-evidence US coding (docs/research/emulator/m4-notes/coding-experiments.md) + REMOTE_HMI aktiv (the user codes it on the car before the installer; HmiMain loads non-PIM plugins only then)",
   "args": "coding.args",

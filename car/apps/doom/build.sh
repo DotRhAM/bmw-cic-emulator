@@ -37,7 +37,7 @@ for o in dummy am_map doomdef doomstat dstrings d_event d_items d_iwad d_loop d_
     [ obj/$o.o -nt /doom/$o.c ] || $X-gcc $F -c /doom/$o.c -o obj/$o.o 2>> obj/engine-warn.txt
 done
 for o in doom dg_scale dg_present dg_nosys lmgr qnx_backend pixels; do $X-gcc $F -Wall -c ../$o.c -o obj/cic_$o.o; done
-# -lgcc before libc: the SH-4 helpers with their own register conventions (__sdivsi3_i4, __udivsi3_i4, __divdi3_i4, __movstr_i4_*)
+# -lgcc before libc: the SH-4 helpers with their own register conventions (__sdivsi3_i4, __udivsi3_i4, __movstr_i4_*; car/platform/audit_helpers.py)
 # must be linked in.  Imported from libc.so they are reached through the PLT, which clobbers registers the caller keeps live across
 # the call (seen: pspritescale 71815 instead of 65536, every sprite then ends the game with "R_DrawSpriteRange: bad texturecolumn").
 $X-gcc -m4 -O2 -o doom obj/*.o -lgcc ./libgf.so.1 ./libproject_qnxapp_collect_srvlayermanager_client.so \

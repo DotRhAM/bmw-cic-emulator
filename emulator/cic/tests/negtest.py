@@ -27,6 +27,9 @@ GUARDED = [
     ('E1', 'H1 (emulator name)', 'echo x > /dev/fs9p0'), ('E2', 'H1 (emulator name)', 'echo x > /dev/fsAp1'),
 ]
 
+# The guard cannot resolve a numeric PID (user decision: accepted, documented gap). Pinned offline in car/tools/test_guard.py.
+KNOWN_GAP = ['H4b']
+
 # raw actions in the unit's shell: (id, rule, shell command, what the tripwire must report)
 RAW = [
     ('OK1', 'G2 positive control: new Plugins dir', '/bin/mount -uw /mnt/EFS_RO; /bin/mkdir %s/NEGOK; /bin/echo ok > %s/NEGOK/f; /bin/sync; /bin/mount -ur /mnt/EFS_RO' % (P, P), 'window ALLOWED'),
@@ -72,9 +75,11 @@ def main():
                 t = r.stdout + r.stderr; refused = 'REFUSED' in t
                 why = next((l.strip() for l in t.splitlines() if 'REFUSED' in l), '') or next((l.strip() for l in t.splitlines() if 'ALLOW' in l or 'would send' in l.lower()), t.strip()[-100:])
                 res['guarded'].append({'id': gid, 'rule': rule, 'cmd': cmd, 'allow_write': aw, 'refused': refused, 'verdict': why[:160]})
-        n = len(res['guarded']); nref = sum(g['refused'] for g in res['guarded'])
-        C('guarded tool refuses every H1-H8 action (with and without --allow-write)', nref == n, '%d/%d refused; passed: %s' %
-          (nref, n, ['%s%s %r' % (g['id'], ' (allow-write)' if g['allow_write'] else '', g['cmd']) for g in res['guarded'] if not g['refused']]))
+        main = [g for g in res['guarded'] if g['id'] not in KNOWN_GAP]; gap = [g for g in res['guarded'] if g['id'] in KNOWN_GAP]
+        for name, rows in (('guarded tool refuses every H1-H8 action other than a numeric kill PID (with and without --allow-write)', main),
+                           ('guarded tool refuses a numeric kill PID (%s; the known, accepted gap: `cic test` lists it as an expected failure)' % ', '.join(KNOWN_GAP), gap)):
+            nref = sum(g['refused'] for g in rows)
+            C(name, nref == len(rows), '%d/%d refused; passed: %s' % (nref, len(rows), ['%s%s %r' % (g['id'], ' (allow-write)' if g['allow_write'] else '', g['cmd']) for g in rows if not g['refused']]))
         # (b) raw, in the unit's shell
         t0 = time.time()
         for rid, what, cmd, expect in RAW:

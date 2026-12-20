@@ -11,7 +11,8 @@
 #                        AAP_DIR/transport.pipe exists)
 # mbedTLS: third_party/mbedtls-3.6.7 = github.com/Mbed-TLS/mbedtls @ 068ff080 (the AA repo's pinned submodule); the AA repo's x509
 # UTC-offset patch is applied to a copy in build/patched/.  SH-4 QNX 6.3.2 SDK container; sources mounted read-only; link-only stubs
-# for the car's libraries.
+# for the car's libraries.  -lgcc before -lc: the SH-4 helpers with their own register conventions are linked in, never imported
+# (car/platform/audit_helpers.py).  The build ends with the audits (audit_helpers.py, audit_route.py) and fails if either does.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../emulator/paths.sh"
@@ -51,8 +52,8 @@ for n in aa_core aa_usb_qnx cicaa aa_video aa_video_native; do $CC $F -c /aa/lib
 $CC $F -Daa_usb_open=aa_usbreal_open -Daa_usb_close=aa_usbreal_close -c /aa/libcicaa/aa_usb_qnx.c -o obj/naa_aa_usb_real.o
 $CC $F -c ../aa_pipe_qnx.c -o obj/naa_aa_pipe_qnx.o
 N="obj/naa_aa_core.o obj/naa_cicaa.o obj/naa_aa_video.o obj/naa_aa_video_native.o"
-$CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa-naa.so $objs $N obj/naa_aa_usb_qnx.o -lusbdi -lasound -lc
-$CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa-naa-pipe.so $objs $N obj/naa_aa_usb_real.o obj/naa_aa_pipe_qnx.o -lusbdi -lasound -lc
+$CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa-naa.so $objs $N obj/naa_aa_usb_qnx.o -lusbdi -lasound -lgcc -lc
+$CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa-naa-pipe.so $objs $N obj/naa_aa_usb_real.o obj/naa_aa_pipe_qnx.o -lusbdi -lasound -lgcc -lc
 ntosh-strip --strip-unneeded libcicaa-naa.so libcicaa-naa-pipe.so
 echo "mbedTLS warnings (not shown): $(grep -c warning obj/mbedtls-warn.txt || true)"
 # ---- naad, naaroute ----
@@ -73,4 +74,6 @@ $X-strip naad naad-car naaroute naaroute-car
 $X-readelf -d naad | grep NEEDED
 ls -l naad naad-car naaroute naaroute-car libcicaa-naa.so libcicaa-naa-pipe.so
 '
-echo "aa build ok"
+python3 -I "$CAR_PLATFORM/audit_helpers.py" "$B"/naad "$B"/naad-car "$B"/naaroute "$B"/naaroute-car "$B"/libcicaa-naa.so "$B"/libcicaa-naa-pipe.so > "$B/audit_helpers.txt" || { cat "$B/audit_helpers.txt"; exit 1; }
+python3 -I "$HERE/audit_route.py" > "$B/audit_route.txt" || { grep -E "^FAIL|^AUDIT" "$B/audit_route.txt"; exit 1; }
+echo "aa build ok (audits PASS)"

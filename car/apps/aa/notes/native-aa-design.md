@@ -269,7 +269,7 @@ phone session)`. A write error leaves the file and the value unchanged, the page
 `nval`, `vtext[]`; then `n`, then `version` (the shim reads nothing before `version` is set). The app keeps `cur` (value in the
 file), `live` (value in effect; `cur != live` = waits for the next session), `now_mask` (bit v: choosing v now takes effect at
 once), `ack_seq`, `err`. The shim writes `want` then `want_seq++`. The shim interprets no key: any app that fills this block gets a
-settings page the same way — the intended interface of the merged platform shim + supervisor (REORG-PLAN.md). Page XML: slot i =
+settings page the same way — the intended interface of the merged platform shim + supervisor (archive/REORG-PLAN.md). Page XML: slot i =
 button `21+i`, raAction `221+i`, text raDataModel `231+i`; hint label 29 / model 239.
 
 **HMI widgets (emulator-proven, run UI1/UI2; car untested).** The plugin framework's `PluginApp::setProperty(component, id,

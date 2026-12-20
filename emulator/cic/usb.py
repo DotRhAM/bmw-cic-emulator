@@ -1,6 +1,8 @@
-"""`cic usb`: the USB dump stick.  car/usb/dump.sh is the readable source; the car's USB update mechanism runs an ENCODED script called
-copie_scr.sh from the stick, so `prepare` encodes dump.sh (car/usb/encode.py, the CIC's own XOR scheme) onto the stick.  The script only
-reads the car and writes to the stick (car/usb/README.md).  `import` reads the finished dump back into a profile (cic/firmware.py).
+"""`cic usb`: the USB dump stick, the FALLBACK dump path (the main one is `cic firmware import` over ssh).  car/usb/dump.sh is the readable
+source; the car's USB update mechanism runs an ENCODED script called copie_scr.sh from the stick, so `prepare` encodes dump.sh
+(car/usb/encode.py, the CIC's own XOR scheme) onto the stick.  The script only reads the car and writes to the stick, but the car's mechanism
+stores the decoded script in /mnt/HBpersistence (flash fs0p5) and runs it from there (car/usb/README.md): `prepare` and `zip` say so and need
+--accept-fs0p5-write.  `import` reads the finished dump back into a profile (cic/firmware.py) and needs no acknowledgement.
 The files of a stick are deterministic: `prepare` and `zip` write byte-identical content (the release zip is `zip`'s output)."""
 import hashlib
 import os
@@ -18,9 +20,19 @@ import encode as encoder                     # noqa: E402  (car/usb/encode.py)
 README = """CIC dump stick (cic usb prepare)
 ================================
 
+This stick is the FALLBACK way to dump the car.  Use `cic firmware import` over ssh when you can.
+
 What this stick does in the car: the head unit runs copie_scr.sh from it.  That script (car/usb/dump.sh, readable source in the
-repository) only READS the car: it copies the flash partitions (cp from /dev/fs0pN to a file), /mnt/EFS_RO and a few HDD directories onto
-THIS stick, under CICDUMP/.  It never writes flash, never remounts anything, never changes the car.
+repository) only reads the car and writes to THIS stick: it copies the flash partitions (cp from /dev/fs0pN to a file), /mnt/EFS_RO and
+a few HDD directories under CICDUMP/.  It never writes flash itself and never remounts anything.
+
+WARNING: the car's own USB update mechanism (not the script) decodes copie_scr.sh, STORES it as /mnt/HBpersistence/copie_scr.sh on its
+flash (partition fs0p5, which also holds the FSC certificates and coding) and runs it from there.  That small flash write happens on
+every stick run and the file stays on the car.  This was seen on the author's car (2026-12-15); what else the car does with the stored
+copy is untested.  Power loss during that write is the risk: keep the power stable.
+
+The stick carries a copy of the owner's data afterwards (HDD settings and the flash images, which hold coding and per-driver settings);
+contacts, media and navigation history are left out.  Treat the stick as private.
 
 In the car
   1. The stick must be FAT32 with room for about 400 MB (the dump is ~230 MB of needed files plus the rest of EFS_RO).
@@ -31,6 +43,18 @@ In the car
 
 SHA256SUMS lists the files that cic usb prepare wrote.
 """
+
+
+WARNING = ('WARNING (USB fallback): the car\'s own USB update mechanism stores the decoded stick script as /mnt/HBpersistence/copie_scr.sh\n'
+           'on its flash (fs0p5, which also holds the FSC certificates and coding) and runs it from there: a small flash write on every\n'
+           'stick run, and the file stays (seen on the author\'s car).  Prefer `cic firmware import` over ssh.  Stable power is required.')
+
+
+def require_ack(accept: bool):
+    """print the fs0p5 warning; refuse unless the user passed --accept-fs0p5-write"""
+    print(WARNING, flush=True)
+    if not accept:
+        raise SystemExit('refusing: pass --accept-fs0p5-write to confirm you understand the flash write above')
 
 
 def stick_files() -> dict[str, bytes]:

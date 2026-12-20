@@ -73,6 +73,11 @@ def build(a):
     for s in ('install.sh', 'uninstall.sh', 'verify.sh', 'lib.sh'): put(os.path.join(P, s), s)
     put(os.path.join(B, 'cicprobe'), 'bin/cicprobe', 0o755)
     for s in ('CicApps.manifest', 'CicApps.xml'): put(os.path.join(PLATFORM, s), 'plugin/' + s)
+    audits = [[sys.executable, '-I', os.path.join(PLATFORM, 'audit_helpers.py'), os.path.join(B, a.shim), os.path.join(B, 'cicsup'), os.path.join(B, 'cicprobe')]]
+    if a.shim == 'CicApps.so': audits.append([sys.executable, '-I', os.path.join(PLATFORM, 'audit_shim.py')])
+    for cmd in audits:      # the shim that ships must be the audited one (audit_shim.py checks the recorded sha256)
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode: raise SystemExit('audit failed, nothing staged (%s):\n%s' % (os.path.basename(cmd[2]), '\n'.join(l for l in r.stdout.splitlines() if l.startswith(('FAIL', 'AUDIT')))))
     put(os.path.join(B, a.shim), 'plugin/CicApps.so', 0o755)
     put(os.path.join(PLATFORM, 'boot.sh'), 'cicapps/boot.sh'); put(os.path.join(PLATFORM, 'cicsup.conf'), 'cicapps/etc/cicsup.conf')
     put(os.path.join(B, 'cicsup'), 'cicapps/bin/cicsup', 0o755); put(os.path.join(PLATFORM, 'app.sh'), 'cicapps/bin/app.sh')
@@ -244,7 +249,7 @@ def main():
     ap.add_argument('--sshd-bundle', default='', help='dir with sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool etc/sshd_config '
                     '(binaries + config only; omit when the unit already has /mnt/hbuser/openssh)')
     ap.add_argument('--pools', type=int, default=200); ap.add_argument('--pool-size', type=int, default=65536)
-    ap.add_argument('--p1-ref', default=os.path.join(ROOT, 'firmware/local/f13-us/HmiMain.elf'))
+    ap.add_argument('--p1-ref', default=os.path.join(paths.LOCAL_PROFILE, 'HmiMain.elf'), help='the analysed HmiMain of the profile (CIC_PROFILE, default f13-us)')
     ap.add_argument('--shim', default='CicApps.so', choices=['CicApps.so', 'CicAppsCrash.so', 'CicAppsCrashHook.so'],
                     help='car/platform/build file shipped as plugin/CicApps.so (fault injection builds: emulator only)')
     a = ap.parse_args()
@@ -255,6 +260,9 @@ def main():
         sys.exit((install_app if a.cmd == 'install-app' else uninstall_app)(a, tc))
     if a.shim != 'CicApps.so' and not tc.get('CIC_TARGET', 'car').startswith('emu'): raise SystemExit('--shim %s: fault injection, emulator only' % a.shim)
     if a.pool_size < 256 or a.pool_size > 16 * 1024 * 1024: raise SystemExit('--pool-size: 256 B .. 16 MiB (entropy-pool limits)')
+    if a.cmd in ('upload', 'refill') and not tc.get('CIC_TARGET', 'car').startswith('emu'):
+        print('PERSISTENT (CLAUDE.md 2): %s writes files under /mnt/hbuser on the CAR over FTP (no flash, nothing runs).' % a.cmd)
+        if input('Type yes to continue: ').strip() != 'yes': raise SystemExit('not confirmed: nothing sent')
     sys.exit({'build': lambda: (build(a), 0)[1], 'upload': lambda: upload(a), 'refill': lambda: refill(a)}[a.cmd]())
 
 if __name__ == '__main__':

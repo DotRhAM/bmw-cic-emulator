@@ -15,7 +15,7 @@ MENU_BOX = (0, 60, 840, 480)                      # the HMI main menu outside th
 def run(t: Test) -> int:
     with t.emu(enable_apps=True) as e:
         c = e.ctl
-        c.wait_line("app example: settings '", 180, 0)
+        c.wait_line('apps: scan complete', 300, 0)          # the supervisor's first scan: every app declared
         p = c.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 60)
         t.C('doom declared by the supervisor (title "Doom")', 'name="doom" title="Doom"' in p, next((l for l in p.splitlines() if 'doom' in l), '')[:80])
         wad = 'doom2.wad' in c.sh('/mnt/EFS_RO/bin/ls %s' % D, 60)

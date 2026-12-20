@@ -1,3 +1,5 @@
+> Archived 2026-12-20: the reorganisation is done (phases 1 to 7); this is the plan as approved, kept for the record.
+
 # Reorganisation plan (draft for review)
 
 Status: **proposal, nothing moved yet.** Starts after the running work finishes. This file is archived when the reorganisation is done.

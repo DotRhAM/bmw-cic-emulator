@@ -1,5 +1,5 @@
 #!/bin/sh
-# emulator/image/mkimg-unit.sh [PROFILE] [--apps] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image
+# emulator/image/mkimg-unit.sh [PROFILE] [--apps] [--shim CicAppsCrash.so|CicAppsCrashHook.so] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image
 #   (docs/research/emulator/unit-notes/unit.md): the stock car.  --apps: the same plus the app platform's shim (cic-apps.ifs, see below).
 #   = the cic image (mk-cic-spec.py) with the profile's coding, PLUS what makes it a car you can reach:
 #     - the car's network + login stack (io-net, npm-tcpip-v4, ifconfig, route, if_up, dhcp.client, nfm-autoip.so, inetd, telnetd,
@@ -15,10 +15,18 @@
 #   with its RAM log) in the IFS under /mnt/EFS_RO, where it shows through underneath the unit's flash (union): the unit's flash itself
 #   is not written.  + naaroute-car (the aa-route test).  The platform's HDD files, every app and sshd come at boot from the host
 #   payload disk (emulator/cic/features/apps.py), not from this image.
+# --shim F: the same with a fault-injection build of the shim (cic-apps-cicappscrash.ifs, cic-apps-cicappscrashhook.ifs): only the
+#   watchdog test's crash/late modes build and use these (not part of `cic image build all`).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"
-APPS=; [ "${2:-}" = --apps ] && APPS=1; [ "${1:-}" = --apps ] && { APPS=1; shift; }
-PROFILE=${1:-$DEFAULT_PROFILE}; PD=$(profile_dir "$PROFILE"); PJ=$PD/profile.json
+APPS=; SHIM=CicApps-emu.so; PROFILE=
+while [ $# -gt 0 ]; do case "$1" in
+    --apps) APPS=1;;
+    --shim) SHIM=$2; APPS=1; shift;;      # fault-injection images of the watchdog test: CicAppsCrash.so / CicAppsCrashHook.so
+    *) PROFILE=$1;;
+esac; shift; done
+case "$SHIM" in CicApps-emu.so|CicAppsCrash.so|CicAppsCrashHook.so) ;; *) echo "--shim: CicApps-emu.so, CicAppsCrash.so or CicAppsCrashHook.so"; exit 2;; esac
+PROFILE=${PROFILE:-$DEFAULT_PROFILE}; PD=$(profile_dir "$PROFILE"); PJ=$PD/profile.json
 [ -f "$PJ" ] || { echo "no profile $PROFILE (firmware/profiles/$PROFILE or firmware/local/$PROFILE): import a dump first (docs/firmware.md)"; exit 2; }
 export CIC_PROFILE=$PROFILE; . "$HERE/../paths.sh"      # the inputs below (CARFS, AA_CARFS ...) are this profile's
 B=$IMAGE_WORK/$PROFILE; mkdir -p "$B" "$SPECS"
@@ -53,10 +61,10 @@ add usr/bin/dev-videoctrl "$GUEST_FAKES/videoctrl/build/fake-videoctrl"; add usr
 for f in libusbdi.so.2 libasound.so.2; do [ -f "$AA_CARFS/$f" ] || { echo "missing $AA_CARFS/$f (run: python3 firmware/tools/extract_aa_carfs.py)"; exit 2; }; add lib/$f "$AA_CARFS/$f"; done
 if [ -n "$APPS" ]; then
     PB=$CAR_PLATFORM/build; P=mnt/EFS_RO/Hmi/data/ro/Plugins/APP
-    for f in CicApps-emu.so cicsup cicprobe; do [ -f "$PB/$f" ] || { echo "missing $PB/$f (sh car/platform/build.sh)"; exit 2; }; done
+    for f in $SHIM cicsup cicprobe; do [ -f "$PB/$f" ] || { echo "missing $PB/$f (sh car/platform/build.sh)"; exit 2; }; done
     [ -f "$CAR_AA/build/naaroute-car" ] || { echo "missing $CAR_AA/build/naaroute-car (sh car/apps/aa/build.sh)"; exit 2; }
     add usr/bin/naaroute-car "$CAR_AA/build/naaroute-car"
-    APPX="$P/CicApps.manifest=$CAR_PLATFORM/CicApps.manifest,$P/CicApps.xml=$CAR_PLATFORM/CicApps.xml,$P/CicApps.so=$PB/CicApps-emu.so"
+    APPX="$P/CicApps.manifest=$CAR_PLATFORM/CicApps.manifest,$P/CicApps.xml=$CAR_PLATFORM/CicApps.xml,$P/CicApps.so=$PB/$SHIM"
 fi
 mkspec "$C" "$X" "$B/cic.json"
 python3 -I - "$B/cic.json" "${APPX:-}" <<'PY'
@@ -83,6 +91,7 @@ json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
 mkdir -p "$IMAGES"; OUT=$IMAGES/$IMG; SPEC=$SPECS/unit-$PROFILE.json
 [ -n "$APPS" ] && { OUT=$IMAGES/${IMG%.ifs}-apps.ifs; SPEC=$SPECS/unit-$PROFILE-apps.json; }
+[ "$SHIM" != CicApps-emu.so ] && { V=$(echo "${SHIM%.so}" | tr 'A-Z' 'a-z'); OUT=$IMAGES/${IMG%.ifs}-apps-$V.ifs; SPEC=$SPECS/unit-$PROFILE-apps-$V.json; }
 cp "$B/cic.json" "$SPEC"
 python3 -I "$HERE/mkifs.py" "$SPEC" "$OUT.tmp.$$" > /dev/null
 mv -f "$OUT.tmp.$$" "$OUT"   # atomic: running QEMUs may be reading it

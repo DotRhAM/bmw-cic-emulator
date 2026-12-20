@@ -248,9 +248,8 @@ FLASH_TOOLS = {"flashit", "devf-generic", "mkqnx6fs", "chkqnx6fs", "chkfsys",
                                      # same class of tool: raw flash, no recovery.
 KILL_TOOLS = {"slay", "kill", "killall", "pkill"}
 PROC_GUARDED = re.compile(r"(?i)cichigh|procnto|hmimain|srv-starter")
-# H7 devices (/dev/eeprom = coding store, /dev/nvram, /dev/sysregs) are write-refused like block devices: the emulator's
-# negative guard test (emulator/runner/negtest.py, 2026-12-19) showed they passed with --allow-write.  fs<hex>: devf array names
-# above 9 (the emulator's /dev/fsA*).
+# H7 devices (/dev/eeprom = coding store, /dev/nvram, /dev/sysregs) are write-refused like block devices.
+# fs<hex>: devf array names above 9 (the emulator's /dev/fsA*).
 RAW_DEV = re.compile(r"^/dev/(fs[0-9a-fA-F]|hd\d|cd\d|sd\d|ram\d|umass\d|eeprom|nvram|sysregs)")
 FLASH_DEV = re.compile(r"^/dev/fs0")
 POWER = {"reboot", "shutdown", "poweroff", "halt"}
@@ -314,14 +313,75 @@ REFUSED  [R8 read-only-default]  {cmd!r} writes to {dest!r}.
   ACTION: re-run with --allow-write if the write is intended and reviewed."""
 
 R_PARSE = """\
-REFUSED  [R0 unparseable]  could not tokenise {cmd!r} ({err}).
-  The guard fails closed: it will not send a command it cannot classify.
-  ACTION: fix the quoting, or escalate to the human."""
+REFUSED  [R0 unparseable]  {cmd!r}: {err}.
+  The guard fails closed: it sends only what it can classify with certainty.
+  Shell expansion ($VAR, ${{}}, `...`, $(...)), newlines, backslashes, subshells,
+  braces, shell keywords (if/for/while/case/!), here-documents and variable
+  assignments hide what will really run, so they are never sent.
+  ACTION: write the command as plain words with absolute paths, or escalate to
+  the human."""
+
+R_UNKNOWN = """\
+REFUSED  [R9 unclassified]  {cmd!r}: the guard does not know {what!r}.
+  Default deny: only commands whose effect the guard can classify are sent
+  (read-only tools, the writers whose destinations it checks, and the few
+  reviewed programs of this project). Wrappers (env, exec, nohup, on, nice,
+  time, xargs, eval), interpreters (awk, sed, perl) and unknown binaries could
+  run anything, so they are refused.
+  ACTION: use a classified command, or escalate to the human."""
+
+R_RELATIVE = """\
+REFUSED  [R10 unresolved-destination]  {cmd!r} writes to {dest!r}, which the guard
+  cannot resolve to one absolute path (relative to an unknown directory, a glob,
+  or ~). It could land anywhere, including a protected tree.
+  ACTION: use an absolute destination (a `cd /abs/dir && ...` in the same line
+  also counts), or escalate to the human."""
+
+R_HALT = """\
+REFUSED  [R11 halt-trigger]  {cmd!r} contains {trigger!r}, a CLAUDE.md section 5 halt
+  trigger, outside the documented read forms (`cat /dev/fs0pN`,
+  `cp /dev/fs0pN /mnt/hbuser/<file>`, `dd if=/dev/fs0pN of=/mnt/hbuser/<file>`).
+  ACTION: stop and escalate to the human with the exact intent."""
+
+R_INSTALLER = """\
+REFUSED  [R12 G2-installer]  {cmd!r} runs the G2 installer.
+  install.sh / uninstall.sh open the EFS_RO flash window (CLAUDE.md gate G2).
+  G2 needs the user present and an explicit go-ahead for that session; the user
+  runs it in a shell on the unit and answers its confirmations. Only
+  `ksh <dir>/install.sh --dry-run` (or uninstall.sh --dry-run) may be sent from a
+  tool; `-y` (pre-answered confirmations) never.
+  ACTION: hand the command to the human."""
+
+
+# ---- tokeniser ------------------------------------------------------------------
+# Characters that make a shell do something the guard cannot see in the words
+# themselves: expansion, command substitution, escapes, line breaks.
+_META = [("\n", "a newline"), ("\r", "a carriage return"), ("`", "a backtick"),
+         ("$", "a $ expansion"), ("\\", "a backslash")]
+_SEPARATORS = {";", "&&", "||", "|", "&"}
+_REDIRECTS = {">", ">>", ">|", "<", "<>", "&>", ">&", "<&"}
+_KEYWORDS = {"if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done",
+             "case", "esac", "select", "function", "time", "!", "{", "}", "[[", "]]",
+             "coproc"}
+_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 
 def _split(cmd):
-    """Tokenise into simple commands -> [(argv, [(rw, path), ...])], or (None, err)."""
-    try:
+    """Tokenise into simple commands -> ([(argv, redirs, sep_after), ...], None) or (None, err).
+
+    redirs: [(kind, path)], kind 'write' or 'read'. sep_after: the operator that
+    follows the command ('' at the end). Fails closed on anything it does not
+    model (see R_PARSE)."""
+    for ch, name in _META:
+        if ch in cmd:
+            return None, "it contains " + name
+    try:                                                 # a quoted ';' or '>' is a word to the
+        raw = shlex.shlex(cmd, posix=False, punctuation_chars="();<>|&")   # shell but an
+        raw.whitespace_split = True                      # operator below: refuse it
+        raw.commenters = ""
+        for t in raw:
+            if t[:1] in "'\"" and all(c in "();<>|&" for c in t[1:-1]):
+                return None, "it quotes a shell operator (%s)" % t
         lex = shlex.shlex(cmd, posix=True, punctuation_chars="();<>|&")
         lex.whitespace_split = True
         lex.commenters = ""
@@ -332,82 +392,178 @@ def _split(cmd):
     while i < len(toks):
         t = toks[i]
         if t and all(c in "();<>|&" for c in t):
-            if ">" in t or "<" in t:                     # redirection operator
+            if t in ("(", ")") or "(" in t or ")" in t:
+                return None, "it opens a subshell or group"
+            if t in _REDIRECTS:
                 nxt = toks[i + 1] if i + 1 < len(toks) else ""
-                # `2>file` tokenises as ['2','>','file']: the digit is an fd
-                # prefix, not an argument -- drop it or it corrupts dest detection.
                 if argv and argv[-1].isdigit() and len(argv[-1]) <= 2:
-                    argv.pop()
-                fd_dup = "&" in t or nxt.isdigit()        # 2>&1 / >&2 -- no path
-                if nxt and not fd_dup:
-                    red.append(("write" if ">" in t else "read", nxt))
+                    argv.pop()                           # `2>file`: fd prefix
+                if t in (">&", "<&") and (nxt.isdigit() or nxt == "-"):
+                    i += 2                               # 2>&1, >&2, <&-: no path
+                    continue
+                if not nxt or all(c in "();<>|&" for c in nxt):
+                    return None, "a redirection has no target"
+                red.append(("read" if t in ("<", "<&") else "write", nxt))
                 i += 2
                 continue
-            cmds.append((argv, red))                     # ; | && || ( )
-            argv, red = [], []
-            i += 1
-            continue
+            if t in _SEPARATORS:
+                if not argv and not red:
+                    return None, "an operator has no command before it"
+                cmds.append((argv, red, t))
+                argv, red = [], []
+                i += 1
+                continue
+            return None, "it uses the operator %r" % t  # <<, |&, ;;, &&& ...
         argv.append(t)
         i += 1
-    cmds.append((argv, red))
-    return [(a, r) for a, r in cmds if a or r], None
+    if argv or red:
+        cmds.append((argv, red, ""))
+    elif cmds and cmds[-1][2] not in (";", "&"):
+        return None, "it ends in an operator"
+    for argv, red, _ in cmds:
+        if not argv:
+            return None, "a redirection has no command"
+        if argv[0] in _KEYWORDS or argv[0].startswith("[["):
+            return None, "it uses the shell keyword %r" % argv[0]
+        if _ASSIGN.match(argv[0]) and os.path.basename(argv[0]) == argv[0]:
+            return None, "it assigns a variable (%s)" % argv[0].split("=")[0]
+        for a in argv + [p for _, p in red]:
+            if a.startswith("~"):
+                return None, "it uses ~ expansion"
+    return cmds, None
 
 
-# verbs that modify the paths they are given
-DEST_ALL = {"rm", "rmdir", "unlink", "mkdir", "touch", "truncate", "tee",
-            "chmod", "chown", "chgrp", "mknod", "chflags"}
-DEST_LAST = {"cp", "mv", "ln", "install"}
+# ---- paths ----------------------------------------------------------------------
+_GLOB = re.compile(r"[*?\[]")
 
 
-def _dests(argv, red):
-    """Every path this simple command writes (destination-side only)."""
-    out = [p for kind, p in red if kind == "write" and p]
-    if not argv:
-        return out
-    c = os.path.basename(argv[0]).lower()
-    rest = argv[1:]
-    flags = [a for a in rest if a.startswith("-") and a != "-"]
-    pos = [a for a in rest if not (a.startswith("-") and a != "-")]
-    if c in DEST_LAST:
-        if "-t" in rest:                                  # cp -t DIR src...
-            k = rest.index("-t")
-            if k + 1 < len(rest):
-                out.append(rest[k + 1])
-        elif pos:
-            out.append(pos[-1])
-    elif c in DEST_ALL:
-        out.extend(pos)
+def _resolve(p, cwd):
+    """An absolute, normalised path, or None when it cannot be known."""
+    if not p or _GLOB.search(p):
+        return None
+    if p.startswith("/"):
+        return "/" + os.path.normpath(p).lstrip("/")     # `//dev/fs0p3` -> /dev/fs0p3
+    if cwd is None:
+        return None
+    return os.path.normpath(os.path.join(cwd, p))
+
+
+# ---- the command table (default deny) --------------------------------------------
+# Command words are taken by basename, and only from the system's own bin
+# directories (a /tmp/ls is not ls).
+_SYS_DIRS = ("/bin", "/sbin", "/usr/bin", "/usr/sbin", "/proc/boot",
+             "/mnt/EFS_RO/bin", "/mnt/EFS_RO/opt/bin", "/mnt/EFS_RO/usr/bin")
+READ_ONLY = {"ls", "cat", "echo", "print", "pidin", "sloginfo", "ps", "df", "du",
+             "uname", "id", "pwd", "true", "false", "test", "[", "sleep", "use",
+             "which", "whence", "type", "hd", "od", "md5", "cksum", "sum", "sha1sum",
+             "sha256sum", "stat", "file", "grep", "egrep", "fgrep", "head", "tail",
+             "wc", "cut", "tr", "strings", "ifconfig", "netstat",
+             "cmp", "diff", "basename", "dirname", "sync", "cd", "find", "mount",
+             "tar", "env", "export"}                    # no sort/uniq: both can write a file
+# verbs whose every positional operand is a destination (mv/ln: sources are
+# removed or become link targets, so they count too)
+DEST_ALL = {"rm", "rmdir", "unlink", "mkdir", "touch", "truncate", "tee", "mknod",
+            "mkfifo", "chflags", "mv", "ln", "shred"}
+DEST_SKIP_FIRST = {"chmod", "chown", "chgrp"}           # first operand: mode/owner
+DEST_LAST = {"cp", "install"}
+WRITERS = DEST_ALL | DEST_SKIP_FIRST | DEST_LAST | {"dd"}
+SHELLS = {"sh", "ksh", "esh", "fesh", "bash", "zsh"}
+FIND_ACTIONS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0",
+                "-fprintf", "-fls"}
+# Reviewed programs of this project that may be executed by path, with the argv
+# shape they may take. Anything else run by path is R9.
+CICPROBE = ("/mnt/hbuser/cicapps/bin/cicprobe", "/mnt/hbuser/cicapps-stage/bin/cicprobe")
+P_MIRROR = "/tmp/p_mirror"                               # shadow: the one fixed command
+APP_SH = "/mnt/hbuser/cicapps/bin/app.sh"
+APP_UPLOAD = "/mnt/hbuser/cicapps-stage/apps"           # stage.py install-app uploads here
+EXPORT_OK = {"LD_LIBRARY_PATH"}
+FLASH_RX = re.compile(r"/dev/fs0|fs0p", re.I)
+FLASH_TOOL_WORDS = ("flashit", "devf-generic", "mkqnx6fs", "chkfsys", "chkqnx6fs", "flashctl")
+FILE_READERS = {"tar", "cat", "ls", "md5", "cksum", "sum", "sha1sum", "sha256sum", "stat", "file",
+                "hd", "od", "strings", "cmp", "diff", "wc", "head", "tail"}
+RAW_HALT = [(re.compile(r"(?i)" + rx), name) for rx, name in (
+    (r"flashit", "flashit"), (r"devf-generic", "devf-generic"),
+    (r"mkqnx6fs", "mkqnx6fs"), (r"chkfsys", "chkfsys"), (r"chkqnx6fs", "chkqnx6fs"),
+    (r"flashctl", "flashctl"),
+    (r"mount\s+-u", "mount -u"), (r"rm\s+-\w*r\w*f\w*\s+/+mnt/|rm\s+-\w*f\w*r\w*\s+/+mnt/", "rm -rf /mnt/"),
+    (r"reboot", "reboot"), (r"shutdown", "shutdown"), (r"poweroff", "poweroff"))]
+
+
+def _word(argv0):
+    """(basename, trusted): trusted = a bare name or a file in a system bin dir."""
+    b = os.path.basename(argv0).lower()
+    if "/" not in argv0:
+        return b, True
+    d = "/" + os.path.normpath(os.path.dirname(argv0)).lstrip("/")
+    return b, d in _SYS_DIRS
+
+
+def _tar_dests(args, cwd):
+    """destinations of a tar invocation; raises ValueError for a mode it does not model"""
+    if not args:
+        raise ValueError("tar without a mode")
+    first = args[0]
+    bundle = first.lstrip("-") if not first.startswith("--") else ""
+    modes = set(bundle) & set("cxtru") | {m for m in "cxtru" for a in args[1:] if a == "-" + m}
+    if len(modes) != 1:
+        raise ValueError("tar mode")
+    mode = modes.pop()
+    fval = None
+    if "f" in bundle:                                    # `cf FILE` / `-xf FILE`
+        fval = args[1] if len(args) > 1 else None
+    for k, a in enumerate(args[1:], 1):
+        if a == "-f" and k + 1 < len(args):
+            fval = args[k + 1]
+    if mode == "t":
+        return []
+    if mode in "cru":
+        return [] if fval in (None, "-") else [fval]
+    cdir = None                                          # x: into -C DIR or the cwd
+    for k, a in enumerate(args):
+        if a == "-C" and k + 1 < len(args):
+            cdir = args[k + 1]
+    return [cdir or (cwd if cwd else ".")]
+
+
+def _dests(c, args, red):
+    """Every path this simple command writes (unresolved). Raises ValueError for a
+    form whose destinations cannot be determined."""
+    out = [p for kind, p in red if kind == "write"]
+    pos = [a for a in args if not (a.startswith("-") and a != "-")]
+    if c in DEST_ALL:
+        out += pos
+    elif c in DEST_SKIP_FIRST:
+        out += pos[1:]
+    elif c in DEST_LAST:
+        if any(a == "-t" or a.startswith("--target") for a in args):
+            raise ValueError("cp -t")
+        if len(pos) < 2:
+            raise ValueError("%s without a destination" % c)
+        out.append(pos[-1])
     elif c == "dd":
-        out.extend(a[3:] for a in rest if a.startswith("of="))
-        out.extend(rest[k + 1] for k, a in enumerate(rest[:-1]) if a == "of")
-    elif c == "sed":
-        if any(f == "-i" or f.startswith("-i") for f in flags) and pos:
-            out.append(pos[-1])
-    elif c == "tar":                                      # extract/unpack writes into -C dir
-        if any(f in ("-x", "-xf", "-xzf", "-zx", "-ax") or f.startswith("-x") for f in flags):
-            if "-C" in rest:
-                k = rest.index("-C")
-                if k + 1 < len(rest):
-                    out.append(rest[k + 1])
+        out += [a[3:] for a in args if a.startswith("of=")]
+        if any(a == "of" for a in args):
+            raise ValueError("dd of")
+    elif c == "tar":
+        out += _tar_dests(args, None)
     # /dev/null is a sink, not a file: `2>/dev/null` must not count as a write.
-    return [d for d in out if d and d not in ("/dev/null", "/dev/tty")]
+    return [d for d in out if d not in ("/dev/null", "/dev/tty")]
 
 
-def _reads_flash(argv, dests):
-    """True only if flash is the SOURCE operand -- the documented dump direction.
-
-    Position-based on purpose: `cp src dst` reads src and writes dst, so a stray
-    /dev/fs0 anywhere on the line (say in a redirect target) must not qualify."""
-    if not argv:
+def _flash_read_form(c, args, dests):
+    """True when every mention of flash on this command is a read (the documented dump forms)."""
+    srcs = [a for a in args if a not in dests]
+    if any(re.match(r"^/+dev/+fs", d) for d in dests):   # a relative dest is resolved later
         return False
-    c = os.path.basename(argv[0]).lower()
-    rest = [a for a in argv[1:] if a not in dests]
-    if c == "cp":
-        return bool(rest) and bool(re.match(r"^/dev/fs0", rest[0]))
-    if c == "dd":
-        return any(re.match(r"^if=/dev/fs0", a) for a in argv[1:])
     if c == "cat":
-        return any(re.match(r"^/dev/fs0", a) for a in rest)
+        return True
+    if c == "ls":
+        return True
+    if c == "cp":
+        pos = [a for a in srcs if not a.startswith("-")]
+        return all(not FLASH_RX.search(a) or a.startswith("/dev/fs0p") for a in pos)
+    if c == "dd":
+        return all(not FLASH_RX.search(a) or a.startswith(("if=/dev/fs0p", "of=")) for a in args)
     return False
 
 
@@ -421,91 +577,197 @@ def _gate_allows(gate, c, args):
     return gate == "G1" and c == "slay" and list(args) in [list(x) for x in GATE_G1_ALLOWED]
 
 
-def _check(argv, red, allow_write, gate=None):
-    """Return a refusal message for one simple command, or None if it may be sent."""
-    if not argv:
-        c = ""
-    else:
-        c = os.path.basename(argv[0]).lower()
+def _script(argv, allow_write, gate, depth):
+    """`ksh -c STR` (checked recursively) or `ksh SCRIPT ...` (only the reviewed scripts)."""
     args = argv[1:]
     joined = " ".join(argv)
+    if args[:1] == ["-c"]:
+        if len(args) != 2 or depth >= 3:
+            return R_PARSE.format(cmd=joined, err="a shell -c it cannot follow")
+        ok, why = _guard(args[1], allow_write, gate, depth + 1)
+        return None if ok else why
+    if not args:
+        return R_UNKNOWN.format(cmd=joined, what="an interactive shell")
+    if args[0].startswith("-"):
+        return R_UNKNOWN.format(cmd=joined, what="shell options " + args[0])
+    script = "/" + os.path.normpath(args[0]).lstrip("/") if args[0].startswith("/") else args[0]
+    sargs = args[1:]
+    if os.path.basename(script) in ("install.sh", "uninstall.sh"):
+        if script.startswith("/") and sargs == ["--dry-run"]:
+            return None
+        return R_INSTALLER.format(cmd=joined)
+    if script == APP_SH:
+        dry = sargs[-1:] == ["--dry-run"]
+        core = sargs[:-1] if dry else sargs
+        name_ok = len(core) > 1 and re.fullmatch(r"[a-z0-9_-]{1,15}", core[1])
+        if core == ["list"]:
+            return None
+        if (core[:1] == ["install"] and len(core) == 3 and name_ok and core[2].startswith(APP_UPLOAD + "/")
+                and _resolve(core[2], None) == APP_UPLOAD + "/" + core[1]) or \
+           (core[:1] == ["uninstall"] and len(core) == 2 and name_ok):
+            if not allow_write and not dry:
+                return R_READONLY.format(cmd=joined, dest="/mnt/hbuser/cicapps/apps/" + core[1])
+            return None
+    return R_UNKNOWN.format(cmd=joined, what="the script " + args[0])
 
-    # R1 -- the flash tools, when one is actually being EXECUTED: as the command
-    # word, or as the string handed to `ksh -c`. `ls flashit` is just a listing.
+
+def _check(argv, red, allow_write, gate, cwd, depth=0):
+    """Return a refusal message for one simple command, or None if it may be sent."""
+    joined = " ".join(argv)
+    c, trusted = _word(argv[0])
+    args = argv[1:]
+
+    # §5 backstop on the raw text: a halt-trigger word anywhere is refused, whatever
+    # the parse below thinks of it.
+    for rx, name in RAW_HALT:
+        if rx.search(joined) or any(rx.search(p) for _, p in red):
+            # the one exception: a flash tool's *file* read by a reader (the firmware import tars
+            # /mnt/EFS_RO/opt/bin/mkqnx6fs). Only for the tool names, only when the command word is a
+            # reader that never executes its operands, every hit is inside a path operand, and no
+            # redirect names it. The destination checks below still apply.
+            if (name in FLASH_TOOL_WORDS and c in FILE_READERS and rx.search(argv[0]) is None
+                    and not any(rx.search(p) for _, p in red)
+                    and all("/" in a for a in args if rx.search(a))):
+                continue
+            if name in FLASH_TOOL_WORDS and c in FLASH_TOOLS:
+                return R_FLASH_TOOL.format(cmd=joined, tool=c)
+            if name.startswith("mount"):
+                return R_MOUNT_RO.format(cmd=joined)
+            if name in POWER and c in POWER:
+                return R_POWER.format(cmd=joined)
+            return R_HALT.format(cmd=joined, trigger=name)
+
+    # R1 -- flash tools as the command word (any path).
     if c in FLASH_TOOLS:
         return R_FLASH_TOOL.format(cmd=joined, tool=c)
-    if c in ("sh", "ksh", "esh", "fesh") and "-c" in args:
-        for tok in args[args.index("-c") + 1:]:
-            for w in tok.split():
-                b = os.path.basename(w).lower()
-                if b in FLASH_TOOLS:
-                    return R_FLASH_TOOL.format(cmd=joined, tool=b)
-
-    # R2 -- read-write remount.
-    if c == "mount":
-        combo = any(re.fullmatch(r"-(uw|wu|u-w|w-u)", a) for a in args)
-        split = (("-u" in args and "-w" in args) or
-                 any(re.fullmatch(r"-[uw]+", a) and len(a) > 2 for a in args))
-        if combo or split:
-            return R_MOUNT_RO.format(cmd=joined)
-
     # R7 -- power.
-    if c in POWER:
+    if c in POWER or "shutdown" in c:
         return R_POWER.format(cmd=joined)
-
-    # R6 -- signalling the app that owns shutdown.
-    if c in KILL_TOOLS and _gate_allows(gate, c, args):
-        print(f"[!] GATE G1: sending {joined!r} (CLAUDE.md §1a). Expect a watchdog "
-              "reset; capture /usr/bin/sloginfo.", file=sys.stderr)
+    # R2 -- mount: listing only. Any option or operand changes a mount.
+    if c in ("mount", "umount"):
+        if c == "umount" or args:
+            return R_MOUNT_RO.format(cmd=joined)
         return None
+
+    # R6 -- signals.
     if c in KILL_TOOLS:
+        if not trusted:
+            return R_UNKNOWN.format(cmd=joined, what=argv[0])
+        if _gate_allows(gate, c, args):
+            print(f"[!] GATE G1: sending {joined!r} (CLAUDE.md §1a). Expect a watchdog "
+                  "reset; capture /usr/bin/sloginfo.", file=sys.stderr)
+            return None
         hit = [a for a in args if PROC_GUARDED.search(os.path.basename(a))]
         if hit:
             return R_PROC.format(cmd=joined, proc=hit[0])
-        if any(a.isdigit() for a in args):
+        targets = [a for a in args if not a.startswith("-")]
+        if c == "kill" and targets and all(a.isdigit() for a in targets):
+            # The known, accepted gap: a numeric PID cannot be resolved here.
             print("[!] note: numeric PID target -- the guard cannot resolve it. "
                   "Check `/usr/bin/pidin` first; killing CicHighEceUsaRoot reboots "
                   "the car.", file=sys.stderr)
+            return None
+        return R_HALT.format(cmd=joined, trigger=c)
 
-    # R3/R4/R5 -- classify by destination.
-    dests = _dests(argv, red)
-    for d in dests:
-        dn = os.path.normpath(d)
+    # Shells: -c strings are checked as commands, scripts only from the reviewed set.
+    if c in SHELLS:
+        return _script(argv, allow_write, gate, depth)
+
+    # Programs run by path: only the reviewed ones, in their reviewed shape.
+    if not trusted:
+        path = "/" + os.path.normpath(argv[0]).lstrip("/") if argv[0].startswith("/") else argv[0]
+        if path in CICPROBE and not red:
+            return None
+        if path == P_MIRROR and re.fullmatch(r"-s \d{1,4} -c 4,2( -t)?", " ".join(args)) and not red:
+            return None
+        if path == APP_SH:
+            return _script(["ksh"] + argv, allow_write, gate, depth)
+        return R_UNKNOWN.format(cmd=joined, what=argv[0])
+
+    if c not in READ_ONLY and c not in WRITERS:
+        return R_UNKNOWN.format(cmd=joined, what=c)
+    if c == "env" and args:
+        return R_UNKNOWN.format(cmd=joined, what="env as a wrapper")
+    if c == "export":
+        if not args or not all(_ASSIGN.match(a) and a.split("=")[0] in EXPORT_OK for a in args):
+            return R_PARSE.format(cmd=joined, err="only `export LD_LIBRARY_PATH=...` is sent")
+    if c == "find" and any(a in FIND_ACTIONS for a in args):
+        return R_UNKNOWN.format(cmd=joined, what="find with an action")
+    if c in ("date", "hostname") and args:
+        return R_UNKNOWN.format(cmd=joined, what=c + " with arguments")
+
+    try:
+        raw = _dests(c, args, red)
+    except ValueError as e:
+        return R_PARSE.format(cmd=joined, err=str(e))
+
+    # §5: /dev/fs0 only in the documented read forms.
+    if FLASH_RX.search(joined) or any(FLASH_RX.search(p) for _, p in red):
+        if not _flash_read_form(c, args, raw):
+            for d in raw:
+                if FLASH_RX.search(d):
+                    return R_FLASH_DEST.format(cmd=joined, dest=d)
+            return R_HALT.format(cmd=joined, trigger="/dev/fs0")
+        if c == "dd" and not raw:
+            return R_HALT.format(cmd=joined, trigger="dd ")
+    elif c == "dd":
+        return R_HALT.format(cmd=joined, trigger="dd ")
+
+    # R3/R4/R5/R10 -- classify by resolved destination.
+    dests = []
+    for d in raw:
+        dn = _resolve(d, cwd)
+        if dn is None:
+            return R_RELATIVE.format(cmd=joined, dest=d)
         low = dn.lower()
-        if FLASH_DEV.match(dn) or FLASH_DEV.match(d):
+        if FLASH_DEV.match(dn):
             return R_FLASH_DEST.format(cmd=joined, dest=d)
-        if dn in ("/", "/mnt", "/mnt/") or re.match(r"^/(bin|usr|etc|lib)$", dn):
+        if dn in ("/", "/mnt") or re.match(r"^/(bin|sbin|usr|etc|lib|proc|dev)$", dn) or low.startswith("/proc/"):
             return R_PROTECTED.format(cmd=joined, dest=d)
         if RAW_DEV.match(dn):
             return R_RAW_DEV.format(cmd=joined, dest=d)
         if any(low == p or low.startswith(p + "/") for p in PROTECTED):
             return R_PROTECTED.format(cmd=joined, dest=d)
+        dests.append(dn)
 
     # R8 -- anything else that writes, in default read-only mode. The one
     # exemption is the documented dump direction: a copy whose SOURCE is flash
     # and whose destination is already known-good (R3/R4/R5 all passed above).
     if dests and not allow_write:
-        if _reads_flash(argv, dests):
+        if c in ("cp", "cat", "dd") and FLASH_RX.search(joined):
             print("[*] note: documented dump (flash -> /mnt/hbuser). Read-only on the "
                   "source; verify free space first.", file=sys.stderr)
             return None
-        return R_READONLY.format(cmd=joined, dest=dests[0])
+        return R_READONLY.format(cmd=joined, dest=raw[0])
     return None
 
 
-def guard(cmd, allow_write=False, gate=None):
-    """(allowed, refusal_text). The single choke point every command goes through."""
+def _guard(cmd, allow_write, gate, depth):
     cmd = cmd.strip()
     if not cmd:
         return False, "REFUSED  [R0 empty] nothing to send."
     cmds, err = _split(cmd)
     if cmds is None:
-        return False, R_PARSE.format(cmd=cmd, err=err)
-    for argv, red in cmds:
-        why = _check(argv, red, allow_write, gate)
+        return False, redact(R_PARSE.format(cmd=cmd, err=err))
+    cwd, cd_to = None, None
+    for argv, red, sep in cmds:
+        why = _check(argv, red, allow_write, gate, cwd, depth)
         if why:
             return False, redact(why)
+        # The working directory is known only after `cd /abs && ...`, for the commands
+        # that run only if that cd succeeded (until the next ; & or ||).
+        if os.path.basename(argv[0]) == "cd":
+            tgt = argv[1] if len(argv) == 2 else None
+            cd_to = _resolve(tgt, cwd) if tgt and tgt.startswith("/") else None
+            cwd = cd_to if sep == "&&" else None
+        elif sep in (";", "&", "||"):
+            cwd = None
     return True, ""
+
+
+def guard(cmd, allow_write=False, gate=None):
+    """(allowed, refusal_text). The single choke point every command goes through."""
+    return _guard(cmd, allow_write, gate, 0)
 
 
 # =============================================================================

@@ -15,7 +15,7 @@ image_app = typer.Typer(help='Boot images for the emulator.', no_args_is_help=Tr
 qemu_app = typer.Typer(help='The patched QEMU the emulator runs on.', no_args_is_help=True)
 snap_app = typer.Typer(help='Boot snapshots: save the HMI-ready state, restore it in seconds.', no_args_is_help=True)
 shadow_app = typer.Typer(help='Shadow mode sessions (cic run --shadow records them).', no_args_is_help=True)
-usb_app = typer.Typer(help='The USB dump stick: get a dump of your car\'s firmware without ssh.', no_args_is_help=True)
+usb_app = typer.Typer(help='The USB dump stick, the FALLBACK when ssh (cic firmware import) is not possible: the car stores and runs the stick script from /mnt/HBpersistence (a flash write by the car).', no_args_is_help=True)
 fw_app = typer.Typer(help='Firmware: profiles made from a dump of your car.', no_args_is_help=True)
 app.add_typer(ctl_app, name='ctl')
 app.add_typer(usb_app, name='usb')
@@ -52,18 +52,19 @@ def run(
     profile: Annotated[str, typer.Option(help='profile of a new unit')] = paths.DEFAULT_PROFILE,
     headless: Annotated[bool, typer.Option('--headless', help='no window (drive it with `cic ctl`)')] = False,
     enable_apps: Annotated[bool, typer.Option('--enable-apps', help='the app platform, every app of car/apps and sshd (default: the stock car)')] = False,
-    aa_conf: Annotated[Optional[str], typer.Option(help='naa.conf lines for the aa app at this boot (with --enable-apps)')] = None,
+    aa_conf: Annotated[Optional[str], typer.Option(metavar='FILE', help='a file of naa.conf lines for the aa app at this boot, appended to its naa.conf (with --enable-apps); e.g. one line "screen = native"')] = None,
     shadow: Annotated[str, typer.Option(help='shadow mode: "car" (read-only live tap) or recorded source(s), comma-separated')] = '',
     fresh: Annotated[bool, typer.Option('--fresh', help='wipe the unit first (factory state)')] = False,
     snapshot: Annotated[SnapMode, typer.Option(help='boot snapshot: auto, off or refresh')] = SnapMode.auto,
-    watchdog: Annotated[Watchdog, typer.Option(help='HMI watchdog model: car or off')] = Watchdog.car,
+    watchdog: Annotated[Watchdog, typer.Option(help='HMI watchdog model: car (a dead or hung HmiMain resets the unit) or off (never resets; the car\'s own NO_HMI_WATCHDOG flag is modelled by creating /dev/shmem/NO_HMI_WATCHDOG in the guest)')] = Watchdog.car,
     ephemeral: Annotated[bool, typer.Option('--ephemeral', hidden=True)] = False,
     out: Annotated[Optional[str], typer.Option('--out', hidden=True)] = None,
     image: Annotated[Optional[str], typer.Option('--image', hidden=True)] = None,
 ):
     """Start a unit (window and keyboard, or --headless): the stock car, or with --enable-apps the app platform.
 
-    Keys in the window: arrows pad, Enter press, Q/E rotate, 1-7 MENU BACK OPTION RADIO CD NAV TEL, F12 quit.
+    Keys in the window: arrows pad, Enter press, Q/E or ,/. rotate, Space/Ctrl fire (Doom), Esc long press, Backspace/Delete BACK held
+    long, 1-7 MENU BACK OPTION RADIO CD NAV TEL, F12 quit.
     """
     from . import session
     code = session.run(unit, profile, headless, enable_apps, aa_conf, shadow, fresh, snapshot.value, watchdog.value, ephemeral, out, image)
@@ -220,11 +221,16 @@ def qemu_build():
 
 
 # ---- cic usb ----
+ACCEPT = typer.Option('--accept-fs0p5-write', help='acknowledge that the car\'s USB mechanism stores the script on its flash (fs0p5)')
+
+
 @usb_app.command('prepare')
 def usb_prepare(stick: Annotated[str, typer.Argument(help='the stick: a FAT32 volume such as /Volumes/NAME')],
-                force_dir: Annotated[bool, typer.Option('--force-dir', help='write to any directory (a test directory), not only a mounted volume')] = False):
-    """Write the dump script (encoded as the copie_scr.sh the car runs) onto a stick and verify it.  The script only reads the car."""
+                force_dir: Annotated[bool, typer.Option('--force-dir', help='write to any directory (a test directory), not only a mounted volume')] = False,
+                accept: Annotated[bool, ACCEPT] = False):
+    """Write the dump script (encoded as the copie_scr.sh the car runs) onto a stick and verify it.  Fallback only: prefer `cic firmware import` over ssh."""
     from . import usb
+    usb.require_ack(accept)
     usb.prepare(stick, force_dir)
 
 
@@ -239,9 +245,10 @@ def usb_import(stick: Annotated[str, typer.Argument(help='the stick the car wrot
 
 
 @usb_app.command('zip')
-def usb_zip(out: Annotated[str, typer.Argument(help='zip file to write')]):
-    """Write the release stick zip: the files `prepare` writes, byte for byte, to unzip onto a FAT32 stick."""
+def usb_zip(out: Annotated[str, typer.Argument(help='zip file to write')], accept: Annotated[bool, ACCEPT] = False):
+    """Write the release stick zip: the files `prepare` writes, byte for byte, to unzip onto a FAT32 stick.  Fallback only."""
     from . import usb
+    usb.require_ack(accept)
     usb.zip_to(out)
 
 
@@ -306,18 +313,26 @@ def snap_clear():
 def shadow_report(session: Annotated[str, typer.Argument(help='recorded session file (*.mirror)')],
                   json_out: Annotated[Optional[str], typer.Option('--json', help='also write the report as JSON here')] = None):
     """Decode a recorded session: car state, controller and ch2/ch4 traffic, the fake values it would replace."""
+    import os
     from .features import shadow_bridge
+    if not os.path.isfile(session):
+        raise SystemExit('no session file %s' % session)
     raise typer.Exit(shadow_bridge.report_session(session, json_out or ''))
 
 
 # ---- cic test ----
+def _test_names() -> list[str]:
+    from .tests import REGISTRY
+    return list(REGISTRY)
+
+
 @app.command()
 def test(
-    names: Annotated[Optional[list[str]], typer.Argument(help='tests to run (default: all that need no phone)')] = None,
+    names: Annotated[Optional[list[str]], typer.Argument(help='tests to run (default: all that need no phone): ' + ', '.join(_test_names()))] = None,
     jobs: Annotated[int, typer.Option(help='tests at once')] = 4,
     phone: Annotated[bool, typer.Option('--phone', help='include the tests that need the phone (aa)')] = False,
     keep: Annotated[bool, typer.Option('--keep', help='keep the units of the tests')] = False,
-    mode: Annotated[Optional[str], typer.Option(help='watchdog test mode: kill, suspend or idle')] = None,
+    mode: Annotated[Optional[str], typer.Option(help='watchdog test mode: kill (default), suspend, idle, crash or late')] = None,
 ):
     """Run the acceptance tests.
 

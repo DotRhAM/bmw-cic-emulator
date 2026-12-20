@@ -8,7 +8,10 @@ usage: python3 -I mk-cic-spec.py --coding DIR [--extra DST=SRC,DST=SRC,...] [--q
   --extra        files added to the image (SRC may contain ${NAME} = emulator/paths.py NAME); executables and shared objects get mode 0555
                  and 4 KiB alignment (the loader needs it), everything else 0444
   --qconf FILE   another display driver configuration (default emulator/guest/drivers/qsm501.conf)
-Also changes devc-sersci scif0 (/dev/ser2, the host key channel): RX trigger 1 byte instead of the car's 48."""
+Also changes devc-sersci scif0 (/dev/ser2, the host key channel): RX trigger 1 byte instead of the car's 48.
+Car files come from the profile (CIC_PROFILE, default f13-us), never from a fixed dump path: @EFS@/P = the profile's firmware.efs tree
+(the files are in its needs.txt), @HMIRW@/P = the profile's optional "hmi_rw" directory (a copy of the HMI's rw store,
+/usr/Hmi/data/rw on the car); without one the image carries no seed for it and the HMI starts with an empty store."""
 import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, '..')); import paths
@@ -24,9 +27,25 @@ def parse(argv):
 
 EXEC_DIRS = ('sbin/', 'bin/', 'usr/bin/', 'usr/sbin/', 'mnt/EFS_RO/bin/', 'mnt/EFS_RO/opt/bin/')
 
+def profile_inputs():
+    """(efs dir, hmi rw dir or None) of the profile the image is built for"""
+    prof = json.load(open(os.path.join(paths.profile_dir(paths.PROFILE), 'profile.json')))
+    rw = prof.get('hmi_rw')
+    return os.path.join(paths.ROOT, prof['firmware']['efs']), (os.path.join(paths.ROOT, rw) if rw else None)
+
 def main():
     o = parse(sys.argv[1:]); cod = os.path.abspath(o['coding'])
     s = json.load(open(os.path.join(paths.IMAGE_BASE, 'cic.json')))
+    efs, rw = profile_inputs()
+    keep = []
+    for f in s['files']:
+        if f['src'].startswith('@EFS@/'):
+            f['src'] = os.path.join(efs, f['src'][len('@EFS@/'):])
+        elif f['src'].startswith('@HMIRW@/'):
+            if not rw or not os.path.isfile(os.path.join(rw, f['src'][len('@HMIRW@/'):])): continue
+            f['src'] = os.path.join(rw, f['src'][len('@HMIRW@/'):])
+        keep.append(f)
+    s['files'] = keep
     for f in s['files']:
         if f['src'].startswith('@CODING@/'):
             src = os.path.join(cod, f['src'][len('@CODING@/'):])

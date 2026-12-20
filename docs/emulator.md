@@ -71,8 +71,10 @@ QEMU arguments, profile and flash dumps, the factory HDD, the `--enable-apps` pa
 
 On the car, `CicHighEceUsa*` expects a heartbeat from HmiMain and resets the unit when it stops. `fake-mtp -W` plays that chain (`--watchdog car`,
 the default): a hung HmiMain (`slay -h` in the guest) resets the unit 60-90 s later, a dead one at once; the reset is `CIC-IOC-RESET` on the
-console and a QMP `system_reset`, then the normal bring-up runs again. On the real unit this chain is inferred from the firmware; no
-on-car watchdog test has been logged (untested).
+console and a QMP `system_reset`, then the normal bring-up runs again. An HmiMain that dies before it has registered with the watchdog
+(a plugin crashing in `create()`) resets nothing in this model. On the real unit this chain is inferred from the firmware; no on-car
+watchdog test has been logged (untested). `--watchdog off` runs without the model; the car's own `NO_HMI_WATCHDOG` flag is modelled by
+creating `/dev/shmem/NO_HMI_WATCHDOG` in the guest (`fake-mtp -N`; the former `--no-hmi-watchdog`).
 
 ## What is real, what is faked
 

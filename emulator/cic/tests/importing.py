@@ -35,9 +35,23 @@ def fixture_stick(root: str, drop: str | None = None) -> str:
     os.symlink(os.path.join(D, 'hdd-20261217', 'EFS_RO'), os.path.join(c, 'EFS_RO'))
     for d in ('hbuser', 'hbdata', 'hbdebug'):
         os.symlink(os.path.join(D, 'hdd-20261217', d), os.path.join(c, d))
+    os.symlink(os.path.join(D, 'hdd-20261217', 'hbpersistence-hmi-rw', 'rw'), os.path.join(c, firmware.HMI_RW))
     with open(os.path.join(c, '_DONE.txt'), 'w') as f:
         f.write('CICDUMP complete\n')
     return root
+
+
+EMU_DEVS = {n: d for n, d in firmware.FLASH_DEVICES['emu'].items()}
+
+
+def emu_variant(plain: bytes, stick: str) -> bytes:
+    """dump.sh for a run inside the emulator: the shipped script has fixed paths (/fs/usb0, /dev/fs0pN); the test variant swaps in a
+    stick directory and the emulator's device names (absent partitions map to a path that does not exist)"""
+    src = plain.decode()
+    a, b = 'USB=/fs/usb0\n', '  dev="/dev/fs0p$n"\n'
+    assert src.count(a) == 1 and src.count(b) == 1, 'dump.sh changed shape: update emu_variant'
+    case = '  case $n in %s *) dev=/nonexistent/fs0p$n ;; esac\n' % ' '.join('%d) dev=%s ;;' % (n, d) for n, d in sorted(EMU_DEVS.items()))
+    return src.replace(a, 'USB=%s\n' % stick).replace(b, case).encode()
 
 
 def sha(p: str) -> str:
@@ -69,9 +83,12 @@ def run_usb(t: Test) -> int:
         t.C('encoder: encoding twice gives the source back', usb.encoder.transform(usb.encoder.transform(tmpl)) == tmpl)
         # prepare
         stick = os.path.join(tmp, 'stick'); os.makedirs(stick)
-        r = cli('usb', 'prepare', stick)
-        t.C('prepare refuses a directory on the system volume without --force-dir', r.returncode != 0 and 'force-dir' in (r.stderr + r.stdout) and not os.listdir(stick))
         r = cli('usb', 'prepare', stick, '--force-dir')
+        t.C('prepare prints the fs0p5 warning and refuses without --accept-fs0p5-write, writing nothing',
+            r.returncode != 0 and 'HBpersistence' in r.stdout and '--accept-fs0p5-write' in (r.stderr + r.stdout) and not os.listdir(stick))
+        r = cli('usb', 'prepare', stick, '--accept-fs0p5-write')
+        t.C('prepare refuses a directory on the system volume without --force-dir', r.returncode != 0 and 'force-dir' in (r.stderr + r.stdout) and not os.listdir(stick))
+        r = cli('usb', 'prepare', stick, '--force-dir', '--accept-fs0p5-write')
         t.C('prepare --force-dir writes copie_scr.sh, README.txt, SHA256SUMS and says what to do in the car',
             r.returncode == 0 and sorted(os.listdir(stick)) == ['README.txt', 'SHA256SUMS', 'copie_scr.sh'] and 'CICDUMP complete' in r.stdout, r.stdout[:80])
         plain = open(os.path.join(paths.CAR_USB, 'dump.sh'), 'rb').read()
@@ -80,27 +97,41 @@ def run_usb(t: Test) -> int:
         sums = dict(reversed(l.split('  ', 1)) for l in open(os.path.join(stick, 'SHA256SUMS')).read().splitlines())
         t.C('SHA256SUMS matches the files', all(sha(os.path.join(stick, n)) == h for n, h in sums.items()) and set(sums) == {'copie_scr.sh', 'README.txt'})
         os.makedirs(os.path.join(stick, 'CICDUMP'))
-        r = cli('usb', 'prepare', stick, '--force-dir')
+        r = cli('usb', 'prepare', stick, '--force-dir', '--accept-fs0p5-write')
         t.C('prepare refuses a stick that already holds CICDUMP (the car would skip the dump)', r.returncode != 0 and 'CICDUMP' in (r.stderr + r.stdout))
         # zip
         z1, z2 = os.path.join(tmp, 'a.zip'), os.path.join(tmp, 'b.zip')
-        cli('usb', 'zip', z1); cli('usb', 'zip', z2)
+        r = cli('usb', 'zip', z1)
+        t.C('zip refuses without --accept-fs0p5-write', r.returncode != 0 and not os.path.exists(z1))
+        cli('usb', 'zip', z1, '--accept-fs0p5-write'); cli('usb', 'zip', z2, '--accept-fs0p5-write')
         t.C('zip is deterministic', os.path.exists(z1) and sha(z1) == sha(z2), sha(z1)[:12])
         with zipfile.ZipFile(z1) as z:
             same = all(z.read(n) == open(os.path.join(stick, n), 'rb').read() for n in z.namelist())
             t.C('zip holds exactly the files prepare writes, same bytes', same and sorted(z.namelist()) == ['README.txt', 'SHA256SUMS', 'copie_scr.sh'])
         # the dump script is read-only toward the car
         src = '\n'.join(l.split('#', 1)[0] for l in plain.decode().splitlines())
+        src_nodd = src.replace('dd if="$dev" of="$out" bs=65536', 'READONLY_DD')     # the one dd: device -> file on the stick
         bad = [p for p in (r'>\s*"?/dev/(?!null)', r'of=', r'\bdd\b', r'\bmount\s+-', r'\bslay\b', r'\bkill\b', r'\brm\b', r'flashit', r'flashctl', r'/mnt/HBpersistence', r'/mnt/equalizing',
-                           r'\bshutdown\b', r'\breboot\b', r'\bmv\b', r'chmod') if re.search(p, src.replace('/dev/fs0p', 'DEV'))]
+                           r'\bshutdown\b', r'\breboot\b', r'\bmv\b', r'chmod') if re.search(p, src_nodd.replace('/dev/fs0p', 'DEV'))]
         redirs = [x for x in re.findall(r'>>?\s*(\S+)', src.replace('->', ' ')) if not x.startswith(('"$D', '"$USB', '"$LOG', '&', '/dev/null'))]
         bad += redirs
         cps = re.findall(r'^\s*cp(?: -R)? (\S+)(?: (\S+))?', src, re.M)
         t.C('dump.sh: no write to a device, no mount/rm/mv/kill/dd, no boot persistence, no HBpersistence/equalizing path', not bad, str(bad))
-        t.C('dump.sh: every cp reads a device or a /mnt directory and writes below $D (the stick)',
-            all(a.startswith(('"$dev"', '/mnt/', '"$e"')) and (not b or b.startswith('"$D')) for a, b in cps), '%d cp lines' % len(cps))
+        t.C('dump.sh: every cp/dd reads a device or a /mnt directory and writes below $D (the stick)',
+            all(a.startswith(('"$dev"', '/mnt/', '"$e"', '/usr/Hmi/data/rw/')) and (not b or b.startswith(('"$D', '"$out"'))) for a, b in cps)
+            and re.search(r'^\s*out="\$D/flash/', src, re.M) and src.count(' dd ') == 1, '%d cp lines' % len(cps))
         t.C('dump.sh: the first thing done after the lock is the flash images (the part the emulator cannot do without)',
-            src.index('cp "$dev"') < src.index('cp -R /mnt/EFS_RO') < src.index('grab /mnt/hbuser'))
+            src.index('cp "$dev"') < src.index('cp -R /mnt/EFS_RO') < src.index('grab /mnt/$d'))
+        t.C('dump.sh: round-2b safeguards: stick write test before anything, a flash image reported only when non-empty (with its size), '
+            'a read-only dd retry when cp gives no data',
+            src.index('_WRITETEST') < src.index('mkdir "$D"') and 'test -s "$out"' in src and 'OK  $info' in src and 'READONLY_DD' in src_nodd)
+        t.C('dump.sh: fixed locations only, nothing from the environment (USB=/fs/usb0, /dev/fs0pN; no eval, no ${VAR:-default})',
+            'USB=/fs/usb0' in src and 'dev="/dev/fs0p$n"' in src and 'eval' not in src and ':-' not in src)
+        skips = re.search(r'^SKIP="([^"]*)"', src, re.M | re.S).group(1).split()
+        t.C('dump.sh: its skip list equals the profile\'s (needs.txt), which leaves out cicapps*, sshd and the personal-data directories',
+            sorted(skips) == sorted(firmware.Needs(paths.profile_dir(firmware.TEMPLATE)).skip)
+            and all(x in skips for x in ('hbuser/cicapps', 'hbuser/cicapps-stage', 'hbuser/cicapps-backup', 'hbuser/openssh', 'hbuser/SQL', 'hbuser/navigation')),
+            '%d paths' % len(skips))
         # the manifest and the derivation map agree
         tdir = paths.profile_dir(firmware.TEMPLATE)
         needs, rows = firmware.Needs(tdir), firmware.read_map(tdir)
@@ -132,7 +163,7 @@ def run_usb(t: Test) -> int:
         prof = json.load(open(os.path.join(local, 'profile.json')))
         flash_same = all(sha(os.path.join(local, 'flash', n)) == sha(os.path.join(D, 'flash-20261215', n)) for n in firmware.Needs(tdir).flash)
         t.C('flash images copied byte for byte; profile.json points at the profile\'s own files (nothing under private/)',
-            flash_same and 'private' not in json.dumps([prof['firmware'], prof['flash']['dir'], prof['hdd']['seed']['src']]) and prof['image'] == name + '.ifs')
+            flash_same and not re.search(r'"private/', json.dumps(prof)) and prof['image'] == name + '.ifs' and prof.get('hmi_rw') == 'firmware/local/%s/hmi-rw' % name)
         seed_ref = sorted(os.path.relpath(os.path.join(dp, f), os.path.join(local, 'seed')) for dp, _, fs in os.walk(os.path.join(local, 'seed')) for f in fs)
         t.C('seed directories hold %d files and none of the profile\'s skip entries' % len(seed_ref),
             seed_ref and not [x for x in seed_ref if any(x == s or x.startswith(s + '/') for s in needs.skip)])
@@ -141,6 +172,10 @@ def run_usb(t: Test) -> int:
         img, ref_img = paths.image(name + '.ifs'), paths.image(prof['image'].replace(name, 'cic'))
         t.C('the unit image built from the imported profile is byte-identical to the reference profile\'s (%s)' % os.path.basename(ref_img),
             r.returncode == 0 and os.path.exists(ref_img) and sha(img) == sha(ref_img), (r.stdout + r.stderr).strip().splitlines()[-1][:80])
+        sp = os.path.join(paths.SPECS, 'unit-%s.json' % name)
+        srcs = [f.get('src', '') for f in json.load(open(sp))['files']] if os.path.exists(sp) else ['?']
+        priv = [x for x in srcs if paths.PRIVATE in os.path.abspath(os.path.join(paths.ROOT, x)) or 'private/' in x]
+        t.C('the image of the imported profile reads no file under private/ (every car file from firmware/local/%s)' % name, srcs != ['?'] and not priv, str(priv[:2]))
         r = cli('usb', 'import', full, '--name', name)
         t.C('import into an existing name is refused without --force', r.returncode != 0 and '--force' in (r.stderr + r.stdout))
     finally:
@@ -206,7 +241,7 @@ def run_ssh(t: Test) -> int:
             t.C('the guard refuses writes toward the flash devices of both naming schemes, and allows the read',
                 not c.guard('cp /mnt/hbuser/x /dev/fs0p3')[0] and not c.guard('cat /dev/zero > /dev/fs9p0')[0] and not c.guard('echo x > /dev/fsAp1')[0] and c.guard('cat /dev/fs9p0')[0])
             # the stick script itself, run in the unit (setup writes are on the EMULATED unit's HDD only, not through the guarded import):
-            # USB= a directory instead of the stick, P<n>= the emulator's device names (docs/firmware.md)
+            # a variant made here: a directory instead of the stick, the emulator's device names (the shipped script has fixed paths)
             key, user = c.ssh_key_path(firmware.argparse_ns()), c.ssh_user()
 
             def ssh(line, data=None):
@@ -214,12 +249,15 @@ def run_ssh(t: Test) -> int:
                 return p.returncode, p.stdout
 
             S = '/mnt/hbuser/tmp/stick'
-            ssh('/bin/mkdir /mnt/hbuser/tmp; /bin/mkdir %s; /bin/cat > /mnt/hbuser/tmp/dump.sh' % S, open(os.path.join(paths.CAR_USB, 'dump.sh'), 'rb').read())
-            rc, out = ssh('USB=%s P3=/dev/fs9p0 P1=/dev/fsAp0 P5=/dev/fsAp1 P6=/dev/fsAp2 /bin/ksh /mnt/hbuser/tmp/dump.sh; /bin/echo rc=$?' % S)
+            ssh('/bin/mkdir /mnt/hbuser/tmp; /bin/mkdir %s; /bin/cat > /mnt/hbuser/tmp/dump.sh' % S, emu_variant(open(os.path.join(paths.CAR_USB, 'dump.sh'), 'rb').read(), S))
+            rc, out = ssh('/bin/ksh /mnt/hbuser/tmp/dump.sh; /bin/echo rc=$?')
             rc2, done = ssh('/bin/cat %s/CICDUMP/_DONE.txt' % S)
             lines = done.decode().split()
-            t.C('dump.sh runs in the unit (ksh): flash, EFS_RO and the seed directories done, "CICDUMP complete"',
-                b'rc=0' in out and lines[-2:] == ['CICDUMP', 'complete'] and 'EFS_RO' in lines and 'hbuser' in lines, ' '.join(lines)[:100])
+            t.C('dump.sh runs in the unit (ksh): flash images reported OK with their size, EFS_RO and the seed directories done, "CICDUMP complete"',
+                b'rc=0' in out and lines[-2:] == ['CICDUMP', 'complete'] and 'EFS_RO' in lines and 'hbuser' in lines
+                and all(re.search(r'flash fs0p%d\.img OK .* %d ' % (n, os.path.getsize(os.path.join(dump, 'flash', 'fs0p%d.img' % n))), done.decode())
+                        for n in EMU_DEVS if os.path.exists(os.path.join(dump, 'flash', 'fs0p%d.img' % n))) and 'FAILED' not in done.decode(),
+                ' '.join(lines)[:100])
             same = []
             for n in (1, 3, 5, 6):
                 rc3, img = ssh('/bin/cat %s/CICDUMP/flash/fs0p%d.img' % (S, n))

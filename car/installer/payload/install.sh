@@ -8,7 +8,7 @@
 # WHAT THIS DOES TO THE UNIT, classified per CLAUDE.md section 2 (every line below is in the code, nothing else is done):
 #   READ-ONLY   ls/cmp/cat of files; pidin; netstat; statvfs (cicprobe); cp FROM /dev/eeprom/Coding/Cod_Master/HMI into /tmp
 #               (a device read, CLAUDE.md 2 "cp from a device to a file"); P1: read of three 1 MiB windows of the running
-#               HmiMain's text through /proc/PID/as opened O_RDONLY (cicprobe asfnv, the out/p_mem method), hashed and compared.
+#               HmiMain's text through /proc/PID/as opened O_RDONLY (cicprobe asfnv, the method of docs/research/CICROOT-LIVE.md), hashed and compared.
 #   EPHEMERAL   /tmp/cicinst-cod-HMI.<pid> (the coding copy in /dev/shmem, deleted right after decoding).
 #   PERSISTENT  /mnt/hbuser/cicapps (supervisor, boot.sh, app.sh, config, logs, entropy pools, an empty apps/), /mnt/hbuser/openssh (only files that
 #               are missing: binaries, sshd_config, host key, authorized_keys; existing ones are kept), /mnt/hbuser/cicapps-backup
@@ -17,7 +17,7 @@
 #               CicApps.xml, CicApps.so), written inside  sync; mount -uw /mnt/EFS_RO; mkdir; cp x3; sync; mount -ur /mnt/EFS_RO.
 #               No existing EFS_RO file is modified, replaced or deleted (the script refuses if APP exists and differs).
 #               Boot effect: HmiMain loads the shim at every boot; ~20 s after load the shim starts /bin/ksh -> boot.sh -> cicsup
-#               (supervisor) -> entropy-pool + sshd, and the apps of apps/ when the user Opens them.  This is the boot persistence the proposed gate G2b covers (PROPOSED-GATE.md).
+#               (supervisor) -> entropy-pool + sshd, and the apps of apps/ when the user Opens them.  This is the boot persistence gate G2b covers (CLAUDE.md 1a).
 #   NOT TOUCHED /dev/fs0* (any), /mnt/HBpersistence, /mnt/equalizing, starter.cfg, inetd.conf, any START_* flag, NO_HMI_WATCHDOG,
 #               HmiMain/CicHighEceUsaRoot/procnto (no slay, no kill of a system process), no reboot.
 # The user reboots afterwards (CLAUDE.md H8: never part of a script).
@@ -50,7 +50,7 @@ while read sz rel; do
 done < $STAGE/MANIFEST
 say "stage: $n files, sizes match MANIFEST"
 # 1b. P1 (identity of the running HMI, CLAUDE.md 1a): three 1 MiB windows of the RUNNING HmiMain's text segment, read through
-#     /proc/PID/as opened read-only (cicprobe asfnv; the method of out/p_mem, docs/research/CICROOT-LIVE.md), must hash like the same windows
+#     /proc/PID/as opened read-only (cicprobe asfnv; the method of docs/research/CICROOT-LIVE.md), must hash like the same windows
 #     of the analysed binary (firmware/local/f13-us/HmiMain.elf, carved from fs0p2; stage.py writes p1/HmiMain.text = "VADDR LEN FNV").
 #     /usr/Hmi/bin/HmiMain itself is not readable at runtime (car: CICDUMP _LOG, `cp -R /usr/Hmi` got only data/ and otf/).
 REF=$STAGE/p1/HmiMain.text
@@ -166,10 +166,13 @@ if [ $G2_NEEDED = 1 ]; then
         return 0
     }
     if [ $DRY = 0 ]; then cmptree $PLUGINS $BK || die "backup not readable/identical: nothing on the flash was changed"; say "backup verified (byte compare of every file): $BK"; fi
-    G2OK=1
+    G2OK=1; G2_MADE=0
+    g2_undo() { [ $G2_MADE = 1 ] || return 0; for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && $RM $TARGET/$f; done; [ -d $TARGET ] && $RM -r $TARGET; }
+    G2_UNDO=g2_undo                     # run by the trap if the script is stopped inside the window (lib.sh g2_abort)
     g2_open || die "mount -uw $EFS failed: nothing on the flash was changed"
-    act "G2: new plugin directory" $MKDIR $TARGET || G2OK=0
+    act "G2: new plugin directory" $MKDIR $TARGET && G2_MADE=1 || G2OK=0
     if [ $G2OK = 1 ]; then for f in $PLUGIN_FILES; do act "G2: new file" $CP $STAGE/plugin/$f $TARGET/$f || { G2OK=0; break; }; done; fi
+    g2_hold
     if [ $G2OK = 0 ]; then   # undo only what this run created, inside the same window
         for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && act "G2 undo" $RM $TARGET/$f; done
         [ -d $TARGET ] && act "G2 undo" $RM -r $TARGET

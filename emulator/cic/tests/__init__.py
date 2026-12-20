@@ -26,6 +26,8 @@ REGISTRY = {
     'aa-route': ('aa', 'run_route', 'test'),
     'input': ('input', 'run', 'test'),
     'shadow-offline': ('shadow', 'run_offline', 'test'),
+    'guard-offline': ('offline', 'run_guard', 'test'),
+    'audits': ('offline', 'run_audits', 'test'),
     'aa': ('aa', 'run_aa', 'phone'),
 }
 

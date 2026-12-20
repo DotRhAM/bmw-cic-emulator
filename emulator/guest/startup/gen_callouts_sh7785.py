@@ -1,17 +1,17 @@
 #!/usr/bin/env python3 -I
 """Generate emulator/guest/startup/callouts_sh7785.S from the car's own startup program.
 
-Reads (READ-ONLY) private/dumps/flash-20261215/fs0p2.img.  The startup occupies the
+Reads (READ-ONLY) fs0p2.img of the profile's flash dump (profile.json flash.dir; CIC_PROFILE).  The startup occupies the
 start of that image: file offset 0x100 == VA 0x88010100 (startup_vaddr base),
 i.e. VA = 0x88010000 + file_offset.  Every callout_rtn blob below is copied
 byte for byte (header words are regenerated: rw_size=0, patcher, rtn_size).
 
 Usage:  python3 -I emulator/guest/startup/gen_callouts_sh7785.py > emulator/guest/startup/callouts_sh7785.S
 """
-import struct, sys, os
+import json, struct, sys, os
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')); import paths
-IMG = os.path.join(paths.DUMPS, 'flash-20261215', 'fs0p2.img')
+IMG = os.path.join(paths.ROOT, json.load(open(os.path.join(paths.profile_dir(paths.PROFILE), 'profile.json')))['flash']['dir'], 'fs0p2.img')
 BASE = 0x88010000
 
 # symbol, car VA of callout_rtn header, patcher symbol or None, description

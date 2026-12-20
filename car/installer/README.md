@@ -66,14 +66,14 @@ no more flash writes, no mount. The shim is the only frozen piece; it serves eve
   `PluginApp::post(Runnable*, unsigned)` tail-calls `PluginAppHandler::post` (deadline = `Sys::now()` + delay x 1 000 000, i.e. ms)
   and `PluginAppHandler::enqueue`, which **drops every message while the handler is not started**: its ctor sets state 2, only
   `PluginAppHandler::start()` (from the virtual `PluginApp::start()`, vtable slot 2) sets 0 (proven, disassembly
-  `analysis/libs/libAppFramework.A.so.dis` 0xb0fc, 0xedc0, 0xee4c, 0xeb8a, 0xf050, 0xa71c). A post from `create()` therefore never
+  `archive/analysis/libs/libAppFramework.A.so.dis` 0xb0fc, 0xedc0, 0xee4c, 0xeb8a, 0xf050, 0xa71c). A post from `create()` therefore never
   ran (proven, emulator: `AppShimDbg.so` showed create() ran and the closure did not). The shim copies its own object's vtable
   (26 slots of `_ZTVN3bmw9PluginAppE` + the 2 header words), points the `start` slot at a wrapper that calls the framework's
   `start()` first and then posts once; only this instance uses the copy. The framework calls `start()` at boot without any user
   action (proven, emulator: marker from the wrapper, boot hook ran at uptime 51-66 s). `MethodClosure0::run` (0xdbc4) calls
   `{pfn, delta}` with `this = obj + delta`, bit 0 of pfn = virtual, and deletes itself: a plain function with `this` in r4 is a
   valid target (proven). The closure runs on the dispatcher thread, so the HMI is up and dispatching (inferred "HMI-ready" proxy;
-  the car's `HMIReady` comes ~8.6 s after HmiMain starts, `docs/BOOT-CHAIN.md` section 2b).
+  the car's `HMIReady` comes ~8.6 s after HmiMain starts, `docs/research/BOOT-CHAIN.md` section 2b).
 - **Nothing on the HMI thread can wait for the HDD.** The spawn target is `/bin/ksh` (boot IFS, RAM); `spawn()` returns once
   procnto has created the process; the launcher's wait loop runs in the child. Open only bumps a counter (the prototype spawned
   `appd` from a path in the HMI thread; on the car that path would be the HDD).
@@ -81,7 +81,7 @@ no more flash writes, no mount. The shim is the only frozen piece; it serves eve
 - **Entropy: a stock of one-use pools, not a per-boot "carry-forward".** `entropy-pool` serves 255 B per TCP connection, so
   drawing a next-boot pool from the current one is slow and could only ever shrink; the unit has no entropy source of its own.
   A pool file written by the Mac is handed to the helper exactly once (the helper unlinks it at start; car-proven behaviour,
-  `docs/SSH-ON-CIC.md` 2.1). 200 x 64 KiB = 200 boots; `stage.py refill`. Alternative for later: `jitter-egd` (unproven on the unit).
+  `docs/research/SSH-ON-CIC.md` 2.1). 200 x 64 KiB = 200 boots; `stage.py refill`. Alternative for later: `jitter-egd` (unproven on the unit).
 - **Retry, never a tight loop.** A missing sshd binary or a failing `sshd -t` is retried with the backoff (2, 4, ... 300 s),
   so putting the binary back over FTP brings sshd up without a reboot (proven, fault `nosshd`). A service that was never started
   keeps counting failures (the "healthy for 60 s" reset needs a start).
@@ -92,14 +92,14 @@ no more flash writes, no mount. The shim is the only frozen piece; it serves eve
   their tail on a power cut (accepted; inferred to apply to the car's HDD as well, untested).
 - **sshd under the supervisor** in the foreground (`-D -e`), with the car-verified config unchanged (ListenAddress 169.254.199.99,
   port 22, publickey only, no UsePAM). The supervisor waits until that address exists (on the car en0 is configured ~24 s after
-  HMIReady, `docs/BOOT-CHAIN.md` §5; the emulator reproduces "late" with `NETDELAY`).
+  HMIReady, `docs/research/BOOT-CHAIN.md` §5; the emulator reproduces "late" with `NETDELAY`).
 - **The installer never replaces** an existing `/mnt/hbuser/openssh` file, `cicsup.conf`, host key or `authorized_keys`; never
   modifies an existing EFS_RO file; is idempotent (second run: no flash write).
 - **P1 check on the unit = the running image, read-only.** `/usr/Hmi/bin/HmiMain` is NOT readable at runtime (proven twice:
   car `private/dumps/CICDUMP-20261215-1321/_LOG.txt`, `cp -R /usr/Hmi` copied only `data/` and `otf/`; emulator, `/usr/Hmi/bin` vanishes
   once HmiMain runs). So `cicprobe asfnv PID VADDR LEN` hashes three 1 MiB windows (start, middle, end) of the running HmiMain's
   text segment (PT_LOAD 0x08040000, 0x1139924 B) through `/proc/PID/as` opened O_RDONLY, the `out/p_mem` method already used on
-  the car for CicHighEceUsaRoot (`docs/CICROOT-LIVE.md`); `stage.py` computes the same hashes from `analysis/hmimain/HmiMain.elf`.
+  the car for CicHighEceUsaRoot (`docs/research/CICROOT-LIVE.md`); `stage.py` computes the same hashes from `firmware/local/f13-us/HmiMain.elf`.
   Proven equal in the emulator (car HmiMain binary). On the car: untested; the user's logged P1 stays the gate prerequisite.
 - **REMOTE_HMI** read the plugin-loop.md way: car `cp` of `/dev/eeprom/Coding/Cod_Master/HMI` to `/tmp`, decoded by `cicprobe`
   from the copy. The file name `HMI` is the emulator's (fake-eeprom serves the coding dir); on the car the names in
@@ -109,7 +109,7 @@ no more flash writes, no mount. The shim is the only frozen piece; it serves eve
 
 The installer runs against the **default emulator unit** (`cic run`, unit `car`, profile `f13-us`), not a separate
 installer image: same IFS (`var/images/cic.ifs`), same flash model, same HDD, same ports. Full description, labels and
-evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless marked):
+evidence: `docs/research/emulator/unit-notes/unit.md`. In short (proven in the emulator unless marked):
 
 | piece | how |
 |---|---|
@@ -159,7 +159,7 @@ Boot timing with the plugin installed (R3 / R4 / R5; HmiMain launch and menu = h
 
 Plugin start (framework `start()`) ~= boot hook - 20 s ~= 43 s uptime (inferred from the 20 s delay; the debug build showed
 start() runs at boot with no user action). sshd waits for 169.254.199.99, which the emulator configures NETDELAY = 45 s after
-the HMI launch (car: en0 ~24 s after HMIReady, `docs/BOOT-CHAIN.md` section 5).
+the HMI launch (car: en0 ~24 s after HMIReady, `docs/research/BOOT-CHAIN.md` section 5).
 
 ### 6.2 Fault injection (historical: `faults.py`, retired 2026-12-19)
 
@@ -174,7 +174,7 @@ SIGKILL, reset counting). It was not ported to the default unit; the files are p
 | `nosshd` | F-nosshd2, F-nosshd3 | **9/9 each** | sshd binary moved away: HMI up, supervisor logs `missing`, retries at 2, 4, 8, 16, 32, 64 s; telnet works; binary put back over the shell, no reboot: next retry starts sshd; ssh works. (F-nosshd1: the earlier `cicsup` gave up after one failed `sshd -t` for the whole boot; changed, 6.3) |
 | `suploop` | F-suploop3, F-suploop4 | **8/8 each** | `svc=` daemon exiting at once: restarted at 2, 4, 8, 16, 32, 64, 128 s; sshd unaffected. Supervisor binary replaced by a script that SEGVs itself: HMI menu drawn, exactly one launch logged this boot, nothing respawns it. (F-suploop1/2 7/8: lost `boot.log` lines (6.3) and a wrong expected count in the test; both fixed) |
 | `killswitch` | F-killswitch1, F-killswitch2 | **8/8 each** | `touch DISABLE` over ssh: supervisor stops sshd + entropy helper and exits (ssh session ends, telnet stays); reboot: launcher logs `DISABLE present`, starts nothing; `rm DISABLE` over telnet, reboot -> sshd |
-| `crashshim` (NULL write in `create()`) | F-crashshim2, F-crashshim3 | **8/8 each** | HmiMain SIGSEGV 0.7-1.9 s after its launch line, **no watchdog reset in 350 s, no boot loop** (it dies before its first MTP telegram, so the model's watchdog is not armed: the result of `emu/m4-notes/watchdog-model.md`, reproduced), black screen with the unit up; serial-console G2 undo removes the dir; reboot -> menu |
+| `crashshim` (NULL write in `create()`) | F-crashshim2, F-crashshim3 | **8/8 each** | HmiMain SIGSEGV 0.7-1.9 s after its launch line, **no watchdog reset in 350 s, no boot loop** (it dies before its first MTP telegram, so the model's watchdog is not armed: the result of `docs/research/emulator/m4-notes/watchdog-model.md`, reproduced), black screen with the unit up; serial-console G2 undo removes the dir; reboot -> menu |
 | `crashhook` (NULL write in the boot hook, i.e. after MTP registration) | F-crashhook1, F-crashhook2 | **8/8 each** | **boot loop**: HMI menu drawn, HmiMain SIGSEGV 21-23 s after launch (the 20 s hook delay), watchdog model resets at once, every 63-65 s (3 resets in 200 s, both runs); G2 undo typed on the serial console during the next loop's bring-up ran when the boot script returned (52 s after the reset, before the crash): plugin dir removed; one more reset (HmiMain had already mapped the .so), then the loop stops and the menu stays |
 
 Loop timing, emulator (crashhook, host s): reset -> serial shell **6.7-6.9 s**; reset -> HmiMain launched **~35 s** (host-typed

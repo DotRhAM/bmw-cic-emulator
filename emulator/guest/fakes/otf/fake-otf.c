@@ -3,7 +3,7 @@
  * write()s trace events and read()s commands.  This fake accepts open and any devctl, logs every write
  * (hex + printable text) to the log file, and never answers reads (the agent thread just blocks).
  * usage: fake-otf [-l logfile] [-p /dev/BMWOTFagent]
- * Writes only the log file.  EPHEMERAL (RAM).  Spec/evidence: emu/m4-notes/hmimain-boot.md. */
+ * Writes only the log file.  EPHEMERAL (RAM).  Spec/evidence: docs/research/emulator/m4-notes/hmimain-boot.md. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,7 +52,7 @@ static int io_read_(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
 
 /* A client thread unblocking out of the held read (signal, timeout, process death) gets EINTR, as a normal resource manager answers
  * the unblock pulse.  Without this a terminated HmiMain could never finish dying (its OTF reader thread stayed REPLY-blocked here)
- * and its other connections (the MTP channel) were never closed (emu/m4-notes/watchdog-model.md). */
+ * and its other connections (the MTP channel) were never closed (docs/research/emulator/m4-notes/watchdog-model.md). */
 static int io_unblock_(resmgr_context_t *ctp, io_pulse_t *msg, RESMGR_OCB_T *ocb)
 {
     (void)msg; (void)ocb;

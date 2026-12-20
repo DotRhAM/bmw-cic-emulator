@@ -52,7 +52,7 @@ plus fixed-address calls into HmiMain for the route. Here HmiMain runs ~170 line
 
 ## 2. Shim (what lives in HmiMain)
 
-From the proven app shim (`emu/app-notes/native-app-architecture.md`, H2 16/16). Kept: 3-character directory (`Plugins/NAA`; longer
+From the proven app shim (`docs/research/emulator/app-notes/native-app-architecture.md`, H2 16/16). Kept: 3-character directory (`Plugins/NAA`; longer
 names were never scanned, X1), focus = field 4 of the page-210 focus event, leave on a release edge only, MENU = clean exit.
 Changes for AA:
 - **BACK goes to the phone** (naad claims it with `app_want` bit 0): a short BACK becomes press+release to the phone (`KEYCODE_BACK`);
@@ -218,7 +218,7 @@ Emulator: `cic run --app naa --naa-conf FILE` types FILE's active lines into `/d
 which writes naa.conf = the image default + those lines (they win). `--naa-mode MODE` = one more line `screen = MODE`. Neither given:
 the unit keeps its own naa.conf (persistent `/mnt/hbuser`) or gets the default (RAM stand-in). Helper: `emulator/cic/features/naa.py`.
 
-Logs: emulator — when a `--naa` run ends, cic copies `/mnt/hbuser/cicapps/apps/naa/logs/*` to `emu/run/naa-logs-<tag>/` (over the serial
+Logs: emulator — when a `--naa` run ends, cic copies `/mnt/hbuser/cicapps/apps/naa/logs/*` to `var/legacy-runs/emu/run/naa-logs-<tag>/` (over the serial
 console); while it runs, `cic ctl logs naa`. Car (READ-ONLY, user present):
 `ssh <car> cat /mnt/hbuser/cicapps/apps/naa/logs/cicaa.log` (and `naad.log`), or FTP GET of the same paths; switch logging off afterwards (the
 files only grow).
@@ -229,7 +229,7 @@ Test: `cic test naa-conf` (no phone; section 9.3); the page: `--test naaui` (sec
 
 The AA page (hmiState 10, the one with "Open") shows the settings as the HMI's own buttons, one per setting, text
 `Label: Value`; pressing one with the iDrive selects the next value (cycles). HmiMain draws them; the shim only fills text models
-and two component properties. Screenshots (emulator, no phone): `emu/run/cic-UI2-naaui-*.png`.
+and two component properties. Screenshots (emulator, no phone): `var/legacy-runs/emu/run/cic-UI2-naaui-*.png`.
 
 | Setting (naa.conf key) | Values on the page | Takes effect (no phone session running: always at once) |
 |---|---|---|
@@ -314,12 +314,12 @@ after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /pro
 ## 9. Prototype results (emulator)
 
 Files: `car/apps/naa/{shim.cpp,NaaShim.manifest,NaaShim.xml,naashm.h,naad.c,naasup.c,build.sh,mkimg.sh,emulator/cic/tests/naa.py}`,
-`emulator/guest/boot/cic.sh` (the CIC_NAA=1 part: RAM staging; `/dev/fs0p0` guard and qidle kept), image `emu/ifs/out/cic-naa.ifs`
+`emulator/guest/boot/cic.sh` (the CIC_NAA=1 part: RAM staging; `/dev/fs0p0` guard and qidle kept), image `archive/emu/ifs/out/cic-naa.ifs`
 (SYNTHETIC coding us-best + `REMOTE_HMI=-`). Use (now): `cic run --app naa [--naa-conf FILE]`; entry: CD/Multimedia (Enter), Left, rotate to "Apps",
 Enter, Enter on "Open Android Auto". Test: `cic test naa --phone`. (The repo-plugin baseline `aa-cpu` and the `--app aa` route were
 retired in phase 5b.)
 
-### 9.1 Acceptance (`cic test naa`, 13 checks; phone through `adb forward` + hprelay; logs `emu/run/naa-NA*.out`,
+### 9.1 Acceptance (`cic test naa`, 13 checks; phone through `adb forward` + hprelay; logs `var/legacy-runs/emu/run/naa-NA*.out`,
 `naa-NA*-{console,keys,cpu,pidin,shim,cicaa}.txt`, screenshots `cic-NA*-naa-*.png` stay local: they show the phone)
 
 | Run | Mode | Result | Notes |
@@ -367,7 +367,7 @@ the page; naad logs `SET ...: naa.conf written (now)` and the full `CONF screen=
 the image default in exactly those two lines (84/84 lines, comments intact); `logs.on` and `logs/naad.log` appear, no `naa.conf.tmp`
 left; re-entering the page shows naad's published values; `kill -9` of naad -> the 4 buttons greyed (disabled) with the "Not
 running" hint; Open -> the new naad reads screen=centred logging=on from the file and the page is live again; HmiMain alive, no
-watchdog reset. Screenshots `emu/run/cic-UI3-naaui-{0-before-open,1-declared,2-changed,3-reentered,4-notrunning,5-restarted}.png`.
+watchdog reset. Screenshots `var/legacy-runs/emu/run/cic-UI3-naaui-{0-before-open,1-declared,2-changed,3-reentered,4-notrunning,5-restarted}.png`.
 Runs UI1 (rename ENOSYS on `/dev/shmem` -> in-place fallback added) and UI2 (test cursor) are the fixes on the way.
 With this build: `--test naaconf` 12/12 (NCUI), `--test naaroute` 11/11 (NRUI), `--test naa` 16/16 with the phone (NAUI2). The naa
 check "first key after the kill" now compares the page outside the rows under "Open" (status + settings + hint are the shim's own
@@ -384,7 +384,7 @@ properties — untested.
 | Part | Source | Licence | How used |
 |---|---|---|---|
 | libcicaa (transport, TLS, AA protocol) | `third_party/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built unmodified, loaded with `dlopen` by naad |
-| `aa_pipe_qnx.c` (emulator transport) | ours (`emu/aa`) | ours | linked into the emulator libcicaa variant only |
+| `aa_pipe_qnx.c` (emulator transport) | ours (`archive/emu/aa`) | ours | linked into the emulator libcicaa variant only |
 | `aa_ring.h`, `aap_paths.h` | upstream headers | PolyForm NC | included by naad/naasup (ring layout, paths, geometry, input constants) |
 | keymap, geometries, 720/800 limits | upstream facts, re-verified against dumps where possible | — | values |
 | shim, naad, naasup, naatest | new (`car/apps/naa`) | ours | — |

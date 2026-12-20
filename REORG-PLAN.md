@@ -17,7 +17,7 @@ Status: **proposal, nothing moved yet.** Starts after the running work finishes.
 bmw/                          git repository
 ├── README.md                 what this is, quick start, links into docs/
 ├── CLAUDE.md                 safety rules (path edits proposed to the user, never made silently)
-├── docs/                     USER + DEVELOPER documentation only (short, current)
+├── docs/                     USER + DEVELOPER documentation (short, current); docs/research/ holds the research notes
 │   ├── getting-started.md     install deps, build, first run
 │   ├── emulator.md            running, controls, control socket, units, profiles
 │   ├── car-setup.md           base installer (shim + supervisor + ssh), the safety gates
@@ -44,7 +44,7 @@ bmw/                          git repository
 │   └── local/                 user-supplied firmware and extracted files (gitignored)
 ├── sdk/                      SH-4 QNX SDK container definition and build helpers
 ├── third_party/              external sources we build from (mbedTLS, AA repo...), gitignored or pinned
-├── archive/                  kept, not shipped: research notes, probes, prototypes, old docs, FINDINGS.md
+├── archive/                  kept, not shipped: probes, prototypes, build-process notes, old runners
 ├── private/                  gitignored: dumps, captures, anything from this specific car
 └── var/                      gitignored: built images, unit state, test runs, logs, screenshots
 ```
@@ -65,7 +65,9 @@ bmw/                          git repository
 | `dumps/`, `captures/`, `clips/` | `private/` |
 | `config/cic.env` | `car/tools` config (default credentials; still never printed) |
 | `tools/` (clones), `_dl/` | `third_party/` (gitignored), SDK pieces → `sdk/` |
-| `emu/*-notes`, `docs/`, `emu/review-*.md`, FINDINGS.md | `archive/notes/` (facts later distilled into the new `docs/`) |
+| `docs/`, `emu/*-notes`, `emu/review-*.md` (research findings) | `docs/research/` (user decision 2026-12-19; facts later distilled into the new `docs/`) |
+| build-process / milestone notes | `archive/notes/` |
+| FINDINGS.md | stays in `private/` (archived there later) |
 | `analysis/`, `probes/`, `bench/`, `out/`, `cic-usb/`, `emu/m2`, `emu/m3b`, `emu/m3c`, `emu/doom`, `emu/app`, `emu/plugin`, `emu/aa` (repo plugin path), `emu/startup`, root json/txt leftovers | `archive/` |
 
 ## Code changes that come with it
@@ -95,7 +97,7 @@ bmw/                          git repository
 3. `emulator/` + `firmware/`: move code, add a central paths module, one boot script. Tests.
 4. `cic-play` package refactor + tests on public interfaces. Fold side runners. Tests.
 5. `car/`: installer + one shim/supervisor + naa as the first app. Installer rehearsal + naa tests.
-6. New `docs/` + README, written from the archived notes. Old notes stay in `archive/`.
+6. Research docs move to `docs/research/`; build-process notes and prototypes to `archive/`. New `docs/` + README written from them.
 7. Firmware import: list what the emulator needs to boot (and what can live outside `private/`). Out-of-box profile.
 
 ## Open questions for later

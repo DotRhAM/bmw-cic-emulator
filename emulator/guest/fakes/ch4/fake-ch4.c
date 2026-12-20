@@ -15,9 +15,9 @@
  *   -a        start the clock now instead of at the first read()/select()
  *   -v        verbose on stderr
  *
- * Inject mode (-I file, added for the Doom run, emu/doom-notes/doom-emu.md): no replay; a
+ * Inject mode (-I file, added for the Doom run, archive/notes/doom-notes/doom-emu.md): no replay; a
  * thread polls FILE for appended lines and turns each into CH4 messages in the wire format
- * of docs/CH4-WIRE-FORMAT.md (src E5:01, one message per read()).  Commands, one per line:
+ * of docs/research/CH4-WIRE-FORMAT.md (src E5:01, one message per read()).  Commands, one per line:
  *   rot N            knob rotation by N detents (+cw/-ccw), one 0xC10 message per detent
  *   press | release  knob push 0xC20 pay[5]=1E       click [ms]  press, wait ms (default 80), release
  *   pad up|right|down|left   pad press (0xC20 1D)    padr DIR   pad release   pad0  all released
@@ -25,14 +25,14 @@
  *   key NAME [ms]    keydown, wait ms (default 80), keyup;  hold NAME ms = same with a long wait
  *   wait MS          sleep      # comment
  *   raw HEX          one ch4 read() delivered unchanged (mirror/shadow mode, car/tools/mirror/notes/mirror.md); rawstat: count on stderr
- * Serial key mode (-S DEV, emu/doom-notes/doom-emu.md "Interactive play"): reads 2-byte frames from a raw serial
+ * Serial key mode (-S DEV, archive/notes/doom-notes/doom-emu.md "Interactive play"): reads 2-byte frames from a raw serial
  * device (the guest's /dev/ser2 = SCIF0, wired to a host unix socket) and emits the same CH4 messages as the inject
  * commands.  Frame: b0 = 0x80 | down<<6 | ev (ev 0..0x3F), b1 = (~b0) & 0x7F.  ev: 1..4 pad up/right/down/left,
  * 5 knob push, 6 knob rotation (down=1: +1 detent, down=0: -1), 7..13 hard key MENU BACK OPTION RADIO CD NAV TEL,
  * 14 pad0 (all released), 0x3E print "CH4SER rx= bad=" on stderr, 0x3F ping (ignored).  Works together with -I.
  * -M FILE (with -S): every key event is ALSO appended as a fake-mtp inject command to FILE (rot +-1, press, release,
  * pad DIR, key N on the down edge), so one host key reaches both the raw IOC path (ch4) and HmiMain over MOST, as on the car.
- * Behaviour is documented, with evidence labels, in emu/m2-notes/ch4-fake.md.
+ * Behaviour is documented, with evidence labels, in docs/research/emulator/m2-notes/ch4-fake.md.
  * This program never writes anything but its own stderr.
  */
 struct ch4_attr;

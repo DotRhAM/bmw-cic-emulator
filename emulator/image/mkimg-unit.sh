@@ -1,5 +1,5 @@
 #!/bin/sh
-# emulator/image/mkimg-unit.sh [PROFILE] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image (emu/unit-notes/unit.md).
+# emulator/image/mkimg-unit.sh [PROFILE] -> the profile's image (f13-us: var/images/cic.ifs), the emulator's DEFAULT image (docs/research/emulator/unit-notes/unit.md).
 #   = the cic image (mk-cic-spec.py) with the profile's coding, PLUS what makes it a car you can reach:
 #     - the car's network + login stack (io-net, npm-tcpip-v4, ifconfig, route, if_up, dhcp.client, nfm-autoip.so, inetd, telnetd,
 #       ftpd, login, devc-pty and the car's inetd.conf/ftpd.conf/ftpusers/hosts), the SDK's devn-smc9000.so (QEMU patch 0033 NIC),
@@ -59,8 +59,8 @@ for f in s['files']:
     if f.get('mode') == '0o555' and not p.endswith('.sh'): f['align'] = 4096    # car IFS carves must be page aligned (exec EINVAL otherwise)
 s['links'] = [l for l in s['links'] if l['path'] not in ('bin/sh', 'EFS_RO', 'tmp')] + [
     {'path': 'bin/sh', 'target': '/bin/ksh'},
-    {'path': 'EFS_RO', 'target': '/mnt/EFS_RO'},        # the car's starter runs /EFS_RO/netinit.sh (analysis/boot/starter.cfg); inferred link
-    {'path': 'tmp', 'target': '/dev/shmem'}]           # car IFS: tmp -> /dev/shmem (analysis/boot/ifs-directory-listing.txt)
+    {'path': 'EFS_RO', 'target': '/mnt/EFS_RO'},        # the car's starter runs /EFS_RO/netinit.sh (archive/analysis/boot/starter.cfg); inferred link
+    {'path': 'tmp', 'target': '/dev/shmem'}]           # car IFS: tmp -> /dev/shmem (archive/analysis/boot/ifs-directory-listing.txt)
 json.dump(s, open(sys.argv[1], 'w'), indent=1)
 PY
 mkdir -p "$IMAGES"; OUT=$IMAGES/$IMG

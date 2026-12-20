@@ -1,5 +1,5 @@
 {
- "_comment": "PROFILE f13-us = the user's car (BMW F13, CIC 'L6', US variant).  Everything car-specific lives here or under the dumps it names: firmware sources, coding input, flash images (fs0p5 holds the car's FSC certificates and coding: PRIVATE), HDD seed.  A unit = this profile + its own STATE dir (var/units/<name>/).  emu/unit-notes/unit.md.  Paths are relative to the repo root, except coding.args, which is relative to this profile directory.",
+ "_comment": "PROFILE f13-us = the user's car (BMW F13, CIC 'L6', US variant).  Everything car-specific lives here or under the dumps it names: firmware sources, coding input, flash images (fs0p5 holds the car's FSC certificates and coding: PRIVATE), HDD seed.  A unit = this profile + its own STATE dir (var/units/<name>/).  docs/research/emulator/unit-notes/unit.md.  Paths are relative to the repo root, except coding.args, which is relative to this profile directory.",
  "name": "f13-us",
  "image": "cic.ifs",
  "firmware": {
@@ -9,7 +9,7 @@
   "installer_carfs": "firmware/local/f13-us/installer-carfs"
  },
  "coding": {
-  "_comment": "SYNTHETIC best-evidence US coding (emu/m4-notes/coding-experiments.md) + REMOTE_HMI aktiv (the user codes it on the car before the installer; HmiMain loads non-PIM plugins only then)",
+  "_comment": "SYNTHETIC best-evidence US coding (docs/research/emulator/m4-notes/coding-experiments.md) + REMOTE_HMI aktiv (the user codes it on the car before the installer; HmiMain loads non-PIM plugins only then)",
   "args": "coding.args",
   "set": [
    "REMOTE_HMI=-"

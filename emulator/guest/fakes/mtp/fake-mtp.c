@@ -1,6 +1,6 @@
 /* fake-mtp.c -- QNX 6.3.2 stand-in for the MTP server half of CicHighEceUsaSecond
- * (names mtp00-in / mtp00-out), for the CIC QEMU emulator.  Spec: emu/m4-notes/mtp-protocol.md
- * section 6; behaviour and evidence labels: emu/m4-notes/fake-mtp.md.
+ * (names mtp00-in / mtp00-out), for the CIC QEMU emulator.  Spec: docs/research/emulator/m4-notes/mtp-protocol.md
+ * section 6; behaviour and evidence labels: docs/research/emulator/m4-notes/fake-mtp.md.
  *
  *   mtp00-in  : HmiMain -> fake.  One MsgSend = one telegram; reply status 0 + LE int32 = length.
  *   mtp00-out : fake -> HmiMain long-poll.  Client MsgSends 4 bytes (max size); the reply IS the
@@ -15,12 +15,12 @@
  *   -v        also log _IO_* messages and pulses
  *   -S file   settings state file, written after every 'set' rule hit (see the rules comment)
  *   -R file   answer rules for FBlocks that have no server in the emulator (format: see load_rules(); used for the Android Auto
- *             video route, emu/aa-notes/aa-route.md, and the CIC settings devices, emu/m4/etc/cic-most.txt).  Up to 4 files, loaded
+ *             video route, docs/research/emulator/aa-notes/aa-route.md, and the CIC settings devices, emulator/guest/fakes/mtp/rules/cic-most.txt).  Up to 4 files, loaded
  *             in order; only the first must exist.  Without -R nothing changes.
  *   -W ms     HMI watchdog model (off by default; the car's value is 30000): the MTP server's heartbeat watchdog
  *             (CicHighEceUsaSecond MTPMgr) + CicHighEceUsaRoot's CMtpStateFSM / CPMtpWrapper::handleWDError reset path.
  *             A decided reset is printed on stderr (console) as 'CIC-IOC-RESET reason=2 (MtpHmi)'; the host (cic) performs it.
- *             See the '-W' section below and emu/m4-notes/watchdog-model.md.
+ *             See the '-W' section below and docs/research/emulator/m4-notes/watchdog-model.md.
  *   -X ms     -W: CMtpStateFSM WDTimer (car 0xea60 = 60000)
  *   -N path   -W: the NO_HMI_WATCHDOG flag file (car: /mnt/HBpersistence/NO_HMI_WATCHDOG, absent on this car)
  * SIGUSR1 prints counters; SIGTERM/SIGINT print counters and exit.
@@ -228,7 +228,7 @@ static void stats(const char *why)
           g_c.io_connect, g_c.io_other, g_c.pulses, now_ms());
 }
 
-/* ---- -W: HMI watchdog model (emu/m4-notes/watchdog-model.md).  Only active with -W; without it nothing below runs. ----
+/* ---- -W: HMI watchdog model (docs/research/emulator/m4-notes/watchdog-model.md).  Only active with -W; without it nothing below runs. ----
  * Second side (CicHighEceUsaSecond CGMTPManager, timer handler 0x825c5f4, ctor 0x825dec0, config vtable 0x994fd48 slot 6 = 0x7530):
  *   one CHBTimer, period 30000 (ms inferred), re-armed every tick.  Armed only after the client's first message
  *   ('MTPMgr::processEvent(): Received first message.', 0x8260d78: mgr+0x264 = 1).  Tick with no request outstanding:
@@ -433,10 +433,10 @@ static void post_registration(void)
  *   set  FB INST FKTIN FKTOUT PAYLOAD.. Set (op 0) / SetGet (op 2) of FKTIN -> Status (op C) FKTOUT PAYLOAD, where token Pn is byte n of
  *                                       the request payload; the value sent becomes the payload of every 'stat FB INST FKTOUT' rule,
  *                                       so later notifications/Gets report it (a device that keeps a setting, e.g. the CID monitor:
- *                                       MonitorControl 0x410 -> OffsetBrightnessFront 0x4F0, emu/m4-notes/hmi-fidelity.md)
+ *                                       MonitorControl 0x410 -> OffsetBrightnessFront 0x4F0, docs/research/emulator/m4-notes/hmi-fidelity.md)
  *   sset FB INST FKTIN FKTOUT PAYLOAD.. as 'set', but the value lives only for this session: no CIC-STATE line, and the stat rules of
  *                                       FKTOUT are left out of the -S file (a property whose server keeps it in RAM in the emulator,
- *                                       e.g. D1.02 UserMonitorControl 0x432, emu/m4-notes/display-off.md)
+ *                                       e.g. D1.02 UserMonitorControl 0x432, docs/research/emulator/m4-notes/display-off.md)
  * A later 'stat' line for the same FB INST FKT replaces the earlier one (so a state file can be loaded after the defaults).
  * -S file: after every 'set' hit, all 'stat' rules are written to file (rules format) and the changed one is printed on stderr as
  * 'CIC-STATE stat FB INST FKT PAYLOAD..' -- cic keeps those lines on the host and feeds them back as a later -R file at the next boot.
@@ -774,7 +774,7 @@ static void *thr_out(void *arg)
 /* ---- input injection (M5): tail a command file, queue controller telegrams downstream ----
  * File (-i path) is polled every INJ_POLL_MS (10 ms) for appended lines; each line is one command:
  *   rot N | press | release | click | pad up|right|down|left | pad0 | key K | hex AA BB.. | wait MS | at MS CMD
- *   (# comments).  'at MS' waits until MS after fake-mtp start; 'wait MS' sleeps.  Telegram layouts (docs/CH4-WIRE-FORMAT.md,
+ *   (# comments).  'at MS' waits until MS after fake-mtp start; 'wait MS' sleeps.  Telegram layouts (docs/research/CH4-WIRE-FORMAT.md,
  *   private/captures/cic7331-*.log, E5:01 -> HMI, OpType 0xC): C10 knob position 01 1D cnt posHi posLo 1E 00 (absolute, 0x8000 = zero),
  *   C20 knob press 01 1D cnt s 00 1E 01, pad 01 1D cnt s MASK 1D 01, key 01 1D cnt s 00 00 K. */
 static void send_most(unsigned fb, unsigned inst, unsigned fkt, const unsigned char *pl, unsigned pn)
@@ -823,7 +823,7 @@ static void inj_cmd(char *l)
     if (!strcmp(w, "mst") || !strcmp(w, "mss") || !strcmp(w, "mdump")) { mirror_cmd(w); return; }   /* mirror state */
     (void)v; logf_("MTP err inject: unknown command '%s'\n", w);
 }
-/* Inject poll (reply scheduling / latency, emu/m1-notes/responsiveness.md section 5): the file stays open and is read every
+/* Inject poll (reply scheduling / latency, docs/research/emulator/m1-notes/responsiveness.md section 5): the file stays open and is read every
  * INJ_POLL_MS.  It used to be reopened every 50 ms, which put up to 50 ms (25 ms mean) between a key event and its telegram; the car
  * delivers a controller telegram to HmiMain within 1-2 ms (private/captures/cic7331-*.log).  A partial last line is re-read at the next poll. */
 #define INJ_POLL_MS 10

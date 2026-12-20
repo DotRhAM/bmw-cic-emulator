@@ -1,0 +1,86 @@
+# Native apps
+
+The platform lets programs run on the CIC next to the HMI without any further flash write. It is installed once ([car-setup.md](car-setup.md)).
+Everything here is proven in the emulator and untested on a car.
+
+## Pieces
+
+```
+HmiMain
+ └─ Plugins/APP/CicApps.so          the shim: ONE entry "Apps" in CD/Multimedia (installed once, never changes)
+     shared memory /cicapps          the contract between shim, supervisor and apps (car/platform/cicapps.h, appset.h)
+/mnt/hbuser/cicapps                 on the HDD
+  boot.sh  bin/cicsup  bin/app.sh   launcher, supervisor, package tool
+  etc/cicsup.conf                   supervisor settings (ssh=on|off, svc= daemons, console=)
+  apps/<name>/app.conf + files      one directory per app
+```
+
+The **shim** only registers pages and relays: it shows the title and status text an app publishes, lists its settings, and hands "Open", focus
+and keys back through shared memory. With one app installed, Apps opens that app's page directly; with several, a list.
+
+The **supervisor** `cicsup` declares each `apps/<name>/app.conf` (rescanned every 2 s, so install and update need no restart), starts an app
+when the HMI opens it, watches its heartbeat, runs its restore hooks after a death, and supervises sshd. Stock limits: four app slots.
+
+## app.conf
+
+```
+title=Android Auto          shown on the HMI (up to 23 characters)
+exec=naad                   program, relative to the app directory
+args=...                    optional
+priority=10                 at most 10 (HmiMain runs at 11)
+hang_ms=3000                heartbeat timeout; 0 = not watched
+on_death=naaroute restore   restore hook, repeatable, run after a death other than exit(0)
+keep=naa.conf               file kept across an update (repeatable)
+```
+
+## Installing and removing apps
+
+Needs the platform installed and sshd up. Writes only under `/mnt/hbuser`, no flash, no mount, no reboot; every remote command passes the guard.
+
+```sh
+sh car/apps/naa/build.sh                       # build it (SDK container)
+python3 car/installer/stage.py install-app naa
+python3 car/installer/stage.py uninstall-app naa
+```
+
+`CIC_TARGET=emu:NAME` points these at an emulated unit. An app's files and their sources per target (emulator image, emulated unit, car) are listed in
+`car/apps/<name>/files.txt`. An update first stops the app through its kill switch so the restore hooks run, and keeps its `keep=` files.
+
+## Writing an app
+
+`car/apps/example/` is the whole contract in about 100 lines of C: find the slot from `CICAPP_SLOT` and `CICAPPS_SHM`, beat the heartbeat at
+least once a second, publish a status text, declare settings and take the user's choices, own the screen and keys while `focus == 1`, exit 0 on
+SIGTERM. Anything the app changes outside its own directory is put back by an `on_death=` hook. `cic test apps` installs the example next to
+native AA on the emulator and exercises list, page, Open, a setting, kill and uninstall.
+
+## Native Android Auto
+
+`car/apps/naa/`: `naad` (the AA daemon, over the car's USB), the route module `naaroute` (sets the CIC's video capture for the phone picture and
+restores it), and `naa.conf`. In the emulator the phone is reached over `adb forward tcp:5277 tcp:5277` and the video goes to a host overlay
+(`cic run --app naa`; tests that need the phone: `cic test --phone`). On a car there is no video backend built yet (`naad-car`): sessions, input,
+settings and the route are implemented, the picture is not.
+
+Open it from the HMI: CD/Multimedia, Apps, Open Android Auto. MENU leaves it.
+
+Settings page and file: the same keys, in `/mnt/hbuser/cicapps/apps/naa/naa.conf`, one `key = value` per line, last line wins, invalid values are
+logged and defaulted. Changes apply at the next phone session. The defaults are:
+
+| key | values | meaning |
+|---|---|---|
+| `screen` | normal, centred, left, right, stretched, full, native | where and how large the phone picture is shown |
+| `full_margins` | `margin_w margin_h [dpi]` | with `screen = full`: the phone's UI area (default `80 210 116`) |
+| `logging` | on, off | write `logs/cicaa.log` and `logs/naad.log` in the app directory |
+| `autoconnect` | on, off | also start sessions in the background after the first Open since boot |
+| `audio` | bt, usb | usb is not available yet (falls back to bt) |
+| `driver` | left, right | driver seat side told to the phone |
+| `gps` | phone, car | car is not available yet |
+| `keymap` | `cic_key:android_key ...` | iDrive key to Android key code mapping |
+| `video_lead_ms` | 0..1000 | for the car's DSP video backend, not built yet |
+| `route` | full, di, off | `full`: naaroute sets the capture and restores it; `off` shows no picture |
+| `deinterlace` | weave, bob, odd | |
+| `bcs` | keep, neutral | brightness/contrast/saturation while AA is shown |
+| `route_viewport` | auto, `x,y,w,h` | capture crop |
+
+`cic run --app naa --naa-conf FILE` applies the lines of a file at boot. Design and evidence: `car/apps/naa/notes/native-aa-design.md` and
+`route-module.md`. The AA protocol library is a third-party component under its own licence; the head-unit certificate it ships is used only by
+copying its path into emulator images and is never printed or committed.

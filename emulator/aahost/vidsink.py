@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""emulator/aahost/vidsink.py LISTEN_PORT OVERLAY_FILE LOG [--record OUT_H264] -- host end of the AA video tap (emu/aa/cicaalive-tap.c).
+"""emulator/aahost/vidsink.py LISTEN_PORT OVERLAY_FILE LOG [--record OUT_H264] -- host end of the AA video tap (archive/emu/aa/cicaalive-tap.c).
 
 QEMU's video cic-hostpipe chardev connects here (and reconnects); everything received is the phone's Android Auto projection as
 an H.264 Annex-B stream (SPS/PPS + frames).  It is decoded on the host (one low-latency ffmpeg) into OVERLAY_FILE, which QEMU
-maps as the SM501 host video overlay (emu/patches/0025/0026, -global sysbus-sm501.host-overlay=OVERLAY_FILE): the guest tap
+maps as the SM501 host video overlay (emulator/qemu/patches/0025/0026, -global sysbus-sm501.host-overlay=OVERLAY_FILE): the guest tap
 places and enables it, so the picture appears INSIDE the CIC window.
 
-Car fidelity (emu/aa-notes/aa-video-fidelity.md): this process stands in for the DM642 DSP only up to its decoder output.
+Car fidelity (docs/research/emulator/aa-notes/aa-video-fidelity.md): this process stands in for the DM642 DSP only up to its decoder output.
   - frames go to the overlay as decoded YCbCr 4:2:0 (no host scaling, no colour conversion: QEMU 0026 does the car's DM642 video
     port -> Carmine capture/scaler -> L1 colour matrix);
   - decoder limits of the DSP image the AA stack runs: CIC_DSP=patched (default: the AA installer's RAM-only 3-word patch,
@@ -16,7 +16,7 @@ Car fidelity (emu/aa-notes/aa-video-fidelity.md): this process stands in for the
     arrival + vlead (CIC_VLEAD_MS, default 50 = AAP_VLEAD_MS of the AA stack); when several are due at one boundary only the
     newest is shown (the others are "skip frame at output").
 
-Robustness (emu/aa-notes/aa-inwindow.md): the socket reader never waits for the decoder (QEMU's chardev write is synchronous,
+Robustness (docs/research/emulator/aa-notes/aa-inwindow.md): the socket reader never waits for the decoder (QEMU's chardev write is synchronous,
 so a stalled reader would freeze the whole emulator).  If the decoder falls behind (> 2 MiB queued) or dies, queued data is
 dropped, the decoder is restarted, and the connection is closed once so that QEMU reconnects: the tap then resends SPS/PPS and
 asks the phone for a fresh IDR.  Logs connection events, frame counts, stream parameters and first-frame times (no payload)."""
@@ -228,7 +228,7 @@ def decoder():
     while True:
         while not stream['size']: time.sleep(0.05)
         w, h = stream['size']; want_restart.clear()
-        # low latency (measured, emu/aa-notes/aa-inwindow.md): no probing, one thread (frame threads hold frames back), no
+        # low latency (measured, docs/research/emulator/aa-notes/aa-inwindow.md): no probing, one thread (frame threads hold frames back), no
         # reordering; the tap ends every picture with an access unit delimiter so the parser emits it at once.  NOT -fflags
         # nobuffer: with ffmpeg 8.1 on a pipe it produces no output at all (measured).  No scaling and no colour conversion:
         # the pictures leave as the decoder made them (QEMU 0026 models the car from there)

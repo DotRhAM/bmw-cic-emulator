@@ -6,10 +6,10 @@
  *   cicprobe free PATH          free bytes of the filesystem holding PATH
  *   cicprobe ro PATH            1 if that filesystem is mounted read-only, 0 if writable
  *   cicprobe byte FILE OFFSET   the byte at OFFSET (decimal)
- *   cicprobe remote_hmi FILE    REMOTE_HMI from a copy of Cod_Master/HMI: (byte 19 & 0x38) >> 3 (emu/plugin-notes/plugin-loop.md)
+ *   cicprobe remote_hmi FILE    REMOTE_HMI from a copy of Cod_Master/HMI: (byte 19 & 0x38) >> 3 (docs/research/emulator/plugin-notes/plugin-loop.md)
  *   cicprobe fnv FILE LEN       FNV-1a 64 (hex) of the first LEN bytes of FILE, or "short" if FILE has fewer bytes
  *   cicprobe asfnv PID VADDR LEN  FNV-1a 64 of LEN bytes at VADDR of process PID, read through /proc/PID/as opened O_RDONLY
- *                               (as out/p_mem did for CicHighEceUsaRoot, docs/CICROOT-LIVE.md): P1, running image vs carve
+ *                               (as out/p_mem did for CicHighEceUsaRoot, docs/research/CICROOT-LIVE.md): P1, running image vs carve
  *   cicprobe ms                 milliseconds since boot (CLOCK_MONOTONIC)
  *   cicprobe stamp              seconds since the epoch (the unit's clock, for names only)
  *   cicprobe apps               the platform's shared memory (/dev/shmem/cicapps, read with read() from an O_RDONLY open):

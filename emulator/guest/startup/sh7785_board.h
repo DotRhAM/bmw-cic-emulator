@@ -1,7 +1,7 @@
 /*
  * sh7785_board.h -- structures shared with libstartup.a (QNX 6.3.2 SH) and the
  * SH7785 board support in sh7785_board.c / callouts_sh7785.S.
- * Layouts are the ones proven in emu/m1-notes/sh-callouts.md.
+ * Layouts are the ones proven in docs/research/emulator/m1-notes/sh-callouts.md.
  */
 #ifndef SH7785_BOARD_H
 #define SH7785_BOARD_H
@@ -46,7 +46,7 @@ extern const unsigned            sh7785_debug_devices_size;   /* bytes */
  * runs at Pclk/4 (TMU0 TPSC=0).  Override before init_qtime_sh7785(). */
 extern unsigned sh7785_pclk_hz;
 
-/* Call order mirrors the car's main() (emu/m1-notes/sh7785-callouts.md section 5):
+/* Call order mirrors the car's main() (docs/research/emulator/m1-notes/sh7785-callouts.md section 5):
  *   sh7785_early_init();      before option parsing: reboot callout
  *   ... getopt loop (-N adds the hostname typed string) ...
  *   sh7785_add_ipl_typed_string();   typed string 0x202 "DBG_IF=...\nDIP=100\n"

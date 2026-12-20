@@ -50,8 +50,8 @@ while read sz rel; do
 done < $STAGE/MANIFEST
 say "stage: $n files, sizes match MANIFEST"
 # 1b. P1 (identity of the running HMI, CLAUDE.md 1a): three 1 MiB windows of the RUNNING HmiMain's text segment, read through
-#     /proc/PID/as opened read-only (cicprobe asfnv; the method of out/p_mem, docs/CICROOT-LIVE.md), must hash like the same windows
-#     of the analysed binary (analysis/hmimain/HmiMain.elf, carved from fs0p2; stage.py writes p1/HmiMain.text = "VADDR LEN FNV").
+#     /proc/PID/as opened read-only (cicprobe asfnv; the method of out/p_mem, docs/research/CICROOT-LIVE.md), must hash like the same windows
+#     of the analysed binary (firmware/local/f13-us/HmiMain.elf, carved from fs0p2; stage.py writes p1/HmiMain.text = "VADDR LEN FNV").
 #     /usr/Hmi/bin/HmiMain itself is not readable at runtime (car: CICDUMP _LOG, `cp -R /usr/Hmi` got only data/ and otf/).
 REF=$STAGE/p1/HmiMain.text
 [ -f $REF ] || die "no $REF (stage.py --p1-ref)"
@@ -102,7 +102,7 @@ if [ $NO_SSHD = 0 ]; then
     set -- $STAGE/entropy/pool.*; [ -f "$1" ] || [ -n "$($LS $APPS/entropy 2>/dev/null)" ] || die "no entropy pool files staged (stage.py --pools N)"
 fi
 # 1f. the user's go-ahead
-confirm "G2 prerequisites P1, P2, P3 are logged PROVEN-HW in docs/LEDGER.md, the user is present and gave the go-ahead for THIS install" "G2"
+confirm "G2 prerequisites P1, P2, P3 are logged PROVEN-HW in docs/research/LEDGER.md, the user is present and gave the go-ahead for THIS install" "G2"
 [ $G2_NEEDED = 0 ] || confirm "Stable power: engine running or a charger on the battery, for the whole flash step" "POWER"
 say "preflight OK ($(( $(ms) - T0 )) ms)"
 

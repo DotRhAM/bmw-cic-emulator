@@ -1,5 +1,5 @@
 /* mtp-client.c -- test client that behaves like HmiMain's MTP transport (CGMTPQNXChannelClient),
- * per emu/m4-notes/mtp-protocol.md.  It is NOT HmiMain: everything validated with it is validated
+ * per docs/research/emulator/m4-notes/mtp-protocol.md.  It is NOT HmiMain: everything validated with it is validated
  * against our reading of the protocol only.
  *
  * usage: mtp-client [-t seconds] [-n port] [-s hexfile]

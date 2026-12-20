@@ -22,14 +22,14 @@ car/tools/*.env
 *_ed25519.pub
 ssh_host_*
 known_hosts
-emu/aa/stage/
+archive/emu/aa/stage/
 
 # Firmware and files extracted from the car (proprietary; rebuilt locally from a dump)
 /_dl/
 firmware/local/
-analysis/**/*.elf
-analysis/**/*.bin
-analysis/**/*.img
+archive/analysis/**/*.elf
+archive/analysis/**/*.bin
+archive/analysis/**/*.img
 *.ifs
 *.img
 *.bin
@@ -41,13 +41,6 @@ analysis/**/*.img
 
 # Generated: QEMU source + build, images, units, snapshots, test runs (all under var/)
 /var/
-emu/run/*.png
-emu/run/*.ppm
-emu/run/*.log
-emu/run/*.txt
-emu/run/*.out
-emu/run/*.json
-emu/run/naa-logs-*/
 car/installer/state/
 **/build/
 /out/
@@ -60,20 +53,15 @@ __pycache__/
 .DS_Store
 
 # Test-run residue and car-code disassembly (archived/regenerated, not source)
-emu/run/*.res
-emu/run/*.h264
-emu/run/*.ffmpeg
-emu/run/*.ffplay
-emu/run/*.mirror
-analysis/**/*.dis
-analysis/**/*.ann
+archive/analysis/**/*.dis
+archive/analysis/**/*.ann
 
 # Binaries (car drivers carved for analysis; our own build outputs)
 *.so
-emu/doom/doomgeneric_cic
+archive/emu/doom/doomgeneric_cic
 # Raw coding blocks (generated from coding args, or derived from this car's coding)
-emu/m4v/coding-*/
-emu/m4v/coding/out/
+archive/emu/m4v/coding-*/
+archive/emu/m4v/coding/out/
 firmware/tools/cafd/out-*/
 *.dylib
 *.egg-info/

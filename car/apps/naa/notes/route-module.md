@@ -2,10 +2,10 @@
 
 Static analysis of the car's dumps + emulator runs. **The car was not touched.** Labels: **proven** (a dump file / disassembly named
 here, or an emulator run named here), **inferred**, **untested**. Addresses are virtual addresses of the car binaries:
-`dev-videoctrl` = `analysis/inputown/dev-videoctrl.elf` (carve of `usr/bin/dev-videoctrl` from fs0p2, 49,152 B, sha256
+`dev-videoctrl` = `archive/analysis/inputown/dev-videoctrl.elf` (carve of `usr/bin/dev-videoctrl` from fs0p2, 49,152 B, sha256
 `9a881b93…7431`, QNX_info `PL_qnx_dev-videoctrl_09494A`, built 2009/12/03; vaddr = file offset + 0x8040000 for the text);
-Root = `analysis/cicroot/CicHighEceUsaRoot.elf`; HmiMain = `analysis/hmimain/HmiMain.elf`. Scratch disassembly (annotated):
-`$TMPDIR/opencode/route/vc.ann`; Root via `analysis/cicroot/d.py`.
+Root = `archive/analysis/cicroot/CicHighEceUsaRoot.elf`; HmiMain = `firmware/local/f13-us/HmiMain.elf`. Scratch disassembly (annotated):
+`$TMPDIR/opencode/route/vc.ann`; Root via `archive/analysis/cicroot/d.py`.
 
 ## 0. Verdict
 

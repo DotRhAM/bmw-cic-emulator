@@ -1,6 +1,6 @@
 /* emulator/guest/tools/mirror-rx/mirror-rx.c -- EMULATOR ONLY (QNX 6.3.2 SH4 guest): the guest end of the shadow-mode mirror (car/tools/mirror/notes/mirror.md).
  *
- * Reads newline-terminated lines from a QEMU cic-hostpipe device (emu/patches/0024; host end = emulator/cic/features/mirror_bridge.py) and appends them
+ * Reads newline-terminated lines from a QEMU cic-hostpipe device (emulator/qemu/patches/0024; host end = emulator/cic/features/mirror_bridge.py) and appends them
  * to the inject files of the emulator's fakes:
  *   M <fake-mtp inject command>   -> MTPFILE  (fake-mtp -i; e.g. 'mst 05 00 220 C 0000010100000100', 'rot 1', 'hex ...')
  *   C <hex>                       -> CH4FILE  as 'raw <hex>' (fake-ch4 -I; one car ch4 read() per line)

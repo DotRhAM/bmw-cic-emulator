@@ -1,12 +1,12 @@
 /*
  * main.c -- QNX 6.3.2 startup for the patched QEMU "r2d" board with the
- * SH7785 personality (-cpu sh7785, emu/patches/0007): INTC2, TMU INTEVT 0x580,
+ * SH7785 personality (-cpu sh7785, emulator/qemu/patches/0007): INTC2, TMU INTEVT 0x580,
  * SCIF1 @0xFFEB0000, Pclk 49.5 MHz.
  *
  * Board support (callouts byte-copied from the car's startup-sh7785, C init
  * re-implemented): sh7785_board.c / callouts_sh7785.S, see
- * emu/m1-notes/sh7785-callouts.md.  Call order mirrors the car's main().
- * Library struct/prototype facts: emu/m1-notes/sh-callouts.md, kernel-boot.md.
+ * docs/research/emulator/m1-notes/sh7785-callouts.md.  Call order mirrors the car's main().
+ * Library struct/prototype facts: docs/research/emulator/m1-notes/sh-callouts.md, kernel-boot.md.
  */
 #include <stdint.h>
 #include <stddef.h>
@@ -42,7 +42,7 @@ unsigned long rtc_time(void)
 
 static void init_raminfo(void)
 {
-    /* Two banks, emu/patches/0003 + 0018: 128 MiB at 0x08000000 (areas 2+3)
+    /* Two banks, emulator/qemu/patches/0003 + 0018: 128 MiB at 0x08000000 (areas 2+3)
      * and 128 MiB at 0x14000000 (areas 5+6).  The car has 44 MiB at
      * 0x08000000 plus 128+256 MiB at 0x40000000/0x50000000 (32-bit PMB mode,
      * not emulated). */

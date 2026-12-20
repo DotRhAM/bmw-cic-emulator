@@ -2,7 +2,7 @@
 
 > 2026-12-19 (reorganisation 3a): the build is now `emulator/qemu/build.sh` (pinned upstream tarball + `emulator/qemu/patches/`, source and build in `var/qemu/`, same configure options as the second recipe below). The tests of this file moved to `emulator/qemu/tests/`. Paths below are as they were when written.
 
-Binary: `emu/qemu-build/qemu-system-sh4` (macOS arm64, QEMU v11.1.4 + patches 0001-0007 from `emu/patches/` (correction 2026-12-17: the former 0003 was replaced; see `emu/patches/README.md`)).
+Binary: `emu/qemu-build/qemu-system-sh4` (macOS arm64, QEMU v11.1.4 + patches 0001-0007 from `emulator/qemu/patches/` (correction 2026-12-17: the former 0003 was replaced; see `emulator/qemu/patches/README.md`)).
 
 ## Deps (proven)
 Homebrew QEMU deps already present (glib, pixman, etc.). Newly installed: `ninja` 1.13.2, `meson` 1.12.1_1. Python venv created by configure (`qemu-build/pyvenv`).
@@ -30,7 +30,7 @@ sh7750: unimplemented write32 @0x1f000070 = 0x0
 - Patch 2 and 3: compiled; behaviour NOT run-tested (untested).
 
 ## Correction / update (2026-12-17, SH7785 personality)
-- The "Patch 2 and 3: behaviour NOT run-tested" line above is superseded: the series is now 0001-0007 (SH7785 INTC2/TMU/SCIF personality); old 0003 is gone. Tests: `emu/qemu-build/tests/sh7785/` (`build.sh`, `run.sh`, `run-sh7750.sh`), results in `emu/m1-notes/qemu-sh7785.md`.
+- The "Patch 2 and 3: behaviour NOT run-tested" line above is superseded: the series is now 0001-0007 (SH7785 INTC2/TMU/SCIF personality); old 0003 is gone. Tests: `emu/qemu-build/tests/sh7785/` (`build.sh`, `run.sh`, `run-sh7750.sh`), results in `docs/research/emulator/m1-notes/qemu-sh7785.md`.
 - Proven: the full series applies to a fresh v11.1.4 shallow clone and builds there with 0 warnings (1546 ninja steps, ~40 s).
 - `-cpu sh7785` no longer has the SH7750 IPR INTC / SCI / SCIF@0xFFE80000; startup code that used them under `-cpu sh7785` (`emulator/guest/startup`) must be retargeted to INTC2 / SCIF0@0xFFEA0000, SCIF1@0xFFEB0000.
 

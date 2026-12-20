@@ -1,5 +1,5 @@
 """Tests that stay scripts of their own: the installer rehearsal (car/installer/rehearse.py) and the negative guard test
-(emulator/runner/negtest.py).  Both start and drive the emulator through `cic run` and the control socket."""
+(emulator/cic/tests/negtest.py).  Both start and drive the emulator through `cic run` and the control socket."""
 import os
 import re
 import subprocess
@@ -33,4 +33,4 @@ def run_installer(t: Test) -> int:
 
 def run_guard(t: Test) -> int:
     """every CLAUDE.md H1-H8 action through the guarded tool and raw in a throwaway unit's shell; the tripwires must call it"""
-    return _run(t, [sys.executable, os.path.join(paths.RUNNER, 'negtest.py'), '--out', t.out], {}, r'negtest \S+: (\d+)/(\d+)')
+    return _run(t, [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'negtest.py'), '--out', t.out], {}, r'negtest \S+: (\d+)/(\d+)')

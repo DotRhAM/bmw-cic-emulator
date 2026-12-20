@@ -244,7 +244,7 @@ def main():
     ap.add_argument('--sshd-bundle', default='', help='dir with sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool etc/sshd_config '
                     '(binaries + config only; omit when the unit already has /mnt/hbuser/openssh)')
     ap.add_argument('--pools', type=int, default=200); ap.add_argument('--pool-size', type=int, default=65536)
-    ap.add_argument('--p1-ref', default=os.path.join(ROOT, 'analysis/hmimain/HmiMain.elf'))
+    ap.add_argument('--p1-ref', default=os.path.join(ROOT, 'firmware/local/f13-us/HmiMain.elf'))
     ap.add_argument('--shim', default='CicApps.so', choices=['CicApps.so', 'CicAppsCrash.so', 'CicAppsCrashHook.so'],
                     help='car/platform/build file shipped as plugin/CicApps.so (fault injection builds: emulator only)')
     a = ap.parse_args()

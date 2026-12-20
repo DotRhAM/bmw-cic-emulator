@@ -1,7 +1,7 @@
 /* p_mirror.c -- CAR-SIDE, READ-ONLY tap for the shadow-mode mirror (car/tools/mirror/notes/mirror.md, review: car/tools/mirror/notes/live-runbook.md s.R).
  *
  * Reads the CIC's dev-ipc channels /dev/ipc/ioc/ch4 (iDrive raw) and /dev/ipc/ioc/ch2 (CicHighEceUsaRoot's channel) as ONE MORE
- * READER (dev-ipc copies every frame to every open client, docs/INPUT-OWNERSHIP.md s.2), and optionally the MOST trace port
+ * READER (dev-ipc copies every frame to every open client, docs/research/INPUT-OWNERSHIP.md s.2), and optionally the MOST trace port
  * 127.0.0.1:7331 (receive only), and prints every read() as one timestamped text record on stdout:
  *
  *   PMIR R <ch> <sec>.<usec> <n> <hex>        one read() of /dev/ipc/ioc/ch<ch>, n bytes, hex without spaces
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
         for (i = 0; i < nch; i++) {
             unsigned char b[CHUNK]; ssize_t n;
             if (fds[i] < 0 || !FD_ISSET(fds[i], &rf)) continue;
-            n = read(fds[i], b, sizeof b);                 /* one read() = one dev-ipc message (docs/CH4-WIRE-FORMAT.md) */
+            n = read(fds[i], b, sizeof b);                 /* one read() = one dev-ipc message (docs/research/CH4-WIRE-FORMAT.md) */
             if (n > 0) { reads[i]++; bytes[i] += (unsigned long)n; put_read(chs[i], b, (int)n); }
             else if (n < 0 && errno != EAGAIN && errno != EINTR) {
                 if (++errs[i] >= 20) { printf("PMIR I ch=%d read errno=%d, closing it\n", chs[i], errno); close(fds[i]); fds[i] = -1; }

@@ -119,7 +119,7 @@ def kill_group(proc, grace=1.5):
 def main(argv):
     ap = argparse.ArgumentParser(
         description="FTP upload -- SUPERSEDED, fallback only: prefer scp -i <key> "
-                    "(see docs/CIC-CONNECT-RUNBOOK.md, SSH transport).",
+                    "(see docs/research/CIC-CONNECT-RUNBOOK.md, SSH transport).",
         epilog="Kept for the case where sshd is not running on the unit.")
     ap.add_argument("local")
     ap.add_argument("remote")

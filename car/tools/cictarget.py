@@ -1,4 +1,4 @@
-"""Which CIC the car tools talk to: the car, or an emulated unit (emu/unit-notes/unit.md, "Target switch").
+"""Which CIC the car tools talk to: the car, or an emulated unit (docs/research/emulator/unit-notes/unit.md, "Target switch").
 
   CIC_TARGET unset or 'car'   the car: car/tools/cic.env (+ car/tools/cic.local.env), 169.254.199.99, ports 21/22/23/7331
   CIC_TARGET=emu              the emulated unit 'car' (cic run), through its 127.0.0.1 forwards

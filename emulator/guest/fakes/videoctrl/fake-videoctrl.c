@@ -1,6 +1,6 @@
 /* fake-videoctrl.c -- EMULATOR stand-in for the car's /usr/bin/dev-videoctrl (car/apps/naa/notes/route-module.md section 2).
  *
- * The car's dev-videoctrl (carve analysis/inputown/dev-videoctrl.elf, sha256 9a881b93..., PLABEL PL_qnx_dev-videoctrl_09494A)
+ * The car's dev-videoctrl (carve archive/analysis/inputown/dev-videoctrl.elf, sha256 9a881b93..., PLABEL PL_qnx_dev-videoctrl_09494A)
  * is the resource manager /dev/videoctrl through which CicHighEceUsaRoot's CVideoControlInterface drives the video processors:
  * VP0 = ADV7180 (camera/AUX analogue inputs, I2C), VP1 = Carmine video capture (VCAP; input 0 = VP0, input 1 = DSP642).
  * This fake serves THE SAME devctl interface with the same semantics (all proven from the car's binary, addresses there):

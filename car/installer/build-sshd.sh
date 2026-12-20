@@ -6,7 +6,7 @@
 # Inputs: third_party/qnx632-openssh (patches/qnx632.patch, src/entropy-pool.c), the QNX 6.3.2 SDK (third_party/downloads/qnx632-sdk),
 # the OpenSSH 10.6p1 tarball (downloaded once into var/build/sshd/downloads, SHA-256 checked), car/installer/sshd_config.
 # Build recipe = third_party/qnx632-openssh/build.sh with the prefix /mnt/hbuser/openssh and --with-privsep-user=nobody
-# (docs/SSH-ON-CIC.md section 7, variant B).  Needs docker and the image bmw-cic-sh4-sdk:qnx632; it never touches a car.
+# (docs/research/SSH-ON-CIC.md section 7, variant B).  Needs docker and the image bmw-cic-sh4-sdk:qnx632; it never touches a car.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../emulator/paths.sh"

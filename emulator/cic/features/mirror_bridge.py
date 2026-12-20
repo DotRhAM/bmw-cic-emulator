@@ -57,7 +57,7 @@ def telegram(fb, inst, fkt, op, pl):
     return bytes([n >> 8, n & 255, 2, 0, 1, 0, fb, inst, fkt >> 8, fkt & 255, op & 15, 0]) + bytes(pl)
 
 # ------------------------------------------------------------------------------------------------------------------------------
-# ch4 frames (docs/CH4-WIRE-FORMAT.md, out/gfx/p_ch4_main.c): [seq][cnt] L b1 b2 src inst FktID16 FBlock b8 plen b10 b11 payload FA DE
+# ch4 frames (docs/research/CH4-WIRE-FORMAT.md, out/gfx/p_ch4_main.c): [seq][cnt] L b1 b2 src inst FktID16 FBlock b8 plen b10 b11 payload FA DE
 def ch4_frames(b):
     """yield (src_fb, src_inst, fkt, fblock, payload) for every well-framed message in one read(); same predicate as p_ch4"""
     i = 0; out = []
@@ -75,7 +75,7 @@ def ch4_frames(b):
             i += 1
     return out
 
-# ch2 (docs/CH5-CH2-PROTOCOL-ANALYSIS.md s.4): 9-byte frames 'id:u8 sub:u8 payload[7]' (INFERRED layout; meaning UNKNOWN)
+# ch2 (docs/research/CH5-CH2-PROTOCOL-ANALYSIS.md s.4): 9-byte frames 'id:u8 sub:u8 payload[7]' (INFERRED layout; meaning UNKNOWN)
 def ch2_decode(b):
     if len(b) != 9: return {'len': len(b), 'note': 'not the 9-byte shape seen so far'}
     return {'id': b[0], 'sub': b[1], 'w23': (b[2] << 8) | b[3], 'w45': (b[4] << 8) | b[5], 'w67': (b[6] << 8) | b[7], 'tail': b[8]}
@@ -228,7 +228,7 @@ class RxSocket:
         except OSError: pass
 
 def read_cfg():
-    """car/tools/cic.env (parsed, never sourced; environment wins) -- same keys as bench/cic-capture.sh; values are never printed"""
+    """car/tools/cic.env (parsed, never sourced; environment wins) -- same keys as archive/bench/cic-capture.sh; values are never printed"""
     cfg = {}
     p = paths.CAR_ENV_FILE
     try:

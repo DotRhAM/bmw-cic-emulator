@@ -3,7 +3,7 @@
  * WHY THIS EXISTS (M3a finding, proven): the SDK's devg-smi5xx.so is a Photon-era (6.3.0SP1) driver; the car's
  * io-display (630SP2) rejects it ("graphics driver does not support required functionality": its miscfuncs table has
  * no slot at +60 = attach_external) and the modefuncs/miscfuncs/memfuncs layouts differ.  The 630SP2 table layouts
- * used here were recovered from the car's own devg-carmine.so (emu/m3-notes/sm501.md has the slot maps).
+ * used here were recovered from the car's own devg-carmine.so (docs/research/emulator/m3-notes/sm501.md has the slot maps).
  * We therefore write our own driver against that ABI and keep the car's io-display and libgf unmodified.
  *
  * Scope: one display (dispno 0), up to 8 layers (Carmine gf layer indices 0-7), 8/16/32 bpp, fixed modes.
@@ -52,7 +52,7 @@ typedef char chk_qsurf_size[(sizeof(qsurf_t) == 88) ? 1 : -1];
  * proven: with a cached descriptor its lines after devg_get_miscfuncs were lost).  A line costs ~1 ms of guest time, so calls that
  * repeat on every frame of an HMI animation log only what CHANGES (layer setters, layer_update_end) or only their first
  * FRAME_TRACE calls (LOGN); before, a frame cost ~10 lines and the file grew ~400 bytes per frame for as long as the HMI ran
- * (emu/m1-notes/transition-fps.md). */
+ * (docs/research/emulator/m1-notes/transition-fps.md). */
 static void LOG(const char *fmt, ...)
 {
     char b[256]; va_list ap; int n, fd;
@@ -90,7 +90,7 @@ static int lay_logged;            /* a layer setter logged a change since the la
 #define PNL_HSYNC      (DC + 0x028)
 #define PNL_VTOT       (DC + 0x02C)
 #define PNL_VSYNC      (DC + 0x030)
-/* host layer compositor (QEMU extension, emu/patches/0022; register meanings in hw/display/sm501.c SM501_QLAYERS) */
+/* host layer compositor (QEMU extension, emulator/qemu/patches/0022; register meanings in hw/display/sm501.c SM501_QLAYERS) */
 #define QL             0x0F0000
 #define QL_ID          (QL + 0x000)
 #define QL_ID_VALUE    0x514c4159u
@@ -159,7 +159,7 @@ static int hw_map(void)
     Q.vram = mmap(0, Q.vsize, PROT_READ | PROT_WRITE | PROT_NOCACHE, MAP_SHARED | MAP_PHYS, NOFD, Q.vbase);
     if (Q.regs == (void *)MAP_FAILED || Q.vram == (void *)MAP_FAILED) { LOG("mmap failed errno=%d", errno); return -1; }
     LOG("mapped regs=%p vram=%p devid=%08x ql_id=%08x", (void *)Q.regs, (void *)Q.vram, rd(R_DEVID), rd(QL_ID));
-    if (rd(QL_ID) != QL_ID_VALUE) { LOG("no host layer compositor (QEMU without emu/patches/0022)"); return -1; }
+    if (rd(QL_ID) != QL_ID_VALUE) { LOG("no host layer compositor (QEMU without emulator/qemu/patches/0022)"); return -1; }
     Q.inited = 1;
     return 0;
 }
@@ -456,7 +456,7 @@ static int mem_reset(disp_adapter_t *a, disp_surface_t *s) { LOG("mem.reset"); Q
  * space: HmiMain allocates and frees surfaces on every screen change (each gf surface create is an alloc pair, one freed at once), so
  * after a few screens (Navigation's start screen alone: ~9 MB of freed-but-lost space) VRAM ran out, libgf fell back to client-heap
  * surfaces that the host 2D and the texture byte-order handling do not cover, and the HMI drew yellow bars and slowed to a crawl
- * (proven, emu/m4-notes/hmi-fidelity.md). */
+ * (proven, docs/research/emulator/m4-notes/hmi-fidelity.md). */
 static uint32_t va_alloc(uint32_t size)
 {
     int i; uint32_t off;
@@ -578,7 +578,7 @@ typedef int (*anyfn)(int, int, int, int, int, int, int, int, int, int, int, int)
 static anyfn core_orig[32], ctx_orig[32];
 static int core_dump = 0, cx_dump = 0;
 /* TEXTURE BYTE ORDER (root cause of the "A,B,G,R" surfaces, proven by VRAM dumps + the blit trace of an HmiMain run, see
- * emu/m4-notes/menu-composition.md): HmiMain creates its image surfaces with sflags 0x02000000 (every one of its 32 bpp image
+ * docs/research/emulator/m4-notes/menu-composition.md): HmiMain creates its image surfaces with sflags 0x02000000 (every one of its 32 bpp image
  * surfaces carries it; layer surfaces and the m3c test surfaces do not) and fills them by CPU in memory order A,B,G,R (word 0xRRGGBBAA).
  * Everything libgf/libffb draws is a word 0xAARRGGBB (bytes B,G,R,A): gf_context_set_fgcolor(0xAARRGGBB) stores the word unchanged and
  * libffb supports only that layout (get_corefuncs_sw(RGBA8888) fails).  On the car the Carmine 2D engine reads such texture-flagged

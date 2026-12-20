@@ -1,5 +1,5 @@
-# emu/m4/etc/cic-most.txt -- fake-mtp -R rules: devices outside the head unit that keep the values of CIC Settings (EMULATOR ONLY).
-# Format: emu/fakes/mtp/fake-mtp.c load_rules().  Evidence and the list of Settings pages: emu/m4-notes/hmi-fidelity.md.
+# emulator/guest/fakes/mtp/rules/cic-most.txt -- fake-mtp -R rules: devices outside the head unit that keep the values of CIC Settings (EMULATOR ONLY).
+# Format: emulator/guest/fakes/mtp/fake-mtp.c load_rules().  Evidence and the list of Settings pages: docs/research/emulator/m4-notes/hmi-fidelity.md.
 #
 # CID monitor 6F.01 (HmiMain CPxyMonitor).  Settings > Control display > Brightness: HmiMain sends MonitorControl 0x410 Set (op 0)
 # '00 00 VV 80 0F 03' with VV = brightness offset (signed, 0x0C per detent; proven from the emulator's mtp.log) and draws the slider
@@ -10,7 +10,7 @@ stat 6F 01 4F0 00
 set  6F 01 410 4F0 P2
 #
 # SystemFunctionPowerMode D1.02 (on the car served by CicHighEceUsaRoot's CPPowerStateDevImpl, which the emulator does not run;
-# emu/m4-notes/display-off.md).  UserMonitorControl 0x432, 1 byte, 1 = control display on, 0 = off.  "Switch off control display"
+# docs/research/emulator/m4-notes/display-off.md).  UserMonitorControl 0x432, 1 byte, 1 = control display on, 0 = off.  "Switch off control display"
 # (Options panel) and the wake-up on the next controller event both Set it (op 0) and HmiMain only changes its screen state
 # (m_bScreenEnabled, the black window) when the Status comes back; unanswered, the screen stayed black for good.  Root answers the Set
 # with the Status (property semantics; inferred, no car capture holds D1.02).  Session only: Root persists it on the car (inferred

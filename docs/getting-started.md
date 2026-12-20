@@ -1,0 +1,70 @@
+# Getting started
+
+From a fresh clone to a booted emulator. macOS only.
+
+## What you need
+
+| item | for | where it goes |
+|---|---|---|
+| Python 3.12+ | the `cic` command | a venv in the repo: `python3 -m venv .venv && .venv/bin/pip install -e .` |
+| QEMU build dependencies (Homebrew: ninja, pkg-config, glib, pixman, libpng), curl, tar, patch | the patched QEMU | `cic qemu build` downloads QEMU 11.1.4 (hash-pinned) and applies `emulator/qemu/patches/` |
+| Docker | the guest and car binaries are cross-built in a container | build the image once: `docker build --platform linux/386 -t bmw-cic-sh4-sdk:qnx632 sdk/` |
+| QNX Software Development Platform 6.3.2 (SH-4 target) | the cross compiler, mounted read-only into that container | unpacked at `third_party/downloads/qnx632-sdk` (you obtain it; it is not redistributable) |
+| Your CIC firmware | the HMI and system files the emulator runs | `private/dumps/` and `firmware/local/<profile>/`, see [firmware.md](firmware.md) |
+| ffmpeg (optional) | native Android Auto video decode on the Mac | on `PATH` |
+
+`private/`, `third_party/`, `firmware/local/` and `var/` are gitignored. Your firmware never enters a commit.
+
+## Build
+
+```sh
+.venv/bin/cic qemu build        # QEMU into var/qemu (first time: a few minutes)
+.venv/bin/cic image build       # guest binaries, car/ binaries, then the boot images in var/images
+```
+
+`cic image build` takes a target (`all` is the default; also `unit`, `naa`, `aa`, `mirror`, `plain`) and wraps `emulator/build-all.sh` and the
+`emulator/image/mkimg-*.sh` scripts. A missing input stops the build with a message naming the file and where it belongs. The emulator's
+own login for the guest is created in `emulator/emu.env` the first time it is needed; it is gitignored and unrelated to any car's login.
+
+## First boot
+
+```sh
+.venv/bin/cic run
+```
+
+This starts the unit named `car` (created on first use from profile `f13-us`). A QEMU window opens. The first start cold-boots the
+car's HMI, which takes a few minutes of host time; when the menu is drawn the console prints `HMI ready`, and a boot snapshot is saved.
+A new or `--fresh` unit of the same configuration restores that snapshot in seconds; a unit that has booted before cold-boots, because its
+disks are its own (see [emulator.md](emulator.md)).
+
+Keys, typed into the QEMU window (click it once if it has no focus):
+
+| key | iDrive |
+|---|---|
+| arrow keys | controller pad (up, down, left, right) |
+| Enter | controller push |
+| Q / E | turn the knob left / right |
+| 1 2 3 4 5 6 7 | MENU, BACK, OPTION, RADIO, CD, NAV, TEL |
+| F12 | quit |
+
+Without a window, `cic run --headless` and drive it from another terminal:
+
+```sh
+.venv/bin/cic ctl key down enter     # taps
+.venv/bin/cic ctl rot 3              # three detents clockwise
+.venv/bin/cic ctl shot menu          # screenshot, prints the .png path
+.venv/bin/cic ctl status             # readiness, ports, boot timings
+.venv/bin/cic ctl quit
+```
+
+## A shell in the emulated unit
+
+`cic ctl sh 'ls /mnt/hbuser'` runs one command in the guest. For a real session, `cic unit info car` prints the unit's forwarded ports on
+127.0.0.1 (ftp, ssh, telnet, console). telnet is up on the default unit about 45 s after the HMI launches. ssh exists only on a unit
+where the app platform has been installed, as on the car (see [car-setup.md](car-setup.md)); the car tools reach a unit with
+`CIC_TARGET=emu` (or `emu:NAME`) and read its emulator-only login from `var/units/<name>/target.env`.
+
+## Checking your setup
+
+`cic test boot` does one cold boot and checks the HMI, input, the snapshot and the watchdog (about the length of a first boot). `cic test`
+runs everything that needs no phone; see [development.md](development.md).

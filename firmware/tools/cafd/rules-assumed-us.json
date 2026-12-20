@@ -1,5 +1,5 @@
 {
- "_note": "ASSUMPTION rules transcribed from emu/m4-notes/coding-review.md 3.2. NOT decoded from a CAFD. SA codes: 609, 6FL, 6AK are real BMW option numbers from memory (untested here); X-* are placeholders for options whose real SA numbers are unknown.",
+ "_note": "ASSUMPTION rules transcribed from docs/research/emulator/m4-notes/coding-review.md 3.2. NOT decoded from a CAFD. SA codes: 609, 6FL, 6AK are real BMW option numbers from memory (untested here); X-* are placeholders for options whose real SA numbers are unknown.",
  "rules": [
   {
    "feature": "COUNTRY",

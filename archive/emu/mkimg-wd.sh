@@ -1,6 +1,6 @@
 #!/bin/sh
 # emulator/image/mkimg-wd.sh crash|nop -> var/images/cic-wdplug.ifs : the G2 boot-loop rehearsal image for cic test watchdog crash
-# (docs: HMI watchdog model): the cic image + Plugins/NOP, the crash-on-create NopPlugin (crash) or the no-op plugin (nop) from emu/plugin;
+# (docs: HMI watchdog model): the cic image + Plugins/NOP, the crash-on-create NopPlugin (crash) or the no-op plugin (nop) from archive/emu/plugin;
 # the profile's coding has REMOTE_HMI=- (plugins allowed).  The watchdog model tests that need no plugin boot cic-plain.ifs (mkimg-plain.sh).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"; mkdir -p "$SPECS" "$IMAGE_WORK" "$IMAGES"

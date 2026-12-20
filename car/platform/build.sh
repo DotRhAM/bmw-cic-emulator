@@ -7,7 +7,7 @@
 #   build/cicprobe             read-only helper of the installer and app scripts (cicprobe.c)
 #   build/CicApps.{imports,exports,dis,strings,relplt,dynamic,sections}  audit inputs (car/platform/audit_shim.py), from the unstripped car build
 # Link-only stub libraries for the car's libs (they have no section headers); afterwards every shim import is checked against the
-# car's exported symbols (analysis/libs/*.syms.txt).
+# car's exported symbols (car/platform/car-symbols/*.syms.txt).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../emulator/paths.sh"
@@ -51,6 +51,6 @@ ls -l CicApps.so CicApps-emu.so cicsup cicprobe
 '
 # imports vs the car's exported symbols (proven check, no car contact)
 for s in $(grep -E '^_Z' "$HERE/build/CicApps.so.undef.txt"); do
-  awk -v s="$s" '$NF == s && $3 != "UND" {f=1} END {exit !f}' "$ROOT/analysis/libs/libAppFramework.A.so.syms.txt" "$ROOT/analysis/libs/libCoreFramework.A.so.syms.txt" "$ROOT/analysis/libs/libecpp-ne.so.4.syms.txt" || { echo "IMPORT-NOT-IN-CAR-LIBS $s"; exit 1; }
+  awk -v s="$s" '$NF == s && $3 != "UND" {f=1} END {exit !f}' "$ROOT/car/platform/car-symbols/libAppFramework.A.so.syms.txt" "$ROOT/car/platform/car-symbols/libCoreFramework.A.so.syms.txt" "$ROOT/car/platform/car-symbols/libecpp-ne.so.4.syms.txt" || { echo "IMPORT-NOT-IN-CAR-LIBS $s"; exit 1; }
 done
 echo "platform build ok"

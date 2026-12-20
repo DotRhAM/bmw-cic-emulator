@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Installer rehearsal on an emulated car unit, exactly as on the car (car/installer/README.md, emu/unit-notes/unit.md).
+"""Installer rehearsal on an emulated car unit, exactly as on the car (car/installer/README.md, docs/research/emulator/unit-notes/unit.md).
 EMULATOR ONLY: every connection goes to 127.0.0.1 forwards of the unit; the car is never on 127.0.0.1.
 
   rehearse.py full [--tag R1] [--out DIR]    three emulator sessions of one fresh unit, each with its own guard report:

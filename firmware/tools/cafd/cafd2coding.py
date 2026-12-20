@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cafd2coding.py - build the six CIC Cod_Master files from a parameter model + a vehicle order (FA) + a rule set.
 
-STATUS (read this): the PSdZData .caf files are CMS-encrypted (see emu/m4-notes/cafd.md). This tool therefore CANNOT read
+STATUS (read this): the PSdZData .caf files are CMS-encrypted (see docs/research/emulator/m4-notes/cafd.md). This tool therefore CANNOT read
 a CAF.  Its parameter model (names, block, first-byte offset, mask, value aliases) comes from HmiMain's own static
 table (params-f9-006-008-004.json, generated from the same cafd_000000f9 006.008.004 FDL, written by
 `--export-params` or already shipped).  The CAFD *rules and defaults* are NOT in that table, so the rules file is
@@ -122,7 +122,7 @@ def cmd_build(a):
     if order.get('assumed'):
         open(os.path.join(a.out, 'SYNTHETIC.txt'), 'w').write(
             'SYNTHETIC / ASSUMED FA. This coding was produced from an ASSUMED vehicle order (%s) and a hand-written ASSUMPTION rule set,\n'
-            'not from this car\'s FA and not from a decoded CAFD. Not car data. See emu/m4-notes/cafd.md.\n' % order.get('label', ''))
+            'not from this car\'s FA and not from a decoded CAFD. Not car data. See docs/research/emulator/m4-notes/cafd.md.\n' % order.get('label', ''))
     print('wrote %s (%d fields set, mode=%s)' % (a.out, len(applied), 'defaults-only' if a.defaults_only else 'rules'))
 
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """car/apps/naa/routequal.py -- picture quality of the route settings through the car-chain model (emulator/aahost/carvideo.py = QEMU 0026/0032),
-for car/apps/naa/notes/route-module.md section 3.  No phone, no QEMU: a frame of a test stream (default: the recorded testsrc2 stream
-emu/run/aa-video-aa-vfeed1.h264, 800x480 synthetic, no user content) is decoded with ffmpeg and sent through the model for each
+for car/apps/naa/notes/route-module.md section 3.  No phone, no QEMU: a frame of a test stream (an 800x480 H.264 stream
+without user content, e.g. a synthetic testsrc2 clip) is decoded with ffmpeg and sent through the model for each
 screen layout x deinterlace mode.  Reference = each panel pixel sampled in the progressive source at the capture's own horizontal steps but at its exact
 vertical position with every source line (bilinear), same L1 matrix: the numbers isolate what the vertical handling
 (fields, deinterlace mode, line repeat) loses.  Luma only (chroma is set neutral: its handling does not depend on the route).  Printed per case: PSNR (dB) vs that reference, the vertical source lines
 that reach the panel, and for BOB the field-to-field difference (line twitter at 25 Hz; 0 for WEAVE/ODD ONLY).
 What this cannot tell (model limits, aa-video-fidelity.md 8.6): the real Carmine kernels, L1 input offsets, DSP field timing.
-usage: routequal.py [STREAM.h264] [FRAME_INDEX]"""
+usage: routequal.py STREAM.h264 [FRAME_INDEX]"""
 import os, sys, subprocess, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 _d = HERE
@@ -54,7 +54,8 @@ def psnr(a, b):
     return 99.0 if mse == 0 else 10 * math.log10(255 * 255 / mse)
 
 def main():
-    stream = sys.argv[1] if len(sys.argv) > 1 else os.path.join(paths.EMU, 'run', 'aa-video-aa-vfeed1.h264'); idx = int(sys.argv[2]) if len(sys.argv) > 2 else 90
+    if len(sys.argv) < 2: raise SystemExit(__doc__)
+    stream = sys.argv[1]; idx = int(sys.argv[2]) if len(sys.argv) > 2 else 90
     f, raw = decode(stream, idx)
     if len(raw) < 800 * 480 * 3 // 2: raise SystemExit('cannot decode %s' % stream)
     f = f[:4] + (bytes([128]) * len(f[4]), bytes([128]) * len(f[5]))     # luma only: chroma handling is the same in every case

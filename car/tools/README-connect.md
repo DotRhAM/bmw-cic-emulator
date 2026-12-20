@@ -96,5 +96,5 @@ printed, logged, or written: all output passes through `redact()`.
 ## Prereqs
 
 ENET cable seated, **ignition/accessories ON** (`en8` shows `status: active`),
-Mac kept on Wi-Fi so the session survives. `probes/README.md` covers the recon
+Mac kept on Wi-Fi so the session survives. `archive/probes/README.md` covers the recon
 probes (`identify.py`, `portscan.py`).

@@ -4,7 +4,7 @@
  *
  *   create()   framework PluginApp + handler registrations + a per-instance vtable copy whose start() slot calls the framework's
  *              start() and then makes ONE PluginApp::post() of the boot hook (a post before start() is dropped by the framework:
- *              PluginAppHandler::enqueue drops while the handler is not started, analysis/libs/libAppFramework.A.so.dis 0xeb8a,
+ *              PluginAppHandler::enqueue drops while the handler is not started, archive/analysis/libs/libAppFramework.A.so.dis 0xeb8a,
  *              0xee4c, 0xf050, 0xa71c).  Nothing else: no file, no shm, no thread, no spawn.
  *   boot hook  BOOT_DELAY_MS after the framework started the app, on the HMI's dispatcher thread, once per HmiMain process: spawns
  *              /bin/ksh (boot IFS = RAM) with a fixed launcher that, in its own process, waits for the HDD and runs

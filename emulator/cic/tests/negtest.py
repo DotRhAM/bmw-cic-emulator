@@ -7,8 +7,7 @@ the control socket, connect.py; the guard report the session leaves.   Usage: ne
 """
 import os, sys, json, time, subprocess, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE)); import paths
-sys.path.insert(0, paths.EMULATOR)
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE))); import paths    # emulator/ (paths.py and the cic package)
 from cic import control
 from cic.qemu import wait_for_slot
 ROOT = paths.ROOT; PY = sys.executable

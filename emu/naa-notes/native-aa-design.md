@@ -204,16 +204,16 @@ When a hand edit takes effect: at the next phone session (replug, phone ends AA)
 page is shown apply at the next Open. Changes made on the HMI page: section 3a.1. Editing on the car: `/mnt/hbuser/naa/naa.conf` is on the HDD (CLAUDE.md §3: PERSISTENT, not
 read at boot — only naad reads it, after an Open).
 
-Emulator: `cic-play.py --naa --naa-conf FILE` types FILE's active lines into `/dev/shmem/naa.conf.host` before `/etc/cic.sh` (CIC_NAA=1),
+Emulator: `cic run --app naa --naa-conf FILE` types FILE's active lines into `/dev/shmem/naa.conf.host` before `/etc/cic.sh` (CIC_NAA=1),
 which writes naa.conf = the image default + those lines (they win). `--naa-mode MODE` = one more line `screen = MODE`. Neither given:
-the unit keeps its own naa.conf (persistent `/mnt/hbuser`) or gets the default (RAM stand-in). Helper: `emu/naa/naaconf.py`.
+the unit keeps its own naa.conf (persistent `/mnt/hbuser`) or gets the default (RAM stand-in). Helper: `emulator/cic/features/naa.py`.
 
-Logs: emulator — when a `--naa` run ends, cic-play copies `/mnt/hbuser/naa/logs/*` to `emu/run/naa-logs-<tag>/` (over the serial
-console); while it runs, `python3 emulator/runner/cic-ctl.py sh cat /mnt/hbuser/naa/logs/cicaa.log`. Car (READ-ONLY, user present):
+Logs: emulator — when a `--naa` run ends, cic copies `/mnt/hbuser/naa/logs/*` to `emu/run/naa-logs-<tag>/` (over the serial
+console); while it runs, `cic ctl sh cat /mnt/hbuser/naa/logs/cicaa.log`. Car (READ-ONLY, user present):
 `ssh <car> cat /mnt/hbuser/naa/logs/cicaa.log` (and `naad.log`), or FTP GET of the same paths; switch logging off afterwards (the
 files only grow).
 
-Test: `cic-play.py --test naaconf` (no phone; section 9.3); the page: `--test naaui` (section 3a.1).
+Test: `cic test naa-conf` (no phone; section 9.3); the page: `--test naaui` (section 3a.1).
 
 ### 3a.1 Settings on the HMI page (2026-12-19)
 
@@ -269,7 +269,7 @@ Parcel(bool))` with id **3 = visible** hides/shows a button and id **1 = enabled
 text carries its own `Status: ` prefix). The HMI vocabulary also has `checkbox`, `radiobutton`, `list`, `raBoolModel`, `raListModel`
 (strings in HmiMain): not used — cycling buttons are the AAPlugin pattern and needed no new framework calls beyond the two properties.
 
-Test `cic-play.py --test naaui` (no phone): see section 9.4.
+Test `cic test naa-ui` (no phone): see section 9.4.
 
 Watchdog interaction: HmiMain's HMI thread must not block (11 s probe, BOOT-CHAIN §4a); the shim never blocks. naad is not watched by
 the HMI watchdog; its death cannot reset the unit (emulator: `--hmi-wd car` default on, no reset in the NA runs).
@@ -303,13 +303,13 @@ after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /pro
 
 ## 9. Prototype results (emulator)
 
-Files: `emu/naa/{shim.cpp,NaaShim.manifest,NaaShim.xml,naashm.h,naad.c,naasup.c,build.sh,mkimg.sh,naatest.py}`,
+Files: `emu/naa/{shim.cpp,NaaShim.manifest,NaaShim.xml,naashm.h,naad.c,naasup.c,build.sh,mkimg.sh,emulator/cic/tests/naa.py}`,
 `emulator/guest/boot/cic.sh` (the CIC_NAA=1 part: RAM staging; `/dev/fs0p0` guard and qidle kept), image `emu/ifs/out/cic-naa.ifs`
-(SYNTHETIC coding us-best + `REMOTE_HMI=-`). Use: `cd emu/run && ./cic-play.py --naa [--naa-conf FILE] [--naa-mode full]`; entry: CD/Multimedia (Enter),
-Left, rotate to "Android Auto", Enter, Enter on "Open". Test: `./cic-play.py --test naa --tag T`; plugin baseline:
-`./cic-play.py --test aacpu --tag T`.
+(SYNTHETIC coding us-best + `REMOTE_HMI=-`). Use: `cd emu/run && cic run --app naa [--naa-conf FILE] [--naa-mode full]`; entry: CD/Multimedia (Enter),
+Left, rotate to "Android Auto", Enter, Enter on "Open". Test: `cic test naa --tag T`; plugin baseline:
+`cic test aa-cpu --tag T`.
 
-### 9.1 Acceptance (`cic-play.py --test naa`, 13 checks; phone through `adb forward` + hprelay; logs `emu/run/naa-NA*.out`,
+### 9.1 Acceptance (`cic test naa`, 13 checks; phone through `adb forward` + hprelay; logs `emu/run/naa-NA*.out`,
 `naa-NA*-{console,keys,cpu,pidin,shim,cicaa}.txt`, screenshots `cic-NA*-naa-*.png` stay local: they show the phone)
 
 | Run | Mode | Result | Notes |
@@ -319,7 +319,7 @@ Left, rotate to "Android Auto", Enter, Enter on "Open". Test: `./cic-play.py --t
 | **NA2** | normal | **13/13** | |
 | **NA3** | normal | **13/13** | |
 | **NA4** | Full screen 8:3 (`--naa-mode full`) | **13/13** | cid-28-only display path, geometry 720x270 -> 1280x480 |
-| regression `cic-play.py --test accept` (NAACC) | — | **8/8** | shared `cic-play.py` edits do not change the stock path |
+| regression `cic test accept` (NAACC) | — | **8/8** | shared `cic run` edits do not change the stock path |
 
 Checks: menu drawn; Open -> daemon (own process) + session + phone picture in the window (match 0.89–0.97 against the car-chain
 reference with WEAVE); rotate ccw/cw changes AA's rail (3.5–8.4k px); press opens (≈290k px); pad right / pad down / short BACK
@@ -349,7 +349,7 @@ other QEMU) was not run**: the host never became quiet during this session. HmiM
 (0.14–0.21 s / 30 s), i.e. none of the AA work runs in HmiMain.
 
 
-### 9.4 Settings page (`cic-play.py --test naaui`, 10 checks, no phone; 2026-12-19, run UI3: 10/10)
+### 9.4 Settings page (`cic test naa-ui`, 10 checks, no phone; 2026-12-19, run UI3: 10/10)
 
 Proven in the emulator (car HmiMain, RAM `/mnt/hbuser`): before the first Open the slots are hidden and the hint says so; after Open
 naad declares 4 settings and the page shows naa.conf's values; Screen Normal -> Centred and Logging Off -> On with rotate + press on

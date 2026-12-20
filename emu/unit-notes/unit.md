@@ -5,7 +5,7 @@ here; **inferred**; **untested**. Results of the acceptance runs: section 8.
 
 ## 1. What a unit is
 
-`cic-play.py` (the shipped runner) now runs an emulated **car unit** by default: unit `car`, profile `f13-us`.
+`cic run` (the shipped runner) now runs an emulated **car unit** by default: unit `car`, profile `f13-us`.
 
     unit = PROFILE (firmware/profiles/<p>/profile.json: what car it is)  +  STATE (var/units/<name>/: its disks)
 
@@ -21,17 +21,17 @@ here; **inferred**; **untested**. Results of the acceptance runs: section 8.
 | while running | — | `unit.json` (pid, port slot), `target.env`, `ctl.sock` |
 
 Everything specific to the user's car is in the profile or the dumps it names (flash images incl. HBpersistence = FSC certificates and
-coding: private; HDD seed; firmware paths) and in the state dirs. Shared code (`emu/unit/*.py`, guest scripts, cic-play) has no
+coding: private; HDD seed; firmware paths) and in the state dirs. Shared code (`emulator/cic/`, guest scripts) has no
 car-specific data. A second car = a second profile directory (not built: only the split).
 
-Commands: `cic-play.py` (unit car) · `--unit NAME` · `--fresh` (wipe: factory state) · `--ephemeral` (throwaway, deleted at exit;
-default for every `--test`) · `--headless` (no window; drive with `cic-ctl.py`) · `python3 emulator/runner/unit.py list|report NAME`.
+Commands: `cic run [NAME]` (default unit car) · `--fresh` (wipe: factory state) · `--headless` (no window; drive with `cic ctl`) ·
+`cic unit list|create|info|reset|delete`. Tests use throwaway (ephemeral) units, deleted at exit, so they never touch your unit.
 
 ## 2. Network (proven)
 
 Guest (the `CIC_UNIT=1` part of `emulator/guest/boot/cic.sh`, in the image as `/etc/cic.sh`; it was a separate `unit-boot.sh` before phase 3c), car order (`analysis/boot/starter.cfg`):
 io-net + the car's `npm-tcpip-v4` early, NIC driver (SDK `devn-smc9000.so` on QEMU's SMC91C111, patch 0033, **moved to 0x04800000**
-by 0034), then the HMI (`/etc/cic.sh`), then late (`--netdelay`, default 45 s after the HMI launch; car: NETINIT ~24 s after
+by 0034), then the HMI (`/etc/cic.sh`), then late (`[boot] netdelay` in `emulator/cic.toml`, default 45 s after the HMI launch; car: NETINIT ~24 s after
 HMIReady) **the car's own `/EFS_RO/netinit.sh -i en0 -d -a 169.254.199.99`** from the car's EFS_RO flash (if_up, dhcp.client alias,
 nfm-autoip at 169.254.199.99), then `devc-pty` and `inetd` with the car's `inetd.conf` (ftp, telnet, discard). en1 (MOST/qnet,
 160.48.199.99) is not modelled.
@@ -90,7 +90,7 @@ installing (memory: REMOTE_HMI user-codable). Per-unit coding changes are not mo
 
 ## 7. Tripwires and the guard report
 
-- Host (`emulator/runner/guard.py`): the two NV files are compared per 256 KiB unit with the session-start copy (`nv-*.base`), polled
+- Host (`emulator/cic/guard.py`): the two NV files are compared per 256 KiB unit with the session-start copy (`nv-*.base`), polled
   every 2 s (first-seen time) and at the end; each change is mapped to its car partition. Proven: a clean session (accept, nav,
   boot + quit) changes 0 units, so the devf "noise" list is empty (no `guard-noise.json` needed so far).
 - Guest (`/usr/sbin/unit-trip`, `emulator/guest/unit/unit-trip.c`, emulator only, read-only): `statvfs(/mnt/EFS_RO)` every 5 ms; prints
@@ -114,17 +114,17 @@ installing (memory: REMOTE_HMI user-codable). Per-unit coding changes are not mo
 
 | run | result | note |
 |---|---|---|
-| `cic-play.py --test accept` (UA1) | **8/8** | ephemeral unit cloned from the profile's factory HDD; guard: 0 flash units changed |
-| `cic-play.py --test nav` (UN1) | **16/16** | same; guard 0 |
-| `cic-play.py --test mirror` (UM1) | **8/8** | image `cic-mirror.ifs` (no unit bring-up: not consolidated) |
-| `m5-run.py` | **3/3** | `m4v-m5.ifs` rebuilt with `us-best.args` (was the nphb coding) |
-| `wd-test.py kill --ifs var/images/cic.ifs` (UW1) | **1 reset** | |
+| `cic test accept` (UA1) | **8/8** | ephemeral unit cloned from the profile's factory HDD; guard: 0 flash units changed |
+| `cic test nav` (UN1) | **16/16** | same; guard 0 |
+| `cic test mirror` (UM1) | **8/8** | image `cic-mirror.ifs` (no unit bring-up: not consolidated) |
+| `cic test input` | **3/3** | `m4v-m5.ifs` rebuilt with `us-best.args` (was the nphb coding) |
+| `cic test watchdog kill --ifs var/images/cic.ifs` (UW1) | **1 reset** | |
 | `emu/installer/rehearse.py full` R13 | **23/23** | the installer on the default unit through public interfaces (`emu/installer/README.md` 6.1) |
 | `emulator/runner/negtest.py` N3 | **9/10** | the one FAIL is a real guard gap, below |
 | acceptance on unit `car` | see the end of this section | |
 
 Bring-up fix (the "factory never finishes" of 11:04-11:46): QEMU's mmio-ide lost data on 32-bit PIO and on async completion
-(section 5); fixed in patch 0034; since then a new unit clones `profiles/f13-us/hdd-factory.img` and boots in ~2 min. cic-play
+(section 5); fixed in patch 0034; since then a new unit clones `profiles/f13-us/hdd-factory.img` and boots in ~2 min. cic
 now fails fast on `UNIT-FACTORY-FAILED` / `UNIT-HDD-MOUNT-FAILED` / `UNIT-ABORT` with a message saying what to do.
 
 ### Negative guard test (`emulator/runner/negtest.py`, throwaway unit)
@@ -143,12 +143,12 @@ no other partition changed. Not tried raw: H4/H5/H8 (processes and power: the tr
 
 ### Acceptance on the default unit `car` (CAR1, windowed, then a third session headless)
 
-`cic-play.py --unit car --fresh` (windowed) -> telnet on the forwarded port -> `stage.py` with `CIC_TARGET=emu` -> install over
-telnet (G2 window 217 ms) -> `cic-ctl reset` -> sshd -> ssh from the Mac -> **window keyboard**: key `e` sent into the QEMU
+`cic run car --fresh` (windowed) -> telnet on the forwarded port -> `stage.py` with `CIC_TARGET=emu` -> install over
+telnet (G2 window 217 ms) -> `cic ctl reset` -> sshd -> ssh from the Mac -> **window keyboard**: key `e` sent into the QEMU
 window's input layer (QMP `input-send-event`, the path typing into the window takes) moved the menu (screenshots
-`var/runs/installer/cic-CAR1-car-before.png` / `-after-e.png` differ), `cic-ctl rot 1` too -> quit: guard FORBIDDEN 0, window
+`var/runs/installer/cic-CAR1-car-before.png` / `-after-e.png` differ), `cic ctl rot 1` too -> quit: guard FORBIDDEN 0, window
 ALLOWED -> second session (windowed): 13/14. The FAIL was ssh: the harness's "sshd started" matched the FIRST boot's line in the
 supervisor log, and this boot's sshd was still waiting for the network (netdelay 45 s) when ssh ran (fixed in rehearse.py
-`wait_sup`: this boot only). Third session (`cic-play.py --headless --unit car`, 13:00): ssh from the Mac with the unit's key
+`wait_sup`: this boot only). Third session (`cic run --headless car`, 13:00): ssh from the Mac with the unit's key
 -> `uname -a` = `QNX l6target 6.3.2 ... HB_SH7785 shle`, `pidin` shows HmiMain, cicsup, sshd, sshd-session (proven); guard 0.
 Unit `car` is left INSTALLED (plugin NAP + sshd, 17 entropy pools left), so `ssh` works in every new session as on the car.

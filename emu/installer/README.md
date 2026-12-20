@@ -38,7 +38,7 @@ writes. The shim is the only frozen piece.
 | `payload/cicapps/boot.sh`, `etc/cicsup.conf`, `payload/plugin/AppShim.{manifest,xml}` | HDD launcher, supervisor config, plugin description (dir `NAP`) |
 | `stage.py` | Mac side: builds the stage, uploads it the car-verified FTP way (`bench/SSH-HANDOFF.md`), `refill` for entropy pools |
 | `build.sh` | SDK container build of the binaries; checks every shim import against the car's exported symbols |
-| `rehearse.py` | end-to-end rehearsal on an emulated car unit, through the emulator's public interfaces only (`cic-play.py --headless --unit`, `cic-ctl.py`, the unit's forwarded ports, `CIC_TARGET=emu:<unit>`); results in `runs/` |
+| `rehearse.py` | end-to-end rehearsal on an emulated car unit, through the emulator's public interfaces only (`cic run --headless --unit`, `cic ctl`, the unit's forwarded ports, `CIC_TARGET=emu:<unit>`); results in `runs/` |
 | `../unit/` | the emulated car unit itself (image `mkimg.sh`, profile `profiles/f13-us`, guest bring-up, guard tripwires): `emu/unit-notes/unit.md` |
 | `PROPOSED-GATE.md` | proposed CLAUDE.md gate G2b |
 
@@ -110,7 +110,7 @@ writes. The shim is the only frozen piece.
 
 ## 5. The emulated unit
 
-The installer runs against the **default emulator unit** (`emulator/runner/cic-play.py`, unit `car`, profile `f13-us`), not a separate
+The installer runs against the **default emulator unit** (`cic run`, unit `car`, profile `f13-us`), not a separate
 installer image: same IFS (`var/images/cic.ifs`), same flash model, same HDD, same ports. Full description, labels and
 evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless marked):
 
@@ -120,7 +120,7 @@ evidence: `emu/unit-notes/unit.md`. In short (proven in the emulator unless mark
 | HDD | a sparse 80 GB image on QEMU mmio-IDE (patch 0034), the car's MBR layout (type 77, `hd0t77`..`hd0t77.5`), qnx6 via the car's `io-blk`/`fs-qnx6` and the SDK `devb-eide`; mounted as `/mnt/hbnavi`(ro) `hbcddb`(ro) `hbdata`(ro) `hbuser` `hbmedia` `hbdebug` per the car's `/etc/hddmgr.conf`; partitions are 1-4 GiB, not the car's sizes; seeded from `private/dumps/hdd-20261217` (skips listed in the profile) |
 | network | SMC91C111 + the car's io-net/npm-tcpip, `netinit.sh -i en0 -d -a 169.254.199.99` as the car's starter runs it, then devc-pty + inetd (ftp/telnet as the car's `inetd.conf`); QEMU user net: the Mac reaches the unit on per-unit forwarded ports printed at start and written to `<unit>/target.env` (`CIC_TARGET=emu[:unit]` makes `stage.py`, `probes/connect.py` and this rehearsal use them) |
 | accounts | emulator-only `/etc/passwd`+`/etc/shadow` (`emulator/emu.env`) — never the car's |
-| reboot / power | `cic-ctl reset` = QMP `system_reset` (IOC reset, state kept); `cic-ctl quit` = power off; the watchdog model (fake-mtp -W) resets on a dead HmiMain |
+| reboot / power | `cic ctl reset` = QMP `system_reset` (IOC reset, state kept); `cic ctl quit` = power off; the watchdog model (fake-mtp -W) resets on a dead HmiMain |
 | guards | per session, `<unit>/guard/guard-*.json`: every changed 256 KiB unit of each emulated flash partition, every EFS_RO rw window with its duration and verdict, coding-store writes, FORBIDDEN total |
 
 ## 6. Results (2026-12-19, `var/runs/installer/<tag>.json`, `<tag>-*.txt|png`)
@@ -134,8 +134,8 @@ in parallel. The numbers below are emulator numbers under load (TCG, host-typed 
 
 | run | result | note |
 |---|---|---|
-| R13 (default unit, 2026-12-19) | **23/23** | the installer on the **default emulator unit** (`cic-play.py --headless --unit rehearse-R13 --fresh`; car flash images, qnx6 HDD, car netinit/inetd), driven only through cic-play / cic-ctl / the forwarded ports / `CIC_TARGET=emu:<unit>`: fresh unit, EFS_RO ro at boot, car mounts, telnet, stage over FTP, dry-run (90 lines), install (G2 window 204 ms), idempotent, IOC reset, sshd, ssh, verify, guard report (1 window ALLOWED, 0 FORBIDDEN), QUIT + second session of the same unit, sshd again, ssh `uname -a` + `pidin`, uninstall over ssh, reset, Plugins = baseline, no daemons, telnet, guard report (undo ALLOWED). The Open/napp check of R3-R5 is not ported |
-| R10-R12 | 6/10 (stopped by me), 19/23, 21/23 | R10: two installer bugs (6.3 items 8, 9); R11: harness (telnet option negotiation in the wait, ssh retry), guest tripwire too slow for the 240 ms window; R12: cic-play did not hand the console to the guard (fixed) |
+| R13 (default unit, 2026-12-19) | **23/23** | the installer on the **default emulator unit** (`cic run --headless rehearse-R13 --fresh`; car flash images, qnx6 HDD, car netinit/inetd), driven only through cic / cic ctl / the forwarded ports / `CIC_TARGET=emu:<unit>`: fresh unit, EFS_RO ro at boot, car mounts, telnet, stage over FTP, dry-run (90 lines), install (G2 window 204 ms), idempotent, IOC reset, sshd, ssh, verify, guard report (1 window ALLOWED, 0 FORBIDDEN), QUIT + second session of the same unit, sshd again, ssh `uname -a` + `pidin`, uninstall over ssh, reset, Plugins = baseline, no daemons, telnet, guard report (undo ALLOWED). The Open/napp check of R3-R5 is not ported |
+| R10-R12 | 6/10 (stopped by me), 19/23, 21/23 | R10: two installer bugs (6.3 items 8, 9); R11: harness (telnet option negotiation in the wait, ssh retry), guest tripwire too slow for the 240 ms window; R12: cic did not hand the console to the guard (fixed) |
 | R3, R4, R5 (retired separate unit) | **24/24 each** | R5 = final code. R3 had the earlier `cicsup` (sshd-test retry, see 6.3) |
 | R1, R2 | 21/24, 23/24 | harness faults, fixed, not installer faults: (1) keys after a QMP reset were ignored because the runner did not rewrite the NetworkMaster bootstrap file (`/dev/shmem` is lost on reset) -> "Open" check; (2) telnet tried 0 s after `inetd &` -> one login check |
 

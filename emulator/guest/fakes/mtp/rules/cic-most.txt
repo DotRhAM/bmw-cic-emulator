@@ -15,6 +15,6 @@ set  6F 01 410 4F0 P2
 # (m_bScreenEnabled, the black window) when the Status comes back; unanswered, the screen stayed black for good.  Root answers the Set
 # with the Status (property semantics; inferred, no car capture holds D1.02).  Session only: Root persists it on the car (inferred
 # from 'CPMonitorDevCtrlCIC: Got persistent user monitor control'), the emulator boots with the display on.  Default 01 = the value
-# cic-play's bootstrap reports at boot.
+# cic's bootstrap reports at boot.
 stat D1 02 432 01
 sset D1 02 432 432 P0

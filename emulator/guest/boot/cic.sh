@@ -1,6 +1,6 @@
 # cic.sh -- EMULATOR ONLY.  The one guest boot script: the full CIC stack (layermanager, fake-mtp, fake-otf, fake-eeprom, car HmiMain,
 # fake-ch4 with the host key serial channel /dev/ser2 feeding both ch4 and fake-mtp's inject file), plus what the runner asks for.
-# The runner (cic-play.py) types `export ...` and then `ksh /etc/cic.sh`.  Variables:
+# The runner (cic run) types `export ...` and then `ksh /etc/cic.sh`.  Variables:
 #   CIC_UNIT=1   emulated car unit: first its flash (/mnt/EFS_RO, ...), HDD and network, as the car's starter brings them up
 #                (UNIT_FACTORY=1 = first boot of a fresh unit: format the HDD partitions and seed them; NETDELAY = seconds after the HMI
 #                launch until the late network part, default 45)

@@ -1,5 +1,8 @@
 #!/opt/homebrew/bin/python3.14
-"""Native-app handoff prototype in the CIC emulator (emu/app-notes/native-app-architecture.md).
+"""ARCHIVED (reorganisation phase 4): the native-app handoff prototype (emu/app) is superseded by native Android Auto; this driver loaded the
+removed emulator/runner/cic-play.py and no longer runs.  Kept for the record (git history has the runner it needs).
+
+Native-app handoff prototype in the CIC emulator (emu/app-notes/native-app-architecture.md).
 
 Image var/images/cic-app.ifs (emu/app/build.sh + mkimg.sh): the cic-play CIC + Plugins/APPSHIM (handoff shim inside HmiMain) +
 /usr/bin/appd (supervisor) + /usr/bin/napp (native test app, own process, own layermanager displayable).

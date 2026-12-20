@@ -1,7 +1,7 @@
 #!/bin/sh
 # emulator/build-all.sh -- builds every guest binary, then every live image, from the tracked sources plus the local inputs
 # (third_party/, private/, firmware/local/).  Needs docker with the SDK container image bmw-cic-sh4-sdk:qnx632 (sdk/).
-# Not part of it: the QEMU build (emulator/qemu/build.sh) and the wd-test plugin image (mkimg-wd.sh crash|nop).
+# Not part of it: the QEMU build (emulator/qemu/build.sh) and the watchdog plugin-loop image (mkimg-wd.sh crash|nop).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/paths.sh"
 [ -f "$AA_CARFS/io-usb" ] || python3 -I "$FW_TOOLS/extract_aa_carfs.py"

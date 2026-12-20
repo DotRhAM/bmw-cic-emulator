@@ -122,7 +122,7 @@ def logs(ctx: typer.Context, which: Annotated[str, typer.Argument(help='console,
 def wait_line(ctx: typer.Context, pattern: Annotated[str, typer.Argument(help='text of the console line')],
               secs: Annotated[float, typer.Option('--secs', help='give up after this many seconds')] = 60):
     """Wait for a console line containing PATTERN; prints it."""
-    _ctl(ctx, 'wait-line %s %s' % (pattern, secs), secs + 30)
+    _ctl(ctx, 'wait-line %s 0 %s' % (secs, pattern), secs + 30)
 
 
 @ctl_app.command('wait-quiet')
@@ -232,6 +232,23 @@ def snap_clear():
     """Remove every snapshot."""
     from . import snapshot
     print('%d snapshots removed' % snapshot.clear())
+
+
+# ---- cic test ----
+@app.command()
+def test(
+    names: Annotated[Optional[list[str]], typer.Argument(help='tests to run (default: all that need no phone)')] = None,
+    jobs: Annotated[int, typer.Option(help='tests at once')] = 4,
+    phone: Annotated[bool, typer.Option('--phone', help='include the tests that need the phone (naa, aa, aa-cpu)')] = False,
+    keep: Annotated[bool, typer.Option('--keep', help='keep the units of the tests')] = False,
+    mode: Annotated[Optional[str], typer.Option(help='watchdog test mode: kill, suspend or idle')] = None,
+):
+    """Run the acceptance tests.
+
+    Boot tests first (they save the snapshots), then the rest in parallel. Results in var/runs/suite/<time>/.
+    """
+    from . import suite
+    raise typer.Exit(suite.run(names or [], jobs, phone, keep, mode))
 
 
 if __name__ == '__main__':

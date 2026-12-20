@@ -103,9 +103,9 @@ def baseline():
             if len(w) >= 4 and w[0] == 'stat':
                 base[(int(w[1], 16), int(w[2], 16), int(w[3], 16))] = (bytes(int(x, 16) for x in w[4:]), "cic-most.txt 'stat' rule (default)")
     except OSError: pass
-    base[(0x6F, 1, 0x400)] = (b'\x01', 'cic-play nm_bootstrap, PROBED (Monitor status)')
-    base[(0xD1, 2, 0x432)] = (b'\x01', 'cic-play nm_bootstrap, PROBED (UserMonitorControl)')
-    base[(0x02, 0, 0xA00)] = (b'\x02', 'cic-play nm_bootstrap (NetworkMaster Configuration OK)')
+    base[(0x6F, 1, 0x400)] = (b'\x01', 'cic nm_bootstrap, PROBED (Monitor status)')
+    base[(0xD1, 2, 0x432)] = (b'\x01', 'cic nm_bootstrap, PROBED (UserMonitorControl)')
+    base[(0x02, 0, 0xA00)] = (b'\x02', 'cic nm_bootstrap (NetworkMaster Configuration OK)')
     base[(0xE5, 1, 0xC10)] = (b'\x01\x1d\x00\x80\x00\x1e\x00', 'fake-mtp -i controller model (neutral position)')
     base[(0xE5, 0x0F, 0xC06)] = (b'\x01\x0a\x00\x01', 'fake-mtp -i controller model (alive, every 2 s)')
     return base
@@ -515,10 +515,10 @@ def report_text(r):
 def qemu_args(port):
     return ['-chardev', 'socket,id=mirror,host=127.0.0.1,port=%d,reconnect-ms=200' % port, '-device', 'cic-hostpipe,chardev=mirror,addr=0x%08x' % HOSTPIPE_ADDR]
 
-GUEST_CMD = 'CH4OPTS="-I /dev/shmem/ch4inj"; /usr/bin/mirror-rx -a %x &' % HOSTPIPE_ADDR   # typed by cic-play before /etc/cic.sh
+GUEST_CMD = 'CH4OPTS="-I /dev/shmem/ch4inj"; /usr/bin/mirror-rx -a %x &' % HOSTPIPE_ADDR   # typed by cic before /etc/cic.sh
 
 class Session:
-    """what cic-play --mirror uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources"""
+    """what cic run --app mirror --mirror uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources"""
     def __init__(s, spec, port=DEFAULT_PORT, out=None, knob='most', speed=1.0, seconds=600, trace='car', echo=True, car_cmd=''):
         s.spec = spec; s.port = port; s.rp = None; s.cp = None; s.started = False
         if not out: out = os.path.join(paths.RUNS, 'mirror-sessions', time.strftime('%Y%m%dT%H%M%S') + '.mirror')

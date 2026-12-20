@@ -1,9 +1,9 @@
 #!/bin/sh
-# emulator/image/mkimg-aa.sh -> var/images/cic-aa.ifs : the cic-play image (mk-cic-spec.py) with
+# emulator/image/mkimg-aa.sh -> var/images/cic-aa.ifs : the cic image (mk-cic-spec.py) with
 #   - the profile's coding (REMOTE_HMI=-: plugins allowed)
 #   - Plugins/AAP (unmodified upstream manifest + xml, our build of AAPlugin.so), libcicaa-pipe.so as etc/aa/libcicaa.so, hu.crt/hu.key
 #     (the AA repo's head-unit certificate, copied BY PATH, never printed), car io-usb + libs, cicaalive-tap (installed as
-#     /mnt/hbdebug/aap/cicaalive by cic.sh with CIC_AA=1).  Boot with `emulator/runner/cic-play.py --aa` (cic-hostpipe, patch 0024, is in var/qemu/build).
+#     /mnt/hbdebug/aap/cicaalive by cic.sh with CIC_AA=1).  Boot with `cic run --app aa` (cic-hostpipe, patch 0024, is in var/qemu/build).
 # Prerequisites: emulator/build-all.sh (the guest binaries), firmware/tools/extract_aa_carfs.py (the car's io-usb and libs).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"; mkdir -p "$SPECS" "$IMAGE_WORK" "$IMAGES"

@@ -19,7 +19,7 @@
  *             in order; only the first must exist.  Without -R nothing changes.
  *   -W ms     HMI watchdog model (off by default; the car's value is 30000): the MTP server's heartbeat watchdog
  *             (CicHighEceUsaSecond MTPMgr) + CicHighEceUsaRoot's CMtpStateFSM / CPMtpWrapper::handleWDError reset path.
- *             A decided reset is printed on stderr (console) as 'CIC-IOC-RESET reason=2 (MtpHmi)'; the host (cic-play) performs it.
+ *             A decided reset is printed on stderr (console) as 'CIC-IOC-RESET reason=2 (MtpHmi)'; the host (cic) performs it.
  *             See the '-W' section below and emu/m4-notes/watchdog-model.md.
  *   -X ms     -W: CMtpStateFSM WDTimer (car 0xea60 = 60000)
  *   -N path   -W: the NO_HMI_WATCHDOG flag file (car: /mnt/HBpersistence/NO_HMI_WATCHDOG, absent on this car)
@@ -439,7 +439,7 @@ static void post_registration(void)
  *                                       e.g. D1.02 UserMonitorControl 0x432, emu/m4-notes/display-off.md)
  * A later 'stat' line for the same FB INST FKT replaces the earlier one (so a state file can be loaded after the defaults).
  * -S file: after every 'set' hit, all 'stat' rules are written to file (rules format) and the changed one is printed on stderr as
- * 'CIC-STATE stat FB INST FKT PAYLOAD..' -- cic-play keeps those lines on the host and feeds them back as a later -R file at the next boot.
+ * 'CIC-STATE stat FB INST FKT PAYLOAD..' -- cic keeps those lines on the host and feeds them back as a later -R file at the next boot.
  * Replies use devid 0100 like every other downstream telegram here.  Rule hits are logged as "MTP info rule ...". */
 enum { R_STAT = 1, R_ECHO, R_RES, R_CM, R_SET };
 static unsigned g_conn[32], g_nconn;
@@ -511,7 +511,7 @@ static void rule_send(const rule_t *r, unsigned fkt, unsigned op, const unsigned
             if (s->kind != R_STAT || s->fb != r->fb || s->inst != r->inst || s->fkt != fkt) continue;
             s->n = n < 48 ? n : 48; for (j = 0; j < s->n; j++) s->tok[j] = o[j];
         }
-        if (g_statefile && !r->eph) {                           /* one console line per change: the host side (cic-play) keeps it */
+        if (g_statefile && !r->eph) {                           /* one console line per change: the host side (cic) keeps it */
             char l[200]; int m = snprintf(l, sizeof l, "CIC-STATE stat %02X %02X %03X", r->fb, r->inst, fkt);
             for (j = 0; j < n && m < (int)sizeof l - 4; j++) m += snprintf(l + m, sizeof l - m, " %02X", o[j]);
             fprintf(stderr, "%s\n", l);

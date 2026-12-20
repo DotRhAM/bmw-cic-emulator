@@ -1,5 +1,5 @@
 #!/bin/sh
-# emulator/image/mkimg-mirror.sh -> var/images/cic-mirror.ifs : the cic-play image with the profile's coding + the mirror's guest end and
+# emulator/image/mkimg-mirror.sh -> var/images/cic-mirror.ifs : the cic image with the profile's coding + the mirror's guest end and
 # the car-side tap for an in-emulator check (emu/mirror-notes/mirror.md): usr/bin/mirror-rx (host pipe -> fake-mtp / fake-ch4 inject
 # files), usr/bin/p_mirror (the READ-ONLY car tap, run here against fake-ch4 only), usr/bin/p_ch4 (ch4 framing reader the test runs).
 set -e

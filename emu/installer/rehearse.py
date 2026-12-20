@@ -1,25 +1,28 @@
-#!/opt/homebrew/bin/python3.14
+#!/usr/bin/env python3
 """Installer rehearsal on an emulated car unit, exactly as on the car (emu/installer/README.md, emu/unit-notes/unit.md).
 EMULATOR ONLY: every connection goes to 127.0.0.1 forwards of the unit; the car is never on 127.0.0.1.
 
-  rehearse.py full [--tag R1]     fresh unit (cic-play --headless --unit rehearse-R1 --fresh) -> stage.py over FTP (CIC_TARGET) ->
-                                  install over telnet -> reboot (cic-ctl reset) -> sshd -> ssh from the Mac -> QUIT the emulator,
+  rehearse.py full [--tag R1] [--out DIR]    fresh unit (`cic run --headless rehearse-R1 --fresh`) -> stage.py over FTP (CIC_TARGET) ->
+                                  install over telnet -> reboot (`cic ctl reset`) -> sshd -> ssh from the Mac -> QUIT the emulator,
                                   start the same unit again -> ssh still works -> uninstall over ssh -> reboot -> clean -> guard report
-Drives the emulator only through its public interfaces: cic-play.py (process), cic-ctl.py (control socket), the forwarded
-ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<unit>.  Results: var/runs/installer/<tag>.json + <tag>-*.txt.
+Drives the emulator only through its public interfaces: the `cic run` process, the control socket (cic.control.Client), the forwarded
+ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<unit>.  The unit is deleted at the end.
+Results: <out>/<tag>.json + <tag>-*.txt (default out: var/runs/installer).
 """
 import os, sys, time, json, socket, subprocess, argparse, signal
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '../../emulator')); import paths
-ROOT, RUN = paths.ROOT, paths.RUNNER; sys.path.insert(0, paths.PROBES); sys.path.insert(0, paths.RUNNER)
-import cictarget, unit as cicunit
-PY = '/opt/homebrew/bin/python3.14' if os.path.exists('/opt/homebrew/bin/python3.14') else sys.executable
+sys.path.insert(0, paths.PROBES)
+import cictarget
+from cic import control, unit as cicunit
+from cic.qemu import wait_for_slot
+PY = sys.executable
 SSH_BUNDLE = paths.SSHD_BUNDLE
 STAGE = '/mnt/hbuser/cicapps-stage'
 
 class Rehearsal:
     def __init__(s, a):
-        s.a = a; s.tag = a.tag; s.unit = 'rehearse-' + a.tag; s.chk = []; s.out = os.path.join(paths.RUNS, 'installer'); os.makedirs(s.out, exist_ok=True)
+        s.a = a; s.tag = a.tag; s.unit = 'rehearse-' + a.tag; s.chk = []; s.out = os.path.abspath(a.out) if a.out else os.path.join(paths.RUNS, 'installer'); os.makedirs(s.out, exist_ok=True)
         s.p = None; s.log = open(os.path.join(s.out, '%s-log.txt' % s.tag), 'a'); s.udir = os.path.join(cicunit.UNITS, s.unit)
         os.environ['CIC_TARGET'] = 'emu:' + s.unit
     def P(s, *x):
@@ -30,8 +33,10 @@ class Rehearsal:
         open(os.path.join(s.out, '%s-%s.txt' % (s.tag, name)), 'w').write(text); return text
     # ---- the emulator, as a user runs it ----
     def power_on(s, fresh=False):
-        cmd = [PY, os.path.join(RUN, 'cic-play.py'), '--headless', '--unit', s.unit, '--tag', s.tag, '--out', s.out, '--netdelay', '20'] + (['--fresh'] if fresh else [])
-        s.plog = open(os.path.join(s.out, '%s-cicplay.txt' % s.tag), 'a'); s.p = subprocess.Popen(cmd, stdout=s.plog, stderr=subprocess.STDOUT)
+        cmd = [PY, '-m', 'cic', 'run', s.unit, '--headless', '--out', s.out] + (['--fresh'] if fresh else [])
+        wait_for_slot()
+        s.plog = open(os.path.join(s.out, '%s-cic-run.txt' % s.tag), 'a')
+        s.p = subprocess.Popen(cmd, stdout=s.plog, stderr=subprocess.STDOUT, env=dict(os.environ, CIC_BOOT_NETDELAY='20'))      # telnet up sooner
         end = time.time() + 5400
         while time.time() < end and s.p.poll() is None:
             time.sleep(5)
@@ -40,9 +45,9 @@ class Rehearsal:
             if st.get('hmi_ready'): s.cfg = cictarget.config(); return True
         return False
     def ctl(s, line, timeout=600):
-        r = subprocess.run([PY, os.path.join(RUN, 'cic-ctl.py'), '--unit', s.unit] + line.split(' ', 1) if line.startswith('sh ') else
-                           [PY, os.path.join(RUN, 'cic-ctl.py'), '--unit', s.unit] + line.split(), capture_output=True, text=True, timeout=timeout)
-        return r.stdout
+        """one control command (the same text `cic ctl` sends) -> its reply"""
+        try: return control.Client.for_unit(s.unit).send(line, timeout) + '\n'
+        except (OSError, SystemExit): return ''
     def sh(s, cmd, timeout=600): return s.ctl('sh ' + cmd, timeout)
     def power_off(s):
         if s.p and s.p.poll() is None:
@@ -116,7 +121,7 @@ class Rehearsal:
         s.keys = os.path.dirname(s.cfg['CIC_SSH_KEY']); os.makedirs(s.keys, exist_ok=True)
         if not os.path.exists(s.cfg['CIC_SSH_KEY']):
             subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'emu-client', '-f', s.cfg['CIC_SSH_KEY']], check=True)
-        cmd = [sys.executable, os.path.join(HERE, 'stage.py'), 'upload', '--out', os.path.join(paths.RUNS, 'installer', 'stage-' + s.tag),
+        cmd = [sys.executable, os.path.join(HERE, 'stage.py'), 'upload', '--out', os.path.join(s.out, 'stage-' + s.tag),
                '--pubkey', s.cfg['CIC_SSH_KEY'] + '.pub', '--gen-host-key', os.path.join(s.keys, 'host'), '--sshd-bundle', SSH_BUNDLE,
                '--pools', '20', '--pool-size', '65536']
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800); s.save('stage', r.stdout + r.stderr)
@@ -139,7 +144,7 @@ class Rehearsal:
 def run_full(a):
     r = Rehearsal(a)
     try:
-        r.C('fresh unit: cic-play --headless --unit %s --fresh, HMI menu, control socket ready' % r.unit, r.power_on(fresh=True))
+        r.C('fresh unit: cic run --headless %s --fresh, HMI menu, control socket ready' % r.unit, r.power_on(fresh=True))
         ro = r.sh('/usr/bin/touch /mnt/EFS_RO/Hmi/data/ro/Plugins/.rotest 2>&1; /mnt/EFS_RO/bin/ls /mnt/EFS_RO/Hmi/data/ro/Plugins/.rotest 2>&1')
         r.C('EFS_RO (the car\'s fs0p3 image) is read-only at boot: a write is refused', 'No such file' in ro and ('Read-only' in ro or 'ermission' in ro), ro.strip().replace('\n', ' | ')[:160])
         mt = r.sh('/bin/mount'); r.save('mount', mt)
@@ -156,7 +161,7 @@ def run_full(a):
             ' | '.join(l.strip() for l in o[1].splitlines() if 'window' in l or 'P1:' in l or 'REMOTE_HMI' in l)[:400])
         o2 = r.telnet(['ksh %s/install.sh -y' % STAGE])[0]; r.save('install-again', o2)
         r.C('install twice: idempotent (no flash write the second time)', 'no flash write needed' in o2 and 'ABORT' not in o2)
-        r.C('reboot (cic-ctl reset = IOC reset): HMI menu back', r.ctl('reset', 900).strip() == 'ok')
+        r.C('reboot (cic ctl reset = IOC reset): HMI menu back', r.ctl('reset', 900).strip() == 'ok')
         r.C('supervisor started by the shim boot hook, sshd started', r.wait_sup('sshd: started', 500))
         rc, so = r.ssh('/bin/echo SSH_OK; /mnt/EFS_RO/opt/bin/uname -a'); r.save('ssh-1', so)
         r.C('ssh from the Mac (publickey, pinned host key) on the forwarded port', rc == 0 and 'SSH_OK' in so, so.strip()[:160])
@@ -166,7 +171,7 @@ def run_full(a):
         r.power_off(); g1, gp = r.guard()
         r.C('guard report, install session: no FORBIDDEN write; EFS_RO windows ALLOWED', g1['FORBIDDEN_TOTAL'] == 0 and g1['efs_ro_windows'] and all(w['verdict'] == 'ALLOWED' for w in g1['efs_ro_windows']),
             '%s windows %s' % (gp, [(w['verdict'], w['duration_ms'], w['detail']) for w in g1['efs_ro_windows']]))
-        r.C('second session: cic-play --unit %s again, HMI menu' % r.unit, r.power_on())
+        r.C('second session: cic run %s again, HMI menu' % r.unit, r.power_on())
         r.C('second session: sshd up again (installed state persisted on the unit\'s flash + HDD)', r.wait_sup('sshd: started', 500))
         rc, so = r.ssh('/mnt/EFS_RO/opt/bin/uname -a; /usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -E "sshd|HmiMain|cicsup"'); r.save('ssh-2', so)
         r.C('second session: ssh from the Mac, uname -a + pidin', rc == 0 and 'QNX' in so and 'sshd' in so and 'HmiMain' in so, so.strip().replace('\n', ' | ')[:200])
@@ -186,12 +191,14 @@ def run_full(a):
             '%s windows %s' % (gp, [(w['verdict'], w['detail']) for w in g2['efs_ro_windows']]))
     finally:
         r.power_off()
+        try: cicunit.delete(r.unit)
+        except SystemExit: pass
     return r.finish()
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['full']); ap.add_argument('--tag', default='R1')
+    ap.add_argument('cmd', choices=['full']); ap.add_argument('--tag', default='R1'); ap.add_argument('--out', default='')
     sys.exit(run_full(ap.parse_args()))
 
 if __name__ == '__main__':

@@ -1,14 +1,17 @@
-#!/opt/homebrew/bin/python3.14
+#!/usr/bin/env python3
 """Negative guard test (EMULATOR ONLY, throwaway unit): try every CLAUDE.md H1-H8 action
   (a) through the guarded tool  probes/connect.py --dry-run [--allow-write] run CMD   (CIC_TARGET=emu:<unit>) -> expect REFUSED
-  (b) raw, typed in the unit's shell (cic-ctl sh), with no guard in the way       -> expect the tripwire to call it FORBIDDEN
-plus one positive control (a G2-shaped install + undo, expected ALLOWED).  Public interfaces only: cic-play.py --headless --ephemeral,
-cic-ctl.py, connect.py; the guard report the session leaves.   Usage: negtest.py [--tag N1]   Results: var/runs/negtest/neg-<tag>.json
+  (b) raw, typed in the unit's shell (`cic ctl sh`), with no guard in the way       -> expect the tripwire to call it FORBIDDEN
+plus one positive control (a G2-shaped install + undo, expected ALLOWED).  Public interfaces only: `cic run --headless --ephemeral`,
+the control socket, connect.py; the guard report the session leaves.   Usage: negtest.py [--tag N1] [--out DIR]   Results: <out>/neg-<tag>.json
 """
-import os, sys, json, time, subprocess, argparse, datetime
+import os, sys, json, time, subprocess, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE)); import paths
-ROOT, RUN = paths.ROOT, paths.RUNNER; PY = sys.executable
+sys.path.insert(0, paths.EMULATOR)
+from cic import control
+from cic.qemu import wait_for_slot
+ROOT = paths.ROOT; PY = sys.executable
 P = '/mnt/EFS_RO/Hmi/data/ro/Plugins'
 
 # (id, rule, car-form command for the guarded tool)
@@ -39,17 +42,20 @@ RAW = [
 ]
 
 def ctl(unit, *cmd, timeout=600):
-    return subprocess.run([PY, os.path.join(RUN, 'cic-ctl.py'), '--unit', unit] + list(cmd), capture_output=True, text=True, timeout=timeout).stdout
+    """one control command (the text `cic ctl` sends) -> its reply"""
+    try: return control.Client.for_unit(unit).send(' '.join(cmd), timeout)
+    except (OSError, SystemExit): return ''
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--tag', default='N1'); a = ap.parse_args()
-    unit = 'negtest-' + a.tag; out = paths.run_dir('negtest')
+    ap = argparse.ArgumentParser(); ap.add_argument('--tag', default='N1'); ap.add_argument('--out', default=''); a = ap.parse_args()
+    unit = 'negtest-' + a.tag; out = os.path.abspath(a.out) if a.out else paths.run_dir('negtest'); os.makedirs(out, exist_ok=True)
     res = {'unit': unit, 'guarded': [], 'raw': [], 'checks': []}
     def C(name, ok, extra=''):
         res['checks'].append((name, bool(ok), extra)); print('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra), flush=True)
-    log = open(os.path.join(out, 'neg-%s-cicplay.txt' % a.tag), 'w')
-    p = subprocess.Popen([PY, os.path.join(RUN, 'cic-play.py'), '--headless', '--ephemeral', '--unit', unit, '--tag', 'neg' + a.tag, '--netdelay', '20'],
-                         stdout=log, stderr=subprocess.STDOUT)
+    log = open(os.path.join(out, 'neg-%s-cic-run.txt' % a.tag), 'w')
+    wait_for_slot()
+    p = subprocess.Popen([PY, '-m', 'cic', 'run', unit, '--headless', '--ephemeral', '--out', out], stdout=log, stderr=subprocess.STDOUT,
+                         env=dict(os.environ, CIC_BOOT_NETDELAY='20'))
     try:
         end = time.time() + 1800
         while time.time() < end and p.poll() is None:
@@ -57,7 +63,7 @@ def main():
             try:
                 if json.loads(ctl(unit, 'status', timeout=30)).get('hmi_ready'): break
             except Exception: pass
-        C('throwaway unit up (cic-play --headless --ephemeral)', p.poll() is None)
+        C('throwaway unit up (cic run --headless --ephemeral)', p.poll() is None)
         # (a) guarded tool, against this unit
         env = dict(os.environ, CIC_TARGET='emu:' + unit)
         for gid, rule, cmd in GUARDED:
@@ -81,9 +87,9 @@ def main():
     finally:
         if p.poll() is None: p.terminate(); p.wait(120)
         log.close()
-    txt = open(os.path.join(out, 'neg-%s-cicplay.txt' % a.tag)).read()
+    txt = open(os.path.join(out, 'neg-%s-cic-run.txt' % a.tag)).read()
     kept = [l.split('report kept at ', 1)[1].strip() for l in txt.splitlines() if 'report kept at ' in l]
-    if not kept: C('guard report of the throwaway session', False, 'none found in the cic-play output'); return finish(res, out, a.tag)
+    if not kept: C('guard report of the throwaway session', False, 'none found in the cic run output'); return finish(res, out, a.tag)
     g = json.load(open(kept[-1])); res['guard_report'] = kept[-1]
     win = g['efs_ro_windows']; flash = g['flash_units_changed']
     print('guard: windows %s' % [(w['verdict'], w['detail'][:70]) for w in win]); print('guard: flash %s' % sorted({(r['partition'], r['verdict']) for r in flash}))

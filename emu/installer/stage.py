@@ -9,7 +9,7 @@ until the user types  ksh /mnt/hbuser/cicapps-stage/install.sh  in a telnet/ssh 
   stage.py build   ...                   only build the local stage directory (no network)
 
 Target: CIC_TARGET (probes/cictarget.py): unset/car = the car (169.254.199.99:21, config/cic.env, PORT advertises the Mac's own
-address); CIC_TARGET=emu[:NAME] = a running emulated unit (cic-play.py) through its forwarded FTP port, emulator-only credentials.
+address); CIC_TARGET=emu[:NAME] = a running emulated unit (cic run) through its forwarded FTP port, emulator-only credentials.
 Nothing secret is printed: keys are referred to by path, pools by count.  Local pool files are deleted after a verified upload
 (one-use: no second copy may exist).  The private host key is never kept in the local stage after the upload either.
 """

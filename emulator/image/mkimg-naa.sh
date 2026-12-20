@@ -1,9 +1,9 @@
 #!/bin/sh
-# emulator/image/mkimg-naa.sh -> var/images/cic-naa.ifs : the cic-play image (mk-cic-spec.py) with the profile's coding (REMOTE_HMI=-: plugins
+# emulator/image/mkimg-naa.sh -> var/images/cic-naa.ifs : the cic image (mk-cic-spec.py) with the profile's coding (REMOTE_HMI=-: plugins
 # allowed), Plugins/NAA (the NAA shim), /usr/bin/naad + /usr/bin/naasup, libcicaa-naa-pipe.so as etc/aa/libcicaa.so (+ the car's
 # libusbdi/libasound it links against), hu.crt/hu.key (the AA repo's head-unit certificate, copied BY PATH, never printed), etc/naa/naa.conf
 # (the default settings, emu/naa/naa.conf), the route module /usr/bin/naaroute + fake dev-videoctrl (emulator/guest/fakes/videoctrl) + vctl
-# (test tool).  No AAPlugin.  Boot: emulator/runner/cic-play.py --naa (cic.sh with CIC_NAA=1).
+# (test tool).  No AAPlugin.  Boot: cic run --app naa (cic.sh with CIC_NAA=1).
 # Prerequisites: emulator/build-all.sh (the guest binaries), firmware/tools/extract_aa_carfs.py (the car's USB/audio libs).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"; mkdir -p "$SPECS" "$IMAGE_WORK" "$IMAGES"

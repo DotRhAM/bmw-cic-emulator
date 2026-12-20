@@ -29,7 +29,7 @@
  *                                   re-asserts it every 500 ms while focused (HmiMain re-shows its own set while it opens a
  *                                   page, emu/app-notes run X3/X4).
  * Nothing here writes flash or opens a car device for writing.  EMULATOR build only so far (-DNAA_EMU).
- * Console lines: NAAD-... (the cic-play test reads them). */
+ * Console lines: NAAD-... (the cic test reads them). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

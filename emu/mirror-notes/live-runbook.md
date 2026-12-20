@@ -21,7 +21,7 @@ of them. It is still held to the same standard: reviewed, and shown to be read-o
 | The trace port `:7331` (option `-t`) is only received from | `recv` is imported, `send`/`write` are not | proven (audit) |
 | Lifetime | `-s` cap (default 300, max 3600 s); SIGINT/SIGTERM end it; when ssh drops, the next stdout write (at most 5 s later, keep-alive) raises SIGPIPE and it exits | proven in source; exit-on-drop **untested** on the car |
 | Writes nothing on the unit except its own stdout | no `fopen`/`write` import; stdio goes to fd 1 only | proven (audit) |
-| Runs on QNX 6.3.2 SH4 and records every read | `cic-play.py --test mirror`: p_mirror ran in the guest against fake-ch4 (`emu/mirror-notes/mirror.md` §6) | proven in the emulator |
+| Runs on QNX 6.3.2 SH4 and records every read | `cic test mirror`: p_mirror ran in the guest against fake-ch4 (`emu/mirror-notes/mirror.md` §6) | proven in the emulator |
 | Residual risks | (1) dev-ipc behaviour when a client's queue slot fills is not known. p_mirror reads continuously and prints each read immediately; a stalled ssh link would block the stdout write. Only the tap itself would then fall behind (per-client slots). Inferred, not tested. (2) `:7331` may keep a stale slot after an abrupt disconnect (`FINDINGS.md`: "intermittent"). `-t` is optional. | inferred |
 
 Re-run the review on the exact binary you push:
@@ -75,10 +75,10 @@ The binary that passed the audit on 2026-12-19 has sha256 `91ec13267a7a648765782
 
 | # | command | class | expected | abort if |
 |---|---|---|---|---|
-| 4.1 | `python3 emulator/runner/cic-play.py --mirror car --mirror-seconds 900` | Mac: local. Car: EPHEMERAL (`/tmp/p_mirror -s 900 -c 4,2 -t`, the ONE remote command, checked by `probes/connect.py`'s guard before it is sent; stdin of ssh is /dev/null) | window opens; console prints `[mirror] car: start ... note=READ-ONLY`, both `open ... O_RDONLY\|O_NONBLOCK` lines, `trace 127.0.0.1:7331 rc=0`; after ~1-2 min `HMI ready` and `Shadow mode: car state + controller events from car now drive the HMI.` | `REFUSED by the guard`; `car stderr:` with a transport error (check 1.3); any HMI/car anomaly |
+| 4.1 | `cic run --app mirror --mirror car --mirror-seconds 900` | Mac: local. Car: EPHEMERAL (`/tmp/p_mirror -s 900 -c 4,2 -t`, the ONE remote command, checked by `probes/connect.py`'s guard before it is sent; stdin of ssh is /dev/null) | window opens; console prints `[mirror] car: start ... note=READ-ONLY`, both `open ... O_RDONLY\|O_NONBLOCK` lines, `trace 127.0.0.1:7331 rc=0`; after ~1-2 min `HMI ready` and `Shadow mode: car state + controller events from car now drive the HMI.` | `REFUSED by the guard`; `car stderr:` with a transport error (check 1.3); any HMI/car anomaly |
 | 4.2 | use the real iDrive (rotate, press, pad, BACK) | — | the emulated menu follows the real one (both start on the same entry only if both menus started on it; the mirror forwards events, not absolute menu positions) | — |
 | 4.3 | change something visible in the car that is reported over MOST (e.g. lights, outside temperature, time) | — | `emu/run/mirror-sessions/*-car.mirror` grows (M lines); the report at the end lists the functions | — |
-| 4.4 | close the window (or F12) | Mac | cic-play prints the mirror report (fake values replaced, controller events, ch4/ch2 counts) and `mirror session: …` | — |
+| 4.4 | close the window (or F12) | Mac | cic prints the mirror report (fake values replaced, controller events, ch4/ch2 counts) and `mirror session: …` | — |
 
 Trace port: `-t` reads `:7331` on the car's loopback. `FINDINGS.md` reports `:7331` as intermittent, possibly from stale client slots.
 If the report shows `trace_lines=0` while the knob was used, run again with `--mirror-trace off --mirror-knob ch4`. The controller events
@@ -93,7 +93,7 @@ are then decoded from ch4, which carries the same E5:01 bytes (`FINDINGS.md` §0
 
 ## 6. Afterwards (no car)
 
-- Re-run the session in the emulator: `python3 emulator/runner/cic-play.py --mirror emu/run/mirror-sessions/<file>.mirror` (original timing; `--mirror-speed 2` doubles it).
+- Re-run the session in the emulator: `cic run --app mirror --mirror emu/run/mirror-sessions/<file>.mirror` (original timing; `--mirror-speed 2` doubles it).
 - Report only: `python3 emu/mirror/mirror.py report emu/run/mirror-sessions/<file>.mirror --json out.json`.
 - Session files hold car data (no VIN is decoded or printed by the tools, but MOST payloads can carry names, e.g. the paired phone). Keep them local, like `private/captures/`.
 

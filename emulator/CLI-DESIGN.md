@@ -1,6 +1,6 @@
 # `cic` command-line tool: design (phase 4)
 
-This is the target for `emulator/runner/cic-play.py`, `cic-ctl.py`, `m5-run.py`, `wd-test.py` and `suite.py`. It replaces all five; no wrappers or old entry points stay behind.
+This is the design of the `cic` tool that replaced `cic-play.py`, `cic-ctl.py`, `m5-run.py`, `wd-test.py` and `suite.py`; no wrappers or old entry points remain. Section "As built" at the end lists where the implementation differs from the first design.
 
 ## Packaging
 - Python package `emulator/cic/` (import name `cic`), declared in a repo-root `pyproject.toml` (project `cic-emulator`, Python ≥ 3.12, console script `cic = cic.cli:app`).
@@ -80,3 +80,13 @@ Every test drives the emulator through the same public interfaces a user has: th
 - Each module has a docstring saying what it is for.
 - Type hints on public functions.
 - No dead code, no compatibility shims, no flags nothing uses.
+
+## As built (phase 4)
+- `session.py` holds `cic run` (building the run, booting, serving the control socket); `suite.py` is `cic test`; `tests/harness.py` is the shared test harness (`Test`, `Emu` = one `cic run` process driven through the control client). `paths.py` stays at `emulator/paths.py` (declared as a top-level module in `pyproject.toml`), `paths.sh` beside it.
+- Hidden `cic run` options for tests and developers: `--ephemeral` (throwaway unit), `--out DIR` (run directory, default `var/runs/run/<time>`), `--image FILE`. Developer tuning is `emulator/cic.toml`; any value can be overridden for one run as `CIC_<SECTION>_<KEY>` (the installer and guard tests use `CIC_BOOT_NETDELAY=20`; the mirror test uses `CIC_MIRROR_AUTOSTART=0` so it starts feeding with `ctl mirror live` after its guest tools run).
+- Control socket: `var/ctl/<unit>-<pid>.sock`. Besides the commands of `cic ctl` it serves what the client library needs: `console-size`, `console-from OFFSET`, `sh-nowait`, `mirror live|dump|stats|status`, `aa disconnect`; `status` reports boot timings, the snapshot, resets and the AA file paths.
+- Screenshots are `<out>/shot-<name>.png/.ppm`; the guest has no `tail`, so `ctl logs mtp|naa` cuts the last lines on the Mac.
+- Units of tests are named `<test>-<n>-<pid>`; the settings test uses a persistent unit (created `--fresh`, restarted once, deleted) because its subject is the restart.
+- Tests: `boot`, `boot-installer` (network delay 20: the configuration of `installer` and `guard`) and `boot-naa` are the three definitive boot tests. `input` (formerly m5-run) now runs on the default unit image through `ctl inj`, so the `plain` image is no longer used by any test. `watchdog` has `kill` (default), `suspend` and `idle`; the old `crash` and `late` modes (G2 plugin boot loop on `cic-wdplug.ifs`) are not ported. `guard` calls `emulator/runner/negtest.py`, which stays there with `otftxt.py` and `evidence/`.
+- `--no-hmi-watchdog`, `--aa-auto`, `--reg-extra` were dropped (nothing used them); `--mirror` and `--naa-conf` need `--app mirror|naa`.
+- A snapshot key hashes the package's guest-facing sources and `emu/mirror/mirror.py`: any edit gives a new key, so the next run of each configuration cold boots once.

@@ -1,0 +1,36 @@
+"""Tests that stay scripts of their own: the installer rehearsal (emu/installer/rehearse.py) and the negative guard test
+(emulator/runner/negtest.py).  Both start and drive the emulator through `cic run` and the control socket."""
+import os
+import re
+import subprocess
+import sys
+
+import paths
+
+from .harness import Test
+
+
+def _run(t: Test, cmd: list[str], env: dict, pattern: str) -> int:
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, **env))
+    last = None
+    for line in p.stdout:
+        print(line, end='', flush=True)
+        m = re.search(pattern, line)
+        if m:
+            last = m
+    rc = p.wait()
+    if last:
+        ok, n = int(last.group(1)), int(last.group(2))
+        t.result.update(passed=ok, total=n, ok=rc == 0)
+        print('%d/%d' % (ok, n), flush=True)
+    return rc
+
+
+def run_installer(t: Test) -> int:
+    """a fresh unit, the installer over FTP and telnet, reboot, ssh from the Mac, a new session of the same unit, uninstall, guard report"""
+    return _run(t, [sys.executable, os.path.join(paths.EMU_INSTALLER, 'rehearse.py'), 'full', '--out', t.out], {}, r'full: (\d+)/(\d+)')
+
+
+def run_guard(t: Test) -> int:
+    """every CLAUDE.md H1-H8 action through the guarded tool and raw in a throwaway unit's shell; the tripwires must call it"""
+    return _run(t, [sys.executable, os.path.join(paths.RUNNER, 'negtest.py'), '--out', t.out], {}, r'negtest \S+: (\d+)/(\d+)')

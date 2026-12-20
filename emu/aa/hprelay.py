@@ -5,7 +5,7 @@ Android Auto head unit server (adb forward tcp:5277 tcp:5277).
 QEMU connects at boot and reconnects whenever the guest drops the pipe; the relay opens the phone connection only when
 the first guest bytes arrive (the VERSION_REQUEST), so the phone never sees an idle connection, and closes it when
 either side closes. Logs connection events and byte counts only (no payload: the session carries TLS).
-SIGUSR1 drops the current session (both sockets), as unplugging the phone would (cic-play --test aa disconnect check)."""
+SIGUSR1 drops the current session (both sockets), as unplugging the phone would (cic --test aa disconnect check)."""
 import signal, socket, sys, threading, time
 
 lp, tp, logf = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]

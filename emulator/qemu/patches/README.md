@@ -89,7 +89,7 @@ The car's other banks (`0x40000000`, `0x50000000`) need 32-bit PMB mode, which i
 controller that used area 5 is removed (unused). `emulator/guest/startup/main.c` reports the bank with `add_ram`.
 Proof: `emu/run/mem-run.py 200` → `MEMTEST got=200MiB bad_chunks=0 chunks_in_bank2=100 result=PASS`;
 `pidin info` → `FreeMem:253Mb/256Mb`. The image entry moved to `0x88012620`; runners now read it from the
-image (`emulator/runner/ifsentry.py`).
+image (`emulator/runner/emulator/cic/qemu.py`).
 
 ## 0019 - pointer_wrap for page-crossing unaligned accesses (2026-12-18, M4)
 
@@ -112,7 +112,7 @@ Plain `diff -u` against the tree after 0019; apply with `patch -p1`. Regression:
 privileged (`sh4_cpu_mmu_index()` returns idx 0) while RTE has already loaded SSR (MD=0) into SR. If the softmmu TLB did not hold the kernel page,
 the slot fetch took an instruction address error (`Unauthorized access`) and the user process died with `SIGSEGV code=2 fltno=6 ip=<rte> ref=<rte+2>`
 (layermanager at procnto 0x88048e9a, the kernel-exit `rte`). Fill now treats mmu_idx 0 as privileged. Plain `diff -u` against the tree after 0020. Details: `emu/m3-notes/lm-crash.md`.
-- 0022 `hw/sh4/cic-keys.c` (new device `cic-keys`, `-device cic-keys,chardev=ID`): registers a QemuInputHandler, activates it ahead of the r2d usb-kbd, and writes `D <qcode>`/`U <qcode>` lines for every key typed into the QEMU window (cocoa/sdl/gtk) to a chardev; used by `emulator/runner/keybridge.py` (QemuKeySource) so the QEMU window is the only window. Adds one file + one meson.build line (`files(r2d.c, cic-keys.c)`). Proven: QMP send-key -> chardev lines; `doom-play.py --test winkeys` (cocoa window) passes.
+- 0022 `hw/sh4/cic-keys.c` (new device `cic-keys`, `-device cic-keys,chardev=ID`): registers a QemuInputHandler, activates it ahead of the r2d usb-kbd, and writes `D <qcode>`/`U <qcode>` lines for every key typed into the QEMU window (cocoa/sdl/gtk) to a chardev; used by `emulator/runner/emulator/cic/keys.py` (QemuKeySource) so the QEMU window is the only window. Adds one file + one meson.build line (`files(r2d.c, cic-keys.c)`). Proven: QMP send-key -> chardev lines; `doom-play.py --test winkeys` (cocoa window) passes.
 
 ## 0023 - SM501 host layer compositor and 2D banks (2026-12-18, QEMU extension)
 
@@ -165,7 +165,7 @@ do not touch this file); apply with `patch -p1`.
   devg-carmine's 11-bit step factors `(sw-2)*2048/dw`, `sh*2048/dh`; horizontal linear, vertical line repeat) -> Carmine L1
   BT.601 matrix 299/408/-100/-209/516 per 256. Reference in Python: `emu/aa/carvideo.py`. Evidence and labels:
   `emu/aa-notes/aa-video-fidelity.md`.
-Proven: m4v-best menu md5 `a83f4fcc...` at 30/45/60 s, m5 (see the notes), `cic-play.py --aa --test aa` (see the notes).
+Proven: m4v-best menu md5 `a83f4fcc...` at 30/45/60 s, m5 (see the notes), `cic run --app aa --test aa` (see the notes).
 
 ## 0027 - sh4 softmmu TLB: ITLB replacement thrash, ASID-tagged mmu indexes, exact flush ranges (2026-12-18, performance)
 
@@ -258,7 +258,7 @@ Proven: the real `qo_mode()`/`qo_car_render()` (cut out of sm501.c into a harnes
 
 `hw/sh4/{Kconfig,r2d.c,sh7785.c}`, `hw/net/smc91c111.c`, `hw/intc/sh_intc.c`. Plain `diff -u` against the tree after 0032 (no earlier
 patch touches these hunks); apply with `patch -p1`. Built into `var/qemu/build` (the only build) on 2026-12-19; regression on it:
-`cic-play --test accept` 8/8, `--test nav` 16/16, installer `rehearse.py full` 24/24.
+`cic test accept` 8/8, `--test nav` 16/16, installer `rehearse.py full` 24/24.
 - NIC (only with `-nic user,model=smc91c111,...`): an SMC91C111 at 0x05000000 on the FPGA IRL line of the absent CF/IDE (IRL level
   1, INTEVT 0x220, QNX irq 1); the guest runs the QNX SDK's `devn-smc9000.so ioport=0x05000000,irq=1`. smc91c111 gains the MII
   management register (bank 3 +8) bit-bang and a PHY at address 0 (link up, 100/full), which devn-smc9000 needs to come up.
@@ -299,7 +299,7 @@ Notes: `emu/unit-notes/unit.md`.
 
 Upstream marks the SH-4 CPU `unmigratable` and the sh7750/sh7785 on-chip blocks, the TMU, the SCIF, the r2d FPGA and the
 SH PCIC have no `VMStateDescription` at all, so neither `savevm` nor `migrate` could save this machine. This patch makes it
-migratable; `emulator/runner/snapshot.py` uses it (QMP `migrate` to `file:` at HMI-ready, `-incoming defer` + `migrate-incoming` to
+migratable; `emulator/cic/snapshot.py` uses it (QMP `migrate` to `file:` at HMI-ready, `-incoming defer` + `migrate-incoming` to
 start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against the tree after 0034; apply with `patch -p1`.
 - `target/sh4/cpu.c/.h`: `vmstate_sh_cpu` = `vmstate_cpu_common` + every `CPUSH4State` field the translator and helpers read
   (general/banked/FP registers, SR split bits, MAC, MMU registers, ASID slots of patch 0027, LDST lock, `in_sleep`). The
@@ -322,5 +322,5 @@ start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against t
 - Not migrated (no guest-visible state, or unused by our guests, inferred): `cic-keys` (host input -> chardev only), r2d
   `pflash_cfi02` command state (its contents are a RAM region and are migrated), the NV windows' `memory-backend-file share=on`
   RAM (left out of the stream with `x-ignore-shared`; the runner copies the files with the snapshot).
-- Proven: `cic-play.py --test boot` saves (0.8 s, ~100 MB stream) and `--test accept|nav|displayoff|naaroute|...` restore it
+- Proven: `cic test boot` saves (0.8 s, ~100 MB stream) and `--test accept|nav|displayoff|naaroute|...` restore it
   (0.2 s) and pass; see `emu/play-notes/snapshots.md` for the full list.

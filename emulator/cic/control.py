@@ -7,7 +7,7 @@ Server (inside `cic run`): a unix socket, one command per line, reply lines ende
   wait-quiet [SECS]     until the screen stops changing, replies the .png path
   sh CMD                guest shell command on the serial console, replies its output;  sh-nowait CMD  types it without waiting
   logs console|mtp|naa [N]      last N lines            console-size / console-from OFFSET     the console history by byte offset
-  wait-line PATTERN [SECS [FROM]]    wait for a console line containing PATTERN (searching from byte offset FROM)
+  wait-line SECS FROM PATTERN    wait for a console line containing PATTERN (searching from byte offset FROM)
   inj LINE              one fake-mtp inject line (raw MOST telegram, or 'rot 1', 'click')
   reset                 IOC reset (reboot; disks keep their state), returns when the HMI menu is back
   mirror live|dump|stats|status      shadow-mode feeder (runs started with --app mirror)
@@ -154,10 +154,8 @@ class Server:
         return 'ERR logs console|mtp|naa [N]'
 
     def _wait_line(self, arg: str) -> str:
-        pat, _, rest = arg.partition(' ')
-        w = rest.split()
-        secs = float(w[0]) if w else 60
-        start = int(w[1]) if len(w) > 1 else 0
+        secs_s, from_s, pat = (arg.split(' ', 2) + ['', '', ''])[:3]       # wait-line SECS FROM PATTERN (the pattern may contain spaces)
+        secs, start = float(secs_s or 60), int(from_s or 0)
         end = time.time() + secs
         while time.time() < end:
             for ln in bytes(self.s.guest.console[start:]).decode('latin1').replace('\r', '\n').splitlines():
@@ -287,7 +285,7 @@ class Client:
         return [l[l.index(prefix):].strip() for l in self.console_since(mark).splitlines() if prefix in l and not any(d in l for d in drop)]
 
     def wait_line(self, pattern: str, secs: float = 60, mark: int = 0) -> str | None:
-        r = self.send('wait-line %s %s %d' % (pattern, secs, mark), secs + 30)
+        r = self.send('wait-line %s %d %s' % (secs, mark, pattern), secs + 30)
         return None if r.startswith('ERR') else r
 
     def wait_ready(self, secs: float = 5400) -> bool:

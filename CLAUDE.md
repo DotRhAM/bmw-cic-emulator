@@ -6,6 +6,8 @@
 
 **Revised 2026-12-18:** two prohibitions (H2, and suspending HmiMain) are now **gated** rather than absolute, on the evidence in `docs/research/BOOT-CHAIN.md` and `docs/research/CICROOT-LIVE.md`. The gates and their prerequisites are in §1a. Everything else in this file is unchanged.
 
+**Revised 2026-12-20, at the user's instruction:** G2 is relaxed (no-op-first step replaced by the platform shim with only the status app; P3 no longer blocks; P4 emulator rehearsal added) and gate G2b (the G2 plugin may start the HDD supervisor at boot) is added. Gates are relaxed step by step as emulator and car tests pass; each relaxation is recorded with its evidence in `docs/research/LEDGER.md`.
+
 **Revised 2026-12-18 (later), at the user's instruction:** §6 item 3 now allows the AA head-unit cert/key to be copied by path into emulator images (never read out or shared).
 
 ---
@@ -33,7 +35,7 @@ These are hard stops. No agent performs them without the user explicitly instruc
 | **H3** | Write, create, or delete anything in `/mnt/HBpersistence` | `fs0p5` holds **FSC certificates and coding**. Corruption loses activations |
 | **H4** | Kill or `slay` `CicHighEceUsaRoot` | `FinalAction=SHUTDOWN_SYSTEM` → the car shuts down |
 | **H5** | Touch `procnto` / `procnto-instr` | Kernel panic → uncontrolled reboot |
-| **H6** | Create boot-persistence: `START_*` flags, `autoStart=true`, `starter.cfg` edits, a boot-time `copie_scr.sh` — **the only exception is a plugin directory installed under gate G2 (§1a)** | Turns a bad binary into a **boot loop** — the one failure class that can require service |
+| **H6** | Create boot-persistence: `START_*` flags, `autoStart=true`, `starter.cfg` edits, a boot-time `copie_scr.sh` — **the only exceptions are a plugin directory installed under gate G2 (§1a) and the single HDD-supervisor start that plugin performs under gate G2b (§1a)** | Turns a bad binary into a **boot loop** — the one failure class that can require service |
 | **H7** | Run any binary we wrote that opens `/dev/fs0*`, `/dev/sysregs`, `/dev/eeprom`, `/dev/nvram` **for writing**, until it has been reviewed and proven read-only | These are the only places where our bugs become *persistent* |
 | **H8** | Reboot, power-cycle, or change ignition state as part of an experiment | Requires the user present and consenting |
 
@@ -51,7 +53,8 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
 |---|---|---|---|
 | **P1** | Running HmiMain is the image we analysed | read-only compare of a live `/proc/<pid>/as` region against the `fs0p2` carve (`p_mem`), as done for ESA in `docs/research/CICROOT-LIVE.md` | open |
 | **P2** | Serial console works on this unit | a lead on the console port (`devc-sersci`, 57600 8N1, `/dev/ser1`, `/bin/login` from the boot `.script`), a login prompt seen and a root shell obtained | open |
-| **P3** | One HMI failure has been observed and the unit recovered | the G1 test below, with `sloginfo` captured before and after | open |
+| **P3** | One HMI failure has been observed and the unit recovered | the G1 test below, with `sloginfo` captured before and after. **Recommended, no longer blocking G2** (relaxed 2026-12-20: the emulator's watchdog tests stand in) | open |
+| **P4** | The installer version being used passed its emulator rehearsal | `car/installer/rehearse.py` (full install/uninstall plus its fault runs) green on that exact installer version, guard report 0 FORBIDDEN | open |
 
 ### G1 — suspend HmiMain
 
@@ -62,13 +65,28 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
 
 ### G2 — install a plugin directory in EFS_RO
 
-- **Prerequisites:** P1, P2 and P3 all met.
+- **Prerequisites:** P1, P2 and P4 met (P1 is checked by the installer itself, read-only, before the window opens).
 - **Scope:** create **one new directory** under `/mnt/EFS_RO/Hmi/data/ro/Plugins/` and new files inside it. **Never** modify, replace or delete an existing file in `EFS_RO`. Nothing else on `fs0p3`.
-- **Before:** FTP GET the whole `Plugins/` tree and verify it is readable locally; stable power (engine running or a charger on the battery).
+- **Before:** the whole `Plugins/` tree is backed up to the Mac (FTP GET) and verified readable — the installer does this automatically and refuses to continue if it fails; stable power (engine running or a charger on the battery).
 - **During:** `mount -uw /mnt/EFS_RO` → copy → `sync` → `mount -ur /mnt/EFS_RO` immediately. Keep the window as short as possible.
-- **Order:** the first install is a **no-op plugin** that loads and does nothing. Real code only after the no-op has survived a full boot and been uninstalled and reinstalled cleanly.
-- **Boot-loop risk:** a plugin is loaded at every boot. If it crashes HmiMain, the inferred path is `HMI_DIED` → system reset → the same crash again. Recovery is a serial login (P2), then `mount -uw`, remove the directory, `mount -ur`. **The time window inside such a loop is untested.** Before the first real-code install, measure the time from power-on to the serial login prompt and to plugin load.
+- **Order (relaxed 2026-12-20):** the first install on the car is the platform shim with **only the status app** (it shows the installation state and has the kill switches; no other app). Other apps are added over ssh (no flash write) only after that install has survived a full boot on the car. The emulator rehearsal (P4) replaces the earlier no-op-plugin step.
+- **Boot-loop risk:** a plugin is loaded at every boot. If it crashes HmiMain, the inferred path is `HMI_DIED` → system reset → the same crash again. Recovery is a serial login (P2), then `mount -uw`, remove the directory, `mount -ur`. **The time window inside such a loop is untested.** At the first install, measure and record the time from power-on to the serial login prompt and to plugin load.
 - **After:** a `CIC-CHANGES.md` entry (§9) for every install and uninstall.
+
+### G2b — the G2 plugin may start the HDD supervisor at boot (added 2026-12-20)
+
+- **Prerequisites:** G2's prerequisites, and the shim being installed is the reviewed platform shim (`car/platform`, `car/platform/audit_shim.py` PASS).
+- **Scope:** the platform shim (`Plugins/APP/CicApps.so` + `.xml` + `.manifest`) may, once per HmiMain process, spawn `/bin/ksh` with the fixed launcher string in `car/platform/shim.cpp`. Everything that leads to lives under `/mnt/hbuser/cicapps` and `/mnt/hbuser/openssh` (HDD, PERSISTENT class) and is replaced over ssh/FTP **without any further flash write**. Adding, updating or removing an app is PERSISTENT, not a G2 action.
+- **Conditions (all must hold in the installed shim and supervisor):**
+  1. nothing in `create()` but the framework constructor, handler registrations and the vtable copy whose `start()` makes one `PluginApp::post()`; no file, thread or spawn there;
+  2. the spawn happens only from that posted closure, on the HMI thread after HmiMain is dispatching, at least 20 s after the framework started the app;
+  3. a single attempt per HmiMain process (no retry loop in HmiMain); the child has fds 0–2 closed, no zombie, its own session and a priority below the HMI's;
+  4. nothing on the HMI thread touches the HDD; every shim handler is bounded and only uses the RAM shared memory and the plugin framework;
+  5. kill switch: `/mnt/hbuser/cicapps/DISABLE` makes the launcher and the supervisor do nothing; it can be created over ssh, telnet, FTP or from the status app;
+  6. the supervisor never writes outside `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh` and `/dev/shmem`, never touches `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/EFS_RO`, starter/inetd configuration or a system process; apps start only when the user opens them, at a priority ≤ 10 (HmiMain: 11); after an app's non-clean death it runs that app's restore hooks and gives the screen back to the HMI; each app has its own kill switch;
+  7. sshd runs only with a fresh one-use entropy pool; no pool = no sshd, telnet/FTP unchanged.
+- **Rollback, in order:** (a) the kill switch (no flash write); (b) `uninstall.sh` (the G2 removal of `Plugins/APP`); (c) if the HMI does not come up: serial login (P2), then the G2 removal by hand.
+- **Still halt-and-ask:** any change to the shim binary (a new G2 install), any other boot hook, any supervisor feature that writes outside the paths in condition 6, any app that writes outside its own directory without its own review.
 
 ---
 

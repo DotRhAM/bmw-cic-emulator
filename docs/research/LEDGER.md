@@ -217,3 +217,10 @@ never delete a row; close it with a pointer to its evidence.
   - Checks: `audit_route.py` PASS; `cic-play --test naaroute` 11/11 (reproduced); `--test naa` 16/16 (agent run NR2).
   - **Settings:** WEAVE deinterlace; new Native layout 720x480 → 718x480 (scale factors 0x800, no scaling).
   - **Untested on the car.** The staged car test plan is in route-module.md §7: stage 0 read-only, stages 1–3 change dev-videoctrl RAM state only. Every stage needs the user present.
+
+## 2026-12-20 — Gate relaxation: G2 relaxed, G2b added (user decision)
+
+- **Decision (user):** gates are relaxed step by step as emulator and car tests pass. CLAUDE.md §1a revised.
+- **G2:** the no-op-plugin-first step is replaced by a first car install of the platform shim with only the status app; other apps only after it survives a full boot on the car. P3 (G1 HMI-failure test) is recommended but no longer blocks G2. New prerequisite P4: the exact installer version passed its emulator rehearsal (`car/installer/rehearse.py`, guard report 0 FORBIDDEN). The Plugins backup and the P1 identity check stay, both done by the installer.
+- **G2b (new):** the G2 platform shim may start the HDD supervisor once per HmiMain process, under the conditions in CLAUDE.md §1a.
+- **Evidence for the relaxation (emulator only, proven in emulator runs):** installer rehearsal 34/34 with one ALLOWED G2 window (~230 ms) and 0 FORBIDDEN; app install/uninstall over ssh with no EFS_RO window; watchdog model tests 5/5 (hung HMI resets after ~63 s, killed HMI after ~1.5 s, a crash in `create()` does not arm the watchdog); shim audit PASS. **Nothing here has run on the car**; P1, P2 and P4 are still open.

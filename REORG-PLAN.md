@@ -104,6 +104,7 @@ bmw/                          git repository
    - The user's car dumps may be committed (user: nothing private). First: a personal-data scan of the dumps (HDD especially: phonebooks, call lists, Bluetooth link keys, nav history/addresses, last position), listed by path/type only, never contents; the user decides include / delete / reset to factory per item. Storage: Git LFS or a checksummed separate download (2.4 GB), not plain git. Needs a narrow CLAUDE.md §7 amendment approved by the user; captures and FINDINGS.md stay private unless the user says otherwise.
    - List what the emulator needs to boot; the committed dump becomes the out-of-box default profile.
    - `docs/firmware.md`: three ways in (ssh dump, USB stick, default profile).
+   - **Done (code and docs):** `car/usb/`, `cic usb prepare|import|zip`, `cic firmware import|list`, `needs.txt` + `carfs.map` in the profile, `cic image build --profile`; tests `usb`, `firmware-import`, `import-boot`. **Still open:** the user's include/delete/reset decisions from the personal-data scan, committing any dump data (storage, CLAUDE.md §7), the default profile out of the box, `mtp-queue.txt` and coding for other cars.
 
 ## Open questions for later
 - Which dump files the emulator actually needs to boot. This decides what can leave `private/` (phase 7).

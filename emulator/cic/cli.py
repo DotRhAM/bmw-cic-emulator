@@ -15,7 +15,11 @@ image_app = typer.Typer(help='Boot images for the emulator.', no_args_is_help=Tr
 qemu_app = typer.Typer(help='The patched QEMU the emulator runs on.', no_args_is_help=True)
 snap_app = typer.Typer(help='Boot snapshots: save the HMI-ready state, restore it in seconds.', no_args_is_help=True)
 shadow_app = typer.Typer(help='Shadow mode sessions (cic run --shadow records them).', no_args_is_help=True)
+usb_app = typer.Typer(help='The USB dump stick: get a dump of your car\'s firmware without ssh.', no_args_is_help=True)
+fw_app = typer.Typer(help='Firmware: profiles made from a dump of your car.', no_args_is_help=True)
 app.add_typer(ctl_app, name='ctl')
+app.add_typer(usb_app, name='usb')
+app.add_typer(fw_app, name='firmware')
 app.add_typer(unit_app, name='unit')
 app.add_typer(image_app, name='image')
 app.add_typer(qemu_app, name='qemu')
@@ -193,12 +197,17 @@ def unit_delete(name: Annotated[str, typer.Argument(help='unit name')]):
 
 # ---- cic image / qemu ----
 @image_app.command('build')
-def image_build(target: Annotated[ImageName, typer.Argument(help='image to build; all also builds the guest binaries')] = ImageName.all):
+def image_build(target: Annotated[ImageName, typer.Argument(help='image to build; all also builds the guest binaries')] = ImageName.all,
+                profile: Annotated[Optional[str], typer.Option(help='profile of the unit or apps image (an imported one: cic firmware list)')] = None):
     """Build boot images from the tracked sources plus your local firmware inputs."""
+    if profile and target not in (ImageName.unit, ImageName.apps):
+        raise SystemExit('--profile applies to the unit and apps images')
     if target == ImageName.all:
         script = ['sh', paths.EMULATOR + '/build-all.sh']
     elif target == ImageName.apps:
-        script = ['sh', paths.IMAGE_BUILDER + '/mkimg-unit.sh', '--apps']
+        script = ['sh', paths.IMAGE_BUILDER + '/mkimg-unit.sh', '--apps'] + ([profile] if profile else [])
+    elif target == ImageName.unit:
+        script = ['sh', paths.IMAGE_BUILDER + '/mkimg-unit.sh'] + ([profile] if profile else [])
     else:
         script = ['sh', '%s/mkimg-%s.sh' % (paths.IMAGE_BUILDER, target.value)]
     raise typer.Exit(subprocess.run(script).returncode)
@@ -208,6 +217,64 @@ def image_build(target: Annotated[ImageName, typer.Argument(help='image to build
 def qemu_build():
     """Fetch, patch and build QEMU."""
     raise typer.Exit(subprocess.run(['sh', paths.EMULATOR + '/qemu/build.sh']).returncode)
+
+
+# ---- cic usb ----
+@usb_app.command('prepare')
+def usb_prepare(stick: Annotated[str, typer.Argument(help='the stick: a FAT32 volume such as /Volumes/NAME')],
+                force_dir: Annotated[bool, typer.Option('--force-dir', help='write to any directory (a test directory), not only a mounted volume')] = False):
+    """Write the dump script (encoded as the copie_scr.sh the car runs) onto a stick and verify it.  The script only reads the car."""
+    from . import usb
+    usb.prepare(stick, force_dir)
+
+
+@usb_app.command('import')
+def usb_import(stick: Annotated[str, typer.Argument(help='the stick the car wrote its dump to (or the directory holding CICDUMP/)')],
+               name: Annotated[Optional[str], typer.Option('--name', help='profile name (default usb-<date>)')] = None,
+               force: Annotated[bool, typer.Option('--force', help='replace an existing profile of that name')] = False):
+    """Read a dump from the stick, verify it holds what the emulator needs and make the profile firmware/local/NAME."""
+    import time
+    from . import usb
+    usb.import_stick(stick, name or time.strftime('usb-%Y%m%d'), force=force)
+
+
+@usb_app.command('zip')
+def usb_zip(out: Annotated[str, typer.Argument(help='zip file to write')]):
+    """Write the release stick zip: the files `prepare` writes, byte for byte, to unzip onto a FAT32 stick."""
+    from . import usb
+    usb.zip_to(out)
+
+
+# ---- cic firmware ----
+@fw_app.command('import')
+def firmware_import(name: Annotated[Optional[str], typer.Option('--name', help='profile name (default car-<date>)')] = None,
+                    target: Annotated[Optional[str], typer.Option(help='where to read: car (default; CIC_TARGET) or emu[:NAME], an emulated unit')] = None,
+                    dump_only: Annotated[Optional[str], typer.Option('--dump-only', help='only pull the dump into this directory, make no profile')] = None,
+                    force: Annotated[bool, typer.Option('--force', help='replace an existing profile of that name')] = False):
+    """Pull the firmware the emulator needs over ssh (read-only, through the guard) and make the profile firmware/local/NAME."""
+    import tempfile
+    import time
+    from . import firmware
+    name = name or time.strftime('car-%Y%m%d')
+    dump = dump_only or tempfile.mkdtemp(prefix='cic-dump-')
+    problems = firmware.pull_ssh(dump, target)
+    if problems:
+        print('the unit did not give everything:\n  ' + '\n  '.join(problems))
+    if dump_only:
+        raise typer.Exit(1 if problems else 0)
+    try:
+        firmware.import_dump(dump, name, force=force)
+    finally:
+        import shutil
+        shutil.rmtree(dump, ignore_errors=True)
+
+
+@fw_app.command('list')
+def firmware_list():
+    """List the profiles (tracked and imported) and whether their firmware inputs are all there."""
+    from . import firmware
+    for p in firmware.profiles():
+        print('%-14s %-8s %s' % (p['name'], p['kind'], 'ready' if p['ready'] else 'missing %d input(s), e.g. %s' % (len(p['missing']), p['missing'][0])))
 
 
 # ---- cic snapshot ----

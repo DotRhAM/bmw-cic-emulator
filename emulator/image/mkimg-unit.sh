@@ -18,7 +18,9 @@
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"
 APPS=; [ "${2:-}" = --apps ] && APPS=1; [ "${1:-}" = --apps ] && { APPS=1; shift; }
-PROFILE=${1:-$DEFAULT_PROFILE}; PD=$PROFILES/$PROFILE; PJ=$PD/profile.json
+PROFILE=${1:-$DEFAULT_PROFILE}; PD=$(profile_dir "$PROFILE"); PJ=$PD/profile.json
+[ -f "$PJ" ] || { echo "no profile $PROFILE (firmware/profiles/$PROFILE or firmware/local/$PROFILE): import a dump first (docs/firmware.md)"; exit 2; }
+export CIC_PROFILE=$PROFILE; . "$HERE/../paths.sh"      # the inputs below (CARFS, AA_CARFS ...) are this profile's
 B=$IMAGE_WORK/$PROFILE; mkdir -p "$B" "$SPECS"
 val() { python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); exec('print(d' + sys.argv[2] + ')')" "$PJ" "$1"; }
 IMG=$(val "['image']")

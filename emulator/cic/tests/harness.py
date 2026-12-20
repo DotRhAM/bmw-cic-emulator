@@ -18,7 +18,8 @@ class Emu:
     """one `cic run --headless` process; use as a context manager.  The run is up (HMI ready) inside the `with` block."""
     def __init__(self, test: 'Test', label: str, name: str, enable_apps: bool = False, ephemeral: bool = True, fresh: bool = False,
                  snapshot: str = 'auto', env: dict | None = None, shadow: str = '', aa_conf: str | None = None, image: str | None = None,
-                 watchdog: str = 'car', wait_ready: bool = True, slots: int | None = None, delete_unit: bool = True, phone: bool = False):
+                 watchdog: str = 'car', wait_ready: bool = True, slots: int | None = None, delete_unit: bool = True, phone: bool = False,
+                 profile: str | None = None):
         self.test, self.name, self.ephemeral, self.delete_unit = test, name, ephemeral, delete_unit
         self.out = os.path.join(test.out, label)
         os.makedirs(self.out, exist_ok=True)
@@ -26,6 +27,8 @@ class Emu:
         for flag, val in (('--shadow', shadow), ('--aa-conf', aa_conf), ('--image', image)):
             if val:
                 cmd += [flag, val]
+        if profile:
+            cmd += ['--profile', profile]
         if enable_apps:
             cmd.append('--enable-apps')
             if not phone:                 # never the phone's forward on 5277: a free port nobody listens on (no session can start)

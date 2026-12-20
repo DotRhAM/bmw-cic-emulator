@@ -17,6 +17,7 @@ car/
   platform/        the shim, the supervisor, app.sh, cicprobe, car-symbols/ (the car's exported symbols the shim is checked against)
   apps/            aa/ (native Android Auto), doom/, example/
   tools/           connect.py (the guard), cictarget.py, ftp-put.py, ssh-deploy.sh, mirror/ (read-only car tap)
+  usb/             the USB dump stick: dump.sh (readable source), encode.py, README, history/
 firmware/          profiles/, tools/, local/ (yours)
 sdk/               the cross-build container
 tests/             test_shadow.py (unittest)
@@ -46,6 +47,9 @@ cic test aa --phone           # the phone test (needs an Android phone with the 
 | `aa-route`, `aa-conf`, `aa-ui` | the route module, naa.conf handling, the settings page (also before the first Open) |
 | `apps` | every app installed: settings before Open, uninstall/install, list, open, setting, kill, uninstall |
 | `doom` | Doom from Apps: it renders, takes keys, MENU and kill give the HMI back |
+| `usb` | the encoder reproduces the stick script the car ran; `cic usb prepare/zip/import`; the dump script's read-only shape; needs.txt and carfs.map agree; an import's inputs and image equal the reference profile's (no emulator) |
+| `firmware-import` | `cic firmware import` over ssh against an emulated unit: pulled flash equals the unit's, the emulator's device names, the guard still refuses writes |
+| `import-boot` | a profile imported from a stick-shaped dump cold-boots to HMI-ready, then restores from its snapshot |
 | `installer` | the full installer rehearsal (base install, apps over ssh, uninstall) with guard reports |
 | `guard` | every H1-H8 action is refused by `connect.py` and tripped in the emulator |
 

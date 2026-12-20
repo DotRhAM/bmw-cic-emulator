@@ -57,8 +57,9 @@ DEFAULT_PROFILE = 'f13-us'
 PROFILE_DIR = _j(PROFILES, DEFAULT_PROFILE)
 CH4_RECORDINGS = _j(PROFILE_DIR, 'recordings', 'ch4')
 FW_TOOLS = _j(FIRMWARE, 'tools')                # turn dump content into profile inputs (mkcoding_v.py, mkmtpqueue.py, ...)
-LOCAL = _j(FIRMWARE, 'local')                   # material extracted from the user's car (gitignored)
-LOCAL_PROFILE = _j(LOCAL, DEFAULT_PROFILE)
+LOCAL = _j(FIRMWARE, 'local')                   # material extracted from the user's car (gitignored); one directory per imported profile
+PROFILE = os.environ.get('CIC_PROFILE') or DEFAULT_PROFILE   # the profile whose local inputs CARFS & co. name (mkimg-unit.sh sets it for `--profile`)
+LOCAL_PROFILE = _j(LOCAL, PROFILE)
 CARFS = _j(LOCAL_PROFILE, 'carfs')              # hmi/, ifs/, sdk/ ... extracted from the car dumps
 INSTALLER_CARFS = _j(LOCAL_PROFILE, 'installer-carfs')   # the car's tools the unit image and the installer rehearsal use
 AA_CARFS = _j(LOCAL_PROFILE, 'aa-carfs')        # io-usb + USB/audio libs of the car for the Android Auto images (firmware/tools/extract_aa_carfs.py)
@@ -69,6 +70,7 @@ CAR_APPS = _j(CAR, 'apps')                      # one directory per app: program
 CAR_AA = _j(CAR_APPS, 'aa')                     # native Android Auto, the first app (daemon, route module, naa.conf, notes/)
 CAR_EXAMPLE = _j(CAR_APPS, 'example')           # the minimal example app of the platform
 CAR_TOOLS = _j(CAR, 'tools')                    # connect.py (the guard), cictarget.py, ssh-deploy.sh, cic.env
+CAR_USB = _j(CAR, 'usb')                        # the USB dump stick: dump.sh (the readable source), encode.py (copie_scr.sh encoder), README
 CAR_MIRROR = _j(CAR_TOOLS, 'mirror')            # the read-only car tap p_mirror (+ audit, notes/)
 CAR_CONNECT = _j(CAR_TOOLS, 'connect.py')
 CAR_ENV_FILE = _j(CAR_TOOLS, 'cic.env')         # the car's login (gitignored; copy cic.env.example)
@@ -77,6 +79,12 @@ GUEST_MIRROR_RX = _j(GUEST_TOOLS, 'mirror-rx')  # emulator-only guest end of the
 TESTS = _j(ROOT, 'tests')
 SPECS = _j(IMAGES, 'specs')                     # generated image specs (JSON)
 IMAGE_WORK = _j(IMAGES, 'work')                 # scratch of image builds (coding blocks, accounts)
+
+
+def profile_dir(name):
+    """directory of a profile: firmware/profiles/<name> (tracked), else firmware/local/<name> (made by `cic firmware import` / `cic usb import`)"""
+    d = _j(PROFILES, name)
+    return d if os.path.isfile(_j(d, 'profile.json')) else _j(LOCAL, name)
 
 
 def expand(s):

@@ -36,7 +36,10 @@ PORT_BASE, SLOTS = 52000, 8          # slot k: 52000+100k + {21 ftp, 22 ssh, 23 
 
 
 def profile(name):
-    d = os.path.join(paths.PROFILES, name); p = json.load(open(os.path.join(d, 'profile.json'))); p['_dir'] = d; return p
+    d = paths.profile_dir(name)
+    if not os.path.isfile(os.path.join(d, 'profile.json')):
+        raise SystemExit('no profile %s: `cic firmware list` shows the profiles; make one with `cic firmware import` or `cic usb import`' % name)
+    p = json.load(open(os.path.join(d, 'profile.json'))); p['_dir'] = d; return p
 
 def emu_creds() -> tuple[str, str]:
     """the EMULATOR-only account (emulator/emu.env), never the car's; created with a random password when missing.

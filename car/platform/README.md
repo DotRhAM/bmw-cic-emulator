@@ -1,7 +1,9 @@
 # car/platform -- one shim, one supervisor, any number of apps
 
 The app platform of the CIC: the only code of ours inside HmiMain (the shim), one supervisor on the HDD, and apps that are plain
-processes on the HDD. Native Android Auto (`car/apps/aa`) is the first app, Doom (`car/apps/doom`) another; `car/apps/example` is the minimal one.
+processes on the HDD. The status app (`car/apps/status`) is the first one and, at the first car install, the only one: it shows the
+platform's state and holds its switches. Native Android Auto (`car/apps/aa`) and Doom (`car/apps/doom`) are added later over ssh;
+`car/apps/example` is the minimal one.
 
 ```
 HmiMain (car binary)
@@ -11,7 +13,7 @@ HmiMain (car binary)
      pages: entry "Apps" -> app page / app list, terminalUI 210 (screen + keys to the app)        │
                                                                                                     │
 /mnt/hbuser/cicapps  (HDD, PERSISTENT)                                                              │
-  boot.sh  bin/cicsup  bin/cicprobe  bin/app.sh  etc/cicsup.conf  log/  entropy/                    │
+  boot.sh  bin/cicsup  bin/cicprobe  bin/app.sh  etc/cicsup.conf  etc/version  log/  entropy/       │
   apps/<name>/app.conf + the app's files  ── declared in a slot, started on Open, watched ─────────┘
 ```
 
@@ -21,6 +23,7 @@ HmiMain (car binary)
 |---|---|
 | `shim.cpp`, `CicApps.xml`, `CicApps.manifest` | the plugin (`Plugins/APP`, 3 files). Builds: `CicApps.so` (car), `CicApps-emu.so` (+ RAM log `/dev/shmem/cicapps-shim.log`, emulator only), `CicAppsCrash*.so` (fault injection, emulator only) |
 | `cicsup.c`, `cicsup.conf`, `boot.sh` | the supervisor, its config, the launcher's script (kill switch `DISABLE`, then `exec cicsup`) |
+| `VERSION` | the platform and installer versions: the one source (below) |
 | `cicapps.h`, `appset.h` | the shared-memory layout (platform header + 4 app slots; per-slot settings block) |
 | `cicprobe.c` | read-only helper (`apps` prints the shared memory; `ms`, `size`, `free`, `ro`, `stamp`, `asfnv`, `remote_hmi` for the installer) |
 | `app.sh` | `install NAME SRCDIR` / `uninstall NAME` / `list` on the unit (HDD only) |
@@ -64,13 +67,23 @@ How several apps are presented (evidence, emulator):
   output to `log/NAME.log`, or `console=` in cicsup.conf);
 - heartbeat watch (`hang_ms`, SIGKILL on a hang); after a death other than `exit(0)`: each `on_death=` hook (10 s cap) in the app
   directory, then the HMI's displayable is shown again if the app had taken the screen (`screen_owned`);
-- per-app kill switch `apps/NAME/DISABLE` (stopped, its hooks run, not started again);
+- per-app kill switch `apps/NAME/DISABLE` (stopped, its hooks run, not started again; checked at every scan, so within ~2 s);
 - settings before the first Open (`settings=PROGRAM`): at the declaration, while the app is not running, `PROGRAM --settings` publishes
   the settings block (declarations and current values from the app's own file) and exits; a choice made on the page while the app is
   not running is stored by `PROGRAM --set KEY=INDEX` (the app validates, writes its file atomically, republishes; the supervisor then
   acknowledges it). Both run in the app directory with a 10 s cap, start nothing else, and the value is used at the next Open. The shim
   keeps setting rows enabled while the supervisor runs.
+- `refresh=apps` (opt-in, the status app): `PROGRAM --settings` runs again, while the app is not running, after every scan that changed the
+  app list or an app's `DISABLE` file, so rows that describe the other apps stay current;
+- a state file for readers, `/dev/shmem/cicsup.state` (RAM; rewritten when it changes, checked every second): `pid`, `start_ms`
+  (`CLOCK_MONOTONIC` at its start: the uptime), `ssh`, `sshd` (`running pid N`, or why not: `ssh=off`, no entropy pool left, waiting for
+  entropy, waiting for the network, `sshd -t` failed, restarting), `pools` (one-use pool files left). The status app and `verify.sh` read it.
 
+The master kill switch `DISABLE` (code: `cicsup.c`, `boot.sh`): checked every second while the supervisor runs; when it appears the
+supervisor stops every app (restore hooks run) and sshd/entropy-pool and exits. `boot.sh` starts nothing at any later boot while it exists.
+Removing it does not restart anything: the shim's boot hook runs once per HmiMain process, so the platform comes back at the next boot.
+telnet and FTP (inetd) are not affected. The status app can set it but not clear it (it is stopped with everything else, and the shim
+greys the setting rows without a supervisor): clear it over telnet or FTP (`rm /mnt/hbuser/cicapps/DISABLE`).
 ### app.conf
 
 ```
@@ -80,6 +93,7 @@ args=...                    optional
 priority=10                 <= 10 (HmiMain runs at 11)
 hang_ms=3000                heartbeat timeout; 0 = not watched
 settings=naad               optional: settings program; `naad --settings` / `naad --set KEY=VALUE` (below)
+refresh=apps                optional: run the settings program again after app-list changes (the status app)
 on_death=naaroute restore   restore hook, repeatable, run after a non-clean death
 keep=naa.conf               file kept across an update by app.sh (repeatable)
 ```
@@ -90,6 +104,48 @@ keep=naa.conf               file kept across an update by app.sh (repeatable)
 `UNIT` = an emulated car unit (stage.py with `CIC_TARGET=emu`), `CAR` = the car. `@empty` = an empty file, `@AA_CERT/F` = the AA head
 unit certificate/key copied by path (emulator images only, CLAUDE.md §6 item 3; `apppkg.py` refuses it for any other target), `-` = not
 installed for that target, `@DOOM_WAD` = the user's own Doom WAD (optional: left out when missing).
+
+## The status app
+
+`car/apps/status` (title "Status"). The first car install is the platform with this app only (`car/installer`); every other app comes
+later over ssh. Its page (CD/Multimedia -> Apps; with the status app alone that is its page directly), before any Open, from its
+settings program (`status --settings` / `status --set`, run by the supervisor; `refresh=apps`):
+
+| row | values | effect |
+|---|---|---|
+| one per other app, its title | On / Off | that app's kill switch `apps/NAME/DISABLE` (within ~2 s: a running app is stopped, its restore hooks run) |
+| Uninstall app | - / each other app's name | chooses an app; nothing happens yet (kept in `apps/status/status.state`) |
+| Remove chosen app? | No / Yes, remove | Yes: `ksh bin/app.sh uninstall NAME` in its own process (the app's kill switch, wait, `rm` of `apps/NAME`) |
+| Kill switch (all) | Off / ON: stops all | `DISABLE`: everything stops within ~1 s, this app too (see the kill switch above for clearing it) |
+
+The two uninstall rows exist only while another app is installed; their labels are fixed because the shim redraws its page only on page
+events (a row that appeared after a choice would show late). The status app never offers itself; it is removed only over ssh
+(`stage.py uninstall-app status`). The platform itself is never removed from the HMI: that is a flash write (G2).
+
+Open shows its own screen (layermanager displayable 301 with Doom's display code, `car/apps/doom/lmgr.c`, `qnx_backend.c`; 8x8 font at
+2x): the versions (this build and the installed record `etc/version`: platform, installer, installer id, shim sha256, plugin file size),
+the supervisor (pid, uptime, one-use pools left), sshd (running, or why not), the kill switch, every app with its slot, state and switch,
+the last supervisor log lines, and the commands that remove the platform (`stage.py backup`, then `uninstall.sh` over ssh). BACK or MENU
+leaves; the screen is given back (displayable 256) when the page loses the focus. While it runs, its status line is
+`up <h>h<mm>, ssh <on|off|no pool|...>, <n> apps`. If displayable 301 is held by another app (Doom paused), the screen is not drawn and the
+next key leaves.
+
+What it writes (its own review, CLAUDE.md G2b "an app that writes outside its own directory"), all under `/mnt/hbuser/cicapps`:
+`apps/status/status.state`, `apps/NAME/DISABLE` of another app (create/remove), `DISABLE` (create/remove), and `apps/NAME` removed by
+`app.sh` (HDD only). Names are checked (`[a-z0-9_-]`, 1-15, an existing `apps/NAME/app.conf`, never the status app). It reads the shared
+memory, `/dev/shmem/cicsup.state`, `etc/version`, `etc/cicsup.conf`, `log/cicsup.log` and stats the plugin file. Nothing on flash, no
+mount, no signal.
+
+Evidence: emulator (`cic test status`); **untested on a car**, including its screen (displayable 301 itself is car-proven by Doom,
+`docs/research/DISPLAY-PERFORMANCE.md`).
+
+## Versions
+
+`car/platform/VERSION` (`platform=`, `installer=`) is the one source: `car/apps/status/build.sh` compiles it into the status app,
+`stage.py` writes it into the stage's `VERSION` with `installer_id` (sha256, 12 hex, of the stage's program files: scripts, plugin,
+binaries, `cicapps/`, `apps/`; not keys, pools, the P1 reference or sshd), `shim_sha256`, `installed_by` and `apps`, and `install.sh`
+installs that as `/mnt/hbuser/cicapps/etc/version`. The emulator's `--enable-apps` payload writes the same keys with `installed_by=emulator`.
+The rehearsal prints the installer id of what it rehearsed; the same build staged for the car prints the same id (P4).
 
 ## Installing apps (no flash)
 
@@ -112,7 +168,8 @@ exit 0 on SIGTERM; `--settings` / `--set` for the settings protocol. Restore wha
 
 ## Tests (emulator)
 
-`cic test boot-apps` (boot hook once, supervisor, every app declared, settings published before any Open, sshd), `aa-route`, `aa-conf`,
+`cic test boot-apps` (boot hook once, supervisor, every app declared, settings published before any Open, sshd), `status` (the status app:
+its page, per-app off/on before and after Open, its screen, uninstall of an app from the page, the master kill switch and the next boot), `aa-route`, `aa-conf`,
 `aa-ui` (native AA as the platform's app), `apps` (all apps: settings before Open, uninstall/install, list, page, Open, setting, kill,
-uninstall), `doom`, `installer` (base install -> ssh -> `install-app aa` -> Open -> settings -> kill -> `uninstall-app` -> base
-uninstall; guard reports per session), `aa --phone`.
+uninstall), `doom`, `installer` (backup to the Mac -> fault runs without a matching backup -> base install with the status app -> ssh ->
+`install-app aa` -> Open -> settings -> kill -> `uninstall-app` -> base uninstall; guard reports per session), `aa --phone`.

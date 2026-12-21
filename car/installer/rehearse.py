@@ -3,12 +3,15 @@
 EMULATOR ONLY: every connection goes to 127.0.0.1 forwards of the unit; the car is never on 127.0.0.1.
 
   rehearse.py full [--tag R1] [--out DIR]    three emulator sessions of one fresh unit, each with its own guard report:
-     1. base install: `cic run --headless rehearse-R1 --fresh` -> stage.py over FTP (CIC_TARGET) -> install over telnet (the one G2
-        window) -> reboot (`cic ctl reset`) -> sshd -> ssh from the Mac -> verify.sh -> QUIT
+     1. base install: `cic run --headless rehearse-R1 --fresh` -> stage.py upload over FTP (CIC_TARGET; first the Plugins tree to the
+        Mac, verified) -> fault runs: no backup receipt / a receipt that does not match the live tree: install.sh refuses before any
+        window -> a telnet session dropped inside the G2 window -> install over telnet (the one G2 window; the platform + the status app
+        only) -> reboot (`cic ctl reset`) -> sshd -> the status app declared, its settings published -> ssh from the Mac -> verify.sh -> QUIT
      2. apps (no flash): start the same unit again -> ssh -> `stage.py install-app aa` over ssh -> the app is declared, Opens from the
         HMI (iDrive keys), its settings page changes naa.conf -> kill -9 naad -> the supervisor runs its restore hooks (capture state
         as before) -> `stage.py uninstall-app aa` -> QUIT; guard report: no flash window at all
-     3. base uninstall over ssh -> reboot -> Plugins tree = never installed, no platform process, telnet -> QUIT
+     3. base uninstall over ssh: refused while the Mac's backup is the one from before the install (fault run), then `stage.py backup`
+        -> uninstall -> reboot -> Plugins tree = never installed, no platform process, telnet -> QUIT
 Drives the emulator only through its public interfaces: the `cic run` process, the control socket (cic.control.Client), the forwarded
 ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<unit>.  The unit is deleted at the end.
 Results: <out>/<tag>.json + <tag>-*.txt (default out: var/runs/installer).
@@ -152,7 +155,10 @@ class Rehearsal:
                '--pubkey', s.cfg['CIC_SSH_KEY'] + '.pub', '--gen-host-key', os.path.join(s.keys, 'host'), '--sshd-bundle', SSH_BUNDLE,
                '--pools', '20', '--pool-size', '65536']
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800); s.save('stage', r.stdout + r.stderr)
-        s.P(r.stdout.strip().splitlines()[-3:] if r.stdout else r.stderr[-400:]); return r.returncode == 0
+        s.P(r.stdout.strip().splitlines()[-3:] if r.stdout else r.stderr[-400:])
+        m = re.search(r'installer id ([0-9a-f]{12})', r.stdout); s.iid = m.group(1) if m else None
+        s.stage_out = r.stdout + r.stderr
+        return r.returncode == 0
     def stage_app(s, cmd, name):
         """stage.py install-app / uninstall-app NAME (ssh, the unit's pinned host key)"""
         r = subprocess.run([sys.executable, os.path.join(HERE, 'stage.py'), cmd, name], capture_output=True, text=True, timeout=1800)
@@ -163,6 +169,10 @@ class Rehearsal:
             if k.startswith('rot'): s.ctl('rot %d' % int(k[3:]), 30); time.sleep(2)
             elif k[0] == 'w' and k[1:].isdigit(): time.sleep(int(k[1:]))
             else: s.ctl('key ' + k, 30); time.sleep(2)
+    def backup(s):
+        """stage.py backup: the Plugins tree to the Mac (FTP GET), its receipt into the stage"""
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'stage.py'), 'backup'], capture_output=True, text=True, timeout=900)
+        s.save('backup', r.stdout + r.stderr); return r.returncode == 0, r.stdout + r.stderr
     def plugins(s): return s.sh('/mnt/EFS_RO/bin/ls -lR /mnt/EFS_RO/Hmi/data/ro/Plugins')
     def sup_log(s): return s.sh('/bin/cat /mnt/hbuser/cicapps/log/cicsup.log')
     def wait_sup(s, needle, secs=400):
@@ -192,6 +202,23 @@ def run_full(a):
         t = r.telnet(['/bin/echo TELNET_$((6*7))'])[0]
         r.C('telnet login from the Mac (emulator-only account from target.env)', 'TELNET_42' in t, t.strip()[-60:])
         r.C('stage.py upload with CIC_TARGET=emu:%s (active FTP, MKD/STOR/SITE CHMOD/LIST)' % r.unit, r.stage())
+        bm = re.search(r'backup: (\d+) files, (\d+) B of \S+ -> (\S+)', r.stage_out)
+        nb = sum(len(f) for _, _, f in os.walk(os.path.join(paths.ROOT, bm.group(3), 'Plugins'))) if bm else -1
+        r.C('upload began with the Plugins tree to the Mac (FTP GET), read back and verified: file count = the unit\'s listing', bm and nb == int(bm.group(1)) > 0,
+            '%s files on the Mac (%s)' % (nb, bm.group(3) if bm else 'no backup line'))
+        r.C('the stage holds the status app only (the first install) and an installer id (P4: the id of this rehearsed installer)',
+            'apps: status' in r.stage_out and r.iid, 'installer id %s' % r.iid)
+        # ---- fault runs: no verified backup on the Mac -> install.sh refuses before any change (no EFS_RO window) ----
+        R = STAGE + '/plugins-backup.txt'
+        o = r.telnet(['/bin/mv %s %s.away' % (R, R), 'ksh %s/install.sh -y' % STAGE, '/bin/mv %s.away %s' % (R, R),
+                      '/bin/cp %s %s.good' % (R, R), '/bin/echo "0123456789abcdef 1 NOPE/extra.so" >> %s' % R, 'ksh %s/install.sh -y' % STAGE,
+                      '/bin/mv %s.good %s' % (R, R), '/mnt/EFS_RO/bin/ls /mnt/EFS_RO/Hmi/data/ro/Plugins/APP /mnt/hbuser/cicapps 2>&1'])
+        r.save('install-nobackup', o[1] + '\n----\n' + o[5])
+        r.C('fault run: no backup receipt -> install.sh refuses in the preflight, nothing changed', 'ABORT: no verified backup' in o[1] and 'window opens' not in o[1],
+            next((l.strip() for l in o[1].splitlines() if 'ABORT' in l), '')[:120])
+        r.C('fault run: the receipt does not match the live tree -> install.sh refuses in the preflight, nothing changed (no APP, no HDD tree)',
+            'ABORT: no verified backup' in o[5] and 'window opens' not in o[5] and o[7].count('No such file') == 2,
+            ' | '.join(l.strip() for l in o[5].splitlines() if 'backup check' in l or 'ABORT' in l)[:200])
         # ---- a session dropped inside the G2 window: the trap must undo this run's files and leave EFS_RO read-only ----
         T = '/mnt/EFS_RO/Hmi/data/ro/Plugins/APP'
         r.telnet(['/usr/bin/touch %s/HOLD_G2' % STAGE])
@@ -209,12 +236,20 @@ def run_full(a):
             'held %s, ro=%s, dir: %s, trap: %s' % (seen, ro[-1:], left.strip()[:60], tl.strip().replace('\n', ' | ')[:200]))
         o = r.telnet(['ksh %s/install.sh --dry-run -y' % STAGE, 'ksh %s/install.sh -y' % STAGE]); r.save('install-dryrun', o[0]); r.save('install', o[1])
         r.C('install --dry-run: preflight passes, changes nothing', 'DRY-RUN' in o[0] and 'preflight OK' in o[0] and 'ABORT' not in o[0], '%d DRY-RUN lines' % o[0].count('DRY-RUN'))
+        r.C('install: the Mac\'s backup matched the live tree right before the window; the status app installed with the platform',
+            o[1].count('Plugins backup on the Mac matches the live tree') == 2 and 'INFO  app status' in o[1] and 'ABORT' not in o[1],
+            ' | '.join(l.strip() for l in o[1].splitlines() if 'backup on the Mac' in l or 'app      ' in l)[:300])
         r.C('install over telnet: preflight, HDD part, G2 window, verify', 'G2 verified' in o[1] and 'ABORT' not in o[1],
             ' | '.join(l.strip() for l in o[1].splitlines() if 'window' in l or 'P1:' in l or 'REMOTE_HMI' in l)[:400])
         o2 = r.telnet(['ksh %s/install.sh -y' % STAGE])[0]; r.save('install-again', o2)
         r.C('install twice: idempotent (no flash write the second time)', 'no flash write needed' in o2 and 'ABORT' not in o2)
         r.C('reboot (cic ctl reset = IOC reset): HMI menu back', r.ctl('reset', 900).strip() == 'ok')
         r.C('supervisor started by the shim boot hook, sshd started', r.wait_sup('sshd: started', 500))
+        r.wait_sup('app status: settings', 120)
+        pr = r.sh('/mnt/hbuser/cicapps/bin/cicprobe apps; /bin/cat /mnt/hbuser/cicapps/etc/version'); r.save('status-1', pr)
+        r.C('after the reboot: the status app declared ("Status"), its settings published by the supervisor (1 row: the kill switch), not started; '
+            'etc/version holds this installer id', re.search(r'slot \d name="status" title="Status" state=0 [^\n]* settings=1 cur=0 ', pr)
+            and 'installer_id=%s' % r.iid in pr, ' | '.join(l for l in pr.splitlines() if 'status' in l or 'installer_id' in l)[:200])
         rc, so = r.ssh('/bin/echo SSH_OK; /mnt/EFS_RO/opt/bin/uname -a'); r.save('ssh-1', so)
         r.C('ssh from the Mac (publickey, pinned host key) on the forwarded port', rc == 0 and 'SSH_OK' in so, so.strip()[:160])
         rt = r.sh('ksh %s/verify.sh' % STAGE); r.save('verify-runtime', rt)
@@ -230,19 +265,28 @@ def run_full(a):
         D = '/mnt/hbuser/cicapps/apps/aa'; PROBE = '/mnt/hbuser/cicapps/bin/cicprobe apps'
         rc, io = r.stage_app('install-app', 'aa')
         r.C('stage.py install-app aa over ssh: tar upload, app.sh install, declared by the supervisor (no mount, no flash)',
-            rc == 0 and 'declared aa: slot 0' in io and 'mount' not in io.replace('no mount', ''), ' | '.join(l for l in io.splitlines() if l.startswith(('app aa', 'declared', 'ABORT', '==')))[:300])
+            rc == 0 and re.search(r'declared aa: slot \d', io) and 'mount' not in io.replace('no mount', ''), ' | '.join(l for l in io.splitlines() if l.startswith(('app aa', 'declared', 'ABORT', '==')))[:300])
+        r.wait_sup('apps: scan complete: 2 declared', 60)          # aa declared and the status app's rows published again
         _, pr = r.ssh(PROBE); r.save('apps-1', pr)
-        r.C('the supervisor\'s slot 0: aa "Android Auto", idle', 'slot 0 name="aa" title="Android Auto" state=0 ' in pr, next((l for l in pr.splitlines() if 'slot 0' in l), ''))
+        al = next((l for l in pr.splitlines() if 'name="aa"' in l), '')
+        r.C('the supervisor\'s slot of aa: "Android Auto", idle', 'name="aa" title="Android Auto" state=0 ' in al, al[:100])
+        r.C('the status app\'s rows follow (refresh=apps): aa on/off, uninstall, confirm, kill switch = 4 rows, published without starting it',
+            re.search(r'name="status" title="Status" state=0 [^\n]* settings=4 ', pr), next((l for l in pr.splitlines() if 'name="status"' in l), '')[-80:])
+        rows = re.findall(r'^slot \d name="([^"]+)"', pr, re.M)
         _, conf0 = r.ssh('/bin/cat %s/naa.conf' % D)
         _, route0 = r.ssh('%s/naaroute status' % D)
         # the HMI: CD/Multimedia -> Apps (the platform's one entry; one app installed -> its page) -> Open
+        # two apps (status, aa): the entry is the list; aa's row -> its page -> Open (the page's first row)
         r.idrive('enter w20 left w8 rot+2 w3 enter w12'); r.ctl('shot apps-entry', 60)
-        r.idrive('enter w20')
+        k = rows.index('aa') if 'aa' in rows else 1
+        r.idrive(('rot-4 rot+%d enter w12' % k) if k else 'enter w12'); r.ctl('shot apps-aa-page', 60)
+        r.idrive('rot-4 enter w20')
         _, pr = r.ssh(PROBE); r.save('apps-2-open', pr)
         sl = r.sup_log().split(' START pid ')[-1]
-        r.C('Open from the HMI: the shim counts the Open, the supervisor starts naad (state running)', re.search(r'slot 0 name="aa" title="Android Auto" state=1 pid=\d+ opens=1/1 ', pr)
-            and 'app aa: started pid' in sl, next((l for l in pr.splitlines() if 'slot 0' in l), ''))
-        r.C('naad declared its settings (4) in its slot', 'settings=4' in pr, next((l for l in pr.splitlines() if 'slot 0' in l), '')[-80:])
+        al = next((l for l in pr.splitlines() if 'name="aa"' in l), '')
+        r.C('Open from the HMI: the shim counts the Open, the supervisor starts naad (state running)', re.search(r'name="aa" title="Android Auto" state=1 pid=\d+ opens=1/1 ', al)
+            and 'app aa: started pid' in sl, al[:120])
+        r.C('naad declared its settings (4) in its slot', 'settings=4' in al, al[-80:])
         # its settings page: MENU, then CD/Multimedia reopens the plugin's last page (the app's page); press the setting rows until
         # naa.conf changes (focus walks Open -> Status -> the first setting)
         r.idrive('MENU w6 enter w20'); r.ctl('shot apps-page', 60)
@@ -256,7 +300,7 @@ def run_full(a):
         r.C('settings page: one press changes exactly one naa.conf line (naad writes it; comments and the rest kept)',
             len(conf0.splitlines()) == len(conf1.splitlines()) and len(diff) == 1, str(diff))
         # the app dies: the supervisor runs its restore hooks
-        pid = (re.search(r'slot 0 name="aa" [^\n]*? pid=(\d+)', r.ssh(PROBE)[1]) or [None, None])[1]
+        pid = (re.search(r'name="aa" [^\n]*? pid=(\d+)', r.ssh(PROBE)[1]) or [None, None])[1]
         r.idrive('MENU w4')
         r.sh('kill -9 %s; /mnt/EFS_RO/bin/sleep 4' % pid)
         sl = r.sup_log().split(' START pid ')[-1]; _, route1 = r.ssh('%s/naaroute status' % D); _, pr = r.ssh(PROBE)
@@ -266,13 +310,19 @@ def run_full(a):
         r.C('HmiMain alive after the app\'s death', 'HmiMain' in r.sh('/usr/bin/pidin -p HmiMain'))
         rc, uo = r.stage_app('uninstall-app', 'aa')
         _, pr = r.ssh(PROBE); _, ls = r.ssh('/mnt/EFS_RO/bin/ls -a /mnt/hbuser/cicapps/apps /mnt/hbuser/cicapps-stage/apps')
-        r.C('stage.py uninstall-app aa over ssh: apps/aa removed, slot freed, upload dir empty', rc == 0 and 'slot 0 free' in pr and not re.search(r'\baa\b', ls),
+        r.C('stage.py uninstall-app aa over ssh: apps/aa removed, slot freed, upload dir empty', rc == 0 and 'name="aa"' not in pr and not re.search(r'\baa\b', ls),
             ls.strip().replace('\n', ' ')[:160])
         r.power_off(); g2, gp = r.guard()
         r.C('guard report, apps session: no FORBIDDEN write and NO EFS_RO window (app install/uninstall never touches the flash)',
             g2['FORBIDDEN_TOTAL'] == 0 and not g2['efs_ro_windows'], '%s windows %s' % (gp, g2['efs_ro_windows']))
         # ---- session 3: base uninstall over ssh, reboot, clean ----
         r.C('third session: cic run %s again, sshd up' % r.unit, r.power_on() and r.wait_sup('sshd: started', 500))
+        rc, uo = r.ssh('ksh %s/uninstall.sh -y' % STAGE, timeout=600); r.save('uninstall-oldbackup', uo)
+        r.C('fault run: uninstall with the Mac\'s backup from before the install (the live tree now holds APP) -> refused before any change',
+            'ABORT: no verified backup' in uo and 'window opens' not in uo and 'kill switch' not in uo,
+            ' | '.join(l.strip() for l in uo.splitlines() if 'backup check' in l or 'ABORT' in l)[:200])
+        ok, bo = r.backup()
+        r.C('stage.py backup: the Plugins tree (now with APP) to the Mac, verified, receipt in the stage', ok and 'receipt ' in bo, bo.strip().splitlines()[-1][:160] if bo.strip() else '')
         rc, uo = r.ssh('ksh %s/uninstall.sh -y' % STAGE, timeout=600); r.save('uninstall', uo)
         r.C('uninstall over ssh: G2 removal of APP, HDD tree removed', 'G2: /mnt/EFS_RO/Hmi/data/ro/Plugins/APP removed' in uo and 'ABORT' not in uo, uo.strip().splitlines()[-1][:120] if uo.strip() else '')
         r.C('reboot after uninstall: HMI menu back', r.ctl('reset', 900).strip() == 'ok')
@@ -281,8 +331,8 @@ def run_full(a):
         r.C('after uninstall: Plugins tree = never-installed tree (names, modes)', norm(ul) == norm(base), '%d entries' % len(norm(ul)))
         gone = r.sh('/mnt/EFS_RO/bin/ls /mnt/hbuser/cicapps 2>&1')
         r.C('after uninstall: /mnt/hbuser/cicapps (platform + apps) gone', 'No such file' in gone, ' '.join(gone.split())[:200])
-        p = r.sh('/usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -c -E "cicsup|sshd|entropy-pool|naad"')
-        r.C('after uninstall: no supervisor, sshd, entropy helper or app', p.strip().splitlines()[-1].strip() == '0' if p.strip() else False, p.strip()[-20:])
+        p = r.sh('/usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -c -E "cicsup|sshd|entropy-pool|naad|status"')
+        r.C('after uninstall: no supervisor, sshd, entropy helper or app (status, naad)', p.strip().splitlines()[-1].strip() == '0' if p.strip() else False, p.strip()[-20:])
         r.wait_telnet(); t = r.telnet(['/bin/echo TELNET_$((6*7))'])[0]
         r.C('after uninstall: telnet still works (the fallback)', 'TELNET_42' in t)
         r.power_off(); g3, gp = r.guard()

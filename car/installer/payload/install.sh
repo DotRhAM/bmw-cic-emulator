@@ -6,13 +6,14 @@
 # --dry-run prints every action (the read-only preflight still runs: it changes nothing).  -y pre-answers the two confirmations.
 #
 # WHAT THIS DOES TO THE UNIT, classified per CLAUDE.md section 2 (every line below is in the code, nothing else is done):
-#   READ-ONLY   ls/cmp/cat of files; pidin; netstat; statvfs (cicprobe); cp FROM /dev/eeprom/Coding/Cod_Master/HMI into /tmp
+#   READ-ONLY   ls/cmp/cat of files; pidin; netstat; statvfs (cicprobe); the Plugins tree hashed (cicprobe fnv) against the Mac's
+#               backup (stage.py backup, plugins-backup.txt); cp FROM /dev/eeprom/Coding/Cod_Master/HMI into /tmp
 #               (a device read, CLAUDE.md 2 "cp from a device to a file"); P1: read of three 1 MiB windows of the running
 #               HmiMain's text through /proc/PID/as opened O_RDONLY (cicprobe asfnv, the method of docs/research/CICROOT-LIVE.md), hashed and compared.
 #   EPHEMERAL   /tmp/cicinst-cod-HMI.<pid> (the coding copy in /dev/shmem, deleted right after decoding).
-#   PERSISTENT  /mnt/hbuser/cicapps (supervisor, boot.sh, app.sh, config, logs, entropy pools, an empty apps/), /mnt/hbuser/openssh (only files that
-#               are missing: binaries, sshd_config, host key, authorized_keys; existing ones are kept), /mnt/hbuser/cicapps-backup
-#               (copy of the whole Plugins tree), the install log in /mnt/hbuser/cicapps-stage.
+#   PERSISTENT  /mnt/hbuser/cicapps (supervisor, boot.sh, app.sh, config, etc/version, logs, entropy pools, apps/ with the staged apps:
+#               by default the status app only), /mnt/hbuser/openssh (only files that are missing: binaries, sshd_config, host key,
+#               authorized_keys; existing ones are kept), the install log in /mnt/hbuser/cicapps-stage.
 #   PERSISTENT+ (G2, CLAUDE.md 1a) ONE new directory /mnt/EFS_RO/Hmi/data/ro/Plugins/APP with 3 new files (CicApps.manifest,
 #               CicApps.xml, CicApps.so), written inside  sync; mount -uw /mnt/EFS_RO; mkdir; cp x3; sync; mount -ur /mnt/EFS_RO.
 #               No existing EFS_RO file is modified, replaced or deleted (the script refuses if APP exists and differs).
@@ -28,7 +29,7 @@ for a in "$@"; do case "$a" in
     *) echo "unknown option $a"; exit 2;; esac; done
 STAMP=$($PROBE stamp 2>/dev/null); [ -n "$STAMP" ] || STAMP=0
 # unique per run (the unit's clock can repeat across boots: the emulator's always starts at the same time)
-while [ -e $STAGE/install-$STAMP.log ] || [ -e $BACKUPS/Plugins-$STAMP ]; do STAMP=$((STAMP + 1)); done
+while [ -e $STAGE/install-$STAMP.log ]; do STAMP=$((STAMP + 1)); done
 if [ $DRY = 1 ]; then LOG=/tmp/cicinst-dryrun-$STAMP.log; else LOG=$STAGE/install-$STAMP.log; fi
 : > $LOG
 T0=$(ms)
@@ -101,8 +102,12 @@ if [ $NO_SSHD = 0 ]; then
     [ -f $SSHD_DIR/etc/authorized_keys ] || [ -f $STAGE/keys/authorized_keys ] || die "sshd: no authorized_keys on the unit and none staged (stage.py --pubkey)"
     set -- $STAGE/entropy/pool.*; [ -f "$1" ] || [ -n "$($LS $APPS/entropy 2>/dev/null)" ] || die "no entropy pool files staged (stage.py --pools N)"
 fi
-# 1f. the user's go-ahead
-confirm "G2 prerequisites P1, P2, P3 are logged PROVEN-HW in docs/research/LEDGER.md, the user is present and gave the go-ahead for THIS install" "G2"
+# 1f. the whole Plugins tree is backed up to the Mac (CLAUDE.md G2 "Before"; checked again right before the window)
+if [ $G2_NEEDED = 1 ]; then backup_check || die "no verified backup of $PLUGINS on the Mac: nothing was changed (on the Mac: stage.py backup)"; fi
+[ -f $STAGE/VERSION ] || die "no $STAGE/VERSION (stage.py)"
+say "installer: $($GREP -E '^(installer|installer_id|apps)=' $STAGE/VERSION | while read l; do printf '%s ' $l; done)"
+# 1g. the user's go-ahead
+confirm "G2 prerequisites P1, P2 and P4 (this installer id passed its emulator rehearsal) are logged PROVEN-HW in docs/research/LEDGER.md, the user is present and gave the go-ahead for THIS install" "G2"
 [ $G2_NEEDED = 0 ] || confirm "Stable power: engine running or a charger on the battery, for the whole flash step" "POWER"
 say "preflight OK ($(( $(ms) - T0 )) ms)"
 
@@ -122,6 +127,23 @@ inst $STAGE/bin/cicprobe $APPS/bin/cicprobe 755
 inst $STAGE/cicapps/boot.sh $APPS/boot.sh 644
 if [ -f $APPS/etc/cicsup.conf ]; then say "kept     $APPS/etc/cicsup.conf (exists; the staged one is $STAGE/cicapps/etc/cicsup.conf)"
 else inst $STAGE/cicapps/etc/cicsup.conf $APPS/etc/cicsup.conf 644; fi
+inst $STAGE/VERSION $APPS/etc/version 644
+# the first install's apps (stage.py --apps; default: the status app only).  A new app: its files, app.conf last (the supervisor declares
+# an app by its app.conf); an installed one that differs: app.sh install (stops it through its own kill switch, keeps its keep= files).
+for d in $STAGE/apps/*; do
+    [ -f "$d/app.conf" ] || continue
+    n=${d##*/}; T=$APPS/apps/$n
+    if [ -f $T/app.conf ]; then
+        diff=0; for f in $d/*; do [ -f "$f" ] && ! same $f $T/${f##*/} && diff=1; done
+        if [ $diff = 0 ]; then say "same     app $n"
+        else act "update app $n (app.sh: kill switch, wait, copy, keep= files)" $KSH $APPS/bin/app.sh install $n $d || die "app.sh install $n"; fi
+    else
+        mkd $T
+        for f in $d/*; do [ -f "$f" ] && [ "${f##*/}" != app.conf ] && inst $f $T/${f##*/} $( [ -x $f ] && echo 755 || echo 644 ); done
+        inst $d/app.conf $T/app.conf 644
+        say "app      $n installed (the supervisor declares it at its start)"
+    fi
+done
 np=0
 for f in $STAGE/entropy/pool.*; do
     [ -f "$f" ] || continue
@@ -151,21 +173,8 @@ say "HDD part done ($(( $(ms) - T0 )) ms)"
 
 # ================= 3. G2: the plugin directory (PERSISTENT+, CLAUDE.md 1a) =================
 if [ $G2_NEEDED = 1 ]; then
-    say "== 3. G2: backup of $PLUGINS, then one new directory $TARGET"
-    mkd $BACKUPS
-    BK=$BACKUPS/Plugins-$STAMP
-    [ -e $BK ] && die "backup target $BK exists"
-    act "backup the whole Plugins tree (HDD)" $CP -R $PLUGINS $BK || die "backup copy failed: nothing on the flash was changed"
-    cmptree() {   # cmptree SRC DST : every file of SRC equal in DST (depth <= 3)
-        typeset s
-        for s in $1/*; do
-            [ -e "$s" ] || continue
-            if [ -d "$s" ]; then cmptree $s $2/${s##*/} || return 1
-            else same $s $2/${s##*/} || { say "backup mismatch: $s"; return 1; }; fi
-        done
-        return 0
-    }
-    if [ $DRY = 0 ]; then cmptree $PLUGINS $BK || die "backup not readable/identical: nothing on the flash was changed"; say "backup verified (byte compare of every file): $BK"; fi
+    say "== 3. G2: one new directory $TARGET"
+    backup_check || die "the Plugins tree changed since the preflight or the Mac's backup no longer matches: nothing on the flash was changed"
     G2OK=1; G2_MADE=0
     g2_undo() { [ $G2_MADE = 1 ] || return 0; for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && $RM $TARGET/$f; done; [ -d $TARGET ] && $RM -r $TARGET; }
     G2_UNDO=g2_undo                     # run by the trap if the script is stopped inside the window (lib.sh g2_abort)
@@ -198,7 +207,7 @@ cat <<EOF | while read l; do say "$l"; done
 - Target:      $TARGET (fs0p3, new dir + CicApps.manifest/.xml/.so); $APPS, $SSHD_DIR (HDD)
 - Class:       PERSISTENT+ (G2) / PERSISTENT (HDD)
 - Action:      ksh $STAGE/install.sh  (log: $LOG)
-- Backup:      $BK (cp -R of the whole Plugins tree, every file byte-compared before the flash step)
+- Backup:      on the Mac: $($GREP '^# mac ' $RECEIPT | { read h m p rest; echo $p; }) (stage.py backup: FTP GET of the whole Plugins tree; every live file's size + FNV-1a 64 equal to it right before the window)
 - Rollback:    ksh $STAGE/uninstall.sh  (G2 window: mount -uw; rm the 3 files + the dir; sync; mount -ur) or, from a serial/telnet shell
                if the HMI does not come up: touch $APPS/DISABLE first; if the shim itself is the problem, the same G2 removal by hand
 - Verified:    ksh $STAGE/verify.sh (static now; --runtime after the reboot: HMI up, cicsup up, sshd listening)

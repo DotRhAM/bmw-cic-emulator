@@ -2,8 +2,8 @@
 declared -> the example's setting shown and changed before any Open (the supervisor stores it, nothing starts) -> app.sh uninstall
 example (as `stage.py uninstall-app` runs it over ssh) -> app.sh install example -> the supervisor declares it and publishes its
 settings -> the one shim entry is a list -> the example's page -> Open (the supervisor starts it, screen + keys to the app) -> its
-setting changed on the page -> kill -9 -> the supervisor reports the death, the page shows it not running -> uninstall example and doom
--> one app left: the entry is aa's page.  HmiMain alive and no reset throughout."""
+setting changed on the page -> kill -9 -> the supervisor reports the death, the page shows it not running -> uninstall example, doom
+and status -> one app left: the entry is aa's page.  HmiMain alive and no reset throughout."""
 import re
 import time
 
@@ -44,7 +44,7 @@ def run(t: Test) -> int:
 
         c.wait_line('apps: scan complete', 300, 0)          # the supervisor's first scan: every app declared
         p = probe()
-        t.C('platform up: supervisor running, aa, doom and example declared', re.search(r'sup=[1-9]', p) and all('name="%s"' % n in p for n in ('aa', 'doom', 'example')),
+        t.C('platform up: supervisor running, aa, doom, example and status declared', re.search(r'sup=[1-9]', p) and all('name="%s"' % n in p for n in ('aa', 'doom', 'example', 'status')),
             ' | '.join(l[:40] for l in p.splitlines()[:4]))
         # ---- the example's setting before any Open: shown, changed through the supervisor, nothing starts ----
         mk0 = c.console_mark()
@@ -90,9 +90,9 @@ def run(t: Test) -> int:
         n0 = len(shim())
         e.to_app('example', 'list')                               # the list, then the example's row (the HMI may reopen the list by itself)
         L = shim()[n0:]
-        titles = {'aa': 'Android Auto', 'doom': 'Doom', 'example': 'Example'}
-        t.C('three apps: page 10 is the list (row 1 = the Open button, rows 2-3 the others, in slot order; status, settings, hint hidden)',
-            all('SHIM %s %d row %d' % (titles[n], r, slot_of(p, n)) in L for r, n in enumerate(rows)) and any(l.startswith('SHIM render page 3 apps 3') for l in L),
+        titles = {'aa': 'Android Auto', 'doom': 'Doom', 'example': 'Example', 'status': 'Status'}
+        t.C('%d apps: page 10 is the list (row 1 = the Open button, rows 2-%d the others, in slot order; status, settings, hint hidden)' % (len(rows), len(rows)),
+            all('SHIM %s %d row %d' % (titles[n], r, slot_of(p, n)) in L for r, n in enumerate(rows)) and any(l.startswith('SHIM render page %d apps %d' % (len(rows), len(rows))) for l in L),
             ' | '.join(L))
         r = rows.index('example')
         e.shot('apps-2-example-page')
@@ -153,11 +153,11 @@ def run(t: Test) -> int:
         # ---- uninstall example and doom: one app left, the entry is aa's page ----
         c.key('MENU')
         time.sleep(4)
-        out = run_('ksh %s/bin/app.sh uninstall example; echo RC=$?; ksh %s/bin/app.sh uninstall doom; echo RC=$?' % (B, B), 240)
+        out = run_('ksh %s/bin/app.sh uninstall example; echo RC=$?; ksh %s/bin/app.sh uninstall doom; echo RC=$?; ksh %s/bin/app.sh uninstall status; echo RC=$?' % (B, B, B), 360)
         p = probe()
         ls = run_('/mnt/EFS_RO/bin/ls %s/apps' % B)
-        t.C('app.sh uninstall example and doom: both removed, slots free, aa untouched', out.count('RC=0') == 2 and 'name="example"' not in p
-            and 'name="doom"' not in p and 'name="aa"' in p and [x for x in ls.split() if x not in ('.', '..')] == ['aa'], ' | '.join(l for l in out.splitlines() if l.startswith(('RUN', '==', 'ABORT'))))
+        t.C('app.sh uninstall example, doom and status: removed, slots free, aa untouched', out.count('RC=0') == 3 and 'name="example"' not in p
+            and 'name="doom"' not in p and 'name="status"' not in p and 'name="aa"' in p and [x for x in ls.split() if x not in ('.', '..')] == ['aa'], ' | '.join(l for l in out.splitlines() if l.startswith(('RUN', '==', 'ABORT'))))
         n0 = len(shim())
         e.nav('enter w20')
         L = shim()[n0:]

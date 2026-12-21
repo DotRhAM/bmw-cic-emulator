@@ -1,0 +1,4 @@
+# files.txt -- the files of the app in /mnt/hbuser/cicapps/apps/status, per target (car/platform/apppkg.py).
+# DEST       MODE  IMAGE            UNIT             CAR
+app.conf     644   app.conf         app.conf         app.conf
+status       755   build/status     build/status     build/status

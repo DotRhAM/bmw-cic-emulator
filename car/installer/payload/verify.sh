@@ -19,7 +19,10 @@ if [ $MODE != runtime ]; then
         done
     else bad "no plugin directory $TARGET"; fi
     efs_ro && ok "EFS_RO mounted read-only" || bad "EFS_RO is writable (run: $MOUNT -ur $EFS)"
-    for f in $APPS/boot.sh $APPS/bin/cicsup $APPS/bin/cicprobe $APPS/bin/app.sh $APPS/etc/cicsup.conf; do [ -f $f ] && ok "$f" || bad "missing $f"; done
+    for f in $APPS/boot.sh $APPS/bin/cicsup $APPS/bin/cicprobe $APPS/bin/app.sh $APPS/etc/cicsup.conf $APPS/etc/version; do [ -f $f ] && ok "$f" || bad "missing $f"; done
+    [ -f $APPS/etc/version ] && echo "INFO  installed: $($GREP -E '^(platform|installer|installer_id)=' $APPS/etc/version | while read l; do printf '%s ' $l; done)"
+    for d in $APPS/apps/*; do [ -f $d/app.conf ] && echo "INFO  app ${d##*/}$([ -e $d/DISABLE ] && echo ' (its kill switch DISABLE is present)')"; done
+    [ -f $APPS/apps/status/app.conf ] || echo "NOTE  no status app (apps/status): the HMI shows no platform state (stage.py install-app status)"
     [ -e $APPS/DISABLE ] && echo "NOTE  kill switch $APPS/DISABLE is present: the supervisor does nothing"
     for f in sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool etc/sshd_config etc/ssh_host_ed25519_key etc/authorized_keys; do
         [ -f $SSHD_DIR/$f ] && ok "$SSHD_DIR/$f ($(fsize $SSHD_DIR/$f) B)" || bad "missing $SSHD_DIR/$f"; done
@@ -34,7 +37,7 @@ if [ $MODE != static ]; then
     SP=$($CAT /dev/shmem/cicsup.pid 2>/dev/null)
     if [ -n "$SP" ] && kill -0 $SP 2>/dev/null; then ok "cicsup running (pid $SP)"; else bad "cicsup not running"; fi
     echo "$P" | $GREP entropy-pool >/dev/null && ok "entropy-pool running" || bad "entropy-pool not running"
-    echo "$P" | $GREP sshd >/dev/null && ok "sshd process present" || bad "sshd not running"
+    echo "$P" | $GREP sshd >/dev/null && ok "sshd process present" || bad "sshd not running ($($GREP '^sshd=' /dev/shmem/cicsup.state 2>/dev/null))"
     $NETSTAT -an 2>/dev/null | $GREP '\.22 ' | $GREP LISTEN >/dev/null && ok "port 22 LISTEN" || bad "nothing listens on port 22"
     [ -x $APPS/bin/cicprobe ] && { echo "----- platform (shared memory, read-only)"; $APPS/bin/cicprobe apps | while read l; do echo "  $l"; done; }
     [ -f $APPS/log/cicsup.log ] && echo "----- last lines of $APPS/log/cicsup.log"

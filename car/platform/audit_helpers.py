@@ -22,7 +22,7 @@ NONSTD = re.compile(r'^__(sdivsi3|udivsi3)(_i4i?)?$|^__movstr|^__movmem|^__(ashl
 R_SH_GLOB_DAT, R_SH_JMP_SLOT = 163, 164
 DEFAULT = ['platform/build/' + n for n in ('CicApps.so', 'CicApps-emu.so', 'CicAppsCrash.so', 'CicAppsCrashHook.so', 'cicsup', 'cicprobe')] + \
           ['apps/aa/build/' + n for n in ('naad', 'naad-car', 'naaroute', 'naaroute-car', 'libcicaa-naa.so', 'libcicaa-naa-pipe.so')] + \
-          ['apps/doom/build/doom', 'apps/example/build/example', 'tools/mirror/build/p_mirror']
+          ['apps/doom/build/doom', 'apps/example/build/example', 'apps/status/build/status', 'tools/mirror/build/p_mirror']
 
 
 def imports(path):

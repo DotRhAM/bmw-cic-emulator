@@ -2,7 +2,7 @@
 test of that configuration starts from.  Checks: HMI launched, menu drawn, snapshot saved, health at HMI-ready (console + guest timer),
 input-ready (rotate +1 moves exactly one row), HMI watchdog armed (a heartbeat answered after HMI-ready, no failure, no reset), HmiMain alive.
 boot-apps also: the platform came up as on a car (the shim's boot hook fired once, the supervisor runs and declared every app), the
-settings of aa and example are published before any Open and nothing was started, sshd answers on the unit's forwarded port."""
+settings of aa, example and status are published before any Open and nothing was started, sshd answers on the unit's forwarded port."""
 import re
 import time
 
@@ -54,19 +54,19 @@ def platform(t: Test, c, e):
     settings published without starting anything; sshd"""
     import subprocess
     from ..features import apps as apps_feature
-    for n in ('aa', 'example'):                                       # the supervisor's settings runs at its first scan (console lines)
+    for n in ('aa', 'example', 'status'):                             # the supervisor's settings runs at its first scan (console lines)
         c.wait_line("app %s: settings '" % n, 180, 0)
     c.wait_line('apps: scan complete', 300, 0)                       # every app declared (one line after the first scan)
     probe = c.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 30)
     t.C('platform: boot hook fired once (boot=1), supervisor up, aa declared in its slot with its title',
         'platform boot=1 ' in probe and re.search(r'sup=[1-9]', probe) and 'name="aa" title="Android Auto"' in probe, ' | '.join(probe.split('\n')[:2]))
-    t.C('every app of car/apps declared: aa, doom, example', all('name="%s"' % n in probe for n in apps_feature.app_names()), ' '.join(apps_feature.app_names()))
-    line = {n: next((l for l in probe.splitlines() if 'name="%s"' % n in l), '') for n in ('aa', 'example', 'doom')}
-    t.C('settings before any Open: aa (4) and example (1) published from their files by the supervisor, apps idle (state=0)',
-        ' state=0 ' in line['aa'] and 'settings=4' in line['aa'] and ' state=0 ' in line['example'] and 'settings=1' in line['example'],
-        '%s | %s' % (line['aa'][-60:], line['example'][-60:]))
-    ps = c.sh('/usr/bin/pidin -p naad; /usr/bin/pidin -p example; /usr/bin/pidin -p doom', 60)
-    t.C('nothing started by it: no naad, example or doom process', not re.search(r'\b(naad|example|doom)\b', ps.replace('-p naad', '').replace('-p example', '').replace('-p doom', '')), ps.strip()[-120:])
+    t.C('every app of car/apps declared: %s' % ', '.join(apps_feature.app_names()), all('name="%s"' % n in probe for n in apps_feature.app_names()), ' '.join(apps_feature.app_names()))
+    line = {n: next((l for l in probe.splitlines() if 'name="%s"' % n in l), '') for n in ('aa', 'example', 'doom', 'status')}
+    t.C('settings before any Open: aa (4), example (1) and status (6: three apps, uninstall, confirm, kill switch) published by the supervisor, apps idle (state=0)',
+        ' state=0 ' in line['aa'] and 'settings=4' in line['aa'] and ' state=0 ' in line['example'] and 'settings=1' in line['example']
+        and ' state=0 ' in line['status'] and 'settings=6' in line['status'], '%s | %s | %s' % (line['aa'][-60:], line['example'][-60:], line['status'][-60:]))
+    ps = c.sh('/usr/bin/pidin -p naad; /usr/bin/pidin -p example; /usr/bin/pidin -p doom; /usr/bin/pidin -p status', 60)
+    t.C('nothing started by it: no naad, example, doom or status process', not re.search(r'\b(naad|example|doom|status)\b', re.sub(r'-p \w+', '', ps)), ps.strip()[-120:])
     logs = c.sh('/bin/cat /mnt/hbuser/cicapps/log/boot.log; echo ===; /bin/cat /mnt/hbuser/cicapps/log/cicsup.log; echo ===; /bin/cat /dev/shmem/cicapps-shim.log', 60)
     parts = (logs.replace('\r', '') + '\n===\n===').split('===')
     boot, sup, shim = parts[0], parts[1], parts[2]
@@ -78,7 +78,12 @@ def platform(t: Test, c, e):
     up = c.wait_line('sshd: started', 400, 0)                     # the supervisor's line (console=/dev/ser1)
     up = up and c.wait_line('UNIT-NET-EN0-UP', 400, 0)             # en0 (the forwarded port's way in) is late, as on the car
     ok, out = False, ''
-    for _ in range(3 if up else 0):                                   # TCG under load: a first key exchange can time out
+    # 'sshd: started' is logged at the spawn, before sshd has bound port 22; until then QEMU's port forward accepts the connection
+    # and the guest resets it (kex_exchange_identification: Connection reset by peer, at once).  TCG under load: a first key
+    # exchange can also time out.  Each retry waits for a quiet guest first.
+    for i in range(5 if up else 0):
+        if i:
+            c.wait_quiet(3)
         r = subprocess.run(['ssh', '-p', str(port), '-i', apps_feature.CLIENT_KEY, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
                             '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'ConnectTimeout=60', 'root@127.0.0.1',
                             '/bin/echo SSH_$((6*7))'], capture_output=True, text=True, timeout=180)

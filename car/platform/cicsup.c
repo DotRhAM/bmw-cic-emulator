@@ -17,9 +17,13 @@
  *      (declarations + current values from its own file) into the slot and exits, so the page shows them before the first Open; a
  *      choice made on the page while the app is not running is stored by `PROGRAM --set KEY=INDEX` (the app validates and writes its
  *      file, then republishes; the supervisor then acknowledges the choice).  Both run in the app directory, 10 s cap each.
+ *      refresh=apps in app.conf (opt-in; the status app): `PROGRAM --settings` runs again, while the app is not running, after
+ *      every scan that changed the app list or an app's DISABLE file, so settings that describe the other apps stay current.
  *   5. extra daemons: svc=NAME:CMD lines, respawned like sshd.
  *   6. heartbeat in the shared memory (sup_beat, sup_pid) and logs with a size cap (BASE/log/cicsup.log, one rotation; the service
  *      and app logs the same).  console=DEVICE in cicsup.conf: the supervisor's lines and the apps' output also/instead go there.
+ *   7. state for readers (the status app, verify.sh): /dev/shmem/cicsup.state (RAM), rewritten when it changes (checked every
+ *      second): pid, start_ms (CLOCK_MONOTONIC at START), ssh, sshd (running, or why not), pools (one-use pool files left).
  * Single instance per boot: /dev/shmem/cicsup.pid.  No file outside BASE and /dev/shmem is written by the supervisor itself. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,7 +56,7 @@ typedef struct {
     pid_t pid; int fails; long started, next_try; int kind;   /* kind: 0 svc, 1 sshd, 2 egd */
 } Svc;
 typedef struct {                       /* an installed app (supervisor-private part of a slot) */
-    int used, disabled, nhooks, prio; long hang_ms;
+    int used, disabled, nhooks, prio, refresh; long hang_ms;
     char name[CICAPPS_NAME], dir[256], title[CICAPPS_TITLE], exec[256], args[256], hooks[MAXHOOK][256], settings[256];
     time_t mtime; off_t size;
     pid_t pid; long started, beat_t; unsigned beat; int beating;
@@ -66,7 +70,10 @@ static Svc *s_egd, *s_sshd;
 static App apps[CICAPPS_MAX];
 static CicAppsShm *shm;
 static int sshd_ok = -1;        /* -1 not tested (or failed: tested again after the backoff), 1 ok */
-static int egd_ready, pools_used;
+static int sshd_tfail;          /* the last `sshd -t` failed (state file) */
+static int egd_ready, pools_used, pools_left = -1;
+static long start_ms;
+#define STATEP "/dev/shmem/cicsup.state"
 
 static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000L; }
 static void cap(const char *p) { struct stat st; char o[300]; if (stat(p, &st) == 0 && st.st_size > LOG_MAX) { snprintf(o, sizeof o, "%s.1", p); rename(p, o); } }
@@ -175,6 +182,7 @@ static void sshd_test(void) {
     if (p <= 0) { sshd_ok = 0; return; }
     waitpid(p, &st, 0);
     sshd_ok = WIFEXITED(st) && WEXITSTATUS(st) == 0;
+    sshd_tfail = !sshd_ok;
     logf_("SSHD-TEST %s (status 0x%x)%s", sshd_ok ? "ok" : "FAILED", st, sshd_ok ? "" : ": sshd not started, the test is repeated after the backoff (see log/sshd.log)");
 }
 
@@ -212,10 +220,11 @@ static int valid_name(const char *n) {
     return 1;
 }
 /* app.conf: key=value lines, '#' comments.  title, exec (relative to the app dir or absolute), args, priority (1..10), hang_ms
-   (0 = no hang check), on_death (repeatable), settings (the program of the settings protocol, relative or absolute).  Unknown keys are ignored (keep= is read by app.sh). */
+   (0 = no hang check), on_death (repeatable), settings (the program of the settings protocol, relative or absolute), refresh=apps
+   (--settings again after app-list changes).  Unknown keys are ignored (keep= is read by app.sh). */
 static void parse_app(App *a) {
     char p[300], l[512]; FILE *f;
-    snprintf(a->title, sizeof a->title, "%s", a->name); a->exec[0] = a->args[0] = a->settings[0] = 0; a->prio = 10; a->hang_ms = 3000; a->nhooks = 0;
+    snprintf(a->title, sizeof a->title, "%s", a->name); a->exec[0] = a->args[0] = a->settings[0] = 0; a->prio = 10; a->hang_ms = 3000; a->nhooks = 0; a->refresh = 0;
     snprintf(p, sizeof p, "%s/app.conf", a->dir);
     if (!(f = fopen(p, "r"))) return;
     while (fgets(l, sizeof l, f)) {
@@ -228,6 +237,7 @@ static void parse_app(App *a) {
         else if (!strcmp(l, "priority")) { a->prio = atoi(v); if (a->prio < 1) a->prio = 1; if (a->prio > 10) a->prio = 10; }
         else if (!strcmp(l, "hang_ms")) a->hang_ms = atol(v);
         else if (!strcmp(l, "settings")) snprintf(a->settings, sizeof a->settings, "%s", v);
+        else if (!strcmp(l, "refresh")) a->refresh = !strcmp(v, "apps");
         else if (!strcmp(l, "on_death") && a->nhooks < MAXHOOK) snprintf(a->hooks[a->nhooks++], sizeof a->hooks[0], "%s", v);
     }
     fclose(f);
@@ -361,7 +371,7 @@ static void app_start(int i) {
 }
 /* BASE/apps/NAME/app.conf -> slots: new apps take the lowest free slot, known ones keep theirs, removed ones free it */
 static void scan_apps(void) {
-    DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
+    DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, ran[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
     while (d && (e = readdir(d))) {
         char dir[256], conf[300], dis[300]; struct stat st; int f = -1, dz;
         if (!valid_name(e->d_name)) continue;
@@ -380,7 +390,7 @@ static void scan_apps(void) {
         if (dz && apps[f].pid > 0) app_stop(f, "its DISABLE file appeared");
         declare(f); changed = 1;
         logf_("app %s: declared in slot %d: title '%s', exec %s%s", apps[f].name, f, apps[f].title, apps[f].exec, dz ? " (DISABLE present: not started)" : "");
-        if (shm && apps[f].settings[0] && apps[f].pid <= 0) run_settings(f, "--settings", 0);   /* the page shows them before any Open */
+        if (shm && apps[f].settings[0] && apps[f].pid <= 0) { run_settings(f, "--settings", 0); ran[f] = 1; }   /* the page shows them before any Open */
     }
     if (d) closedir(d);
     for (i = 0; i < CICAPPS_MAX; i++) if (apps[i].used && !seen[i]) {
@@ -388,6 +398,9 @@ static void scan_apps(void) {
         logf_("app %s: removed from slot %d", apps[i].name, i);
         apps[i].used = 0; declare(i); changed = 1;
     }
+    /* refresh=apps: settings that describe the other apps (the status app) are published again after the list changed */
+    if (changed && shm) for (i = 0; i < CICAPPS_MAX; i++)
+        if (apps[i].used && apps[i].refresh && apps[i].settings[0] && apps[i].pid <= 0 && !ran[i]) run_settings(i, "--settings", 0);
     /* one line per scan that changed the slots, after every declaration and --settings run of it: readers (the tests) know the
        list is complete */
     for (i = 0; i < CICAPPS_MAX; i++) n += apps[i].used;
@@ -437,11 +450,27 @@ static int single_instance(void) {
     if (fd >= 0) { n = snprintf(b, sizeof b, "%d\n", getpid()); write(fd, b, n); close(fd); }
     return 1;
 }
+/* /dev/shmem/cicsup.state: what the status app and verify.sh show; written only when the text changed */
+static void state_write(void) {
+    static char last[512]; char b[512], sd[200]; int n, fd; long t = now_ms();
+    if (!SSH_ON) snprintf(sd, sizeof sd, "off (ssh=off in cicsup.conf)");
+    else if (s_sshd->pid > 0) snprintf(sd, sizeof sd, "running pid %d", (int)s_sshd->pid);
+    else if (!egd_ready && s_egd->pid <= 0 && pools_left == 0) snprintf(sd, sizeof sd, "not running: no entropy pool left (refill from the Mac)");
+    else if (!egd_ready) snprintf(sd, sizeof sd, "not running: waiting for entropy (entropy-pool)");
+    else if (s_sshd->fails & 0x40) snprintf(sd, sizeof sd, "not running: waiting for the network (%s)", LISTEN);
+    else if (sshd_tfail) snprintf(sd, sizeof sd, "not running: sshd -t failed (log/sshd.log), retry in %ld s", s_sshd->next_try > t ? (s_sshd->next_try - t) / 1000 : 0);
+    else if (s_sshd->fails) snprintf(sd, sizeof sd, "not running: restarting (failure %d), retry in %ld s", s_sshd->fails & 0x3f, s_sshd->next_try > t ? (s_sshd->next_try - t) / 1000 : 0);
+    else snprintf(sd, sizeof sd, "starting");
+    n = snprintf(b, sizeof b, "pid=%d\nstart_ms=%ld\nssh=%s\nsshd=%s\npools=%d\n", (int)getpid(), start_ms, SSH_ON ? "on" : "off", sd, pools_left);
+    if (n <= 0 || n >= (int)sizeof b || !strcmp(b, last)) return;
+    fd = open(STATEP, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd >= 0) { if (write(fd, b, n) == n) memcpy(last, b, n + 1); close(fd); }
+}
 static volatile sig_atomic_t g_term;
 static void on_term(int s) { (void)s; g_term = 1; }
 
 int main(int argc, char **argv) {
-    int i; long t, t_sec = 0, t_scan = 0; char pool[300];
+    int i; long t, t_sec = 0, t_scan = 0, t_pool = 0; char pool[300];
     if (argc < 2) { fprintf(stderr, "usage: cicsup BASEDIR\n"); return 2; }
     snprintf(BASE, sizeof BASE, "%s", argv[1]);
     snprintf(LOGP, sizeof LOGP, "%s/log/cicsup.log", BASE);
@@ -449,7 +478,8 @@ int main(int argc, char **argv) {
     if (disabled()) { logf_("DISABLE present: supervisor does nothing this boot"); return 0; }
     if (!single_instance()) { logf_("another cicsup runs: exit"); return 0; }
     load_conf();
-    logf_("START pid %d ppid %d uptime %ld ms base %s", getpid(), getppid(), now_ms(), BASE);
+    start_ms = now_ms();
+    logf_("START pid %d ppid %d uptime %ld ms base %s", getpid(), getppid(), start_ms, BASE);
     shm = map_shm();
     if (!shm) { logf_("no shared memory %s: apps cannot be shown; services only", CICAPPS_SHM); }
     else { shm->sup_pid = getpid(); logf_("shm ok: shim boot hook ran=%u launcher pid %u", shm->n_boot, shm->boot_pid); }
@@ -471,6 +501,8 @@ int main(int argc, char **argv) {
         if (t - t_sec >= 1000) {
             t_sec = t;
             if (disabled()) { stop_all("DISABLE appeared"); logf_("EXIT (kill switch)"); break; }
+            if (SSH_ON && t - t_pool >= 10000) { t_pool = t; pools_left = next_pool(pool, sizeof pool); }
+            state_write();
         }
         while ((p = waitpid(-1, &st, WNOHANG)) > 0) {
             for (i = 0; i < CICAPPS_MAX; i++) if (apps[i].used && apps[i].pid == p) app_ended(i, st);
@@ -517,6 +549,7 @@ int main(int argc, char **argv) {
     }
     if (g_term) { stop_all("SIGTERM"); logf_("EXIT (SIGTERM)"); }
     if (shm) shm->sup_pid = 0;
+    unlink(STATEP);
     unlink("/dev/shmem/cicsup.pid");
     return 0;
 }

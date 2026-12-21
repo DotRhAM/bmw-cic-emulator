@@ -16,6 +16,7 @@ REGISTRY = {
     'aa-conf': ('aa', 'run_conf', 'test'),
     'aa-ui': ('aa', 'run_ui', 'test'),
     'apps': ('apps', 'run', 'test'),
+    'status': ('status', 'run', 'test'),
     'doom': ('doom', 'run', 'test'),
     'nav': ('nav', 'run', 'test'),
     'settings': ('settings', 'run', 'test'),

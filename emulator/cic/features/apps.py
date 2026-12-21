@@ -3,7 +3,7 @@
 The image (cic-apps.ifs = the unit image + the platform shim underneath the unit's EFS_RO flash) brings the shim.  Everything that
 lives on the car's HDD comes from a payload disk: one tar on the unit's second IDE disk (/dev/hd1), written here before the boot,
 unpacked into /mnt/hbuser by /etc/cic.sh (CIC_APPS=1):
-  cicapps/            log/, boot.sh, bin/cicsup, bin/cicprobe, bin/app.sh, etc/cicsup.conf (console=/dev/ser1), apps/NAME/* (files.txt, IMAGE
+  cicapps/            log/, boot.sh, bin/cicsup, bin/cicprobe, bin/app.sh, etc/cicsup.conf (console=/dev/ser1), etc/version, apps/NAME/* (files.txt, IMAGE
                       column), entropy/pool.emu-N (fresh one-use pools every boot)
   cicapps-defaults/   apps/NAME/FILE for the keep= files of each app: copied only where the unit has none (the user's settings stay)
   openssh/            sshd, its config, the host key and authorized_keys (emulator keys in var/emu-keys + the user's ~/.ssh/id_ed25519.pub)
@@ -45,6 +45,16 @@ def _keep(name: str) -> set[str]:
         return {l.split('=', 1)[1].strip() for l in f if l.startswith('keep=')}
 
 
+def version_text(by: str) -> str:
+    """etc/version of an installed platform: car/platform/VERSION (the one source) + who installed it (the status app shows it)"""
+    with open(os.path.join(paths.CAR_PLATFORM, 'VERSION')) as f:
+        kv = [l.strip() for l in f if '=' in l and not l.startswith('#')]
+    sha = os.path.join(paths.CAR_PLATFORM, 'build', 'CicApps.sha256')
+    if os.path.isfile(sha):
+        kv.append('shim_sha256=' + open(sha).read().split()[0])
+    return '\n'.join(kv + ['installed_by=' + by]) + '\n'
+
+
 def ensure_keys():
     os.makedirs(KEYS, exist_ok=True)
     for k, c in ((CLIENT_KEY, 'emu-client'), (HOST_KEY, 'emu-host')):
@@ -67,6 +77,7 @@ class Payload:
             conf = conf.replace('ssh=on', 'ssh=off')
             print('[apps] no sshd bundle at %s (sh car/installer/build-sshd.sh): ssh=off' % paths.SSHD_BUNDLE, flush=True)
         self._data('cicapps/etc/cicsup.conf', (conf + 'console=/dev/ser1\n').encode(), 0o644)
+        self._data('cicapps/etc/version', version_text('emulator').encode(), 0o644)
         self._file('cicapps/boot.sh', os.path.join(plat, 'boot.sh'), 0o644)
         self._file('cicapps/bin/app.sh', os.path.join(plat, 'app.sh'), 0o644)
         self._file('cicapps/bin/cicsup', os.path.join(pb, 'cicsup'), 0o755)

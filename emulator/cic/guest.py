@@ -363,7 +363,7 @@ class Guest(Qemu):
         if self.nm_prepared:
             return
         self.nm_prepared = True
-        ent = [(0xE5, 1), (0xE5, 0xF), (0xE5, 2), (5, 0), (0xD1, 2), (0xC9, 0), (0xCF, 1), (0x10, 1), (0x6F, 1)]
+        ent = [(0xE5, 1), (0xE5, 0xF), (0xE5, 2), (5, 0), (0xD1, 2), (0xC9, 0), (0xCF, 1), (0x10, 1), (0x6F, 1), (0x82, 0), (0xE1, 0)]
         pl = b''.join(bytes([0x01, i + 1, fb, inst]) for i, (fb, inst) in enumerate(ent))
         n = 12 + len(pl)
         t = bytes([n >> 8, n & 255, 2, 0, 1, 0, 2, 0, 0x0A, 0x01, 0x0C, 0]) + pl

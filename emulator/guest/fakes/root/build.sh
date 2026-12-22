@@ -12,10 +12,10 @@ export PATH="$QNX_HOST/usr/bin:$PATH"
 mkdir -p /w/build && cd /w/build
 X=sh-unknown-nto-qnx6.3.0
 L=libproject_qnxapp_collect_srvlayermanager_client.so
-{ echo ".text"; for n in lmgrComponentConnect lmgrRegisterDisplayable; do printf ".global %s\n.type %s,@function\n%s:\n .long 0\n" $n $n $n; done; } > stub.s
+{ echo ".text"; for n in lmgrComponentConnect lmgrRegisterDisplayable lmgrShowDisplayables lmgrResizeDisplayable lmgrSetDestinationViewport; do printf ".global %s\n.type %s,@function\n%s:\n .long 0\n" $n $n $n; done; } > stub.s
 $X-as -little -o stub.o stub.s; $X-ld -EL -shared -soname $L -o $L stub.o
 $X-gcc -m4 -O2 -std=gnu99 -Wall -o fake-root ../fake-root.c ./$L -L$QNX_TARGET/shle/lib -L$QNX_TARGET/shle/usr/lib
-$X-gcc -m4 -O2 -std=gnu99 -Wall -o vctl ../vctl.c
+$X-gcc -m4 -O2 -std=gnu99 -Wall -o vctl ../vctl.c ./$L -L$QNX_TARGET/shle/lib -L$QNX_TARGET/shle/usr/lib
 $X-strip fake-root vctl
 ls -l fake-root vctl
 '

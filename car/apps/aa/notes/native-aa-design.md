@@ -73,15 +73,17 @@ Changes for AA:
 - **Video** (since 2026-12-22 the same in the emulator and in the car, section 5): upstream's `cicaalive`, unmodified, runs as a child of
   naad while the page has the focus. It reads libcicaa's LIVE1 ring and feeds the DM642 through the car's `libdspipc.so`. On focus
   loss naad stops it (the DSP is free for the HMI), at the next focus it starts again and asks for a fresh IDR.
+  After a decode error reported by the DSP `cicaalive` asks for a new IDR (upstream 99f1f86, built by `build.sh` next to the pinned
+  libcicaa).
 - **Input** (AAPlugin's default keymap, changeable with `keymap` in naa.conf, section 3a): rotary cw/ccw -> `CICAA_IN_REL` ±steps; push -> `DPAD_CENTER` 23; pad N/S/W/E -> 19/20/21/22;
-  BACK -> 4. Keys are drained only while the page has the focus (without it they are the HMI's).
+  BACK -> 4. Keys are drained only while the page has the focus (without it they are the HMI's), and not while the camera has the capture (5.1).
 - **Audio:** none on the CIC. libcicaa's default mode is "BT audio" (phone audio over the phone's own Bluetooth link to the car).
   The CIC audio route (03.00 ConnectionMaster, DSP AAC) is a later step and needs the route module (4.3). `audio = usb` in naa.conf
   is accepted, logged as not available, and falls back to Bluetooth (section 3a).
 - **Screen modes:** `screen` in naa.conf (section 3a; `normal` default). Normal: picture at x 256..1215 under the HMI layer, whose
   terminalUI page area is transparent (CIC left column stays); Native: 720x480 1:1 at x 377 (CIC left column stays). Every mode that
   covers the left column (centred, left, right, stretched, full) shows the video displayable (cid 28) alone, the others show it under the
-  HMI's; re-shown every 500 ms while focused; on focus loss / death cid 256 is shown again. Full and Native: naad writes `full_video.txt` (phone UI area).
+  HMI's; re-shown every 500 ms for the first 3 s of the picture only (section 5.1); on focus loss / death cid 256 is shown again. Full and Native: naad writes `full_video.txt` (phone UI area).
 - **Priority:** `setprio(0, 10)`: below HmiMain's 11, so the HMI thread always wins (spawned children otherwise inherit 11r).
 
 ## 4. The video route
@@ -158,9 +160,41 @@ the car needs and is gone.
 | capture: DSP source, crop, WEAVE | `naaroute` (route-module.md) | |
 | feed | `cicaalive live` (upstream, child of naad) through the car's `libdspipc.so` | runs unmodified against the emulated DSP |
 | place and size | naad: `lmgrResizeDisplayable(28, w, h)` + `lmgrSetDestinationViewport(28, x, y, w, h, 0)`, the calls Root's `setScreenViewPort` makes | proven: Root's code and strings (0x81b3300), the car's sloginfo (Root registers cid 28, 1280x480); `layermanager.elf` 0x80535f4 binds the capture to gf layer 6 and sets its output size |
-| visible set | naad: `lmgrShowDisplayables({256, 28})` (topmost first) or `{28}` alone, every 500 ms while focused | the other order is refused by the car's layermanager ("No attachable layer"; proven in the emulator) |
+| visible set | naad: `lmgrShowDisplayables({256, 28})` (topmost first) or `{28}` alone, every 500 ms for the first 3 s | the other order is refused by the car's layermanager ("No attachable layer"; proven in the emulator) |
 
-After use the displayable goes back to 0,0 1280x480 (as registered) and cid 256 is shown alone.
+After use the displayable goes back to 0,0 1280x480 (as registered) and cid 256 is shown alone, unless the camera is up (5.1).
+
+`dspload` (99f1f86) changes four words of this car's DSP image: the two width limits, the skip counter after a late frame, and the
+level at which "Video Decode Error=" is reported (so that cicaalive sees it with logging off).
+
+### 5.1 The rear-view camera always wins (2026-12-22)
+
+The camera is VP1 of dev-videoctrl with another source than the DSP and the capture on, shown through the same displayable 28. A re-show
+from outside takes the screen back from it (proven on the car, LEDGER A25). So:
+
+- naad reads VP1's state (`capstate.h`, shared with naaroute: the process check, then 60 bytes of `/proc/<pid>/as`, O_RDONLY) right
+  before **every** layermanager call that shows, resizes or moves something. It makes the call only if the capture is unused or
+  still exactly as naaroute set it. State unreadable, or an update under way: no call.
+- The re-show every 500 ms ends 3 s after the picture is switched on. Emulator, 8 openings (first Open, reopen, after a screen change, after
+  a kill): HmiMain showed its set one or two times, all before naad's first call and within 2 s of the Open; none after it. Later the
+  HMI wins; if it shows its own set then, the picture is back at the next Open.
+- The video thread reads the state every 100 ms while the picture is on. Capture taken: cicaalive stopped, `naaroute restore` (leaves
+  the HMI's connection alone), `screen_owned` 0, no layermanager call, no keys to the phone. Capture free again for 1 s and the page
+  still focused: the picture comes back the normal way. Page not focused: only the place of displayable 28 is put back.
+- `naaroute set` refuses (exit 5) while the HMI uses the capture; naad then waits as above.
+- After a crash: `naaroute restore`, then `naad --restore`, which shows the HMI and moves displayable 28 back itself, after the same
+  check, and clears `screen_owned`; the supervisor's own show of the HMI is only left for the case that this hook could not run.
+
+Not covered:
+- the camera arriving between the check and the end of the call. Normally very short, but the layermanager can be busy: in the emulator the
+  give-back took 0.8 s right after MENU;
+- in the first 3 s: a camera view that HmiMain shows before Root has switched the capture;
+- a view that does not use this capture at all, such as PDC graphics (after the first 3 s the HMI wins there too);
+- the supervisor's own show, if `naad --restore` cannot start;
+- naad ending while the camera is up: displayable 28 keeps AA's place until Root places it or AA is used again.
+
+Inferred, to be checked in the car: Root places displayable 28 itself for every camera view; Root switches the capture off some time
+after the camera (until then AA stays off).
 
 In the emulator the car's own `dev-videoctrl` runs, with its I2C and video capture provided by `emulator/guest/drivers/devg-qsm501.c`.
 Stand-ins: `emulator/guest/fakes/dspipc` (the DSP and its driver) and `fakes/root` (Root's registration of cid 28). The phone is the
@@ -177,7 +211,8 @@ A DSP restart is a DSP-only reset (repo claim; untested on this car): first time
 | MENU / hard key / popup | focus 0: picture off, frames dropped, keys ignored by naad; session keeps running | NA runs |
 | reopen | focus 1: IDR requested, picture back in 0.7 s | NA2–NA4 |
 | BACK short / held | to the phone / leave page | short: NA runs; held: untested (same `leave` path as the app shim's BACK, H2) |
-| daemon crash or hang | supervisor: `naaroute restore`, `naad --restore`, cid 256 if naad owned the screen; cicaalive ends by itself; next key: shim leaves the page | NA runs (kill -9, earlier video backend) |
+| rear-view camera | capture taken: picture off, no layermanager call, back 1 s after the camera (section 5.1) | `cic test aa-conf` (camera played by `vctl`); untested on the car |
+| daemon crash or hang | supervisor: `naaroute restore`, `naad --restore` (cid 256 if naad owned the screen, not over a camera); cicaalive ends by itself; next key: shim leaves the page | NA runs (kill -9, earlier video backend) |
 | supervisor lost | shim leaves at the next key; car: video layer stays until the HMI shows its set (residual) | inferred |
 | HmiMain | never signalled, never waited for; shim handlers write a few shm words (spawn only on Open) | proven static / NA runs |
 
@@ -390,11 +425,11 @@ properties — untested.
 
 | Part | Source | Licence | How used |
 |---|---|---|---|
-| libcicaa (transport, TLS, AA protocol) | `third_party/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built unmodified, loaded with `dlopen` by naad |
+| libcicaa (transport, TLS, AA protocol) | `third_party/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built unmodified from the pinned commit 79cc3bc, loaded with `dlopen` by naad |
 | `aa_ring.h`, `aap_paths.h` | upstream headers | PolyForm NC | included by naad/naasup (ring layout, paths, geometry, input constants) |
 | keymap, geometries, 720/800 limits | upstream facts, re-verified against dumps where possible | — | values |
 | shim, naad, naasup, naatest | new (`car/apps/aa`) | ours | — |
-| car DSP writer | upstream `cicaalive` and `dspload` binaries, unmodified | PolyForm NC | built, emulator-tested |
+| car DSP writer | upstream `cicaalive` and `dspload`, unmodified, from commit 99f1f86 (`build.sh` checks that the ring headers equal the pin's) | PolyForm NC | built, emulator-tested |
 | `third_party/bmw-cic-mmi` | not used | GPL-3.0 parts | — |
 
 Licence implication: as long as libcicaa / the headers are used, the AA stack is **noncommercial use only** (PolyForm NC; personal use

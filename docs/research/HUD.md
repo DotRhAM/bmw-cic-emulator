@@ -878,3 +878,21 @@ Replaces/extends §14 step 4 (no car action in this task):
 - Emulator observation done (unit `hud3`, stopped; §21). The only car-facing items remain
   recommendations for the owner (READ-ONLY passive recordings of source changes/A4A events, P-A..P-E
   of §14), none run here.
+
+## Car recording 2026-12-22: the HUD settings page (PROVEN-HW, listen-only on `:7331`; answers part of Q2 and P-D)
+
+The owner changed each setting on the car's own page, Settings > Head-up display; every Set was answered with a Status within about 50 ms.
+
+- **Content checkboxes** (page "Display"): HmiMain → `82:00` 0xC01 `HUDSelection`, op 0 (Set), 2 bytes; answer op C, same 2 bytes. All four on = `16 19`. Bits (order confirmed by the owner):
+
+| Checkbox | Bit | Value with only it off |
+|---|---|---|
+| Driver assistance | byte 0, 0x04 | `12 19` |
+| Navigation | byte 1, 0x10 | `16 09` |
+| Check Control messages | byte 1, 0x08 | `16 11` |
+| Turn signal | byte 1, 0x01 | `16 18` |
+
+  The remaining set bits (byte 0: 0x12) did not change; meaning unknown.
+- **Two sliders:** HmiMain → `E1:00` 0x410 `ControlHUD2`, op 0, 2 bytes; answer on 0x411 `StatusHUD2`, op C, `02 02` + the same 2 bytes. Steps of 0x0C. Seen: byte 1 A3, AF, BB; byte 0 00, 8B, 97, A3, AF (00 to 8B is one step). Byte 0 = brightness, byte 1 = height (the owner changed height first, then brightness).
+- `82:00` 0xC02 `AdjustHUD` still answers error 0x41 while the HUD is in use, so it is not needed for these settings.
+- **Emulator:** with the car's coding the pages appear, but HmiMain sends nothing on a press while it has no status for 0xC01 / 0x411. The stand-in has to announce both services, give a status, and answer each Set.

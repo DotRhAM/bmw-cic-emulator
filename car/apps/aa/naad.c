@@ -29,14 +29,19 @@
  *                                   one value in naa.conf (temp + rename), applies it, publishes the state (design 3a.1).
  *   screen ownership               : the HMI's focus word.  focus 1 -> picture on; 0 -> picture off, cicaalive stopped (the DSP is
  *                                   the HMI's again), next focus = fresh start with a new IDR.  The video displayable is shown under
- *                                   the HMI's (normal, native) or alone (modes that cover the CIC's left column) and re-asserted
- *                                   every 500 ms while focused (HmiMain re-shows its own set while it opens a page, emu/app-notes
- *                                   run X3/X4).
+ *                                   the HMI's (normal, native) or alone (modes that cover the CIC's left column) and shown again
+ *                                   every 500 ms for the first REASSERT_MS only (HmiMain re-shows its own set while it opens a page,
+ *                                   emu/app-notes run X3/X4); after that the HMI wins.
+ *   rear-view camera               : it uses the same capture and the same displayable, and always wins.  naad looks at the capture's
+ *                                   state (capstate.h, read only) before every layermanager call and makes none while the HMI uses the
+ *                                   capture; the picture is then switched off, no key goes to the phone, and the picture comes
+ *                                   back when the capture has been free for a second and the page still has the focus.
  *   status                         : a short text in its slot ("waiting for phone", "connected", ...): the page's "Status:" line.
  *   settings without a session     : `naad --settings` / `naad --set KEY=VALUE` (the supervisor, while naad does not run): the page's
  *                                    settings from naa.conf / one change stored; nothing else starts
  *   restore                        : `naad --restore` (an on_death hook of app.conf, run by the supervisor after a crash or hang):
- *                                   puts the video displayable back to its registered place (cicaalive ends by itself when naad is gone).
+ *                                   shows the HMI again and puts the video displayable back to its registered place, both only if the HMI does
+ *                                   not use the capture (cicaalive ends by itself when naad is gone).
  * The same program runs in the emulator and in the car.  Nothing here writes flash or opens a car device for writing; the DSP restart
  * is dspload's (a devctl to the DSP's driver), once per CIC boot.
  * Output lines: NAAD ... (the supervisor writes them to log/naa.log, or the console in the emulator image; the cic tests read them). */
@@ -61,6 +66,7 @@
 extern char **environ;
 #include "cicapps.h"
 #include "aa_ring.h"        /* upstream interface header (ring layout), PolyForm Noncommercial */
+#include "capstate.h"       /* who uses the video capture (shared with naaroute) */
 #include "aap_paths.h"      /* upstream paths / geometry / CICAA_IN_* (PolyForm Noncommercial) */
 
 extern int lmgrComponentConnect(void);
@@ -80,14 +86,17 @@ extern int lmgrSetDestinationViewport(int cid, int x, int y, int w, int h, int d
 #define NAA_DSP_IMG "/dev/shmem/dvd_dm642_aa.bin"  /* the patched DSP image: in RAM like the link to it, both gone after a CIC restart */
 #define VIDEO_CID 28                            /* the video displayable (Carmine layer 6), registered by CicHighEceUsaRoot as 1280x480 */
 #define HMI_CID   256
+#define REASSERT_MS 3000                        /* HmiMain shows its own set for up to ~2 s after Open (native-aa-design.md 5.1) */
+#define CAP_LOOK_MS 100                         /* how often the video thread looks at the capture while the picture is on (or waits) */
+#define CAP_FREE_MS 1000                        /* the capture must be free this long before the picture comes back */
 
 static CicAppsShm *P;
 static CicApp *S;                               /* this app's slot (CICAPP_SLOT from the supervisor) */
 enum { SESS_IDLE, SESS_STARTING, SESS_RUNNING, SESS_VIDEO, SESS_ENDED, SESS_NOLIB };
 static unsigned g_sess = SESS_IDLE;             /* phone session state (this daemon's own) */
 static volatile unsigned g_frames;              /* video frames that arrived for cicaalive this session (ring) */
-enum { V_OFF, V_ON, V_NOPATCH, V_FAIL };
-static volatile int g_video;                    /* the picture: off, on, needs dsp_patch = on, failed (route or DSP) */
+enum { V_OFF, V_ON, V_NOPATCH, V_FAIL, V_TAKEN };
+static volatile int g_video;                    /* the picture: off, on, needs dsp_patch = on, failed (route or DSP), the HMI has the capture */
 static volatile int g_stop;
 static long t0;
 static FILE *g_logf;                            /* NAA_DIR/logs/naad.log while logging=on */
@@ -473,6 +482,17 @@ static int run_wait(const char *path, const char *a1, const char *a2)     /* one
     LOG("%s %s -> %d (%ld ms)", !strcmp(n, "naaroute") ? "route" : n, a1, st, ms() - t);
     return st;
 }
+/* whose is the video capture (capstate.h CAP_*)?  Any thread; two small reads once dev-videoctrl is found and checked */
+static int cap_state(void)
+{
+    static pthread_mutex_t mx = PTHREAD_MUTEX_INITIALIZER; static int fd = -1, pid; static const Sig *sg; static long next;
+    int st = CAP_ERR; char why[96];
+    pthread_mutex_lock(&mx);
+    if (fd < 0 && ms() >= next && (fd = find_checked(&sg, &pid, why, sizeof why)) < 0) { next = ms() + 1000; LOG("video: capture state unknown: %s", why); }
+    if (fd >= 0 && (st = cap_owner(fd, sg)) == CAP_ERR) { close(fd); fd = -1; }
+    pthread_mutex_unlock(&mx);
+    return st;
+}
 static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0); routed = 0; } }
 
 /* ---------------- video: the car's DSP, fed by upstream's cicaalive ---------------- */
@@ -522,7 +542,7 @@ static ring_hdr *ring_map(void)                 /* libcicaa's ring, only looked 
 /* follows the focus: DSP image, route, cicaalive.  Its own thread: the steps take seconds, naad's heartbeat must not wait */
 static void *video_thread(void *arg)
 {
-    ring_hdr *r = 0; unsigned seq = ~0u; uint32_t n = 0; long retry = 0, last_stat = ms();
+    ring_hdr *r = 0; unsigned seq = ~0u; uint32_t n = 0; long retry = 0, last_stat = ms(), look = 0, busy_at = 0;
     (void)arg;
     while (!g_stop) {
         long now = ms(); int foc = S->focus;
@@ -530,15 +550,26 @@ static void *video_thread(void *arg)
             seq = S->focus_seq; retry = 0;
             if (g_video == V_ON) LOG("video: focus -> off");
             live_stop(); route_release();
-            if (foc || g_video == V_ON) g_video = V_OFF;    /* a failure stays on the page's status line until the next Open */
+            if (foc || g_video == V_ON || g_video == V_TAKEN) g_video = V_OFF;    /* a failure stays on the page's status line until the next Open */
+        }
+        if ((g_video == V_ON || g_video == V_TAKEN) && now - look >= CAP_LOOK_MS) {
+            int st = cap_state(); look = now;
+            if (st != CAP_FREE) busy_at = now;
+            if (g_video == V_ON && st == CAP_HMI) {
+                g_video = V_TAKEN;
+                LOG("video: the HMI took the video capture (camera) -> picture off");
+                live_stop(); route_release(); busy_at = ms();
+            } else if (g_video == V_TAKEN && now - busy_at >= CAP_FREE_MS) { LOG("video: the capture is free again"); g_video = V_OFF; retry = 0; }
         }
         if (foc && g_video == V_OFF && now >= retry) {
-            int v = dsp_ready();
+            int v = cap_state() == CAP_HMI ? V_TAKEN : dsp_ready(), rc = 0;
             if (v == V_ON) {
-                if (!routed && run_wait(NAA_ROUTE, "set", 0) == 0) routed = 1;
-                if (!routed) { LOG("video: route refused -> no picture (AA keeps running)"); v = V_FAIL; }
+                if (!routed && (rc = run_wait(NAA_ROUTE, "set", 0)) == 0) routed = 1;
+                if (rc == 5) v = V_TAKEN;
+                else if (!routed) { LOG("video: route refused -> no picture (AA keeps running)"); v = V_FAIL; }
                 else if (live_start()) { route_release(); v = V_FAIL; }
             }
+            if (v == V_TAKEN) { LOG("video: the HMI uses the video capture (camera) -> no picture until it is free"); busy_at = ms(); }
             g_video = v;
         }
         if (g_video == V_ON && live_gone()) { route_release(); g_video = V_OFF; retry = now + 3000; }
@@ -570,24 +601,47 @@ static void input_drain(void)
     }
 }
 
-/* ---------------- the video displayable: place and visible set (main thread only: a layermanager connection belongs to its thread) ---- */
-static int lm_up;
+/* ---------------- the video displayable: place and visible set (main thread only: a layermanager connection belongs to its thread) ----
+ * Every call that changes something is made right after a look at the capture, and not at all unless the capture is ours or unused
+ * (cap_free): the rear-view camera shows the same displayable. */
+static int lm_up, lm_moved;                     /* connected; the displayable is not at its registered place */
 static int lm_ok(void) { if (!lm_up) lm_up = lmgrComponentConnect() == 0; return lm_up; }
-static void lm_place(int x, int y, int w, int h)        /* as Root's setScreenViewPort: size first, then position */
+static int cap_free(void) { return cap_state() == CAP_FREE; }
+static int lm_place(int x, int y, int w, int h)         /* as Root's setScreenViewPort: size first, then position.  0 = both calls made */
 {
     int a, b;
-    if (!lm_ok()) { LOG("video: no layermanager"); return; }
-    a = lmgrResizeDisplayable(VIDEO_CID, w, h); b = lmgrSetDestinationViewport(VIDEO_CID, x, y, w, h, 0);
+    if (!lm_ok()) { LOG("video: no layermanager"); return 0; }
+    if (!cap_free()) return -1;
+    a = lmgrResizeDisplayable(VIDEO_CID, w, h); lm_moved = 1;
+    if (!cap_free()) return -1;
+    b = lmgrSetDestinationViewport(VIDEO_CID, x, y, w, h, 0);
+    lm_moved = x || y || w != 1280 || h != 480;
     LOG("video: place %d,%d %dx%d -> %d %d", x, y, w, h, a, b);
+    return 0;
 }
-static void lm_video(void)                      /* the picture under the HMI, or alone */
+static int lm_video(void)                       /* the picture under the HMI, or alone */
 {
     static int last = -1; int c[2] = { HMI_CID, VIDEO_CID }, rc;        /* topmost first: the layermanager walks its layers downwards */
-    if (!lm_ok()) return;
+    if (!lm_ok()) return 0;
+    if (!cap_free()) return -1;
     rc = hides_hmi() ? lmgrShowDisplayables(c + 1, 1, 0) : lmgrShowDisplayables(c, 2, 0);
     if (rc != last) { last = rc; LOG("video: show %s -> %d", hides_hmi() ? "alone" : "under the HMI", rc); }
+    return 0;
 }
-static void lm_hmi(void) { int c = HMI_CID; if (lm_ok()) lmgrShowDisplayables(&c, 1, 0); }
+/* the picture is off: the HMI's displayable alone, the video displayable back in place.  Whatever the capture's state does not allow
+   now is left out (the HMI has shown its own set) or done at a later call (an update under way; the place, once the camera is off) */
+static void lm_give_back(void)
+{
+    int c = HMI_CID, st;
+    if (S->screen_owned) {
+        st = cap_state();
+        if (st == CAP_BUSY || st == CAP_ERR) return;
+        if (st == CAP_HMI) LOG("video: the HMI uses the video capture (camera) -> nothing shown or moved");
+        else if (lm_ok()) lmgrShowDisplayables(&c, 1, 0);
+        S->screen_owned = 0;
+    }
+    if (lm_moved) lm_place(0, 0, 1280, 480);
+}
 
 /* the status line of the app's page (the shim shows "Status: <text>") */
 static void status_set(const char *t)
@@ -602,12 +656,27 @@ static void status_update(void)
     status_set(g_sess == SESS_VIDEO ? "connected" : g_sess == SESS_RUNNING || g_sess == SESS_STARTING ? "connecting"
                : g_sess == SESS_NOLIB ? "AA library missing" : "waiting for phone");
 }
-/* `naad --restore`: what a dead daemon leaves behind besides the route (naaroute restore) and the layermanager set (the supervisor):
-   the video displayable's place.  cicaalive notices that its parent is gone, closes the DSP and detaches from the ring itself */
+/* this app's slot of the shared memory, from the supervisor's environment; 0 = found */
+static int slot_map(void)
+{
+    const char *e = getenv("CICAPP_SLOT"); int f, slot = e ? atoi(e) : -1;
+    if (slot < 0 || slot >= CICAPPS_MAX || (f = shm_open(CICAPPS_SHM, O_RDWR, 0)) < 0) { printf("NAAD-FAIL no slot (run by the supervisor)\n"); return -1; }
+    P = mmap(0, sizeof(CicAppsShm), PROT_READ | PROT_WRITE, MAP_SHARED, f, 0); close(f);
+    if (P == MAP_FAILED || !CICAPPS_VALID(P)) { printf("NAAD-FAIL shm layout\n"); return -1; }
+    S = &P->app[slot];
+    return 0;
+}
+/* `naad --restore`: what a dead daemon leaves behind besides the route (naaroute restore, run before this): the visible set and the
+   video displayable's place.  With the camera up both are the HMI's: nothing is called, and screen_owned = 0 keeps the supervisor
+   from showing the HMI's displayable over it.  cicaalive notices that its parent is gone, closes the DSP and detaches itself */
 static int restore(void)
 {
-    lm_place(0, 0, 1280, 480);
-    printf("NAAD restore: video displayable %s\n", lm_up ? "back in place" : "untouched (no layermanager)");
+    int i;
+    if (slot_map()) return 1;
+    lm_moved = 1;
+    for (i = 0; lm_ok() && i < 25 && (S->screen_owned || lm_moved); i++) { if (i) nap_ms(20); lm_give_back(); }
+    S->screen_owned = 0;
+    printf("NAAD restore: video displayable %s\n", !lm_moved ? "back in place" : !lm_up ? "untouched (no layermanager)" : "untouched (the HMI uses the capture, or its state is unknown)");
     return 0;
 }
 
@@ -616,11 +685,8 @@ static int restore(void)
    Nothing else: no session, no route module, no video, no derived files; the stored value takes effect at the next Open. */
 static int settings_mode(int set, const char *kv)
 {
-    const char *e = getenv("CICAPP_SLOT"); int f, slot = e ? atoi(e) : -1, r = 0; unsigned i, v;
-    if (slot < 0 || slot >= CICAPPS_MAX || (f = shm_open(CICAPPS_SHM, O_RDWR, 0)) < 0) { printf("NAAD-FAIL settings: no slot (run by the supervisor)\n"); return 2; }
-    P = mmap(0, sizeof(CicAppsShm), PROT_READ | PROT_WRITE, MAP_SHARED, f, 0); close(f);
-    if (P == MAP_FAILED || !CICAPPS_VALID(P)) { printf("NAAD-FAIL settings: shm layout\n"); return 2; }
-    S = &P->app[slot];
+    int r = 0; unsigned i, v;
+    if (slot_map()) return 2;
     if (set) {
         char k[32]; const char *val = kv ? strchr(kv, '=') : 0; int n = val ? (int)(val - kv) : 0;
         if (!val || n <= 0 || n >= (int)sizeof k) { LOG("SETTINGS --set %s: expected KEY=VALUE", kv ? kv : ""); return 2; }
@@ -643,7 +709,7 @@ static int settings_mode(int set, const char *kv)
 
 int main(int argc, char **argv)
 {
-    int f, loaded, fresh = 1, slot; long t_restart = 0, t_re = 0, backoff = 3000; unsigned last_sess = ~0u, was = 0; pthread_t vt; pthread_attr_t at; short at_geo[4];
+    int f, loaded, fresh = 1, slot; long t_restart = 0, t_re = 0, t_shown = 0, backoff = 3000; unsigned last_sess = ~0u, was = 0; pthread_t vt; pthread_attr_t at; short at_geo[4];
     const char *e = getenv("CICAPP_SLOT");
     t0 = ms();
     setvbuf(stdout, 0, _IOLBF, 0);
@@ -688,7 +754,8 @@ int main(int argc, char **argv)
                 backoff = g_frames ? 3000 : (backoff < 30000 ? backoff * 2 : 30000);    /* a phone that never answers is not hammered */
             }
             if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
-            if (foc) input_drain(); else S->ridx = S->widx;      /* without the focus the keys are the HMI's, never ours */
+            if (foc && g_video != V_TAKEN) input_drain();        /* without the focus the keys are the HMI's, never ours; */
+            else S->ridx = S->widx;                              /* while the camera is on nobody sees what they do on the phone */
             if (AA.proj && g_sess == SESS_VIDEO && !AA.proj() && !(S->app_want & WANT_LEAVE)) { S->app_want |= WANT_LEAVE; LOG("phone went native -> leave at the next key"); }
         }
         if (foc && !was) {
@@ -699,15 +766,18 @@ int main(int argc, char **argv)
         /* screen mode changed while shown (a re-read), or the video thread switched the picture: place / show / give back */
         if (foc && g_video == V_ON) {
             if (!S->screen_owned || memcmp(at_geo, &g_geo[4], sizeof at_geo)) {
-                memcpy(at_geo, &g_geo[4], sizeof at_geo); lm_place(at_geo[0], at_geo[1], at_geo[2], at_geo[3]);
-                lm_video(); S->screen_owned = 1; t_re = now;
-            } else if (now - t_re >= 500) { lm_video(); t_re = now; }
-        } else if (S->screen_owned) { lm_hmi(); lm_place(0, 0, 1280, 480); S->screen_owned = 0; }
+                if (!lm_place(g_geo[4], g_geo[5], g_geo[6], g_geo[7]) && !lm_video()) {
+                    memcpy(at_geo, &g_geo[4], sizeof at_geo); S->screen_owned = 1; t_re = t_shown = now;
+                }
+            } else if (now - t_shown < REASSERT_MS && now - t_re >= 500) { lm_video(); t_re = now; }
+        } else if (g_video == V_TAKEN && foc) S->screen_owned = 0;          /* the screen is the HMI's already */
+        else if (S->screen_owned || (lm_moved && now - t_re >= 200)) { t_re = now; lm_give_back(); }
         status_update();
         was = foc;
         nap_ms(foc ? 5 : 20);
     }
-    if (S->screen_owned) { lm_hmi(); lm_place(0, 0, 1280, 480); S->screen_owned = 0; }
+    for (f = 0; f < 25 && (S->screen_owned || lm_moved); f++) { if (f) nap_ms(20); lm_give_back(); }
+    S->screen_owned = 0;
     pthread_join(vt, 0);
     LOG("EXIT clean");
     return 0;

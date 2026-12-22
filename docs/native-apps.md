@@ -67,8 +67,8 @@ page, Open, a setting, kill and uninstall on the emulator.
 
 ## Native Android Auto (`aa`)
 
-`car/apps/aa/`: `naad` (the AA daemon, over the car's USB), upstream's `cicaalive` (feeds the CIC's video chip) and `dspload` (its
-program patch), the route module `naaroute` (sets the CIC's video capture for the phone picture and
+`car/apps/aa/`: `naad` (the AA daemon, over the car's USB), upstream's `cicaalive` (feeds the CIC's video chip; asks the phone for a
+fresh picture after a decode error) and `dspload` (its program patch), the route module `naaroute` (sets the CIC's video capture for the phone picture and
 restores it), and `naa.conf`. The emulator runs the same programs as the car, unmodified (`cic run --enable-apps`): they see an emulated USB phone, which a relay on the
 Mac connects to the real phone's head-unit server (`adb forward tcp:5277 tcp:5277`); the video chip is a stand-in. The test that needs the
 phone: `cic test aa --phone`. None of it has run in a car yet.
@@ -78,6 +78,10 @@ Android Auto's 800 pixel wide video; with the setting on, the first Open after e
 from RAM and restarts the chip. Nothing is written to flash; restarting the CIC undoes it.
 
 Open it from the HMI: CD/Multimedia, Apps, Open Android Auto. MENU leaves it.
+
+The rear-view camera has priority: when the HMI takes the video capture for it, Android Auto switches its picture off, shows and moves
+nothing on the screen and sends no keys to the phone. The picture comes back about a second after the capture is free, if the page is
+still open. Tested in the emulator only (`cic test aa-conf`).
 
 Settings page and file: the same keys, in `/mnt/hbuser/cicapps/apps/aa/naa.conf`, one `key = value` per line, last line wins, invalid values are
 logged and defaulted. Changes apply at the next phone session; made before the first Open, they apply at that Open. The defaults are:

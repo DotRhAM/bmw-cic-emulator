@@ -12,7 +12,8 @@
  *      the app is not running, the app is started (its program, priority <= 10, CICAPP_* environment, output to log/NAME.log).
  *      Its heartbeat is watched (hang_ms); when it dies other than by exit(0), or hangs (SIGKILL), the app's own restore hooks
  *      (on_death= lines, run in the app directory, 10 s each) run, then the HMI's displayable is shown again if the app had replaced
- *      the visible set (screen_owned).  An app's own kill switch: BASE/apps/NAME/DISABLE (stopped, not started).
+ *      the visible set (screen_owned; a hook that settled the screen itself clears it).  An app's own kill switch:
+ *      BASE/apps/NAME/DISABLE (stopped, not started).
  *      Settings (settings=PROGRAM in app.conf): when the app is declared and not running, `PROGRAM --settings` publishes its settings
  *      (declarations + current values from its own file) into the slot and exits, so the page shows them before the first Open; a
  *      choice made on the page while the app is not running is stored by `PROGRAM --set KEY=INDEX` (the app validates and writes its
@@ -305,15 +306,15 @@ static void settings_pending(int i) {
         e->ack_seq = seq;
     }
 }
-static int run_hook(App *a, const char *hook) {
-    char cmd[256], *av[16], path[300]; int fds[3], st = 0, i; pid_t p; long t0 = now_ms(); struct inheritance inh;
+static int run_hook(int n, const char *hook) {
+    App *a = &apps[n]; char cmd[256], *av[16], path[300]; int fds[3], st = 0, i; pid_t p; long t0 = now_ms(); struct inheritance inh;
     snprintf(cmd, sizeof cmd, "%s", hook);
     if (split(cmd, av, 16) < 1) return -1;
     if (av[0][0] == '/') snprintf(path, sizeof path, "%s", av[0]); else snprintf(path, sizeof path, "%s/%s", a->dir, av[0]);
     if (!exists(path)) { logf_("app %s: hook '%s': %s missing", a->name, hook, path); return -1; }
     fds[0] = open("/dev/null", O_RDONLY); { char ln[CICAPPS_NAME + 8]; snprintf(ln, sizeof ln, "%s.log", a->name); fds[1] = out_fd(ln, 1); } fds[2] = fds[1];
     memset(&inh, 0, sizeof inh);
-    chdir(a->dir); p = spawn(path, 3, fds, &inh, av, environ); chdir("/");
+    chdir(a->dir); p = spawn(path, 3, fds, &inh, av, app_env(n)); chdir("/");
     for (i = 0; i < 2; i++) if (fds[i] >= 0) close(fds[i]);
     if (p <= 0) { logf_("app %s: hook '%s': spawn failed errno %d", a->name, hook, errno); return -1; }
     while (waitpid(p, &st, WNOHANG) != p) {
@@ -334,11 +335,12 @@ static void app_ended(int i, int st) {
         logf_("app %s: exited clean after %ld s", a->name, ran);
         return;
     }
-    for (k = 0; k < a->nhooks; k++) if (run_hook(a, a->hooks[k]) == 0) ok++;
+    for (k = 0; k < a->nhooks; k++) if (run_hook(i, a->hooks[k]) == 0) ok++;
+    /* a hook that has settled the screen itself clears screen_owned (naad --restore: the rear-view camera may be up) */
     if (c && c->screen_owned) { r = show_hmi(); c->screen_owned = 0; }
     if (c) { c->app_state = APP_DIED; c->app_pid = 0; c->focus = 0; }
     logf_("app %s: DIED status=0x%x after %ld s -> HMI restored (%d/%d restore hooks ok, %s)", a->name, st, ran, ok, a->nhooks,
-          r == 1 ? "screen was the HMI's" : r == 0 ? "HMI displayable shown again" : "HMI displayable NOT shown again");
+          r == 1 ? "the screen is the HMI's" : r == 0 ? "HMI displayable shown again" : "HMI displayable NOT shown again");
 }
 static void app_stop(int i, const char *why) {
     App *a = &apps[i]; int st = 0, k;

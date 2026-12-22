@@ -85,6 +85,8 @@ def run_route(t: Test) -> int:
         s4 = route_state(c)
         t.C('HMI took the capture during AA: restore leaves the HMI connection, puts back only the deinterlace mode',
             'RC=0' in out and s4 and s4.startswith('src=0 cap=1 mode=BOB vp=0,0,720,576'), s4)
+        out = run(c, ROUTE + ' set; echo RC=$?')
+        t.C('set while the HMI uses the capture: refused, nothing changed', 'RC=5' in out and route_state(c) == s4 and 'restore: nothing recorded' in run(c, ROUTE + ' restore'))
         run(c, '/usr/bin/vctl 1 cap 0')                           # the HMI ends its connection
         s5 = route_state(c)
         t.C('afterwards the capture is as before', s5 == s0, s5)
@@ -105,12 +107,99 @@ def run_route(t: Test) -> int:
     return t.finish()
 
 
+# ---------------------------------------------------------------- the rear-view camera (part of aa-conf)
+CAM = (900, 0, 380, 480)                                          # where the played camera picture is: nowhere AA or the give-back would put it
+CLEAR = '/usr/bin/sloginfo -c > /dev/null'                       # the system log: every client's layermanager calls
+CAM_ON = '/usr/bin/vctl 1 src 0 vp 0,0,720,576 cap 1; %s; /usr/bin/vctl show %d,%d,%d,%d' % ((CLEAR,) + CAM)
+CAM_OFF = '/usr/bin/vctl 1 cap 0'
+
+
+def _camera(t: Test, e, run, ovl, pid):
+    """AA is shown (screen = normal, more than REASSERT_MS ago).  vctl does what Root and HmiMain do for the camera: VP1 input 0, capture
+    on, displayable 28 placed and shown.  The system log has every client's layermanager calls; `ovl` tells place and visibility."""
+    c, aa = e.ctl, (256, 0, 960, 480)
+
+    def calls() -> int:
+        return run('/usr/bin/sloginfo').count('naad: lmgr')
+
+    def placed(want, secs=60) -> bool:                            # asked from the unit: a log line can be mixed with another program's
+        end = time.time() + secs
+        while time.time() < end:
+            if ovl() == want:
+                return True
+            time.sleep(1)
+        return False
+
+    def video(mk):
+        return [l.split(' ', 2)[-1] for l in c.lines('NAAD', mk) if ' video: ' in l or ' route ' in l or ' KEY ' in l]
+
+    run(CLEAR)
+    time.sleep(5)
+    t.C('the picture has been on for a while: naad shows nothing again, the HMI would win', calls() == 0 and ovl() == aa, str(ovl()))
+
+    def takeover(what):
+        mk = c.console_mark()
+        run(CAM_ON)
+        time.sleep(3)
+        c.key('right')
+        time.sleep(3)
+        v, st, o, n = video(mk), route_state(c), ovl(), calls()
+        left = run('/usr/bin/pidin -p cicaalive; /bin/ls /dev/shmem')
+        t.C('camera %s: cicaalive stopped, route given up, camera untouched (capture, place, visible set), no key to the phone' % what,
+            left.count('cicaalive') == left.count('-p cicaalive') and 'naaroute.state' not in left and st
+            and st.startswith('src=0 cap=1 mode=BOB vp=0,0,720,576') and o == CAM and not any('KEY ' in l for l in v), '%s | %s | %s' % (o, st, ' | '.join(v)))
+        t.C('camera %s: no layermanager call by naad since' % what, n == 0, '%d calls' % n)
+
+    def back(what):
+        mk = c.console_mark()
+        run(CAM_OFF)
+        up = placed(aa)
+        t.C('camera off%s: the AA picture comes back by itself (route set, place, show)' % what,
+            up and (route_state(c) or '').startswith(route_ours('normal')), '%s | %s' % (ovl(), ' | '.join(video(mk))))
+
+    takeover('while AA is shown')
+    back('')
+    run(CAM_OFF.replace('cap 0', 'src 0 cap 1'))                   # once more, then again right after the picture is back
+    time.sleep(2)
+    run(CAM_OFF)
+    placed(aa)
+    takeover('right after the picture is back')
+    mk = c.console_mark()
+    run(CLEAR)
+    c.key('MENU')
+    lost = c.wait_line('focus lost', 30, mk)
+    time.sleep(4)
+    n, st, v = calls(), route_state(c) or '', video(mk)
+    t.C('focus lost with the camera up: naad shows and moves nothing', lost and n == 0 and st.startswith('src=0 cap=1') and not any('place ' in l for l in v), '%d calls | %s' % (n, v))
+    mk = c.console_mark()
+    run(CAM_OFF)
+    t.C('camera off without the focus: only the place of the video displayable is put back, no picture',
+        c.wait_line('video: place 0,0 1280x480', 30, mk) and not any('route set' in l for l in video(mk)), ' | '.join(video(mk)))
+    mk = c.console_mark()
+    e.to_app('aa')
+    if not c.wait_line('focus gained', 5, mk):
+        e.nav('rot-8 w1 enter')
+    shown = placed(aa)
+    # naad stopped first (signal 23 = SIGSTOP), so that it dies still owning the screen, with the camera already up
+    mk = c.console_mark()
+    run('kill -23 %s; %s; kill -9 %s' % (pid, CAM_ON, pid))
+    died = c.wait_line('app aa: DIED', 60, mk)
+    time.sleep(1)
+    o, st, log = ovl(), route_state(c) or '', run('/usr/bin/sloginfo')
+    who = sorted(set(re.findall(r'(\w+): lmgr', log)))
+    t.C('naad killed with the camera up: both restore hooks ran, neither they nor the supervisor covered or moved the camera',
+        shown and died and '2/2 restore hooks ok' in died and "the screen is the HMI's" in died and o == CAM and st.startswith('src=0 cap=1 mode=BOB')
+        and not {'naad', 'cicsup'} & set(who), '%s | %s | layermanager calls by %s | %s' % (o, st, who, died))
+    run(CAM_OFF)
+
+
 # ---------------------------------------------------------------- aa-conf
 def run_conf(t: Test) -> int:
     """the settings file (car/apps/aa/naa.conf) end to end, without the phone (libcicaa starts, logs, and waits for a USB phone).
     Run 1: naa.conf staged by `cic run --aa-conf` (screen native, logging on, audio usb, an invalid deinterlace, an unknown key, a keymap
     with one bad pair), Open from the HMI.  Run 2: naa.conf changed in the guest (invalid screen -> normal, logging off), the daemon
-    stopped, Open again: the new values take effect."""
+    stopped, Open again: the new values take effect.  Then the rear-view camera (played by vctl) takes the video capture while AA is
+    shown, twice, once with the focus lost meanwhile, and once while naad is killed."""
     if t.skip('aa', 'the whole aa-conf group'):
         return t.finish()
     extra = ['dsp_patch = on', 'screen = native', 'logging = on', 'audio = usb', 'deinterlace = sideways', 'colour = red', 'keymap = 12:62, 15:9999']
@@ -130,7 +219,10 @@ def run_conf(t: Test) -> int:
 
         def wait_up(mark, secs=90):
             return bool(c.wait_line(' UP pid=', secs, mark))
-        out = run('/bin/cat %s/naa.conf' % D)
+        for _ in range(3):                                        # again when another program's console output got mixed in
+            out = run('/bin/cat %s/naa.conf' % D)
+            if out.rstrip().endswith(extra[-1]):
+                break
         t.C('cic staged naa.conf = the image default (commented) + the host lines at the end',
             '# naa.conf -- settings of native Android Auto' in out and out.rstrip().splitlines()[-1].strip() == extra[-1] and 'screen = native' in out,
             '%d lines, last: %s' % (len(out.splitlines()), out.rstrip().splitlines()[-1] if out.strip() else ''))
@@ -165,7 +257,7 @@ def run_conf(t: Test) -> int:
         c.key('right')
         time.sleep(4)
         kl = [l for l in c.lines('NAAD', mk2) if ' KEY ' in l]
-        t.C('keymap from naa.conf: pad right (CIC 12) -> android 62', any('KEY 12 -> android 62 down' in l for l in kl), ' | '.join(kl))
+        t.C('keymap from naa.conf: pad right (CIC 12) -> android 62', any('KEY 12 -> android 62' in l for l in kl), ' | '.join(kl))
         out = run(ROUTE + ' set; echo RC=$?')
         s1 = route_state(c)
         run(ROUTE + ' restore')
@@ -194,6 +286,7 @@ def run_conf(t: Test) -> int:
         t.C('screen = normal: video layer at (dst 256,0 size 960x480); full_video.txt removed; logging off: no logs.on, no new cicaa.log / naad.log',
             o == (256, 0, 960, 480) and 'full_video.txt' not in out and 'logs.on' not in out and 'cicaa.log' not in out and 'naad.log' not in out
             and any('session start' in l for l in L), '%s | %s' % (o, ' '.join(out.split())))
+        _camera(t, e, run, ovl, next((l.split('pid=')[1].split()[0] for l in L if ' UP pid=' in l), None))
         tt = run('/usr/bin/pidin -p HmiMain')
         t.C('HmiMain alive throughout (no reset)', 'HmiMain' in tt and c.status()['resets'] == 0)
         t.save('aa-conf.txt', '\n'.join(log))

@@ -18,6 +18,9 @@
  * The picture size limit is the loaded DSP image's: the image file is read at start and at every reboot, through the path manager, so a
  * path link to a patched copy counts exactly as it does for the car's driver.  Stock image: 720 pixels wide.
  *
+ * Test aid: creating TEST_ERROR makes the DSP report one decode error, as its patched image does (cicaalive must then ask for a new
+ * key frame); the file is removed.
+ *
  * NOT modelled: DSP load and timing, audio output (audio is accepted and dropped).  ASSUMED, no evidence: AUDIO_FULL, the amount of
  * audio that starts the clock; which command channel an event arrives on (0x15).
  * EMULATOR ONLY.  usage: dev-dspipc [-v]   (installed under the car's name) */
@@ -39,6 +42,7 @@
 #include <sys/neutrino.h>
 
 #define IMAGE_FILE "/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin"
+#define TEST_ERROR "/dev/shmem/dsp-decode-error"
 #define AUDIO_FULL 0x8000
 #define MAX_MBS    1620
 #define RX         0x220
@@ -295,6 +299,7 @@ static void *ticker(void *u)                    /* the DSP's time reports: time 
             if (b[1]) message(0xe7, 1, b, 8);
         }
         if (D.showing && ql) QO(QO_KICK) = 1;
+        if (D.clock && !unlink(TEST_ERROR)) { say("test: decode error reported"); text("Video Decode Error=0x1: emulator test"); }
         pthread_mutex_unlock(&mu);
     }
     return 0;

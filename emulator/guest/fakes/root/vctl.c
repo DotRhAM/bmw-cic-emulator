@@ -1,6 +1,7 @@
 /* vctl.c -- EMULATOR test tool: plays CicHighEceUsaRoot's part (the HMI's own video connections) against /dev/videoctrl, with
  * the car's devctls (car/apps/aa/notes/route-module.md section 1).  `vctl VP field value [field value ...]` then DEVCTL_UPDATE, as Root's
  * setFeatureAtVP calls followed by doUpdate.  fields: std src sat con bri hue cap mode vp=x,y,w,h dim=w,h.
+ * `vctl show x,y,w,h`: the video displayable placed there and shown under the HMI's, as Root and HmiMain do for the rear-view camera.
  * `vctl ovl`: print the SM501 host overlay's QO_CTRL / QO_STAT and its placement QO_DST / QO_DSIZE (emulator state for tests;
  * read only).  Not on the car. */
 #include <stdio.h>
@@ -11,6 +12,10 @@
 #include <unistd.h>
 #include <devctl.h>
 #include <sys/mman.h>
+extern int lmgrComponentConnect(void);
+extern int lmgrShowDisplayables(int *, int, int);
+extern int lmgrResizeDisplayable(int cid, int w, int h);
+extern int lmgrSetDestinationViewport(int cid, int x, int y, int w, int h, int display);
 int main(int argc, char **argv)
 {
     static const struct { const char *n; unsigned dcmd; } T[] = { { "std", 0x80080500 }, { "src", 0x80080501 }, { "sat", 0x80080502 },
@@ -21,6 +26,12 @@ int main(int argc, char **argv)
         if (q == MAP_FAILED || q[0] != 0x514c4159u) { printf("OVL none\n"); return 1; }
         printf("OVL ctrl=0x%x stat=0x%x dst=%u,%u size=%u,%u\n", (unsigned)q[0x40 / 4], (unsigned)q[0x58 / 4], (unsigned)(q[0x4c / 4] & 0xffff),
                (unsigned)(q[0x4c / 4] >> 16), (unsigned)(q[0x50 / 4] & 0xffff), (unsigned)(q[0x50 / 4] >> 16)); return 0;
+    }
+    if (argc == 3 && !strcmp(argv[1], "show") && sscanf(argv[2], "%d,%d,%d,%d", &d[0], &d[1], &d[2], &d[3]) == 4) {
+        int c[2] = { 256, 28 };
+        if (lmgrComponentConnect()) { printf("VCTLSHOW no layermanager\n"); return 1; }
+        i = lmgrResizeDisplayable(28, d[2], d[3]); j = lmgrSetDestinationViewport(28, d[0], d[1], d[2], d[3], 0);
+        rc = lmgrShowDisplayables(c, 2, 0); printf("VCTLSHOW rc=%d %d %d\n", i, j, rc); return i || j || rc;
     }
     if (argc < 4 || (fd = open("/dev/videoctrl", O_RDWR)) < 0) { fprintf(stderr, "usage: vctl VP field value ...\n"); return 2; }
     vp = atoi(argv[1]);

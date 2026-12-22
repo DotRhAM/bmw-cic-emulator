@@ -1,7 +1,9 @@
 #!/bin/sh
 # car/apps/aa/build.sh -- native Android Auto, the first platform app (car/apps/aa/notes/native-aa-design.md, car/platform/README.md):
 #   naad                 the AA daemon (the same binary in the emulator and in the car)
-#   cicaalive, dspload   upstream's DSP feeder and DSP image tool, unmodified sources, AAP_DIR re-pointed as for libcicaa
+#   cicaalive, dspload   upstream's DSP feeder and DSP image tool, unmodified sources, AAP_DIR re-pointed as for libcicaa; taken from
+#                        the later commit $LIVE_REV of the same clone (a new key frame after a decode error, no black flash at a
+#                        resync), extracted to build/live/; libcicaa stays at the checked-out pin
 #   naaroute             route module (car/apps/aa/notes/route-module.md)
 #                        + naaroute.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
 #   libcicaa.so          libcicaa (third_party/bmw-cic-androidauto, PolyForm Noncommercial; unmodified sources), AAP_DIR re-pointed to
@@ -23,6 +25,13 @@ mkdir -p "$B/patched/library" "$B/obj"
 [ -f "$MB/library/ssl_tls.c" ] || { echo "mbedTLS missing at $MB"; exit 2; }
 cp "$MB/library/x509.c" "$B/patched/library/x509.c"
 patch -s "$B/patched/library/x509.c" < "$AA/patches/mbedtls-3.6.7-x509-utc-offset.patch"
+LIVE_REV=99f1f86e570f1a5f42e5fb23d3b16eecc4daa27a      # not its libcicaa: that one plays speech on the navigation output
+git -C "$AA" cat-file -e "$LIVE_REV^{commit}" 2>/dev/null || { echo "AA sources: commit $LIVE_REV is missing in $AA: run  git -C $AA fetch origin"; exit 2; }
+rm -rf "$B/live"; mkdir -p "$B/live"
+git -C "$AA" archive "$LIVE_REV" src/cicaalive src/dspload src/common src/libcicaa/aa_ring.h src/libcicaa/aa_aring.h | tar -x -C "$B/live"
+for h in aa_ring.h aa_aring.h; do          # the shared memory between libcicaa and cicaalive
+    cmp "$B/live/src/libcicaa/$h" "$AA/src/libcicaa/$h" || { echo "AA sources: $h differs between libcicaa and cicaalive"; exit 2; }
+done
 docker run --rm --platform linux/386 --entrypoint sh \
     -v "$SDK:/sdk:ro" -v "$AA/src:/aa:ro" -v "$MB:/mb:ro" -v "$CAR_PLATFORM:/plat:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
@@ -55,9 +64,10 @@ mk libdspipc.so "dspipc_create dspipc_destroy dspipc_alloc dspipc_free dspipc_op
 L="./libproject_qnxapp_collect_srvlayermanager_client.so -L$QNX_TARGET/shle/lib -L$QNX_TARGET/shle/usr/lib"
 I="-I/w/include -I/plat -I/aa/libcicaa -I/aa/common"
 $X-gcc -m4 -O2 -Wall $I -o naad ../naad.c $L
-U="-m4 -ml -std=gnu99 -D_QNX_SOURCE -Os -I/w/include -I/aa/libcicaa -I/aa/common"
-$CC $U -o cicaalive /aa/cicaalive/cicaalive.c ./libdspipc.so -lgcc -lc
-$CC $U -o dspload /aa/dspload/dspload.c -lgcc -lc
+V=/w/build/live/src
+U="-m4 -ml -std=gnu99 -D_QNX_SOURCE -Os -I/w/include -I$V/libcicaa -I$V/common"
+$CC $U -o cicaalive $V/cicaalive/cicaalive.c ./libdspipc.so -lgcc -lc
+$CC $U -o dspload $V/dspload/dspload.c -lgcc -lc
 $X-gcc -m4 -O2 -Wall -o naaroute ../naaroute.c
 for b in naaroute; do          # audit inputs (car/apps/aa/audit_route.py), from the unstripped binaries
   $X-nm -D -u $b | awk "{print \$NF}" > $b.imports

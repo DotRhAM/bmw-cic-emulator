@@ -66,7 +66,8 @@ How several apps are presented (evidence, emulator):
 - an Open counted by the shim starts the app (`exec=` in the app directory, `CICAPP_SLOT/NAME/DIR/SHM` environment, `priority` <= 10,
   output to `log/NAME.log`, or `console=` in cicsup.conf);
 - heartbeat watch (`hang_ms`, SIGKILL on a hang); after a death other than `exit(0)`: each `on_death=` hook (10 s cap) in the app
-  directory, then the HMI's displayable is shown again if the app had taken the screen (`screen_owned`);
+  directory with the app's environment, then the HMI's displayable is shown again if the app had taken the screen (`screen_owned`; a hook
+  that settles the screen itself clears it: `naad --restore`, which must not cover the rear-view camera);
 - per-app kill switch `apps/NAME/DISABLE` (stopped, its hooks run, not started again; checked at every scan, so within ~2 s);
 - settings before the first Open (`settings=PROGRAM`): at the declaration, while the app is not running, `PROGRAM --settings` publishes
   the settings block (declarations and current values from the app's own file) and exits; a choice made on the page while the app is

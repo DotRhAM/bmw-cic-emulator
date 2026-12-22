@@ -18,3 +18,19 @@ set  6F 01 410 4F0 P2
 # cic's bootstrap reports at boot.
 stat D1 02 432 01
 sset D1 02 432 432 P0
+
+# ---- from the car recording of 2026-12-22 (docs/research/LEDGER.md, HUD.md) ----
+# rear-view camera / PDC view: VideoConnectionMaster D7.01 and VideoSink D8.01 accept what HmiMain asks; parking sensors off at rest
+res D7 01 060 6 D R
+res D7 01 061 6 D R
+res D8 01 C01 6 D R
+res D8 01 C02 6 D R
+echo D8 01
+stat D7 01 062 00 00 03 00 00
+stat C0 03 C22 00 00
+stat C0 03 C27 20
+# head-up display settings: content checkboxes (82.00 HUDSelection) and brightness, height (E1.00 0x410 -> status 0x411)
+stat 82 00 C01 16 19
+set 82 00 C01 C01 P0 P1
+stat E1 00 411 02 02 00 BB
+set E1 00 410 411 02 02 P0 P1

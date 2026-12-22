@@ -101,7 +101,7 @@ against the "HMI only as trigger and handoff" decision; speaking Root's service 
 ## 2. The module (`car/apps/aa/naaroute.c`)
 
 `naaroute check | set | restore | status`. A separate short-lived binary, not part of naad or the supervisor, because: (1) the smallest audit surface
-(30 imports, every write path enumerable, `audit_route.py`); (2) the platform supervisor can run `restore` (an `on_death=` hook) after naad died, without naad's code; (3) a
+(30 imports, every write path enumerable, `audit_route.py`; the read-only part, `capstate.h`, is shared with naad); (2) the platform supervisor can run `restore` (an `on_death=` hook) after naad died, without naad's code; (3) a
 crash of the module cannot take naad (or HmiMain) with it, and its record survives in `/dev/shmem/naaroute.state`. Cost: one spawn
 (130–150 ms guest time per `set`, emulator NR1), taken off the first picture's path (naad runs `set` at focus gain while the phone
 produces the requested IDR).
@@ -110,7 +110,8 @@ produces the requested IDR).
    FNV-1a 64 of 0x8042560+0x400 (`45869ea928c887bd`), 0x8042f60+0x294 (`51bf5c4199a99655`), 0x8043b20+0x250 (`acee85ae57ad160d`).
    Any mismatch or no process: `ROUTE-REFUSED`, exit 3, nothing changed. The windows contain the literal 0x804a0e4, so the state layout
    used next is the layout of the checked code. The emulator runs the car's own dev-videoctrl, so this one signature covers both.
-2. **Record**: VP1 state read via `/proc/<pid>/as` (must have dirty = 0, i.e. no HMI update in progress) → `naaroute.state` (RAM)
+2. **In use?** Capture on with another source than the DSP (the rear-view camera): `set` refuses, exit 5, nothing changed. Checked again
+   right before the first devctl. **Record**: VP1 state read via `/proc/<pid>/as` (must have dirty = 0, i.e. no HMI update in progress) → `naaroute.state` (RAM)
    written **before** the first devctl.
 3. **Apply** (`/dev/videoctrl` O_RDWR|O_CLOEXEC): SET_SOURCE 1, [B/C/S 0], INPUT_DIM 720x576, VIEWPORT crop, DEINT mode, CAPTURE 1, UPDATE 0.
 4. **Read back**; any difference → immediate restore, exit 4.
@@ -181,8 +182,9 @@ frames are shown on frame boundaries), real decode latency, and whether Root rea
   `/mnt/hbuser/cicapps/apps/aa/route.conf`. Never `/dev/fs0*`, `/dev/eeprom`, `/dev/nvram`, `/dev/sysregs` (H1/H7); imports no
   kill/spawn/mmap/MsgSend/ThreadCtl (H4/H5); no persistent write (class EPHEMERAL on the car). Does nothing without an argument.
 - Unknown firmware → refuses (proven: the car signature refused the former fake dev-videoctrl, RT1).
-- It never fights the HMI: no re-assert loop; restore leaves HMI-changed fields. Residual: Root does not know about the AA route; if
-  Root acts on VP1 while AA is shown (camera, `setCapDisableTimer`), the AA picture goes away (the HMI wins; safe direction).
+- It never fights the HMI: no re-assert loop; `set` refuses while the HMI uses the capture; restore leaves HMI-changed fields and waits
+  (up to 0.2 s) for an HMI update under way. Residual: Root does not know about the AA route; if
+  Root acts on VP1 while AA is shown (camera, `setCapDisableTimer`), the AA picture goes away (the HMI wins; safe direction); naad notices and stops (native-aa-design.md 5.1).
 - `audit_route.py` (built binary `naaroute` + source): imports allow-list, open() only in `ro_open` (0) /
   `vc_open` (0x2002) / `rec_save` (0x301), devctl only in `vc_devctl` / `proc_name`, every class-5 command in the binary ∈ the set used,
   proc devctl = 0x40100803 only, write only in `rec_save`, unlink only in `do_restore`, no flash/persistence/kill strings, device paths
@@ -197,8 +199,8 @@ Since 2026-12-22 the emulator runs the same `naaroute` binary as the car, agains
   QO_SSIZE = crop, QO_CTRL bits 3..1 = the gf_vcap flags; capture off or another source -> QO_SSIZE = 0, no picture) and, from the
   layermanager's calls, the video layer's place (QO_DST / DSIZE / DEPTH).
 - `emulator/guest/fakes/dspipc` sets QO_CTRL bit 0 (the DSP's output). No app writes overlay registers.
-- `emulator/guest/fakes/root`: `fake-root` registers displayable 28 as Root does; `vctl` is the test tool playing Root (`vctl ovl` reads
-  the overlay state).
+- `emulator/guest/fakes/root`: `fake-root` registers displayable 28 as Root does; `vctl` is the test tool playing Root (`vctl show`
+  places and shows displayable 28 as for the camera, `vctl ovl` reads the overlay state).
 - QEMU's overlay model is unchanged (0025/0026/0032 already model the capture flags/crop).
 
 ## 6. Tests
@@ -225,6 +227,7 @@ copy it to `/tmp` (EPHEMERAL). No step writes flash, slays, mounts or reboots: n
 | 1 deinterlace only, stock DVD route | play a DVD (Root builds DSP → VP1); `mkdir -p /mnt/hbuser/cicapps/apps/aa; echo route=di > /mnt/hbuser/cicapps/apps/aa/route.conf` (PERSISTENT, HDD, not read at boot); `/tmp/naaroute set`; watch; `/tmp/naaroute restore` | EPHEMERAL (dev-videoctrl RAM state) | slog `VP1: mode changed to WEAVE` then `... BOB`; DVD picture without 25 Hz line flicker under WEAVE | wrong/garbled picture | `naaroute restore`; else switch source / stop the DVD (Root rebuilds its connection); a reboot restores the defaults (H8: user decision) |
 | 2 full route, AA page not open | `rm /mnt/hbuser/cicapps/apps/aa/route.conf`; `/tmp/naaroute set`; `status`; `restore`; `status` | EPHEMERAL | state set then identical to stage 0's; nothing visible changes (the HMI layer covers layer 6) | state not identical after restore | run `restore` again; the next HMI video connection resets the fields anyway |
 | 2b camera wins | stationary, `set`, engage reverse (camera appears = Root's connection), `restore`, disengage | EPHEMERAL | camera picture appears normally; restore reports "HMI connection on the capture -> left as is" | camera picture missing | disengage/engage reverse; `restore` |
+| 2c camera and naad | AA open with a picture, stationary: engage reverse, disengage; again within 3 s of Open; again right after MENU; `/tmp/naaroute status` before, during and 30 s after | EPHEMERAL | camera picture whole and in its usual place each time; during: `src` not 1, `cap=1`; afterwards `cap=0` and the AA picture back after about 1 s | camera picture missing, cut or covered | MENU; disengage/engage reverse; `naad` off with the app's DISABLE file |
 | 3 picture | with the video backend (design section 5, separate review; `dsp_patch = on`): AA via naad; photo of a test pattern in Normal and Native | EPHEMERAL | settles the WEAVE-with-upscaling question (3.2) and the L1 offsets | — | MENU (naad restores), `naaroute restore` |
 
 ## 8. Open items

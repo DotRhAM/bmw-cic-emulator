@@ -40,11 +40,18 @@ python3 -m venv .venv && .venv/bin/pip install -e .   # the `cic` command (Pytho
 .venv/bin/cic image build                              # the stock boot image into var/images
 .venv/bin/cic run                                      # the stock car, window + keyboard; the first boot is cold and saves a boot snapshot
 .venv/bin/cic image build --enable-apps                # the app platform, its apps and the apps image
-.venv/bin/cic run --enable-apps                        # the same car with the app platform, its apps and sshd
+.venv/bin/cic run --enable-apps                        # the same car with the app platform and its apps
 .venv/bin/cic test                                     # the acceptance suite (no phone; some tests use local dumps and captures)
 ```
 
 The Android Auto and Doom apps need inputs of your own in `third_party/`; without them they are left out with a warning.
+
+ssh into the emulated unit is off until you build its sshd once; telnet and FTP work without it. The next `cic run --enable-apps` picks it up:
+
+```sh
+git clone https://github.com/chundla/qnx632-openssh third_party/qnx632-openssh
+sh car/installer/build-sshd.sh                         # OpenSSH for QNX 6.3.2 into var/sshd-bundle (needs Docker and the SDK)
+```
 
 To run your own car's firmware, import it as a profile and add `--profile mycar` to `image build` and `run`
 ([docs/firmware.md](docs/firmware.md), which also lists the open items of an import on another machine):

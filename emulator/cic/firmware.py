@@ -32,7 +32,6 @@ FLASH_DEVICES = {
     'emu': {3: '/dev/fs9p0', 1: '/dev/fsAp0', 5: '/dev/fsAp1', 6: '/dev/fsAp2'},
 }
 QUEUE_FILE = 'mtp-queue.txt'   # optional dump item: the HMI's MOST startup queue (else the template profile's own is used)
-SCRUB_FILE = 'scrub.json'      # marks an example set made by `cic firmware scrub` (emulator/cic/scrub.py): its 'keep' paths are imported
 HMI_RW = 'hmi-rw'          # optional dump item: /usr/Hmi/data/rw of the car (-> /mnt/HBpersistence/Hmi/data/rw), the HMI's own rw store
 NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$')
 
@@ -211,14 +210,8 @@ def import_dump(dump: str, name: str, template: str = TEMPLATE, force: bool = Fa
         os.makedirs(os.path.join(tmp, 'flash'))
         for p in needs.flash:
             _clone(os.path.join(dump, 'flash', p), os.path.join(tmp, 'flash', p))
-        skip = needs.skip
-        scrubbed = os.path.join(dump, SCRUB_FILE)
-        if os.path.isfile(scrubbed):          # an example set (`cic firmware scrub`): its personal-data paths hold made-up values; keep them
-            keep = set(json.load(open(scrubbed)).get('keep', []))
-            skip = [x for x in skip if x not in keep]
-            log('example set (%s): keeping its replaced %s' % (SCRUB_FILE, ', '.join(sorted(keep))))
         for d in needs.seed:
-            shutil.copytree(os.path.join(dump, d), os.path.join(tmp, 'seed', d), symlinks=True, ignore=_seed_ignore(dump, skip))
+            shutil.copytree(os.path.join(dump, d), os.path.join(tmp, 'seed', d), symlinks=True, ignore=_seed_ignore(dump, needs.skip))
         src, done, n = Sources(dump, template), {}, 0
         for out, kind, path, opts in sorted(read_map(tdir), key=lambda r: r[1] == 'copy'):    # copy: of an output made before
             b = src.read(kind, path, opts, done)
@@ -230,7 +223,7 @@ def import_dump(dump: str, name: str, template: str = TEMPLATE, force: bool = Fa
             os.chmod(o, 0o644)
             n += 1
         log('derived %d inputs from fs0p2 and EFS_RO' % n)
-        if os.path.isfile(os.path.join(dump, QUEUE_FILE)):       # optional: the dump brings its own MOST startup queue (an example set does)
+        if os.path.isfile(os.path.join(dump, QUEUE_FILE)):       # optional: the dump brings its own MOST startup queue
             shutil.copyfile(os.path.join(dump, QUEUE_FILE), os.path.join(tmp, 'carfs', 'hmi', 'mtp-queue.txt'))
             log('MOST startup queue from the dump (%s), not the template\'s' % QUEUE_FILE)
         prof = json.load(open(os.path.join(tdir, 'profile.json')))

@@ -24,9 +24,9 @@ fi
 # fresh tree every time: the patch is applied exactly once.  (extracted on the Mac: the container's python/tar lack filter=data)
 rm -rf "$W/src" "$W/package"; mkdir -p "$W/src"
 python3 -I -c "import tarfile,sys;tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter='data')" "$TARBALL" "$W/src"
-# the container needs make, patch and python3 on top of the SDK image
+# the container needs make and patch on top of the SDK image
 if ! docker image inspect bmw-cic-sh4-sdk:ssh >/dev/null 2>&1; then
-    printf 'FROM bmw-cic-sh4-sdk:qnx632\nRUN apt-get update && apt-get install -y --no-install-recommends make patch python3 && rm -rf /var/lib/apt/lists/*\n' \
+    printf 'FROM bmw-cic-sh4-sdk:qnx632\nRUN apt-get update && apt-get install -y --no-install-recommends make patch && rm -rf /var/lib/apt/lists/*\n' \
         | docker build --platform linux/386 -t bmw-cic-sh4-sdk:ssh -
 fi
 docker run --rm --platform linux/386 --entrypoint sh \

@@ -59,8 +59,8 @@ In the emulator `cic run --enable-apps` installs every app of `car/apps` (files.
 
 ## Writing an app
 
-`car/apps/example/` is the whole contract in about 100 lines of C: find the slot from `CICAPP_SLOT` and `CICAPPS_SHM`, beat the heartbeat at
-least once a second, publish a status text, declare settings and take the user's choices, own the screen and keys while `focus == 1`, exit 0 on
+`car/apps/example/` is the whole contract in about 200 lines of C: find the slot from `CICAPP_SLOT` and `CICAPPS_SHM`, beat the heartbeat at
+least once a second, publish a status text, declare settings and take the user's choices, own the screen and keys while `focus == 1` (the example draws a small screen of its own: title, greeting, key count, last key), exit 0 on
 SIGTERM, and (with `settings=example`) publish or store its settings with `--settings` / `--set` and exit. Anything the app changes outside
 its own directory is put back by an `on_death=` hook. `cic test apps` exercises the settings before Open, uninstall and install, list,
 page, Open, a setting, kill and uninstall on the emulator.

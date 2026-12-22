@@ -8,6 +8,7 @@ import re
 import time
 
 from .harness import APPS_ENTRY, Test
+from ..screen import nonblack, pdiff
 
 B = '/mnt/hbuser/cicapps'
 SHIMLOG = '/dev/shmem/cicapps-shim.log'
@@ -95,7 +96,7 @@ def run(t: Test) -> int:
             all('SHIM %s %d row %d' % (titles[n], r, slot_of(p, n)) in L for r, n in enumerate(rows)) and any(l.startswith('SHIM render page %d apps %d' % (len(rows), len(rows))) for l in L),
             ' | '.join(L))
         r = rows.index('example')
-        e.shot('apps-2-example-page')
+        page = e.shot('apps-2-example-page')
         t.C('its row -> page 30 = the example\'s page: "Open Example", Status: not running, its setting shown ("Greeting: Hello")',
             'SHIM row %d slot %d' % (r, k) in L and 'SHIM Open Example %d' % k in L and 'SHIM Status: not running %d' % k in L and 'SHIM Greeting: Hello 0' in L,
             ' | '.join(L))
@@ -103,23 +104,34 @@ def run(t: Test) -> int:
         mk = c.console_mark()
         e.nav('rot-4 w1 enter')                                   # focus to "Open" (the HMI keeps the page's last focused row), press
         up = bool(c.wait_line('EXAMPLE UP pid=', 60, mk))
-        time.sleep(4)
+        first = c.wait_line('EXAMPLE SCREEN', 30, mk)
+        shot1 = e.settle('apps-2b-example-screen', page, quiet=3, cap=30)
         c.key('right')
+        second = c.wait_line('| Hello! | Keys: 2 |', 30, mk) if first else None
         time.sleep(3)
+        shot2 = e.shot('apps-2c-example-keys')
         ex = c.lines('EXAMPLE', mk)
         sup = c.lines('app example:', mk, ('echo', 'kill'))
         pid = next((l.split('pid=')[1].split()[0] for l in ex if ' UP pid=' in l), None)
         t.C('Open: supervisor starts the example (own process, its priority), the app gets the focus and the iDrive keys',
             up and any('started pid' in l for l in sup) and any('focus 1' in l for l in ex) and any(l.startswith('EXAMPLE key ') for l in ex),
             ' | '.join(sup[:1] + ex[:4]))
+        t.C('Open: the example draws its own screen (not black, not the HMI page): Example / Hello! / Keys: 0 / Last key: none / MENU to exit',
+            bool(first) and 'Hello! | Keys: 0 | Last key: none' in first and shot1 and nonblack(shot1) > 20000 and pdiff(page, shot1) > 50000,
+            '%s | nonblack %s' % (first, nonblack(shot1) if shot1 else None))
+        t.C('a key press redraws it: Keys: 2, Last key: up (the screen changed)',
+            bool(second) and 'Last key:' in second and second.endswith('up') and shot1 and shot2 and pdiff(shot1, shot2) > 1000, str(second))
         p = probe()
         t.C('its slot: running, status from the app ("Hello, 2 keys"), one setting declared', re.search(r'slot %d name="example" title="Example" state=1 ' % k, p)
             and 'status="Hello, 2 keys"' in p and 'settings=1' in p, next((l for l in p.splitlines() if 'name="example"' in l), ''))
         # ---- MENU, back to the example's page: change its setting ----
+        mk_m = c.console_mark()
         c.key('MENU')
+        back = c.wait_line('EXAMPLE screen given back', 30, mk_m)
         time.sleep(5)
         n0 = len(shim())
         L = example_page(n0)
+        t.C('MENU: the example gives its screen back to the HMI (cf_lmgr_close), the app keeps running', bool(back), str(back))
         t.C('the example\'s page while it runs: "Greeting: Hello", status from the app', 'SHIM Greeting: Hello 0' in L and 'SHIM Status: Hello, 2 keys %d' % k in L
             and any(l.startswith('SHIM render app page 1 alive 1') for l in L), ' | '.join(L))
         mk = c.console_mark()

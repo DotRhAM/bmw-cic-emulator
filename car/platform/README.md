@@ -162,8 +162,8 @@ through its own kill switch first (the supervisor runs its restore hooks) and ke
 
 ## Writing an app
 
-`car/apps/example/example.c` is the whole contract in ~100 lines: find the slot (`CICAPP_SLOT`, `CICAPPS_SHM`), beat at least once a
-second, publish a status text, declare settings (`appset.h`) and take the user's choices, own the screen and keys while `focus == 1`,
+`car/apps/example/example.c` is the whole contract in ~200 lines: find the slot (`CICAPP_SLOT`, `CICAPPS_SHM`), beat at least once a
+second, publish a status text, declare settings (`appset.h`) and take the user's choices, own the screen and keys while `focus == 1` (the example draws its own screen: title, greeting, key count, last key; the status app's and Doom's display path),
 exit 0 on SIGTERM; `--settings` / `--set` for the settings protocol. Restore whatever the app changes outside its own directory in an `on_death=` hook.
 
 ## Tests (emulator)

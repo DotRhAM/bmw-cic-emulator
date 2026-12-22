@@ -7,7 +7,10 @@
  *   6. SIGTERM: exit(0) (a clean exit: the app restored whatever it changed itself)
  *   7. settings without running (app.conf settings=example): `example --settings` declares and publishes them from example.conf and
  *      exits; `example --set greeting=VALUE` (a value name or its index) stores one choice and publishes; the supervisor runs both
- * This one draws nothing (the HMI's empty terminalUI page stays on the screen), counts keys and keeps one setting in example.conf.
+ *      The screen is drawn the way the status app and Doom draw theirs (car/apps/doom lmgr.c, qnx_backend.c: layermanager displayable
+ *      301; car/apps/status/status.c has the same open/render/close and font): opened when the focus arrives, redrawn on a key or a
+ *      setting change, reasserted twice a second, given back (cf_lmgr_close) when the focus goes, on SIGTERM and on exit.
+ * This one draws "Example", the greeting, the key count, the last key and "MENU to exit", counts keys and keeps one setting in example.conf.
  * Output lines "EXAMPLE ..." go to the supervisor's log/example.log.  Writes only its own directory (example.conf). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,7 +21,11 @@
 #include <signal.h>
 #include <time.h>
 #include <sys/mman.h>
+#include <stdint.h>
 #include "cicapps.h"
+#include "lmgr.h"
+#include "qnx_backend.h"
+#include "font8x8.h"
 
 #define CONF "example.conf"                     /* in the app directory (the supervisor starts the app there) */
 static const char *const VAL[] = { "hello", "hi", "hey" }, *const TXT[] = { "Hello", "Hi", "Hey" };
@@ -48,12 +55,50 @@ static int conf_write(int v)                    /* temp + rename (atomic on the 
     unlink(CONF ".tmp");
     return e;
 }
+#define REASSERT_MS 500
+#define BG 0x101828FFu
+static CfQnxGfx G; static CfLmgr LM; static int g_open, g_inited, g_failed, g_dw, g_dh;
+static long now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000L + t.tv_nsec / 1000000L; }
+static void disp_close(void) {
+    if (g_open) { int rc = cf_lmgr_close(&LM); g_open = 0; printf("EXAMPLE screen given back (rc %d)\n", rc); }
+    if (g_inited) { cf_qnx_gfx_finish(&G); g_inited = 0; }
+    S->screen_owned = 0;
+}
+static int disp_open(void) {
+    int w = 0, h = 0;
+    memset(&G, 0, sizeof G); memset(&LM, 0, sizeof LM);
+    if (cf_qnx_gfx_init(&G, &w, &h) != 0) { printf("EXAMPLE screen: gfx init failed\n"); return -1; }
+    g_inited = 1;
+    if (cf_lmgr_open(&LM, &cf_qnx_lmgr_ops, &G, w, h) != 0) { printf("EXAMPLE screen: display not available\n"); disp_close(); return -1; }
+    g_open = 1; g_dw = w; g_dh = h;
+    return 0;
+}
+static void text(uint32_t *c, unsigned stride, int x, int y, const char *s, uint32_t fg, int sc) {
+    for (; *s; s++, x += 8 * sc) {
+        const unsigned char *g = FONT8X8[(*s >= 32 && *s < 127 ? *s : '?') - 32]; int r, q, i, j;
+        for (r = 0; r < 8; r++) for (q = 0; q < 8; q++) if (g[r] >> q & 1)
+            for (j = 0; j < sc; j++) for (i = 0; i < sc; i++) c[(size_t)(y + r * sc + j) * stride + (size_t)(x + q * sc + i)] = fg;
+    }
+}
+static void render(const char *const *ln, int n)   /* one line per string, big, centred vertically */
+{
+    unsigned stride = 0; uint32_t *c = (uint32_t *)cf_lmgr_canvas(&LM, &stride); int i, sc = g_dw >= 1000 ? 4 : 2, lh = 12 * sc, y0; size_t k, m;
+    if (!c) return;
+    stride /= 4; m = (size_t)stride * (size_t)g_dh;
+    for (k = 0; k < m; k++) c[k] = BG;
+    y0 = (g_dh - n * lh) / 2; if (y0 < 0) y0 = 0;
+    for (i = 0; i < n; i++) {
+        char s[64]; snprintf(s, sizeof s, "%.*s", (g_dw - 32) / (8 * sc), ln[i]);
+        if (y0 + i * lh + 8 * sc <= g_dh) text(c, stride, 16, y0 + i * lh, s, i == 0 ? 0xFFD060FFu : 0xFFFFFFFFu, sc);
+    }
+    if (cf_lmgr_commit(&LM, 0, 0, g_dw, g_dh) == 0) S->screen_owned = 1; else printf("EXAMPLE screen: commit failed\n");
+}
 static void status(const char *t) { snprintf((char *)S->status, sizeof S->status, "%s", t); S->status_seq++; }
 
 int main(int argc, char **argv)
 {
     const char *e = getenv("CICAPP_SLOT"); CicAppsShm *P; AppSettings *st; AppSet *g; int fd, slot = e ? atoi(e) : -1, v;
-    unsigned keys = 0, was = 0, err = 0; char t[CICAPPS_STATUS];
+    unsigned keys = 0, was = 0, err = 0, lastc = 0, lastd = 0, have = 0, dirty = 0; long t_re = 0; char t[CICAPPS_STATUS];
     int mode = argc > 1 ? (!strcmp(argv[1], "--settings") ? 1 : !strcmp(argv[1], "--set") ? 2 : 0) : 0;
     setvbuf(stdout, 0, _IOLBF, 0);
     signal(SIGTERM, on_sig); signal(SIGHUP, SIG_IGN);
@@ -90,22 +135,35 @@ int main(int argc, char **argv)
             unsigned seq = g->want_seq; v = (int)g->want;
             if (v >= 0 && v < 3) {
                 int r = conf_write(v); st->err = (unsigned)r;
-                if (!r) { g->cur = g->live = (unsigned)v; st->gen++; }
+                if (!r) { g->cur = g->live = (unsigned)v; st->gen++; dirty = 1; }
                 printf("EXAMPLE SET greeting = %s: %s\n", VAL[v], r ? strerror(r) : "example.conf written");
             }
             g->ack_seq = seq;
         }
-        if (S->focus != was) { was = S->focus; printf("EXAMPLE focus %u\n", was); }
+        if (S->focus != was) { was = S->focus; printf("EXAMPLE focus %u\n", was); g_failed = 0; dirty = 1; }
         if (S->focus) {
             while (S->ridx != S->widx) {
                 CicEv k = S->ev[S->ridx % CICAPPS_NEV]; S->ridx++;
-                keys++; printf("EXAMPLE key %u down %u (%s)\n", k.code, k.down, VAL[g->cur]);
+                keys++; lastc = k.code; lastd = k.down; have = 1; dirty = 1; printf("EXAMPLE key %u down %u (%s)\n", k.code, k.down, VAL[g->cur]);
             }
-        } else S->ridx = S->widx;               /* without the focus the keys are the HMI's */
+            if (!g_open && !g_failed && disp_open()) { g_failed = 1; S->app_want = WANT_LEAVE; }
+            if (g_open && dirty) {
+                char a[32], b[32], d[48]; const char *ln[5] = { "Example", a, b, d, "MENU to exit" };
+                snprintf(a, sizeof a, "%s!", TXT[g->cur]); snprintf(b, sizeof b, "Keys: %u", keys);
+                if (have) snprintf(d, sizeof d, "Last key: %u %s", lastc, lastd ? "down" : "up"); else snprintf(d, sizeof d, "Last key: none");
+                dirty = 0; render(ln, 5);
+                printf("EXAMPLE SCREEN %dx%d | %s | %s | %s\n", g_dw, g_dh, a, b, d);
+            }
+            if (g_open && now_ms() - t_re >= REASSERT_MS) { t_re = now_ms(); cf_lmgr_reassert(&LM); }   /* the HMI takes the screen on hard keys */
+        } else {
+            if (g_open || g_inited) disp_close();
+            S->app_want = 0; S->ridx = S->widx;  /* without the focus the keys are the HMI's */
+        }
         snprintf(t, sizeof t, "%s, %u keys", TXT[g->cur], keys);
         if (strncmp(t, (const char *)S->status, sizeof t)) status(t);
         usleep(50000);
     }
+    disp_close();
     printf("EXAMPLE EXIT clean\n");
     return 0;
 }

@@ -11,7 +11,7 @@ emulator/
   guest/           code that runs inside the emulated CIC: boot/ (cic.sh, the one boot script), drivers/, fakes/, startup/, tools/, unit/
   image/           mkifs.py (a clean-room QNX 6.3 image builder), mk-cic-spec.py, mkimg-*.sh, base/ specs
   aahost/          Mac side of native AA: phone relay, video sink, car video model
-  paths.py/.sh     every location, from one root; cic.toml developer tuning; build-all.sh
+  paths.py/.sh     every location, from one root; cic.toml developer tuning; build.sh
 car/
   installer/       stage.py (Mac side), payload/ (install, uninstall, verify on the unit), rehearse.py, build-sshd.sh
   platform/        the shim, the supervisor, app.sh, cicprobe, car-symbols/ (the car's exported symbols the shim is checked against)
@@ -83,10 +83,10 @@ itself.
 
 ## Guest code
 
-Everything under `emulator/guest/` is cross-built in the SDK container (`sh <dir>/build.sh`; `emulator/build-all.sh` builds all of it) and
+Everything under `emulator/guest/` is cross-built in the SDK container (`sh <dir>/build.sh`; `emulator/build.sh` builds all of it) and
 packed into the boot image by `emulator/image/mkimg-*.sh`. There is one guest boot script, `guest/boot/cic.sh`, parameterised by environment
 variables that `cic run` types in (`CIC_UNIT`, `CIC_APPS`, `CIC_APPS_ID`, ...). It aborts if `/dev/fs0p0` exists: the emulator never has the car's
-flash devices. Add a fake by writing a resource manager under `guest/fakes/<name>/`, listing it in `build-all.sh` and the base spec.
+flash devices. Add a fake by writing a resource manager under `guest/fakes/<name>/`, listing it in `build.sh` and the base spec.
 
 ## Style
 

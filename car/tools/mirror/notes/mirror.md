@@ -24,7 +24,7 @@ Labels: **proven** = run or file named here; **inferred**; **untested**. Nothing
 | guest end | `emulator/guest/tools/mirror-rx/mirror-rx.c` (cic-hostpipe at 0x06400000, QEMU patch 0024) | line `M cmd` is appended to fake-mtp's `-i` file. Line `C hex` is appended to fake-ch4's `-I` file as `raw hex`. One `write()` per line. It never transmits |
 | fake-mtp (additive) | `emulator/guest/fakes/mtp/fake-mtp.c` | inject commands `mst FB INST FKT OP HEX` (store if Status, then queue to HmiMain), `mss FB INST FKT HEX` (store only), and `mdump`. HmiMain's Get or Notification.Set of a stored function that has no `stat` rule is answered from the store. A stored value also replaces a matching `stat` rule payload. FBlock E5 is never stored |
 | fake-ch4 (additive) | `emulator/guest/fakes/ch4/fake-ch4.c` | inject command `raw HEX`: one car read() becomes one delivery group, unchanged. Also `rawstat` |
-| image | `emulator/image/mkimg-mirror.sh` → `var/images/specs/cic-mirror.json` → `var/images/cic-mirror.ifs` | the cic-play image plus `usr/bin/mirror-rx`, `usr/bin/p_mirror` and `usr/bin/p_ch4` |
+| image | `cic image build` (`emulator/image/mkimg-unit.sh`) → `var/images/specs/unit-f13-us.json` → `var/images/cic.ifs` | the stock unit image, which carries `usr/bin/mirror-rx`, `usr/bin/p_mirror` and `usr/bin/p_ch4` |
 | runner | `emulator/runner/cic-play.py --mirror car\|SRC,..`, `--test mirror` (`car/tools/mirror/mirrortest.py`) | adds the pipe chardev and types `CH4OPTS="-I /dev/shmem/ch4inj"; mirror-rx &` before `cic.sh`. After `nm_bootstrap` it calls `Session.live()`, and again after an emulated IOC reset |
 
 **Timing model.** Before the emulated HMI is up, car statuses are only *stored* (`mss`). fake-mtp reads them from its inject file

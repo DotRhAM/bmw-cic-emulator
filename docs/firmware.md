@@ -9,9 +9,9 @@ bring a dump of your own head unit; an import turns it into a **profile** that `
 |---|---|---|
 | **ssh dump (recommended)** | the unit has sshd (the installer, `docs/car-setup.md`), or you are rehearsing on an emulated unit | `cic firmware import --name mycar` |
 | **USB stick (fallback)** | only when ssh is not possible. The car's own USB mechanism writes the stick script to its flash (below) | `cic usb prepare /Volumes/STICK --accept-fs0p5-write`, run it in the car, `cic usb import /Volumes/STICK --name mycar` |
-| **the default profile** | you want to try the emulator before dumping anything | `f13-us`, the profile of the author's car: it reads the dump of that car under `private/dumps/` (not shipped), so today this way is for the author |
+| **the default profile** | you want to try the emulator before dumping anything | `f13-us`, an example car that ships in `firmware/profiles/f13-us/data/`: the author's firmware with the personal data replaced by made-up values |
 
-After either import: `cic image build unit --profile mycar` (once), then `cic run --profile mycar`. `cic firmware list` shows every profile and
+After either import: `cic image build --profile mycar` (once), then `cic run --profile mycar`. `cic firmware list` shows every profile and
 whether its inputs are complete.
 
 ### ssh dump (the main path)
@@ -69,8 +69,8 @@ dump) and `carfs.map` (which local input is made from which item). Import verifi
 | `hbdata/hmi/res/ResDB.vehicle-argb8888-f13` | 1.9 MB | the vehicle resource of the car's series (inside the seed) |
 
 Not needed: `fs0p0`, `fs0p4`, `fs0p7` (the emulator boots its own startup code and image), and everything else under `/etc`, `/usr`, `/bin`
-of the car. Not from the car: the QNX 6.3.2 SDK (`third_party/downloads/qnx632-sdk`: compiler and a few SDK-only devices: `devf-ram`, the IDE
-and NIC drivers) and, for native Android Auto, `third_party/bmw-cic-androidauto`, both under their own licences.
+of the car. Not from the car: the QNX 6.3.2 SDK (`third_party/downloads/qnx632-sdk`: compiler and a few SDK-only files the image build takes straight from it: `devf-ram`, `flashctl`, the IDE
+and NIC drivers ...) and, for native Android Auto, `third_party/bmw-cic-androidauto`, both under their own licences.
 
 An imported profile lives in `firmware/local/<name>/` (gitignored): `profile.json`, `flash/`, `seed/`, `EFS_RO/ root/ usr/` (the files the image
 builder reads), `carfs/ installer-carfs/ aa-carfs/ HmiMain.elf` (derived), `needs.txt`, `carfs.map`, and `import.json` (where the dump came from,
@@ -139,7 +139,7 @@ names, and has no `fs0p2`: `/dev/fs9p0` is `fs0p3`; `/dev/fsAp0`, `fsAp1`, `fsAp
 
 A profile is a directory with `profile.json` (name, image, `firmware` paths, `coding`, `flash` windows, `hdd` layout and seed), `coding.args`,
 `needs.txt`, `carfs.map`, and `recordings/` (tracked profiles only). Tracked profiles are in `firmware/profiles/` (`f13-us`); imported ones in
-`firmware/local/`. `cic run --profile NAME`, `cic unit create --profile NAME` and `cic image build unit --profile NAME` use one. The coding of
+`firmware/local/`. `cic run --profile NAME`, `cic unit create --profile NAME` and `cic image build --profile NAME` use one. The coding of
 `f13-us` is **synthetic** (best evidence, not read from a car; REMOTE_HMI active so plugins load); the tools in `firmware/tools/`
 (`mkcoding_v.py`, `mkcod.py`, `mkmtpqueue.py`, `cafd/`) generate coding blocks and the startup queue from the HMI binary.
 
@@ -147,9 +147,7 @@ A profile is a directory with `profile.json` (name, image, `firmware` paths, `co
 
 - The coding of an imported profile is the template's synthetic one; reading the car's own coding is a separate, car-side job.
 - `carfs/hmi/mtp-queue.txt` (the HMI's MOST startup queue) is built from recorded bus traffic of the author's car and is copied from the
-  template profile's local inputs (`firmware/local/f13-us`, gitignored), unless the dump brings its own `mtp-queue.txt` (the example set
-  does, with the author's values replaced). A clean clone without the example set cannot import yet.
-- The default profile `f13-us` reads the author's dumps under `private/` through its `profile.json`; whether that data is shipped is open.
+  default profile's data (`firmware/profiles/f13-us/data`, with the author's values replaced), unless the dump brings its own `mtp-queue.txt`.
 - The import is checked on the reference car's firmware (F13 US, one version). Another firmware version may carry other file layouts; the import names
   the first item it cannot find.
 - The first boot of a profile formats the emulated HDD (about 15 to 20 minutes, once per profile).

@@ -1,7 +1,7 @@
 # CIC emulator and app platform for the BMW CIC head unit
 
 An emulator of the BMW CIC head unit (QNX 6.3.2 on SH-4) and a small app platform
-for the real unit. Both are built from the car's own firmware, which you supply: this repository contains none of it.
+for the real unit. Both run on the car's own firmware: an example car (`f13-us`) ships with the repository, and you can import your own.
 
 - **Emulator** (`emulator/`): boots the car's unmodified HMI in a patched QEMU on macOS, with a window, iDrive keys, a control socket,
   snapshots and an acceptance suite (`cic test`).
@@ -16,7 +16,7 @@ for the real unit. Both are built from the car's own firmware, which you supply:
   it is the stock car; `cic run --enable-apps` adds the platform, every app and sshd (native Android Auto runs against an Android phone).
 - The app platform and the installer pass their emulator rehearsals. **Nothing in `car/` has been run on a real car** except read-only
   probes; every on-car behaviour in the documents is labelled `untested` unless a logged test says otherwise.
-- Only one firmware profile is defined (`f13-us`, CIC with US coding), and its firmware is not shipped. You bring your own dump:
+- One firmware profile ships (`f13-us`, CIC with US coding, personal data replaced by made-up values). To run your own car, bring a dump:
   `cic firmware import` over ssh (recommended) or, as a fallback, the USB stick (`cic usb prepare` / `import`; the car's USB mechanism
   writes the stick script to its flash, see `docs/firmware.md`) turns it into a profile.
 - macOS only (the QEMU build and the window use Cocoa).
@@ -29,20 +29,28 @@ never create boot persistence outside the one gated installer, and let nothing b
 
 ## Quick start
 
-You need your own firmware first: a clean clone has none, and the build stops at the first missing input. Get a dump of your head unit
-and import it as a profile ([docs/firmware.md](docs/firmware.md)); `docs/getting-started.md` lists the other prerequisites (Docker, the
-QNX 6.3.2 SDK). Today one more input is the author's own (the HMI startup queue, `docs/firmware.md` "Open items"), so an import on another
-machine does not complete yet, and `cic image build all` (which also builds the guest binaries) builds the default profile's images too,
-so on a clean clone it stops at the first of the author's inputs. Both are open items.
+A clean clone builds and runs the default profile (`f13-us`), which ships in the repository. You bring the prerequisites
+([docs/getting-started.md](docs/getting-started.md)): Docker, and the QNX 6.3.2 SDK at `third_party/downloads/qnx632-sdk` (not
+redistributable; the getting-started table has the download link).
 
 ```sh
+docker build --platform linux/386 -t bmw-cic-sh4-sdk:qnx632 sdk/     # once: the cross-build container
 python3 -m venv .venv && .venv/bin/pip install -e .   # the `cic` command (Python 3.12+, Typer, Rich)
 .venv/bin/cic qemu build                               # patched QEMU 11.1.4 into var/qemu
+.venv/bin/cic image build                              # the stock boot image into var/images
+.venv/bin/cic run                                      # the stock car, window + keyboard; the first boot is cold and saves a boot snapshot
+.venv/bin/cic image build --enable-apps                # the app platform, its apps and the apps image
+.venv/bin/cic run --enable-apps                        # the same car with the app platform, its apps and sshd
+.venv/bin/cic test                                     # the acceptance suite (no phone; some tests use local dumps and captures)
+```
+
+The Android Auto and Doom apps need inputs of your own in `third_party/`; without them they are left out with a warning.
+
+To run your own car's firmware, import it as a profile and add `--profile mycar` to `image build` and `run`
+([docs/firmware.md](docs/firmware.md), which also lists the open items of an import on another machine):
+
+```sh
 .venv/bin/cic firmware import --name mycar             # your dump over ssh (or the USB fallback: cic usb ...)
-.venv/bin/cic image build unit --profile mycar         # the boot image of your profile into var/images (Docker + QNX SDK)
-.venv/bin/cic run --profile mycar                      # the stock car, window + keyboard; the first boot is cold and saves a boot snapshot
-.venv/bin/cic run --profile mycar --enable-apps        # the same car with the app platform, its apps and sshd
-.venv/bin/cic test                                     # the acceptance suite (no phone; it uses the default profile's dumps)
 ```
 
 ## Documents

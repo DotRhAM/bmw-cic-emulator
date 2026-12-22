@@ -39,7 +39,7 @@ The binary that passed the audit on 2026-12-19 has sha256 `91ec13267a7a648765782
 | 0.1 | `cd /Users/isaacrivas10/Personal/bmw && sh car/tools/mirror/build.sh` (only if the sources changed) | local | `p_mirror` 12,163 B, `mirror-rx` | build error |
 | 0.2 | `python3 car/tools/mirror/audit_p_mirror.py` | local | `AUDIT PASS` | any FAIL: **do not push** |
 | 0.3 | `python3 -m unittest tests.test_mirror` | local | `OK` | any failure |
-| 0.4 | `ls var/images/cic-shadow.ifs` (else `cic image build shadow`) | local | the image exists | — |
+| 0.4 | `ls var/images/cic.ifs` (else `cic image build`) | local | the image exists | — |
 | 0.5 | `pgrep -x qemu-system-sh4 \| wc -l` | local | `< 4` (machine-wide limit for functional runs) | ≥ 4: wait |
 
 ## 1. Link and transport (car connected, ignition on)

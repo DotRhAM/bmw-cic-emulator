@@ -61,7 +61,7 @@ a car** (untested on the car).
 cic usb prepare /Volumes/MYSTICK --accept-fs0p5-write   # a FAT32 stick; refuses a directory that is not a mounted volume unless --force-dir
 # in the car (stable power), insert it, wait for CICDUMP/_DONE.txt to say "CICDUMP complete", remove it
 cic usb import /Volumes/MYSTICK --name mycar
-cic image build unit --profile mycar
+cic image build --profile mycar
 cic run --profile mycar
 ```
 

@@ -81,7 +81,7 @@ run unchanged against both.
 ## Rehearse on the emulator first
 
 ```sh
-.venv/bin/cic image build unit           # once
+.venv/bin/cic image build                # once
 .venv/bin/python car/installer/rehearse.py full --tag R1
 ```
 

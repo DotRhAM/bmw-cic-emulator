@@ -103,6 +103,6 @@ copying its path into emulator images and is never printed or committed.
 draws into its own layermanager displayable, shown alone while its page has the focus; MENU (or any hard key the HMI takes) gives the
 screen back and pauses the game, Open shows it again, a kill or crash makes the supervisor show the HMI's displayable. Keys: pad =
 arrows, knob press = fire and enter, knob rotation = left/right, BACK = Doom's menu. The WAD is yours: `third_party/BMWDoom_0.2/doom2.wad`
-or the file `CIC_DOOM_WAD` names is installed with the app; without one the app shows "no WAD". The engine emulates the version of the WAD's attract demos (lump DEMO1; a v1.666 doom2.wad runs as v1.666), else a demo desyncs and ends the game. `cic test doom` covers it in the
+or the file `CIC_DOOM_WAD` names is installed with the app; without one an installed app shows "no WAD" and the emulator apps build leaves Doom out. The engine emulates the version of the WAD's attract demos (lump DEMO1; a v1.666 doom2.wad runs as v1.666), else a demo desyncs and ends the game. `cic test doom` covers it in the
 emulator. On a car: untested (the display path was proven there with an earlier standalone build; the app has not run on a car).
 

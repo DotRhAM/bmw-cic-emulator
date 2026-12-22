@@ -1,7 +1,6 @@
 #!/bin/sh
 # car/apps/doom/build.sh -- Doom as a platform app: build/doom (SH-4 QNX 6.3.2 SDK container).
-# Engine: doomgeneric (github.com/ozkl/doomgeneric, GPL-2.0), fetched once into third_party/doomgeneric at a pinned commit and mounted
-# read-only; never committed.  Platform layer: doom.c (slot, focus, keys, screen) + the display path dg_scale.c, dg_present.c, lmgr.c,
+# Engine: doomgeneric (github.com/ozkl/doomgeneric, GPL-2.0), the submodule third_party/doomgeneric at its pinned commit, mounted read-only.  Platform layer: doom.c (slot, focus, keys, screen) + the display path dg_scale.c, dg_present.c, lmgr.c,
 # qnx_backend.c, pixels.c; dg_nosys.c keeps system() out of the binary.  Link-only stubs for the car's libgf and layermanager client.
 # The WAD is not part of the build (files.txt: @DOOM_WAD).
 set -eu
@@ -9,13 +8,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../emulator/paths.sh"
 rm -f "$HERE/build/.ok"      # written again at the end: a successful build (car/platform/apppkg.py)
 DG=$THIRD_PARTY/doomgeneric
-PIN=e257a09527062bfb986b6e5e0780839b6cbd5b71
-if [ ! -f "$DG/doomgeneric/doomgeneric.c" ]; then
-    git clone -q https://github.com/ozkl/doomgeneric "$DG"
-    git -C "$DG" checkout -q "$PIN"
-fi
-AT=$(git --git-dir="$DG/.git" rev-parse HEAD 2>/dev/null || true)
-[ "$AT" = "$PIN" ] || { echo "doomgeneric in $DG is at ${AT:-no commit}, not the pinned $PIN (remove the directory to fetch it again)"; exit 2; }
+[ -f "$DG/doomgeneric/doomgeneric.c" ] || { echo "missing $DG (git submodule update --init third_party/doomgeneric)"; exit 2; }
 mkdir -p "$HERE/build"
 docker run --rm --platform linux/386 --entrypoint sh -v "$SDK:/sdk:ro" -v "$DG/doomgeneric:/doom:ro" -v "$CAR_PLATFORM:/plat:ro" \
     -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '

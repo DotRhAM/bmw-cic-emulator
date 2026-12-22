@@ -175,7 +175,7 @@ This repo is a record of **the user's own vehicle**.
 
 - **Never** reproduce the **VIN**, **root password**, or any certificate/key material in agent output, documentation, or commits.
 - `private/FINDINGS.md` may contain them because it is the local authoritative record. Everything else must not.
-- **Never commit** `private/` (dumps, captures, FINDINGS.md), `third_party/` (clones and downloads) or `var/` (generated). They are large, and several are third-party licensed (PolyForm Noncommercial, MIT, etc.).
+- **Never commit** `private/` (dumps, captures, FINDINGS.md), `third_party/` (clones and downloads; the submodule links in `.gitmodules` are fine, user decision 2026-12-22) or `var/` (generated). They are large, and several are third-party licensed (PolyForm Noncommercial, MIT, etc.).
 - No commit of any file without explicit approval.
 
 ---

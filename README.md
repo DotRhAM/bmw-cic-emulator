@@ -34,6 +34,7 @@ A clean clone builds and runs the default profile (`f13-us`), which ships in the
 redistributable; the getting-started table has the download link).
 
 ```sh
+git clone --recurse-submodules https://github.com/isaacrivas10/bmw-cic-emulator && cd bmw-cic-emulator
 docker build --platform linux/386 -t bmw-cic-sh4-sdk:qnx632 sdk/     # once: the cross-build container
 python3 -m venv .venv && .venv/bin/pip install -e .   # the `cic` command (Python 3.12+, Typer, Rich)
 .venv/bin/cic qemu build                               # patched QEMU 11.1.4 into var/qemu
@@ -44,12 +45,12 @@ python3 -m venv .venv && .venv/bin/pip install -e .   # the `cic` command (Pytho
 .venv/bin/cic test                                     # the acceptance suite (no phone; some tests use local dumps and captures)
 ```
 
-The Android Auto and Doom apps need inputs of your own in `third_party/`; without them they are left out with a warning.
+The sources of Android Auto, Doom and the unit's sshd are git submodules; after a plain `git clone`, `image build --enable-apps` fetches
+them (GitHub's "Download ZIP" has none). Doom also needs your own `doom2.wad` in `third_party/BMWDoom_0.2/`; an app without its inputs is left out with a warning.
 
 ssh into the emulated unit is off until you build its sshd once; telnet and FTP work without it. The next `cic run --enable-apps` picks it up:
 
 ```sh
-git clone https://github.com/chundla/qnx632-openssh third_party/qnx632-openssh
 sh car/installer/build-sshd.sh                         # OpenSSH for QNX 6.3.2 into var/sshd-bundle (needs Docker and the SDK)
 ```
 

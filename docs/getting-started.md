@@ -9,11 +9,18 @@ From a fresh clone to a booted emulator. macOS only.
 | Python 3.12+ | the `cic` command | a venv in the repo: `python3 -m venv .venv && .venv/bin/pip install -e .` |
 | QEMU build dependencies (Homebrew: ninja, pkg-config, glib, pixman, libpng), curl, tar, patch | the patched QEMU | `cic qemu build` downloads QEMU 11.1.4 (hash-pinned) and applies `emulator/qemu/patches/` |
 | Docker | the guest and car binaries are cross-built in a container | build the image once: `docker build --platform linux/386 -t bmw-cic-sh4-sdk:qnx632 sdk/` |
-| QNX Software Development Platform 6.3.2 (SH-4 target) | the cross compiler, mounted read-only into that container | unpacked at `third_party/downloads/qnx632-sdk` (you obtain it; it is not redistributable). Official source: QNX's Download Center lists "QNX Momentics 6.3.2 [EOL]" under Legacy Products, [QNX Momentics Development Suite 6.2 and 6.3](https://www.qnx.com/download/group.html?programid=9193) (end of life since 31 Dec 2022); its download page asks for a myQNX login (whether an account without a 6.3.2 licence may download it is not known). No other official source is known |
+| QNX Software Development Platform 6.3.2 (SH-4 target) | the cross compiler, mounted read-only into that container | unpacked at `third_party/downloads/qnx632-sdk` (you obtain it; it is not redistributable). Official source: QNX's Download Center lists "QNX Momentics 6.3.2 [EOL]" under Legacy Products, [QNX Momentics Development Suite 6.2 and 6.3](https://www.qnx.com/download/group.html?programid=9193) (end of life since 31 Dec 2022); its download page asks for a myQNX login (whether an account without a 6.3.2 licence may download it is not known). No other official source is known. To unpack, see below |
 | Your CIC firmware | the HMI and system files the emulator runs | `firmware/local/<profile>/`, made by `cic firmware import` (ssh, recommended) or `cic usb import` (the USB fallback) from a dump of your car; see [firmware.md](firmware.md) |
 | ffmpeg (optional) | native Android Auto video decode on the Mac | on `PATH` |
 
-`private/`, `third_party/`, `firmware/local/` and `var/` are gitignored. Your firmware never enters a commit.
+`private/`, `third_party/` (except the submodule links), `firmware/local/` and `var/` are gitignored. Your firmware never enters a commit.
+
+The SDK disc this project uses is `6.3.2-linux-200709062316.iso` (554,074,112 bytes, SHA-256
+`6b667a8dacff27faf95de9eff5341266b5b4d151333d0777247b7517b0e6d038`). Only the needed part is unpacked, no installer runs:
+
+```sh
+bsdtar -xf 6.3.2-linux-200709062316.iso qnx_linux_setup.jar && python3 third_party/qnx632-openssh/extract_qnx632.py qnx_linux_setup.jar third_party/downloads/qnx632-sdk
+```
 
 ## Build
 
@@ -23,7 +30,7 @@ From a fresh clone to a booted emulator. macOS only.
 ```
 
 `cic image build` builds the stock unit image of the default profile (`--profile NAME` for another). `--enable-apps` also builds the app
-platform, the apps and the apps image (the Android Auto app needs its sources in `third_party/`; without them it is skipped with a notice). It wraps `emulator/build.sh` and `emulator/image/mkimg-unit.sh`. A missing input stops the build with a message naming the file and where it belongs. The emulator's
+platform, the apps and the apps image (their sources are git submodules, fetched here when the clone lacks them; an app without its inputs is left out with a notice). It wraps `emulator/build.sh` and `emulator/image/mkimg-unit.sh`. A missing input stops the build with a message naming the file and where it belongs. The emulator's
 own login for the guest is created in `emulator/emu.env` the first time it is needed; it is gitignored and unrelated to any car's login.
 
 ## First boot

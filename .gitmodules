@@ -1,0 +1,9 @@
+[submodule "third_party/bmw-cic-androidauto"]
+	path = third_party/bmw-cic-androidauto
+	url = https://github.com/josemalm32/bmw-cic-androidauto.git
+[submodule "third_party/doomgeneric"]
+	path = third_party/doomgeneric
+	url = https://github.com/ozkl/doomgeneric.git
+[submodule "third_party/qnx632-openssh"]
+	path = third_party/qnx632-openssh
+	url = https://github.com/chundla/qnx632-openssh.git

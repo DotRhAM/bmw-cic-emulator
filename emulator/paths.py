@@ -36,7 +36,7 @@ THIRD_PARTY = _j(ROOT, 'third_party')
 DOWNLOADS = _j(THIRD_PARTY, 'downloads')
 SDK = _j(DOWNLOADS, 'qnx632-sdk')
 AA_SOURCES = os.environ.get('CIC_AA_SOURCES') or _j(THIRD_PARTY, 'bmw-cic-androidauto')   # the AA repo (libcicaa, head-unit cert); with mbedTLS: the AA app
-MBEDTLS = _j(THIRD_PARTY, 'mbedtls-3.6.7')
+MBEDTLS = _j(AA_SOURCES, 'third_party', 'mbedtls')
 
 SSHD_BUNDLE = os.path.abspath(os.environ.get('CIC_SSHD_BUNDLE') or _j(VAR, 'sshd-bundle'))   # OpenSSH for the CIC (installer input; car/installer/build-sshd.sh)
 

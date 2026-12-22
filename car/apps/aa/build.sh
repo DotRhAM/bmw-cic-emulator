@@ -9,7 +9,7 @@
 #   libcicaa.so          libcicaa (third_party/bmw-cic-androidauto, PolyForm Noncommercial; unmodified sources), AAP_DIR re-pointed to
 #                        the app directory by include/aap_paths.h
 # There is one build of everything: the emulator runs the car's files.
-# mbedTLS: third_party/mbedtls-3.6.7 = github.com/Mbed-TLS/mbedtls @ 068ff080 (the AA repo's pinned submodule); the AA repo's x509
+# mbedTLS: the AA repo's own submodule third_party/mbedtls (github.com/Mbed-TLS/mbedtls @ 068ff080); the AA repo's x509
 # UTC-offset patch is applied to a copy in build/patched/.  SH-4 QNX 6.3.2 SDK container; sources mounted read-only; link-only stubs
 # for the car's libraries.  -lgcc before -lc: the SH-4 helpers with their own register conventions are linked in, never imported
 # (car/platform/audit_helpers.py).  The build ends with the audits (audit_helpers.py, audit_route.py) and fails if either does.

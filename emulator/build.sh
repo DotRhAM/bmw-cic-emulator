@@ -32,6 +32,9 @@ bin "$GUEST_MIRROR_RX" mirror-rx
 bin "$CAR_MIRROR" p_mirror
 sh "$IMAGE_BUILDER/mkimg-unit.sh" "$PROFILE"
 [ -n "$APPS" ] || exit 0
+# the apps' sources are git submodules; a clone made without --recurse-submodules gets them here.  Offline: the app is left out below
+[ ! -e "$ROOT/.git" ] || git -C "$ROOT" submodule status --recursive | sed -n 's/^-[0-9a-f]* \(third_party\/[^ /]*\).*/\1/p' | sort -u | while read -r m; do
+    echo "== fetch $m"; git -C "$ROOT" submodule update --init --recursive "$m" > /dev/null || echo "WARNING: could not fetch $m"; done
 echo "== build ${CAR_PLATFORM#$ROOT/}"; sh "$CAR_PLATFORM/build.sh" > /dev/null
 python3 -I "$CAR_PLATFORM/apppkg.py" build
 sh "$IMAGE_BUILDER/mkimg-unit.sh" --apps "$PROFILE"

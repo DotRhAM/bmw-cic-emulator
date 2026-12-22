@@ -37,7 +37,11 @@ archive/analysis/**/*.img
 
 # Third-party sources (cloned, studied read-only)
 /tools/
-/third_party/
+/third_party/*
+# submodules (.gitmodules): git keeps a link and a commit, never the contents
+!/third_party/bmw-cic-androidauto
+!/third_party/doomgeneric
+!/third_party/qnx632-openssh
 
 # Generated: QEMU source + build, images, units, snapshots, test runs (all under var/)
 /var/

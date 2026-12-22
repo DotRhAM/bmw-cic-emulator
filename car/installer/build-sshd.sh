@@ -14,7 +14,7 @@ W=$VAR/build/sshd
 SRCDIR=$THIRD_PARTY/qnx632-openssh
 TARBALL=$W/downloads/openssh-10.6p1.tar.gz
 SHA=a9dc9565dffe8640f64d863cd29a32bc4a3dbdec0566a7fc44c5d6ee767d5f39
-[ -f "$SRCDIR/patches/qnx632.patch" ] || { echo "missing $SRCDIR (third_party/qnx632-openssh)"; exit 2; }
+[ -f "$SRCDIR/patches/qnx632.patch" ] || { echo "missing $SRCDIR (git submodule update --init third_party/qnx632-openssh)"; exit 2; }
 [ -d "$SDK/host/linux/x86" ] || { echo "missing the QNX 6.3.2 SDK at $SDK"; exit 2; }
 mkdir -p "$W/downloads" "$W/logs"
 if [ ! -f "$TARBALL" ]; then

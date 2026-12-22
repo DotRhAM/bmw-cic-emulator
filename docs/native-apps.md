@@ -109,7 +109,7 @@ copying its path into emulator images and is never printed or committed.
 
 ## Doom (`doom`)
 
-`car/apps/doom/`: doomgeneric (fetched by `build.sh` into `third_party/doomgeneric`, GPL-2.0, never committed) with a platform layer. It
+`car/apps/doom/`: doomgeneric (the submodule `third_party/doomgeneric`, GPL-2.0) with a platform layer. It
 draws into its own layermanager displayable, shown alone while its page has the focus; MENU (or any hard key the HMI takes) gives the
 screen back and pauses the game, Open shows it again, a kill or crash makes the supervisor show the HMI's displayable. Keys: pad =
 arrows, knob press = fire and enter, knob rotation = left/right, BACK = Doom's menu. The WAD is yours: `third_party/BMWDoom_0.2/doom2.wad`

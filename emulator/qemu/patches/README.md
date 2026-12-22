@@ -135,8 +135,9 @@ Plain `diff -u` of `hw/display/sm501.c` against the tree after 0022 (0022 does n
 `hw/sh4/cic-hostpipe.c` (new device `cic-hostpipe`, `-device cic-hostpipe,chardev=ID[,addr=0x06000000]`): maps itself into system memory at
 `addr` (default `0x06000000`, unused r2d area 1 above the FPGA registers), so no r2d.c change. 0x30000 bytes: registers at 0, a 64 KiB TX RAM
 window at 0x10000 and a 64 KiB RX RAM window at 0x20000; one MMIO write moves a whole chunk to/from the chardev (4 MiB host RX FIFO, flow
-control through `can_read`). No IRQ (guest polls), no vmstate. Register map in the file header. Guest users: `emu/aa/aa_pipe_qnx.c`
-(libcicaa transport), `emu/aa/hpbench.c`. Adds one file + one meson.build line (`files('r2d.c', 'cic-keys.c', 'cic-hostpipe.c')`).
+control through `can_read`). No IRQ (guest polls), no vmstate. Register map in the file header. Guest users:
+`emulator/guest/fakes/dspipc` (AA video to the host decoder), `mirror-rx` (shadow mode); at the time of this patch `emu/aa/aa_pipe_qnx.c`
+(libcicaa transport, since removed), `emu/aa/hpbench.c`. Adds one file + one meson.build line (`files('r2d.c', 'cic-keys.c', 'cic-hostpipe.c')`).
 Built in a separate build dir at the time (same configure line as the main build; now part of `var/qemu/build`). Proven: hpbench through an echo server, 2 MiB tx 350 MB/s, rx 520 MB/s,
 64 KiB round trips 21 MB/s each way, 16 B round trip 3 ms, 0 corrupt chunks. Details: `emu/aa-notes/aa-transport.md`.
 
@@ -249,8 +250,9 @@ overlay's dirty rows in `sm501_ql_update()`). Plain `diff -u` against the tree a
 - BOB: one field, upscaled like ODD ONLY, at its own raster lines; the field alternates every 20 ms of guest virtual time
   (`QO_FIELD_NS`) and a change of field redraws the overlay rows. Field placement (no half-line offset): inferred.
 - `emu/aa/carvideo.py` `Car(..., mode=BOB|WEAVE|ODD_ONLY, parity=0|1)` is the reference.
-- Native AA (2026-12-19): the capture bits (3..1) and QO_SRC/QO_SSIZE are written by the emulator's dev-videoctrl
-  (`emulator/guest/fakes/videoctrl`) when the route module `naaroute` sets the capture; naad writes only bit 0 (`car/apps/aa/notes/route-module.md`).
+- Native AA (2026-12-22): the capture bits (3..1) and QO_SRC/QO_SSIZE are written by the display driver (`devg-qsm501`) when the car's
+  dev-videoctrl programs the capture for the route module `naaroute`; bit 0 by the DSP stand-in (`emulator/guest/fakes/dspipc`)
+  (`car/apps/aa/notes/route-module.md`).
 Proven: the real `qo_mode()`/`qo_car_render()` (cut out of sm501.c into a harness) vs `carvideo.py` on a decoded test-stream frame:
 0 of 460800 pixels differ for WEAVE, BOB field 0 and 1, ODD ONLY, and flags 1|4 (WEAVE wins); build without warnings; acceptance in the notes.
 
@@ -324,3 +326,15 @@ start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against t
   RAM (left out of the stream with `x-ignore-shared`; the runner copies the files with the snapshot).
 - Proven: `cic test boot` saves (0.8 s, ~100 MB stream) and `--test accept|nav|displayoff|naaroute|...` restore it
   (0.2 s) and pass; see `emu/play-notes/snapshots.md` for the full list.
+
+## 0036 - usb-android: a phone on the board's USB, for the car's USB host stack (2026-12-22, AA)
+
+`hw/sh4/r2d.c`, `hw/usb/{dev-android.c (new),hcd-ohci-sysbus.c,meson.build}`. Plain `diff -Nru`; apply with `patch -p1`.
+- r2d: the SM501's OHCI at 0x13e40000 stands for the car's PCI one: `dma-offset` 0 (it masters system memory; nothing else on the board
+  used it) and its FPGA IRL line is unmasked. Guest: the car's `io-usb -dohci ioport=0x13e40000,irq=4,dis_sf` with its `devu-ohci.so`.
+- r2d: an EHCI at 0x04a00000 (IRL 5) stands for the car's PCI one; the phone, high speed, is on it. Guest: `-dehci ioport=0x04a00000,irq=5` with
+  the car's `devu-ehci.so`. On the OHCI the car's driver splits libcicaa's 16 KB bulk read, so a short reply never completed it.
+- `-device usb-android,chardev=ID`: a full-speed Android phone, plugged in while the chardev is connected. First 18d1:4ee1 (MTP-like
+  interface, never answers); on the Android Open Accessory vendor requests 51/52/53 it leaves the bus and returns as 18d1:2d00 with bulk
+  IN 0x81 / OUT 0x01, whose byte stream is the chardev. Chardev closed = cable pulled. Host end: `emulator/aahost/hprelay.py`.
+- vmstate for the device (replugs the phone after a restore) and for the sysbus OHCI, so boot snapshots work.

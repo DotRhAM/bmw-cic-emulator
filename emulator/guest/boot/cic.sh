@@ -123,8 +123,11 @@ echo M4-RAMFS-RC=$?
 /bin/cp -R /etc/hmirw/. /hbp/rw/ && echo M4-RW-SEEDED
 [ -n "$EEP" ] && { /usr/bin/fake-eeprom -l /dev/shmem/eeprom.log & /usr/bin/waitfor /dev/eeprom 10; CPARG=-cp=/dev/eeprom/Coding/Cod_Master; }
 if [ -n "$CIC_UNIT" ] && [ -x /usr/bin/dev-videoctrl ]; then
-    /usr/bin/dev-videoctrl &                          # the car's dev-videoctrl (srv-starter): emulator fake with the car's devctls
+    /usr/bin/dev-videoctrl -v -c /etc/videoctrl-L6.cfg &     # the car's own, as srv-starter starts it
     /usr/bin/waitfor /dev/videoctrl 10
+    /usr/bin/fake-root &                              # emulator: Root's video displayable
+    /usr/bin/dev-dspipc &                             # the car's dev-dspipc + video DSP: emulator stand-in
+    /usr/bin/waitfor /dev/dspipc/dm642.0/ctrl 10
 fi
 /usr/Hmi/bin/HmiMain -c=MTP,mtp00-out,mtp00-in -ro=/usr/Hmi/data/ro -rw=/hbp/rw ${CPARG:--cp=/hbp/coding} -mp=11 -p1=11 -z=2 -p5=9 $HMIARGS &
 echo HMIPID=$!
@@ -146,6 +149,8 @@ if [ -n "$CIC_UNIT" ]; then
       /sbin/devc-pty &
       /usr/bin/waitfor /dev/ptyp0 10
       /usr/bin/inetd &
+      /sbin/io-usb -dohci ioport=0x13e40000,irq=4,dis_sf -dehci ioport=0x04a00000,irq=5 &     # the car's (there on PCI: -dohci pindex=0,dis_sf,... -dehci pindex=0)
+      /usr/bin/waitfor /dev/io-usb/io-usb 10
       /mnt/EFS_RO/bin/sleep 3
       echo UNIT-INETD-UP ) &
 fi

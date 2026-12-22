@@ -5,12 +5,15 @@
  * focus and iDrive keys through the app's slot of the shared memory (car/platform/cicapps.h).
  *
  *   transport + TLS + AA channels : libcicaa.so (third_party/bmw-cic-androidauto, PolyForm Noncommercial; loaded with dlopen from
- *                                   AAP_LIB, unmodified; emulator: the libcicaa-naa-pipe.so build = upstream + aa_pipe_qnx.c)
- *   video                          : a thread that consumes libcicaa's LIVE1 ring (/cicaa_live) for the whole session (no late
- *                                   attach, no lost first IDR).  Emulator backend (NAA_EMU): Annex-B to the video cic-hostpipe ->
- *                                   host decoder -> SM501 host overlay at the Carmine video layer's depth (QEMU 0025/0026), placed
- *                                   with the screen mode's geometry.  Car backend: DM642 load + feed (design doc section 5;
- *                                   not part of this prototype).
+ *                                   AAP_LIB, unmodified), over the car's USB (io-usb)
+ *   video                          : upstream's cicaalive (unmodified), a child of naad while AA is shown: it reads libcicaa's ring
+ *                                   and feeds the DM642 video DSP through the car's libdspipc.so (its header explains the protocol).
+ *                                   The DSP's stock image refuses AA's 800 pixel wide video, so a picture needs the patched image:
+ *                                   upstream's dspload makes it from the car's own file, in RAM (/dev/shmem), links it over the
+ *                                   original in RAM and restarts the DSP; a CIC restart brings the original back.  Only with
+ *                                   dsp_patch = on (naa.conf / the page; default off); off = the DSP is left alone, no picture.
+ *   picture position               : the video displayable (cid 28, registered by CicHighEceUsaRoot) is resized and moved with the
+ *                                   layermanager calls Root uses for its own video, and shown together with the HMI's or alone.
  *   video route                    : the route module naaroute (car/apps/aa/notes/route-module.md), run before the first picture
  *                                   after a focus gain (`set`: DSP642 -> video capture, crop, deinterlace via /dev/videoctrl) and
  *                                   on focus loss / exit (`restore`).  Refused (unknown firmware) = no picture, AA keeps running.
@@ -24,18 +27,18 @@
  *   settings page                  : naad declares the user-facing keys in its slot (appset.h); the platform shim shows them
  *                                   on the app's HMI page; a choice there comes back through shared memory and naad rewrites that
  *                                   one value in naa.conf (temp + rename), applies it, publishes the state (design 3a.1).
- *   screen ownership               : the HMI's focus word.  focus 1 -> picture on; 0 -> picture off, frames dropped, a fresh
- *                                   IDR is asked for at the next focus.  Every screen mode that covers the CIC's left column
- *                                   (centred, left, right, stretched, full) also shows the video displayable (cid 28) alone and
- *                                   re-asserts it every 500 ms while focused (HmiMain re-shows its own set while it opens a
- *                                   page, emu/app-notes run X3/X4).
+ *   screen ownership               : the HMI's focus word.  focus 1 -> picture on; 0 -> picture off, cicaalive stopped (the DSP is
+ *                                   the HMI's again), next focus = fresh start with a new IDR.  The video displayable is shown under
+ *                                   the HMI's (normal, native) or alone (modes that cover the CIC's left column) and re-asserted
+ *                                   every 500 ms while focused (HmiMain re-shows its own set while it opens a page, emu/app-notes
+ *                                   run X3/X4).
  *   status                         : a short text in its slot ("waiting for phone", "connected", ...): the page's "Status:" line.
  *   settings without a session     : `naad --settings` / `naad --set KEY=VALUE` (the supervisor, while naad does not run): the page's
  *                                    settings from naa.conf / one change stored; nothing else starts
  *   restore                        : `naad --restore` (an on_death hook of app.conf, run by the supervisor after a crash or hang):
- *                                   detaches the dead reader from libcicaa's ring and (emulator) switches the DSP output off.
- * Nothing here writes flash or opens a car device for writing.  Video backend: emulator only so far (-DNAA_EMU); the car build
- * (naad-car) runs sessions, input, settings and the route module, and drops the frames (design section 5: DSP feed not built).
+ *                                   puts the video displayable back to its registered place (cicaalive ends by itself when naad is gone).
+ * The same program runs in the emulator and in the car.  Nothing here writes flash or opens a car device for writing; the DSP restart
+ * is dspload's (a devctl to the DSP's driver), once per CIC boot.
  * Output lines: NAAD ... (the supervisor writes them to log/naa.log, or the console in the emulator image; the cic tests read them). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,6 +65,8 @@ extern char **environ;
 
 extern int lmgrComponentConnect(void);
 extern int lmgrShowDisplayables(int *, int, int);
+extern int lmgrResizeDisplayable(int cid, int w, int h);
+extern int lmgrSetDestinationViewport(int cid, int x, int y, int w, int h, int display);
 
 #ifndef NAA_DIR
 #define NAA_DIR "/mnt/hbuser/cicapps/apps/aa" /* the app's directory: naa.conf; same dir as libcicaa's AAP_DIR (car/apps/aa/include) */
@@ -72,14 +77,17 @@ extern int lmgrShowDisplayables(int *, int, int);
 #ifndef NAA_ROUTE
 #define NAA_ROUTE NAA_DIR "/naaroute"              /* route module, part of the app */
 #endif
-#define VIDEO_CID 28                            /* HmiMain's video displayable (Carmine layer 6), AAPlugin Full screen path */
+#define NAA_DSP_IMG "/dev/shmem/dvd_dm642_aa.bin"  /* the patched DSP image: in RAM like the link to it, both gone after a CIC restart */
+#define VIDEO_CID 28                            /* the video displayable (Carmine layer 6), registered by CicHighEceUsaRoot as 1280x480 */
 #define HMI_CID   256
 
 static CicAppsShm *P;
 static CicApp *S;                               /* this app's slot (CICAPP_SLOT from the supervisor) */
 enum { SESS_IDLE, SESS_STARTING, SESS_RUNNING, SESS_VIDEO, SESS_ENDED, SESS_NOLIB };
 static unsigned g_sess = SESS_IDLE;             /* phone session state (this daemon's own) */
-static volatile unsigned g_frames;              /* video frames handed to the decoder path this session */
+static volatile unsigned g_frames;              /* video frames that arrived for cicaalive this session (ring) */
+enum { V_OFF, V_ON, V_NOPATCH, V_FAIL };
+static volatile int g_video;                    /* the picture: off, on, needs dsp_patch = on, failed (route or DSP) */
 static volatile int g_stop;
 static long t0;
 static FILE *g_logf;                            /* NAA_DIR/logs/naad.log while logging=on */
@@ -105,7 +113,7 @@ static const char *const ONOFF[] = { "off", "on" }, *const AUDIO[] = { "bt", "us
                          *const DEINT[] = { "bob", "weave", "odd" }, *const BCS[] = { "keep", "neutral" };
 static const unsigned short KEYMAP_DEF[16] = { [2] = 4, [8] = 23, [9] = 19, [10] = 20, [11] = 21, [12] = 22 };   /* AAPlugin defaults */
 typedef struct {
-    int screen, full_m[3], logging, autoconnect, audio, driver, gps, vlead, route, deint, bcs, vp[4];   /* vp[2] 0 = auto */
+    int screen, dsp_patch, full_m[3], logging, autoconnect, audio, driver, gps, vlead, route, deint, bcs, vp[4];   /* vp[2] 0 = auto */
     unsigned short keymap[16];
 } Conf;
 static Conf C;
@@ -159,6 +167,7 @@ static void conf_line(Conf *c, int ln, char *k, char *v)
     Conf d; const char *why; int x[4], n;
     conf_defaults(&d);
     if (lc_eq(k, "screen")) c->screen = choice(ln, k, v, SCR_NAME, SCR_N, d.screen);
+    else if (lc_eq(k, "dsp_patch")) c->dsp_patch = choice(ln, k, v, ONOFF, 2, d.dsp_patch);
     else if (lc_eq(k, "logging")) c->logging = choice(ln, k, v, ONOFF, 2, d.logging);
     else if (lc_eq(k, "autoconnect")) c->autoconnect = choice(ln, k, v, ONOFF, 2, d.autoconnect);
     else if (lc_eq(k, "audio")) c->audio = choice(ln, k, v, AUDIO, 2, d.audio);
@@ -173,8 +182,8 @@ static void conf_line(Conf *c, int ln, char *k, char *v)
             c->full_m[0] = x[0]; c->full_m[1] = x[1]; c->full_m[2] = n == 3 ? x[2] : d.full_m[2];
         } else { memcpy(c->full_m, d.full_m, sizeof d.full_m); BAD("80 210 116"); }
     } else if (lc_eq(k, "video_lead_ms")) {
-        n = nums(v, x, 1); why = "0..1000";
-        if (n == 1 && x[0] >= 0 && x[0] <= 1000) c->vlead = x[0]; else { c->vlead = d.vlead; BAD("50"); }
+        n = nums(v, x, 1); why = "50..1000";
+        if (n == 1 && x[0] >= 50 && x[0] <= 1000) c->vlead = x[0]; else { c->vlead = d.vlead; BAD("50"); }
     } else if (lc_eq(k, "route_viewport")) {
         why = "auto or x,y,w,h inside 720x576";
         if (lc_eq(v, "auto")) memset(c->vp, 0, sizeof c->vp);
@@ -277,20 +286,20 @@ static void conf_load(void)
     /* position: naad forwards no CIC position yet, so the LOCATION sensor is never announced and the phone uses its own GPS */
     put_txt(AAP_GPS_TXT, "off\n");
     if (C.gps) LOG("CONF gps = car: the CIC position is not forwarded in native AA yet -> the phone's own GPS");
-    if (C.vlead != AAP_VLEAD_MS) LOG("CONF video_lead_ms = %d: kept for the car's DSP backend (not built yet); no effect in the emulator", C.vlead);
+    if (C.vlead != AAP_VLEAD_MS) { snprintf(t, sizeof t, "%d\n", C.vlead); put_txt(AAP_VLEAD_TXT, t); } else unlink(AAP_VLEAD_TXT);
     route_write();                                  /* route module */
     n = 0; t[0] = 0;
     for (i = 0; i < 16; i++) if (C.keymap[i] && n < (int)sizeof t - 12) n += snprintf(t + n, sizeof t - n, "%s%d:%d", n ? "," : "", i, C.keymap[i]);
-    LOG("CONF screen=%s geo=%d,%d,%d,%d->%d,%d,%d,%d logging=%s autoconnect=%s audio=bt%s driver=%s gps=phone keymap=%s video_lead_ms=%d "
-        "route=%s deinterlace=%s bcs=%s viewport=%s", SCR_NAME[C.screen], g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], ONOFF[C.logging],
+    LOG("CONF screen=%s geo=%d,%d,%d,%d->%d,%d,%d,%d dsp_patch=%s logging=%s autoconnect=%s audio=bt%s driver=%s gps=phone keymap=%s video_lead_ms=%d "
+        "route=%s deinterlace=%s bcs=%s viewport=%s", SCR_NAME[C.screen], g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], ONOFF[C.dsp_patch], ONOFF[C.logging],
         ONOFF[C.autoconnect], C.audio ? "(usb requested)" : "", DRIVER[C.driver], t, C.vlead, ROUTE[C.route], DEINT[C.deint], BCS[C.bcs],
         C.vp[2] ? "fixed" : "auto");
 }
 
 /* ---------------- settings page (appset.h, design 3a): declared here, rendered by the shim, stored in naa.conf ----------------
  * Only the user-facing keys; the rest stays file-only (route/deinterlace/bcs/route_viewport/full_margins/keymap: technical).
- * Not on the page: audio, gps (one working value each: usb / car are not available in native AA yet) and video_lead_ms (no
- * effect until the car's DSP backend exists) -- a control that cannot change anything is not shown. */
+ * Not on the page: audio, gps (one working value each: usb / car are not available in native AA yet) -- a control that cannot
+ * change anything is not shown. */
 static const char *const SCR_TEXT[SCR_N] = { "Normal", "Centred", "Left", "Right", "Stretched", "Full", "Native" };
 static const char *const ONOFF_TEXT[] = { "Off", "On" }, *const DRIVER_TEXT[] = { "Left", "Right" };
 enum { W_NOW, W_SESSION, W_SCREEN, W_LOGGING };  /* when a change takes effect while a phone session runs (none running: at once) */
@@ -299,6 +308,7 @@ static const struct { const char *key, *label; unsigned type, n; const char *con
     { "logging", "Logging", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, logging), W_LOGGING },
     { "autoconnect", "Autoconnect", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, autoconnect), W_NOW },
     { "driver", "Driver side", APPSET_CHOICE, 2, DRIVER, DRIVER_TEXT, offsetof(Conf, driver), W_SESSION },
+    { "dsp_patch", "Video chip patch", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, dsp_patch), W_NOW },
 };
 #define NSET ((unsigned)(sizeof SET / sizeof SET[0]))
 #define FLD(c, i) (*(int *)((char *)(c) + SET[i].off))
@@ -418,7 +428,7 @@ static void settings_poll(int busy)
         g_quiet = 1; conf_read(&F); g_quiet = 0;
         if (!busy) conf_load();
         else {                                  /* a session runs: what it does not depend on applies now, the rest at the next one */
-            C.autoconnect = F.autoconnect;
+            C.autoconnect = F.autoconnect; C.dsp_patch = F.dsp_patch;
             if (C.logging != F.logging) { C.logging = F.logging; log_apply(); }
             if (C.screen != F.screen && scr_plain(C.screen) && scr_plain(F.screen)) { C.screen = F.screen; geo_update(); route_write(); }
             g_dirty = 1;
@@ -442,189 +452,107 @@ static int aa_load(void)
     return 0;
 }
 
-/* ---------------- video (emulator backend) ---------------- */
-#ifdef NAA_EMU
-#define HP_PHYS 0x04B00000ul                    /* video cic-hostpipe (QEMU 0024), host end emulator/aahost/vidsink.py */
-#define HP_SIZE 0x30000
-#define HP_WIN  0x10000
-#define HR(o)   (*(volatile uint32_t *)(hp + (o)))
-enum { HP_MAGIC = 0x00, HP_STATUS = 0x08, HP_TX_LEN = 0x10, HP_GEN = 0x20, HP_TX_TOTAL = 0x24 };
-#define QL_PHYS 0x13ef0000ul                    /* SM501 host overlay registers (QEMU 0025) */
-#define QO(o)   (*(volatile uint32_t *)(ql + (o)))
-enum { QO_CTRL = 0x40, QO_SRC = 0x44, QO_SSIZE = 0x48, QO_DST = 0x4c, QO_DSIZE = 0x50, QO_DEPTH = 0x54, QO_STAT = 0x58, QO_KICK = 0x60 };
-#define VIDEO_LAYER 6                           /* Carmine gf video layer: below the HMI layer, whose transparent video area lets it through */
-static volatile unsigned char *hp, *ql;
-static unsigned char *obuf;
-static unsigned long tx_fail;
-static int connected(void) { return HR(HP_STATUS) & 1; }
-static int pipe_send(const unsigned char *b, size_t n)
-{
-    while (n) {
-        uint32_t k = n > HP_WIN ? HP_WIN : (uint32_t)n, before = HR(HP_TX_TOTAL);
-        if (!connected()) { tx_fail++; return -1; }
-        memcpy((void *)(hp + HP_WIN), b, k);
-        HR(HP_TX_LEN) = k;
-        if (HR(HP_TX_TOTAL) - before != k) { tx_fail++; return -1; }
-        b += k; n -= k;
-    }
-    return 0;
-}
-/* QO_CTRL bit 0 = the DSP's video output (ours); bits 3..1 (capture flags) and QO_SRC/QO_SSIZE (capture input viewport) belong
-   to the video capture, i.e. dev-videoctrl (emulator: fake-videoctrl), set through the route module -- never written here */
-static void ovl_off(void) { if (ql) QO(QO_CTRL) = QO(QO_CTRL) & ~1u; }
-static void ovl_place(void)
-{
-    const short *g = g_geo;
-    if (!ql) return;
-    QO(QO_DST) = (uint16_t)g[4] | (uint32_t)(uint16_t)g[5] << 16; QO(QO_DSIZE) = (uint16_t)g[6] | (uint32_t)(uint16_t)g[7] << 16;
-    QO(QO_DEPTH) = VIDEO_LAYER;
-}
-static const unsigned char SC[4] = { 0, 0, 0, 1 };
-static size_t avcc_to_annexb(const unsigned char *c, uint32_t n)
-{
-    size_t o = 0, p = 6; unsigned i, ns, np;
-    if (n < 7 || c[0] != 1) return 0;
-    ns = c[5] & 31;
-    for (i = 0; i < ns; i++) {
-        unsigned l; if (p + 2 > n) return 0;
-        l = (c[p] << 8) | c[p + 1]; p += 2; if (p + l > n) return 0;
-        memcpy(obuf + o, SC, 4); memcpy(obuf + o + 4, c + p, l); o += 4 + l; p += l;
-    }
-    if (p >= n) return o;
-    np = c[p++];
-    for (i = 0; i < np; i++) {
-        unsigned l; if (p + 2 > n) return 0;
-        l = (c[p] << 8) | c[p + 1]; p += 2; if (p + l > n) return 0;
-        memcpy(obuf + o, SC, 4); memcpy(obuf + o + 4, c + p, l); o += 4 + l; p += l;
-    }
-    return o;
-}
-static size_t len4_to_annexb(const unsigned char *d, uint32_t n)
-{
-    size_t o = 0;
-    while (o + 4 <= n) {
-        uint32_t l = ((uint32_t)d[o] << 24) | ((uint32_t)d[o + 1] << 16) | ((uint32_t)d[o + 2] << 8) | d[o + 3];
-        if (!l || o + 4 + l > n) break;
-        memcpy(obuf + o, SC, 4); memcpy(obuf + o + 4, d + o + 4, l); o += 4 + l;
-    }
-    if (o) { static const unsigned char aud[6] = { 0, 0, 0, 1, 9, 0xf0 }; memcpy(obuf + o, aud, 6); o += 6; }  /* AUD: decoder emits at once */
-    return o;
-}
-static int vid_init(void)
-{
-    void *m;
-    obuf = malloc(RING_DATA / 2 + 64);
-    m = mmap_device_memory(0, 0x1000, PROT_READ | PROT_WRITE | PROT_NOCACHE, 0, QL_PHYS);
-    if (m != MAP_FAILED && *(volatile uint32_t *)m == 0x514c4159u) { ql = m; ovl_off(); ovl_place(); }
-    else LOG("no SM501 host overlay (QEMU without 0025)");
-    m = mmap_device_memory(0, HP_SIZE, PROT_READ | PROT_WRITE | PROT_NOCACHE, 0, HP_PHYS);
-    if (!obuf || m == MAP_FAILED) { LOG("video pipe mmap failed"); return -1; }
-    hp = m;
-    if (HR(HP_MAGIC) != 0x50495048) { LOG("no video cic-hostpipe at 0x%lx", HP_PHYS); return -1; }
-    return 0;
-}
-#endif
-
 /* ---------------- route module ---------------- */
 static int routed;                              /* 1 while naaroute's `set` is in force (restored on focus loss / exit) */
-static int route_call(const char *op)
+/* start a program with this daemon's stdin/stdout/stderr only.  Never with all its descriptors: libcicaa's thread opens and closes its own
+   (io-usb, the log) meanwhile, and such a spawn was seen to fail */
+static pid_t start(const char *path, char **av)
 {
-    char *av[3]; int st = 0; pid_t p; long t = ms();
-    av[0] = "naaroute"; av[1] = (char *)op; av[2] = 0;
-    p = spawn(NAA_ROUTE, 0, 0, 0, av, environ);
-    if (p <= 0) { LOG("route %s: cannot start %s", op, NAA_ROUTE); return -1; }
-    while (waitpid(p, &st, 0) < 0) ;
-    LOG("route %s -> %d (%ld ms)", op, WIFEXITED(st) ? WEXITSTATUS(st) : 128, ms() - t);
-    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+    struct inheritance inh; int fds[3] = { 0, 1, 2 };
+    memset(&inh, 0, sizeof inh);
+    return spawn(path, 3, fds, &inh, av, environ);
 }
-static void route_release(void) { if (routed) { route_call("restore"); routed = 0; } }
+static int run_wait(const char *path, const char *a1, const char *a2)     /* one of the app's own programs; its exit code, -1 = not started */
+{
+    char *av[4]; int st = 0; pid_t p; long t = ms(); const char *n = strrchr(path, '/') + 1;
+    av[0] = (char *)n; av[1] = (char *)a1; av[2] = (char *)a2; av[3] = 0;
+    p = start(path, av);
+    if (p <= 0) { LOG("%s %s: cannot start %s (%s)", n, a1, path, strerror(errno)); return -1; }
+    while (waitpid(p, &st, 0) < 0 && errno == EINTR) ;
+    st = WIFEXITED(st) ? WEXITSTATUS(st) : 128;
+    LOG("%s %s -> %d (%ld ms)", !strcmp(n, "naaroute") ? "route" : n, a1, st, ms() - t);
+    return st;
+}
+static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0); routed = 0; } }
 
-/* ring consumer: attached for the daemon's whole life, so libcicaa's producer never drops the session's first IDR */
+/* ---------------- video: the car's DSP, fed by upstream's cicaalive ---------------- */
+static pid_t live;                              /* cicaalive, 0 = not running */
+/* the DSP can decode AA's 800 pixel wide video: V_ON, else why not.  At most one DSP restart per CIC boot (the link stays) */
+static int dsp_ready(void)
+{
+    if (run_wait(AAP_DSPLOAD, "linked", NAA_DSP_IMG) == 0) return V_ON;
+    if (!C.dsp_patch) { LOG("video: the DSP image is the stock one and dsp_patch = off -> no picture"); return V_NOPATCH; }
+    if (run_wait(AAP_DSPLOAD, "patch", NAA_DSP_IMG) != 0) return V_FAIL;
+    return run_wait(AAP_DSPLOAD, "on", NAA_DSP_IMG) == 0 ? V_ON : V_FAIL;
+}
+static int live_start(void)
+{
+    char *av[4]; pid_t p;
+    unlink(AAP_STOP);
+    av[0] = "cicaalive"; av[1] = "live"; av[2] = C.logging ? AAP_LOGDIR "/cicaalive.log" : ""; av[3] = 0;
+    p = start(AAP_LIVE, av);
+    if (p <= 0) { LOG("video: cannot start %s (%s)", AAP_LIVE, strerror(errno)); return -1; }
+    live = p; LOG("video: cicaalive pid=%d", (int)p);
+    return 0;
+}
+static int live_gone(void)
+{
+    int st = 0;
+    if (!live || waitpid(live, &st, WNOHANG) != live) return 0;
+    LOG("video: cicaalive ended (status 0x%x)", st); live = 0;
+    return 1;
+}
+static void live_stop(void)                     /* it closes the DSP (Stop command) and exits; killed only if it hangs */
+{
+    int i;
+    if (!live) return;
+    put_txt(AAP_STOP, "");
+    for (i = 0; live && i < 250; i++) { if (live_gone()) break; nap_ms(20); }
+    if (live) { LOG("video: cicaalive does not stop -> killed"); kill(live, SIGKILL); waitpid(live, 0, 0); live = 0; }
+    unlink(AAP_STOP);
+}
+static ring_hdr *ring_map(void)                 /* libcicaa's ring, only looked at (frame count, stream size) */
+{
+    int fd = shm_open(RING_NAME, O_RDONLY, 0); struct stat st; void *m;
+    if (fd < 0) return 0;
+    m = fstat(fd, &st) || st.st_size < (off_t)sizeof(ring_hdr) ? MAP_FAILED : mmap(0, sizeof(ring_hdr), PROT_READ, MAP_SHARED, fd, 0);
+    close(fd);
+    return m == MAP_FAILED ? 0 : m;
+}
+/* follows the focus: DSP image, route, cicaalive.  Its own thread: the steps take seconds, naad's heartbeat must not wait */
 static void *video_thread(void *arg)
 {
-    ring_hdr *r; unsigned char *rbuf; int fd; void *m;
-    uint32_t cfg_gen = 0, gen = 0; int have_hdr = 0, waiting_idr = 1, shown = 0;
-    unsigned focus_seq = ~0u; long last_idr_req = 0, last_kick = 0, last_stat = 0, t_first = 0;
-    unsigned long frames = 0, dropped = 0, bytes = 0;
+    ring_hdr *r = 0; unsigned seq = ~0u; uint32_t n = 0; long retry = 0, last_stat = ms();
     (void)arg;
-#ifdef NAA_EMU
-    if (vid_init()) return 0;
-#else
-    (void)gen; (void)last_kick; (void)t_first;  /* car build: no video backend yet (frames are dropped) */
-#endif
-    fd = shm_open(RING_NAME, O_RDWR | O_CREAT, 0666);
-    if (fd < 0) { LOG("ring shm_open failed"); return 0; }
-    if (ftruncate(fd, (off_t)RING_BYTES)) { close(fd); LOG("ring ftruncate failed"); return 0; }
-    m = mmap(0, RING_BYTES, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
-    if (m == MAP_FAILED) { LOG("ring mmap failed"); return 0; }
-    r = m; rbuf = (unsigned char *)(r + 1);
-    if (r->magic != RING_MAGIC) { memset(r, 0, sizeof *r); r->size = RING_DATA; r->magic = RING_MAGIC; }
-    r->reader_pid = (uint32_t)getpid(); r->rpos = r->wpos; r->want_idr = 1;
-#ifdef NAA_EMU
-    gen = HR(HP_GEN);
-#endif
-    LOG("video: ring attached (reader for the whole session)");
     while (!g_stop) {
-        uint32_t rp, wp; ring_rec h; long now = ms(); int foc = S->focus;
-        if (S->focus_seq != focus_seq) {                    /* focus changed: picture on (from the next IDR) or off */
-            focus_seq = S->focus_seq;
-            if (foc) { waiting_idr = 1; r->want_idr = 1; last_idr_req = now; LOG("video: focus -> on, IDR requested");
-                if (!routed && route_call("set") == 0) routed = 1; }  /* while the phone makes the IDR: off the first picture's path */
-            else { if (shown) LOG("video: focus -> off"); shown = 0;
-#ifdef NAA_EMU
-                ovl_off();
-#endif
-                route_release();                            /* the HMI gets its own capture state back */
+        long now = ms(); int foc = S->focus;
+        if (S->focus_seq != seq) {              /* (a lost and regained focus between two looks counts as both) */
+            seq = S->focus_seq; retry = 0;
+            if (g_video == V_ON) LOG("video: focus -> off");
+            live_stop(); route_release();
+            if (foc || g_video == V_ON) g_video = V_OFF;    /* a failure stays on the page's status line until the next Open */
+        }
+        if (foc && g_video == V_OFF && now >= retry) {
+            int v = dsp_ready();
+            if (v == V_ON) {
+                if (!routed && run_wait(NAA_ROUTE, "set", 0) == 0) routed = 1;
+                if (!routed) { LOG("video: route refused -> no picture (AA keeps running)"); v = V_FAIL; }
+                else if (live_start()) { route_release(); v = V_FAIL; }
             }
+            g_video = v;
         }
-#ifdef NAA_EMU
-        if (HR(HP_GEN) != gen) { gen = HR(HP_GEN); cfg_gen = 0; have_hdr = 0; waiting_idr = 1; last_idr_req = now - 3000; }
-        if (ql && shown && now - last_kick > 250) { last_kick = now; QO(QO_KICK) = 1; }
-#endif
-        if (r->cfg_len && r->cfg_gen != cfg_gen && r->cfg_len <= RING_CFGMAX) {
-            uint8_t cfg[RING_CFGMAX]; uint32_t n = r->cfg_len; cfg_gen = r->cfg_gen; memcpy(cfg, r->cfg, n);
-#ifdef NAA_EMU
-            { size_t k = avcc_to_annexb(cfg, n); if (k && !pipe_send(obuf, k)) { have_hdr = 1; waiting_idr = 1; LOG("video: SPS/PPS (%ux%u)", (unsigned)r->width, (unsigned)r->height); } }
-#endif
+        if (g_video == V_ON && live_gone()) { route_release(); g_video = V_OFF; retry = now + 3000; }
+        if (!r && (r = ring_map())) n = r->frames_in;
+        if (r && r->frames_in != n) {
+            if (!g_frames) LOG("video: first frame from the phone (%ux%u)", (unsigned)r->width, (unsigned)r->height);
+            g_frames += r->frames_in - n; n = r->frames_in;
         }
-        if (now - last_stat > 10000) {
-            last_stat = now;
-            LOG("STAT frames=%lu dropped=%lu bytes=%lu ring_in=%u ring_drop=%u focus=%d shown=%d", frames, dropped, bytes,
-                (unsigned)r->frames_in, (unsigned)r->frames_drop, foc, shown);
+        if (g_video == V_ON && now - last_stat > 10000) {
+            last_stat = now; LOG("STAT frames=%u ring_in=%u ring_drop=%u", g_frames, r ? (unsigned)r->frames_in : 0, r ? (unsigned)r->frames_drop : 0);
         }
-        rp = r->rpos; wp = r->wpos;
-        if (rp == wp) {
-            if (foc && (waiting_idr || !have_hdr) && now - last_idr_req > 3000) { r->want_idr = 1; last_idr_req = now; }
-            nap_ms(4); continue;
-        }
-        if (r->size - rp < sizeof h) { r->rpos = 0; continue; }
-        memcpy(&h, rbuf + rp, sizeof h);
-        if (h.kind == REC_WRAP) { r->rpos = 0; continue; }
-        if (h.kind != REC_FRAME || h.len > r->size / 2) { LOG("video: ring corrupt, resync"); r->rpos = r->wpos; waiting_idr = 1; continue; }
-        if (!foc || !have_hdr || (waiting_idr && !h.idr)) dropped++;     /* hidden: no decoder work at all */
-        else {
-#ifdef NAA_EMU
-            size_t k = len4_to_annexb(rbuf + rp + sizeof h, h.len);
-            if (k && !pipe_send(obuf, k)) {
-                if (waiting_idr) {
-                    if (!t_first) { t_first = now; LOG("video: FIRST picture sent (IDR %u B)", (unsigned)h.len); }
-                    if (!routed && route_call("set") == 0) routed = 1;           /* capture -> DSP, crop, deinterlace */
-                    if (ql && !shown && routed) { ovl_place(); QO(QO_KICK) = 1; QO(QO_CTRL) = QO(QO_CTRL) | 1; LOG("video: DSP output on (ctrl 0x%x)", (unsigned)QO(QO_CTRL)); }
-                    else if (!routed) LOG("video: route refused -> no picture (AA keeps running)");
-                    shown = routed;
-                }
-                waiting_idr = 0; frames++; bytes += h.len; g_frames = (unsigned)frames;
-            } else { waiting_idr = 1; dropped++; }
-#endif
-        }
-        __asm__ __volatile__("" ::: "memory");
-        r->rpos = (rp + (uint32_t)((sizeof h + h.len + 3) & ~3u)) % r->size;
+        nap_ms(20);
     }
-#ifdef NAA_EMU
-    ovl_off();
-#endif
-    route_release();
-    if (r->reader_pid == (uint32_t)getpid()) r->reader_pid = 0;
+    live_stop(); route_release(); g_video = V_OFF;
     return 0;
 }
 
@@ -642,13 +570,24 @@ static void input_drain(void)
     }
 }
 
-/* ---------------- modes covering the CIC's left column: the video displayable alone ---------------- */
+/* ---------------- the video displayable: place and visible set (main thread only: a layermanager connection belongs to its thread) ---- */
 static int lm_up;
-static void lm_show(int cid)
+static int lm_ok(void) { if (!lm_up) lm_up = lmgrComponentConnect() == 0; return lm_up; }
+static void lm_place(int x, int y, int w, int h)        /* as Root's setScreenViewPort: size first, then position */
 {
-    if (!lm_up) lm_up = lmgrComponentConnect() == 0;
-    if (lm_up) { int c = cid; lmgrShowDisplayables(&c, 1, 0); }
+    int a, b;
+    if (!lm_ok()) { LOG("video: no layermanager"); return; }
+    a = lmgrResizeDisplayable(VIDEO_CID, w, h); b = lmgrSetDestinationViewport(VIDEO_CID, x, y, w, h, 0);
+    LOG("video: place %d,%d %dx%d -> %d %d", x, y, w, h, a, b);
 }
+static void lm_video(void)                      /* the picture under the HMI, or alone */
+{
+    static int last = -1; int c[2] = { HMI_CID, VIDEO_CID }, rc;        /* topmost first: the layermanager walks its layers downwards */
+    if (!lm_ok()) return;
+    rc = hides_hmi() ? lmgrShowDisplayables(c + 1, 1, 0) : lmgrShowDisplayables(c, 2, 0);
+    if (rc != last) { last = rc; LOG("video: show %s -> %d", hides_hmi() ? "alone" : "under the HMI", rc); }
+}
+static void lm_hmi(void) { int c = HMI_CID; if (lm_ok()) lmgrShowDisplayables(&c, 1, 0); }
 
 /* the status line of the app's page (the shim shows "Status: <text>") */
 static void status_set(const char *t)
@@ -658,24 +597,17 @@ static void status_set(const char *t)
 }
 static void status_update(void)
 {
+    if (g_sess != SESS_NOLIB && g_video == V_NOPATCH && !C.dsp_patch) { status_set("no picture: video patch is off"); return; }
+    if (g_sess != SESS_NOLIB && g_video == V_FAIL) { status_set("no picture: video chip error"); return; }
     status_set(g_sess == SESS_VIDEO ? "connected" : g_sess == SESS_RUNNING || g_sess == SESS_STARTING ? "connecting"
                : g_sess == SESS_NOLIB ? "AA library missing" : "waiting for phone");
 }
-/* `naad --restore`: what a dead daemon leaves behind besides the route (naaroute restore) and the layermanager set (the
-   supervisor): libcicaa's ring still names it as its reader, and (emulator) the DSP output may still be on */
+/* `naad --restore`: what a dead daemon leaves behind besides the route (naaroute restore) and the layermanager set (the supervisor):
+   the video displayable's place.  cicaalive notices that its parent is gone, closes the DSP and detaches from the ring itself */
 static int restore(void)
 {
-    int fd = shm_open(RING_NAME, O_RDWR, 0), r = 0; ring_hdr *rh;
-    if (fd >= 0) {
-        rh = mmap(0, sizeof *rh, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
-        if (rh != MAP_FAILED && rh->magic == RING_MAGIC && rh->reader_pid && kill((pid_t)rh->reader_pid, 0) != 0) { rh->reader_pid = 0; r |= 1; }
-    }
-#ifdef NAA_EMU
-    {   void *m = mmap_device_memory(0, 0x1000, PROT_READ | PROT_WRITE | PROT_NOCACHE, 0, QL_PHYS);
-        if (m != MAP_FAILED && *(volatile uint32_t *)m == 0x514c4159u) { *(volatile uint32_t *)((volatile unsigned char *)m + QO_CTRL) &= ~1u; r |= 2; }
-    }
-#endif
-    printf("NAAD restore: ring reader %s, DSP output %s\n", r & 1 ? "cleared" : "not ours", r & 2 ? "off" : "untouched");
+    lm_place(0, 0, 1280, 480);
+    printf("NAAD restore: video displayable %s\n", lm_up ? "back in place" : "untouched (no layermanager)");
     return 0;
 }
 
@@ -711,7 +643,7 @@ static int settings_mode(int set, const char *kv)
 
 int main(int argc, char **argv)
 {
-    int f, loaded, fresh = 1, slot; long t_restart = 0, t_re = 0, backoff = 3000; unsigned last_sess = ~0u, was = 0; pthread_t vt; pthread_attr_t at;
+    int f, loaded, fresh = 1, slot; long t_restart = 0, t_re = 0, backoff = 3000; unsigned last_sess = ~0u, was = 0; pthread_t vt; pthread_attr_t at; short at_geo[4];
     const char *e = getenv("CICAPP_SLOT");
     t0 = ms();
     setvbuf(stdout, 0, _IOLBF, 0);
@@ -755,7 +687,7 @@ int main(int argc, char **argv)
                 g_sess = SESS_ENDED; LOG("session ended: %s", AA.result ? AA.result() : "");
                 backoff = g_frames ? 3000 : (backoff < 30000 ? backoff * 2 : 30000);    /* a phone that never answers is not hammered */
             }
-            if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); status_update(); }
+            if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
             if (foc) input_drain(); else S->ridx = S->widx;      /* without the focus the keys are the HMI's, never ours */
             if (AA.proj && g_sess == SESS_VIDEO && !AA.proj() && !(S->app_want & WANT_LEAVE)) { S->app_want |= WANT_LEAVE; LOG("phone went native -> leave at the next key"); }
         }
@@ -763,18 +695,20 @@ int main(int argc, char **argv)
             LOG("focus gained");
             if (loaded && AA.proj && AA.project && !AA.proj()) AA.project();
             S->app_want &= ~(unsigned)WANT_LEAVE;
-            if (hides_hmi()) { lm_show(VIDEO_CID); S->screen_owned = 1; t_re = now; }
-        } else if (!foc && was) {
-            LOG("focus lost");
-            if (S->screen_owned) { lm_show(HMI_CID); S->screen_owned = 0; }
-        }
-        if (foc && hides_hmi() && now - t_re >= 500) { lm_show(VIDEO_CID); S->screen_owned = 1; t_re = now; }
-        if (S->screen_owned && !hides_hmi()) { lm_show(HMI_CID); S->screen_owned = 0; }        /* screen mode changed by a re-read */
+        } else if (!foc && was) LOG("focus lost");
+        /* screen mode changed while shown (a re-read), or the video thread switched the picture: place / show / give back */
+        if (foc && g_video == V_ON) {
+            if (!S->screen_owned || memcmp(at_geo, &g_geo[4], sizeof at_geo)) {
+                memcpy(at_geo, &g_geo[4], sizeof at_geo); lm_place(at_geo[0], at_geo[1], at_geo[2], at_geo[3]);
+                lm_video(); S->screen_owned = 1; t_re = now;
+            } else if (now - t_re >= 500) { lm_video(); t_re = now; }
+        } else if (S->screen_owned) { lm_hmi(); lm_place(0, 0, 1280, 480); S->screen_owned = 0; }
+        status_update();
         was = foc;
         nap_ms(foc ? 5 : 20);
     }
-    if (S->screen_owned) { lm_show(HMI_CID); S->screen_owned = 0; }
-    LOG("EXIT clean");
+    if (S->screen_owned) { lm_hmi(); lm_place(0, 0, 1280, 480); S->screen_owned = 0; }
     pthread_join(vt, 0);
+    LOG("EXIT clean");
     return 0;
 }

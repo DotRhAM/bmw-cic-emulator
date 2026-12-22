@@ -10,6 +10,8 @@
 
 **Revised 2026-12-18 (later), at the user's instruction:** §6 item 3 now allows the AA head-unit cert/key to be copied by path into emulator images (never read out or shared).
 
+**Revised 2026-12-22, at the user's instruction:** §6 item 3 also allows them to be installed on the user's own CIC, in the AA app's directory, exactly as in the emulator.
+
 ---
 
 ## 0. Prime directive
@@ -156,7 +158,7 @@ Every subagent spawned on this project receives, in its prompt:
 
 1. **READ-ONLY** on `private/dumps/`. Never modify, move, `chmod`, or write inside it.
 2. **Analysis only** — subagents do **not** perform actions on the car. Car actions are the parent's, done with the user present.
-3. **Forbidden paths:** any `certs/*.CRT` or `*.KEY` in cloned repos (an AA head-unit cert *and private key* ship in `bmw-cic-androidauto`). Reference paths, never contents. **Exception (user decision 2026-12-18):** the AA head-unit cert/key from that repo may be **copied by path** into emulator images and build dirs under `emulator/` and `var/` for AA work in the emulator. Never print, cat, hexdump, summarise or quote their contents; never put them in `docs/`, notes, logs or commits; never send them off the Mac.
+3. **Forbidden paths:** any `certs/*.CRT` or `*.KEY` in cloned repos (an AA head-unit cert *and private key* ship in `bmw-cic-androidauto`). Reference paths, never contents. **Exception (user decision 2026-12-18):** the AA head-unit cert/key from that repo may be **copied by path** into emulator images and build dirs under `emulator/` and `var/` for AA work in the emulator, and (user decision 2026-12-22) **installed by the user's own run of the installer** into `/mnt/hbuser/cicapps/apps/aa` on the user's CIC. Never print, cat, hexdump, summarise or quote their contents; never put them in `docs/`, notes, logs or commits; never send them anywhere else off the Mac.
 4. **No secrets in output:** see §7.
 5. Scratch only in `$TMPDIR/opencode/`.
 6. Deadline discipline: write long findings to disk, return a short summary.

@@ -291,7 +291,7 @@ def run_full(a):
             al = next((l for l in pr.splitlines() if 'name="aa"' in l), '')
             r.C('Open from the HMI: the shim counts the Open, the supervisor starts naad (state running)', re.search(r'name="aa" title="Android Auto" state=1 pid=\d+ opens=1/1 ', al)
                 and 'app aa: started pid' in sl, al[:120])
-            r.C('naad declared its settings (4) in its slot', 'settings=4' in al, al[-80:])
+            r.C('naad declared its settings (5) in its slot', 'settings=5' in al, al[-80:])
             # its settings page: MENU, then CD/Multimedia reopens the plugin's last page (the app's page); press the setting rows until
             # naa.conf changes (focus walks Open -> Status -> the first setting)
             r.idrive('MENU w6 enter w20'); r.ctl('shot apps-page', 60)

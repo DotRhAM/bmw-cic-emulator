@@ -31,6 +31,7 @@
 #define devg_get_miscfuncs hdr_devg_get_miscfuncs
 #define devg_get_corefuncs hdr_devg_get_corefuncs
 #define devg_get_contextfuncs hdr_devg_get_contextfuncs
+#define devg_get_vcapfuncs hdr_devg_get_vcapfuncs
 #include <graphics/display.h>
 /* The SDK's disp_surface_t has a 32-bit paddr (Photon era).  The 630SP2 surface struct (proven from the car's
  * carmine_alloc_surface -> disp_vm_alloc_surface: size field = 88, flags@28, width@32, height@36) has a 64-bit paddr. */
@@ -46,6 +47,7 @@ typedef char chk_qsurf_size[(sizeof(qsurf_t) == 88) ? 1 : -1];
 #undef devg_get_miscfuncs
 #undef devg_get_corefuncs
 #undef devg_get_contextfuncs
+#undef devg_get_vcapfuncs
 
 /* ---------------------------------------------------------------- trace log (shared memory file)
  * One open/write/close per line (the file cannot stay open: io-display closes its descriptors after probing the driver tables,
@@ -386,6 +388,87 @@ static int ql_fmt(unsigned f)
     default: return -1;
     }
 }
+/* Video capture (vcap) -> video layer, as devg-carmine.so (devg_get_vcapfuncs 0xa0a0, set_props 0xa400, bind_layer 0xab60).  Two
+ * clients program the one capture on the car, and here: dev-videoctrl its input side (source, crop, input size, flags, on/off), the
+ * layermanager its output size and its layer: showing the video displayable (cid 28) makes it bind the capture to gf layer 6
+ * (layermanager.elf 0x80535f4), whose destination viewport is the place on the screen.  The captured picture is the SM501 host overlay
+ * (QEMU 0025/0026/0032): this driver writes all its registers but bit 0 of QO_CTRL, the video DSP's output (guest/fakes/dspipc). */
+#define VIDEO_LAYER 6
+#define QO_CTRL  (QL + 0x40)
+#define QO_SRC   (QL + 0x44)
+#define QO_SSIZE (QL + 0x48)
+#define QO_DST   (QL + 0x4c)
+#define QO_DSIZE (QL + 0x50)
+#define QO_DEPTH (QL + 0x54)
+#define SRC_DSP  1                  /* the DSP642 input: what the car's dev-videoctrl passes for its input 1 (logged from naaroute set; input 0 = 0) */
+static struct { int bound, on; int p[10]; uint32_t dst, size, src, ssize, fl; } vcap;   /* p: flags, source, input w h, crop x1 y1 x2 y2, output w h */
+static void vcap_commit(void)               /* caller holds comp_mx */
+{
+    const Lay *L = &comm[VIDEO_LAYER]; const int *p = vcap.p; uint32_t dst = 0, size = 0, src = 0, ssize = 0, fl = 0;
+    if (!Q.mode_set) return;
+    if (Q.nlayers > VIDEO_LAYER && vcap.bound && L->en && p[8] > 0 && p[9] > 0) {
+        dst = (uint16_t)L->dx1 | (uint32_t)(uint16_t)L->dy1 << 16; size = (uint16_t)p[8] | (uint32_t)(uint16_t)p[9] << 16;
+    }
+    if (vcap.on && p[1] == SRC_DSP && p[6] > p[4] && p[7] > p[5]) {     /* the other source, the analogue inputs, has no signal here */
+        src = (uint16_t)p[4] | (uint32_t)(uint16_t)p[5] << 16; ssize = (uint16_t)(p[6] - p[4] + 1) | (uint32_t)(uint16_t)(p[7] - p[5] + 1) << 16;
+        fl = (uint32_t)(p[0] & 7) << 1;
+    }
+    if (dst == vcap.dst && size == vcap.size && src == vcap.src && ssize == vcap.ssize && fl == vcap.fl) return;
+    vcap.dst = dst; vcap.size = size; vcap.src = src; vcap.ssize = ssize; vcap.fl = fl;
+    wr(QO_DEPTH, VIDEO_LAYER); wr(QO_DST, dst); wr(QO_DSIZE, size); wr(QO_SRC, src); wr(QO_SSIZE, ssize); wr(QO_CTRL, (rd(QO_CTRL) & 1) | fl);
+    LOG("video layer: %d,%d %dx%d of %d,%d %dx%d flags %x", (int)(dst & 0xffff), (int)(dst >> 16), (int)(size & 0xffff), (int)(size >> 16),
+        (int)(src & 0xffff), (int)(src >> 16), (int)(ssize & 0xffff), (int)(ssize >> 16), fl >> 1);
+}
+static int v_init(disp_adapter_t *a, char *opts) { LOG("vcap_init"); return 1; }
+static void v_fini(disp_adapter_t *a) { }
+static int v_set_props(disp_adapter_t *a, int idx, const int *p)
+{
+    if (idx) return -1;
+    if (memcmp(vcap.p, p, sizeof vcap.p))
+        LOGC("vcap_set_props flags=%x src=%d in=%dx%d crop=%d,%d,%d,%d out=%dx%d", p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]);
+    pthread_mutex_lock(&comp_mx); memcpy(vcap.p, p, sizeof vcap.p); vcap_commit(); pthread_mutex_unlock(&comp_mx);
+    return 0;
+}
+static int v_adjust(disp_adapter_t *a, int idx, const int *p) { return idx ? -1 : 0; }
+static int v_bind(disp_adapter_t *a, int idx, int d, int l)
+{
+    LOGC("vcap_bind %d -> display %d layer %d", idx, d, l);
+    if (idx || d || (l != -1 && l != VIDEO_LAYER)) return -1;
+    pthread_mutex_lock(&comp_mx); vcap.bound = l == VIDEO_LAYER; vcap_commit(); pthread_mutex_unlock(&comp_mx);
+    return 0;
+}
+static int v_enable(disp_adapter_t *a, int idx, int on)
+{
+    if (idx) return -1;
+    if (vcap.on != !!on) LOGC("vcap_enable %d", on);
+    pthread_mutex_lock(&comp_mx); vcap.on = !!on; vcap_commit(); pthread_mutex_unlock(&comp_mx);
+    return 0;
+}
+static int v_wait(disp_adapter_t *a, int idx) { return 0; }
+
+/* The Carmine's I2C master (modefuncs 140/144/148, carmine_i2c_read/write/writeread): on the car's bus, the ADV7180 video decoder at 0x40
+ * that dev-videoctrl sets up.  Here a register file with the chip's identity (0x11) and no video lock (status 0x10 = 0). */
+#define ADV_ADDR 0x40
+static unsigned char adv[256] = { [0x11] = 0x1c };
+static unsigned char adv_reg;
+static int i2c_w(disp_adapter_t *a, int bus, int addr, const unsigned char *b, int n)
+{
+    int i;
+    if ((addr & 0xfe) != ADV_ADDR || n < 1) { LOG("i2c write addr=%02x n=%d: nobody answers", addr, n); return -1; }
+    adv_reg = b[0];
+    for (i = 1; i < n; i++, adv_reg++) if (adv_reg != 0x10 && adv_reg != 0x11) adv[adv_reg] = b[i];
+    return 0;
+}
+static int i2c_r(disp_adapter_t *a, int bus, int addr, unsigned char *b, int n)
+{
+    int i;
+    if ((addr & 0xfe) != ADV_ADDR) { LOG("i2c read addr=%02x n=%d: nobody answers", addr, n); return -1; }
+    for (i = 0; i < n; i++) b[i] = adv[adv_reg++];
+    return 0;
+}
+static int i2c_wr(disp_adapter_t *a, int bus, int addr, const unsigned char *w, int wn, unsigned char *r, int rn)
+{ return i2c_w(a, bus, addr, w, wn) ? -1 : i2c_r(a, bus, addr, r, rn); }
+
 /* write the committed state of every layer to the host compositor and latch it (caller holds comp_mx) */
 static void ql_commit(void)
 {
@@ -404,7 +487,7 @@ static void ql_commit(void)
     }
     for (i = 0; i < Q.nlayers; i++) ord |= (unsigned)(zorder[i] & 7) << (4 * i);
     for (; i < NLAY; i++) ord |= (unsigned)i << (4 * i);
-    wr(QL_ORDER, ord); wr(QL_COMMIT, 1); wr(QL_CTRL, 1);
+    wr(QL_ORDER, ord); wr(QL_COMMIT, 1); wr(QL_CTRL, 1); vcap_commit();
     { static int ln = -1; static unsigned lo; if (n != ln || ord != lo) { ln = n; lo = ord; LOG("compose(host): %d layers order=%08x", n, ord); } }
 }
 static void l_update_end(disp_adapter_t *a, int d, int l, int x)
@@ -927,6 +1010,7 @@ int devg_get_modefuncs(disp_adapter_t *a, void *t, int tabsize)
     SLOT(t, 72, l_src); SLOT(t, 76, l_dst); SLOT(t, 80, l_blend); SLOT(t, 84, l_chroma);
     SLOT(t, 88, l_bsc); SLOT(t, 92, l_bsc); SLOT(t, 96, l_bsc); SLOT(t, 100, l_flags);
     SLOT(t, 104, l_update_begin); SLOT(t, 108, l_update_end); SLOT(t, 112, l_reset); SLOT(t, 120, l_set_order);
+    SLOT(t, 140, i2c_r); SLOT(t, 144, i2c_w); SLOT(t, 148, i2c_wr);
     return 0;
 }
 int devg_get_memfuncs(disp_adapter_t *a, void *t, int tabsize)
@@ -944,6 +1028,13 @@ int devg_get_miscfuncs(disp_adapter_t *a, void *t, int tabsize)
     SLOT(t, 40, x_get_2d_caps); SLOT(t, 44, x_get_corefuncs_sw); SLOT(t, 48, x_get_contextfuncs_sw);
     SLOT(t, 56, x_end_of_draw); SLOT(t, 60, x_attach_external); SLOT(t, 64, x_detach_external);
     SLOT(t, 68, x_recover); SLOT(t, 72, x_wait_idle); SLOT(t, 76, x_devctl); SLOT(t, 84, x_set_memory_zone);
+    return 0;
+}
+int devg_get_vcapfuncs(disp_adapter_t *a, void *t, int tabsize)
+{
+    LOG("devg_get_vcapfuncs tabsize=%d", tabsize);
+    SLOT(t, 0, v_init); SLOT(t, 4, v_fini); SLOT(t, 8, module_info); SLOT(t, 12, v_set_props);
+    SLOT(t, 16, v_adjust); SLOT(t, 20, v_bind); SLOT(t, 24, v_enable); SLOT(t, 28, v_wait);
     return 0;
 }
 int devg_get_corefuncs(disp_adapter_t *a, unsigned fmt, void *t, int n) { LOG("devg_get_corefuncs fmt=%08x n=%d", fmt, n); return x_get_corefuncs_sw(a, fmt, t, n); }

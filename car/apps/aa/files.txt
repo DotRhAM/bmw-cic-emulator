@@ -1,16 +1,17 @@
 # files.txt -- the files of the app in /mnt/hbuser/cicapps/apps/aa, per target (car/platform/apppkg.py):
-#   IMAGE  the emulator (cic run --enable-apps): emulator video backend, host-pipe transport, the AA repo's HU certificate
-#   UNIT   an emulated car unit (stage.py install-app with CIC_TARGET=emu:...): the car's daemon and libcicaa; only the route module is
-#          the emulator build, whose firmware check knows the emulator's dev-videoctrl (the car build refuses it, as it must)
+#   IMAGE  the emulator (cic run --enable-apps)
+#   UNIT   an emulated car unit (stage.py install-app with CIC_TARGET=emu:...)
 #   CAR    the car
-# Sources are relative to this directory; - = not shipped; @empty = an empty file; @AA_CERT/F = the AA repo's head-unit
-# certificate file, read by path only and allowed into the emulator image only (CLAUDE.md §6 item 3).
+# All three get the same files: the emulator runs exactly what the car gets.
+# Sources are relative to this directory; @AA_CERT/F = the AA repo's head-unit certificate file, read by path only, never printed
+# (CLAUDE.md §6 item 3).
 # DEST            MODE  IMAGE                       UNIT                     CAR
 app.conf          644   app.conf                    app.conf                 app.conf
 naa.conf          644   naa.conf                    naa.conf                 naa.conf
-naad              755   build/naad                  build/naad-car           build/naad-car
-naaroute          755   build/naaroute              build/naaroute           build/naaroute-car
-libcicaa.so       755   build/libcicaa-naa-pipe.so  build/libcicaa-naa.so    build/libcicaa-naa.so
-transport.pipe    644   @empty                      -                        -
-hu.crt            600   @AA_CERT/AAHU.CRT           -                        -
-hu.key            600   @AA_CERT/AAHU.KEY           -                        -
+naad              755   build/naad                  build/naad               build/naad
+cicaalive         755   build/cicaalive             build/cicaalive          build/cicaalive
+dspload           755   build/dspload               build/dspload            build/dspload
+naaroute          755   build/naaroute              build/naaroute           build/naaroute
+libcicaa.so       755   build/libcicaa.so           build/libcicaa.so        build/libcicaa.so
+hu.crt            600   @AA_CERT/AAHU.CRT           @AA_CERT/AAHU.CRT        @AA_CERT/AAHU.CRT
+hu.key            600   @AA_CERT/AAHU.KEY           @AA_CERT/AAHU.KEY        @AA_CERT/AAHU.KEY

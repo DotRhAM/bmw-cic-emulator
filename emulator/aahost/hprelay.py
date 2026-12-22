@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""emulator/aahost/hprelay.py LISTEN_PORT TARGET_PORT LOG -- lazy TCP relay between QEMU's cic-hostpipe chardev and the phone's
-Android Auto head unit server (adb forward tcp:5277 tcp:5277).
+"""emulator/aahost/hprelay.py LISTEN_PORT TARGET_PORT LOG -- the emulated USB phone's (QEMU usb-android) other end: a TCP relay to the
+phone's Android Auto head unit server (adb forward tcp:5277 tcp:5277).
 
-QEMU connects at boot and reconnects whenever the guest drops the pipe; the relay opens the phone connection only when
-the first guest bytes arrive (the VERSION_REQUEST), so the phone never sees an idle connection, and closes it when
-either side closes. Logs connection events and byte counts only (no payload: the session carries TLS).
+The USB phone is plugged in while its chardev is connected.  The relay accepts QEMU only while TARGET_PORT is served on this Mac (the adb
+forward exists), so no forward = no phone on the cable.  It opens the phone connection only when the first guest bytes arrive (the
+VERSION_REQUEST), so the phone never sees an idle connection, and closes both when either side closes (= the cable is pulled, then
+plugged in again).  Logs connection events and byte counts only (no payload: the session carries TLS).
 SIGUSR1 drops the current session (both sockets), as unplugging the phone would (cic --test aa disconnect check)."""
-import signal, socket, sys, threading, time
+import select, signal, socket, sys, threading, time
 
 lp, tp, logf = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 t0 = time.time()
@@ -35,15 +36,30 @@ def drop(*_):
         except OSError: pass
 signal.signal(signal.SIGUSR1, drop)
 
-srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-srv.bind(('127.0.0.1', lp)); srv.listen(1)
-n = 0
+def served():
+    """something listens on the target port (tested by trying to take it: a connection would reach the phone)"""
+    with socket.socket() as t:
+        try: t.bind(('127.0.0.1', tp))
+        except OSError: return True
+    return False
+
+srv = None; n = 0; was = None
 while True:
-    q, _ = srv.accept(); n += 1
-    try:
-        first = q.recv(65536)
-    except OSError:
-        first = b''
+    now = served()
+    if now != was:
+        was = now; log('phone %s' % ('there (port %d is served)' % tp if was else 'not there (no adb forward)'))
+        if srv: srv.close(); srv = None
+    if not was: time.sleep(1); continue
+    if not srv:
+        srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(('127.0.0.1', lp)); srv.listen(1)
+    if not select.select([srv], [], [], 1)[0]: continue
+    q, _ = srv.accept(); n += 1; first = b''
+    while not select.select([q], [], [], 1)[0]:             # plugged in, no session yet: the cable goes with the forward
+        if not served(): break
+    else:
+        try: first = q.recv(65536)
+        except OSError: pass
     if not first:
         q.close(); continue
     try:

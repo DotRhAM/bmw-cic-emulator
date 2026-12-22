@@ -1,8 +1,8 @@
-"""Native Android Auto (the `aa` app) on the host side: the phone relay and the video sink behind the two host pipes, the check that
+"""Native Android Auto (the `aa` app) on the host side: the phone relay behind the emulated USB phone, the video decoder behind the video DSP, the check that
 the decoded phone picture is what the CIC window shows, the naa.conf lines `cic run --enable-apps --aa-conf FILE` applies, and the
 app's logs pulled out at the end of a run.
 
-hprelay.py (emulator/aahost) relays one pipe to the phone's head unit server; vidsink.py decodes the video pipe into an overlay file that QEMU
+hprelay.py (emulator/aahost) connects the USB phone (QEMU 0036) to the phone's head unit server; vidsink.py decodes what the emulated video DSP was fed into an overlay file that QEMU
 (patch 0025) shows inside the window where the car shows the AA picture."""
 import importlib.util
 import os
@@ -59,9 +59,9 @@ class AaHost:
             time.sleep(0.1)
 
     def qemu_args(self) -> list[str]:
-        # both pipes in area 1 below the unit's NV windows (0x05000000 and 0x06000000 are its flash, QEMU patch 0034); the guest ends:
-        # car/apps/aa/aa_pipe_qnx.c and naad.c HP_PHYS
-        return ['-chardev', 'socket,id=aa,host=127.0.0.1,port=%d,reconnect-ms=100' % self.relay_port, '-device', 'cic-hostpipe,chardev=aa,addr=0x04A00000',
+        # the phone: a USB device on the board's EHCI (QEMU 0036), its bulk pipes relayed to the real phone; the decoder: the video DSP
+        # stand-in's pipe (emulator/guest/fakes/dspipc HP_PHYS), in area 1 below the unit's NV windows (QEMU 0034)
+        return ['-chardev', 'socket,id=aa,host=127.0.0.1,port=%d,reconnect-ms=100' % self.relay_port, '-device', 'usb-android,chardev=aa,bus=usb-bus.1',
                 '-chardev', 'socket,id=vid,host=127.0.0.1,port=%d,reconnect-ms=100' % self.video_port, '-device', 'cic-hostpipe,chardev=vid,addr=0x04B00000',
                 '-global', 'sysbus-sm501.host-overlay=' + self.ovl]
 

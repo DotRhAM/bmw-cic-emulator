@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""emulator/aahost/vidsink.py LISTEN_PORT OVERLAY_FILE LOG [--record OUT_H264] -- host end of the AA video tap (archive/emu/aa/cicaalive-tap.c).
+"""emulator/aahost/vidsink.py LISTEN_PORT OVERLAY_FILE LOG [--record OUT_H264] -- the decoder behind the emulated video DSP (emulator/guest/fakes/dspipc).
 
 QEMU's video cic-hostpipe chardev connects here (and reconnects); everything received is the phone's Android Auto projection as
 an H.264 Annex-B stream (SPS/PPS + frames).  It is decoded on the host (one low-latency ffmpeg) into OVERLAY_FILE, which QEMU
@@ -9,9 +9,7 @@ places and enables it, so the picture appears INSIDE the CIC window.
 Car fidelity (docs/research/emulator/aa-notes/aa-video-fidelity.md): this process stands in for the DM642 DSP only up to its decoder output.
   - frames go to the overlay as decoded YCbCr 4:2:0 (no host scaling, no colour conversion: QEMU 0026 does the car's DM642 video
     port -> Carmine capture/scaler -> L1 colour matrix);
-  - decoder limits of the DSP image the AA stack runs: CIC_DSP=patched (default: the AA installer's RAM-only 3-word patch,
-    width <= 800) or CIC_DSP=stock (dvd_dm642.bin as in the car's EFS_RO: width <= 720); both: <= 1620 macroblocks.  A stream
-    beyond the limit is not shown (the DSP refuses it, "Unsupported picture size");
+  - the DSP image's picture size limit is applied in the guest (emulator/guest/fakes/dspipc): what arrives here may be decoded;
   - pacing: the DSP shows pictures on its PAL video port, a new picture only at a frame boundary (25 Hz), each one at
     arrival + vlead (CIC_VLEAD_MS, default 50 = AAP_VLEAD_MS of the AA stack); when several are due at one boundary only the
     newest is shown (the others are "skip frame at output").
@@ -26,9 +24,6 @@ lp, ovl_path, logf = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 rec = sys.argv[sys.argv.index('--record') + 1] if '--record' in sys.argv else None
 NBUF, HDR = 2, 4096
 CAP = (1920 * 1088 * 3 // 2 + 4095) & ~4095            # one frame slot (largest stream the overlay file can hold)
-DSP = os.environ.get('CIC_DSP', 'patched')
-MAX_W = 720 if DSP == 'stock' else 800                 # dvd_dm642.bin mvk 0x2d0 / AA patch mvk 0x320 (vddSetupDecoder, SPS)
-MAX_MBS = 1620                                         # mvk 0x654: total macroblocks (both images)
 VLEAD = int(os.environ.get('CIC_VLEAD_MS', '50')) / 1000.0
 PAL_FRAME = 0.040                                      # DM642 video port: PAL, 25 frames (50 fields) per second
 FF = '/opt/homebrew/bin/ffmpeg'
@@ -96,7 +91,7 @@ def parse_sps(nal):
         cl, cr, ct, cb = r.ue(), r.ue(), r.ue(), r.ue(); cx = 2 if cf in (1, 2) else 1; cy = (2 if cf == 1 else 1) * (2 - fmo)
         w -= (cl + cr) * cx; h -= (ct + cb) * cy
     return w, h, prof, lvl, wm * hm * (2 - fmo)
-stream = {'size': None, 'ok': False, 'info': None}
+stream = {'size': None, 'info': None}
 
 def scan(b, carry):
     """count pictures / IDRs / SPS in a chunk; returns (offset of the first SPS-or-IDR start code or -1, new carry)"""
@@ -130,14 +125,10 @@ def stream_params(ps):
         if pps: r = Bits(rbsp(pps[1:])); r.ue(); r.ue(); ent = 'CABAC' if r.u(1) else 'CAVLC'
     except Exception as e:
         log('SPS not parsed (%s)' % e); return
-    ok = w <= MAX_W and mbs <= MAX_MBS
-    info = (w, h, prof, lvl, ent, ok)
+    info = (w, h, prof, lvl, ent)
     if info != stream['info']:
         stream['info'] = info
-        log('stream %dx%d profile %d level %d.%d %s, %d MBs: DSP (%s, width <= %d, <= %d MBs) %s' % (
-            w, h, prof, lvl // 10, lvl % 10, ent, mbs, DSP, MAX_W, MAX_MBS,
-            'decodes it' if ok else 'REFUSES it (Unsupported picture size): no picture, as on the car'))
-    stream['ok'] = ok
+        log('stream %dx%d profile %d level %d.%d %s, %d MBs' % (w, h, prof, lvl // 10, lvl % 10, ent, mbs))
     if stream['size'] != (w, h):
         stream['size'] = (w, h); want_restart.set()
 
@@ -196,10 +187,9 @@ def decoder_out(p, w, h):
         b = bytes(b)
         st['dec_frames'] += 1
         if st['dec_frames'] == 1: log('first frame decoded @%.3f' % time.time())
-        if stream['ok']:
-            with plk:
-                pend.append((time.time() + VLEAD, w, h, b))
-                while len(pend) > 64: pend.popleft()
+        with plk:
+            pend.append((time.time() + VLEAD, w, h, b))
+            while len(pend) > 64: pend.popleft()
 
 def pacer():
     """the DM642 video port: at each PAL frame boundary show the newest picture whose time has come"""

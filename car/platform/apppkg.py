@@ -3,8 +3,8 @@
 
 files.txt lines: DEST MODE IMAGE UNIT CAR -- the source of each file for the three targets: the emulator (`cic run --enable-apps`),
 an emulated car unit (stage.py install-app with CIC_TARGET=emu), the car (relative to the app's directory; '-' = not shipped to that
-target; '@empty' = an empty file; '@AA_CERT/F' = file F of the AA repo's head-unit certificate directory, used by path only: CLAUDE.md
-section 6 item 3 allows it into emulator images, never off the Mac, so '@AA_CERT' is refused for the unit and car targets;
+target; '@empty' = an empty file; '@AA_CERT/F' = file F of the AA repo's head-unit certificate directory, used by path only, never printed (CLAUDE.md
+section 6 item 3);
 '@DOOM_WAD' = the user's own Doom WAD, CIC_DOOM_WAD or third_party/BMWDoom_0.2/doom2.wad: unit and car ship the app without it when
 it is missing; for the emulator (image) a missing WAD is a missing input of the app).
 
@@ -75,8 +75,6 @@ def files(name: str, target: str) -> list[tuple[str, int, str | None]]:
                 raise SystemExit('%s: no Doom WAD at %s' % (name, DOOM_WAD))
             continue                                    # unit, car: optional, the app reports "no WAD"
         if src.startswith('@AA_CERT/'):
-            if target != 'image':
-                raise SystemExit('%s/files.txt: the AA head-unit certificate/key may go into emulator images only (CLAUDE.md §6 item 3)' % d)
             p = os.path.join(AA_CERT, src.split('/', 1)[1])
         else:
             p = os.path.join(d, src)

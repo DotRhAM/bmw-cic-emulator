@@ -182,12 +182,12 @@ def run(t: Test) -> int:
             if not (renders(L) and renders(L)[-1].startswith('SHIM render page') and 'alive' in renders(L)[-1]):
                 e.nav('BACK w6')                                      # the HMI reopened the (removed) example's page: back to page 10
                 L = shim()[n0:]
-                if not any(l.startswith('SHIM render page 4 alive') for l in L):
+                if not any(l.startswith('SHIM render page 5 alive') for l in L):
                     e.nav('MENU w4 ' + APPS_ENTRY)
                     L = shim()[n0:]
             e.shot('apps-4-single')
             t.C('one app again: the entry opens aa\'s page directly ("Open Android Auto")', 'SHIM Open Android Auto %d' % slot_of(p, 'aa') in L
-                and any(l.startswith('SHIM render page 4 alive 0') for l in L), ' | '.join(L))
+                and any(l.startswith('SHIM render page 5 alive 0') for l in L), ' | '.join(L))
         tt = run_('/usr/bin/pidin -p HmiMain')
         st = c.status()
         t.C('HmiMain alive throughout, no reset', 'HmiMain' in tt and st['resets'] == 0, 'resets %d' % st['resets'])

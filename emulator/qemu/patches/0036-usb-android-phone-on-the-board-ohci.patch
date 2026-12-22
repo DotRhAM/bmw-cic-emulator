@@ -1,0 +1,373 @@
+From: emu AA USB
+Subject: r2d: the car's USB host stack on the board's OHCI and an EHCI, and usb-android, a phone on the cable (Android Open Accessory)
+
+diff -Nru a/hw/sh4/Kconfig b/hw/sh4/Kconfig
+--- a/hw/sh4/Kconfig
++++ b/hw/sh4/Kconfig
+@@ -11,6 +11,7 @@
+     select SMC91C111
+     select PCI
+     select SM501
++    select USB_EHCI_SYSBUS
+     select SH7750
+     select SH_PCI
+ 
+diff -Nru a/hw/sh4/r2d.c b/hw/sh4/r2d.c
+--- a/hw/sh4/r2d.c
++++ b/hw/sh4/r2d.c
+@@ -346,12 +346,17 @@
+     dev = qdev_new("sysbus-sm501");
+     busdev = SYS_BUS_DEVICE(dev);
+     qdev_prop_set_uint32(dev, "vram-size", SM501_VRAM_SIZE);
+-    qdev_prop_set_uint64(dev, "dma-offset", 0x10000000);
++    /*
++     * CIC emu (patch 0036): the OHCI at 0x13e40000 stands for the car's PCI ones: it masters system memory, not the SM501's own
++     * (nothing else on this board used it), so the car's io-usb + devu-ohci.so run on it with ioport=0x13e40000,irq=4.
++     */
++    qdev_prop_set_uint64(dev, "dma-offset", 0);
+     qdev_prop_set_chr(dev, "chardev", serial_hd(2));
+     sysbus_realize_and_unref(busdev, &error_fatal);
+     sysbus_mmio_map(busdev, 0, 0x10000000);
+     sysbus_mmio_map(busdev, 1, 0x13e00000);
+     sysbus_connect_irq(busdev, 0, &fpga->irq[SM501]);
++    fpga->irlmsk |= irqtab[SM501].msk;
+ 
+     /* CIC emu: no onboard CF/IDE; its area-5 window is the second RAM bank. */
+ 
+@@ -440,6 +445,17 @@
+     usb_bus = USB_BUS(object_resolve_type_unambiguous(TYPE_USB_BUS,
+                                                       &error_abort));
+     usb_create_simple(usb_bus, "usb-kbd");
++
++    /*
++     * CIC emu (patch 0036): the car's USB 2.0 controller (PCI ISP1561, io-usb -dehci pindex=0), here at 0x04a00000 on the FPGA's
++     * IRL level 5: ioport=0x04a00000,irq=5.  Its bus is usb-bus.1.
++     */
++    dev = qdev_new("platform-ehci-usb");
++    busdev = SYS_BUS_DEVICE(dev);
++    sysbus_realize_and_unref(busdev, &error_fatal);
++    sysbus_mmio_map(busdev, 0, 0x04a00000);
++    sysbus_connect_irq(busdev, 0, &fpga->irq[KEY]);
++    fpga->irlmsk |= irqtab[KEY].msk;
+ 
+     /* Todo: register on board registers */
+     memset(&boot_params, 0, sizeof(boot_params));
+diff -Nru a/hw/usb/dev-android.c b/hw/usb/dev-android.c
+--- a/hw/usb/dev-android.c
++++ b/hw/usb/dev-android.c
+@@ -0,0 +1,274 @@
++/*
++ * usb-android: an Android phone on the USB cable (CIC emulator).
++ *
++ *   -chardev socket,id=aa,host=127.0.0.1,port=N,reconnect-ms=100 -device usb-android,chardev=aa
++ *
++ * The phone's side of the Android Open Accessory protocol, for a USB host that switches it to accessory mode (Android Auto):
++ *   - plugged in while the chardev is connected; first as a phone (18d1:4ee1, one still-image/MTP interface);
++ *   - vendor requests 51 (protocol version: 2), 52 (identity string), 53 (start): on 53 it leaves the bus and comes back as the
++ *     accessory 18d1:2d00 with one vendor interface, bulk IN 0x81 and OUT 0x01;
++ *   - in accessory mode the bulk pipes are the chardev's byte stream (the host end connects it to the real phone);
++ *   - start (53) while it is the accessory (libcicaa opens every later session so): the old session's connection is closed, and it
++ *     comes back as the accessory when the chardev is connected again;
++ *   - chardev closed by the host end = the cable is pulled; the next connection plugs it in again, as a phone.
++ * High speed (the board's EHCI), as a phone in the car.
++ */
++#include "qemu/osdep.h"
++#include "qemu/timer.h"
++#include "qapi/error.h"
++#include "hw/core/qdev-properties.h"
++#include "hw/core/qdev-properties-system.h"
++#include "hw/usb/usb.h"
++#include "desc.h"
++#include "chardev/char-fe.h"
++#include "migration/vmstate.h"
++#include "qom/object.h"
++
++#define TYPE_USB_ANDROID "usb-android"
++OBJECT_DECLARE_SIMPLE_TYPE(USBAndroid, USB_ANDROID)
++
++#define FIFO        (1024 * 1024)
++#define REPLUG_MS   500
++
++struct USBAndroid {
++    USBDevice dev;
++    CharFrontend chr;
++    USBEndpoint *in;
++    QEMUTimer *plug;
++    uint32_t accessory;         /* 1 = the next plug / the current device is the accessory */
++    bool restart;               /* start (53) as the accessory: the chardev is being reconnected */
++    uint8_t *fifo;
++    uint32_t rd, cnt;
++};
++
++enum { STR_MANUFACTURER = 1, STR_PHONE, STR_ACCESSORY, STR_SERIAL };
++static const USBDescStrings strings = {
++    [STR_MANUFACTURER] = "Google", [STR_PHONE] = "Android phone (emulated cable)",
++    [STR_ACCESSORY] = "Android accessory", [STR_SERIAL] = "CICEMU0001",
++};
++static const USBDescIface iface_phone = {
++    .bInterfaceNumber = 0, .bNumEndpoints = 3,
++    .bInterfaceClass = 0x06, .bInterfaceSubClass = 0x01, .bInterfaceProtocol = 0x01,
++    .eps = (USBDescEndpoint[]) {
++        { .bEndpointAddress = USB_DIR_IN | 1, .bmAttributes = USB_ENDPOINT_XFER_BULK, .wMaxPacketSize = 512 },
++        { .bEndpointAddress = USB_DIR_OUT | 1, .bmAttributes = USB_ENDPOINT_XFER_BULK, .wMaxPacketSize = 512 },
++        { .bEndpointAddress = USB_DIR_IN | 2, .bmAttributes = USB_ENDPOINT_XFER_INT, .wMaxPacketSize = 28, .bInterval = 6 },
++    },
++};
++static const USBDescIface iface_acc = {
++    .bInterfaceNumber = 0, .bNumEndpoints = 2,
++    .bInterfaceClass = 0xff, .bInterfaceSubClass = 0xff, .bInterfaceProtocol = 0,
++    .eps = (USBDescEndpoint[]) {
++        { .bEndpointAddress = USB_DIR_IN | 1, .bmAttributes = USB_ENDPOINT_XFER_BULK, .wMaxPacketSize = 512 },
++        { .bEndpointAddress = USB_DIR_OUT | 1, .bmAttributes = USB_ENDPOINT_XFER_BULK, .wMaxPacketSize = 512 },
++    },
++};
++#define ANDROID_DEV(name, ifc) \
++static const USBDescDevice name = { \
++    .bcdUSB = 0x0200, .bMaxPacketSize0 = 64, .bNumConfigurations = 1, \
++    .confs = (USBDescConfig[]) { { \
++        .bNumInterfaces = 1, .bConfigurationValue = 1, .bmAttributes = USB_CFG_ATT_ONE, .bMaxPower = 250, .nif = 1, .ifs = &ifc, \
++    } }, \
++}
++ANDROID_DEV(dev_phone, iface_phone);
++ANDROID_DEV(dev_acc, iface_acc);
++static const USBDesc desc_phone = {
++    .id = { .idVendor = 0x18d1, .idProduct = 0x4ee1, .bcdDevice = 0x0440,
++            .iManufacturer = STR_MANUFACTURER, .iProduct = STR_PHONE, .iSerialNumber = STR_SERIAL },
++    .high = &dev_phone, .str = strings,
++};
++static const USBDesc desc_acc = {
++    .id = { .idVendor = 0x18d1, .idProduct = 0x2d00, .bcdDevice = 0x0440,
++            .iManufacturer = STR_MANUFACTURER, .iProduct = STR_ACCESSORY, .iSerialNumber = STR_SERIAL },
++    .high = &dev_acc, .str = strings,
++};
++
++static void android_unplug(USBAndroid *s)
++{
++    if (s->dev.attached) {
++        usb_device_detach(&s->dev);
++    }
++    s->rd = s->cnt = 0;
++}
++static void android_replug(USBAndroid *s)
++{
++    timer_mod(s->plug, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + REPLUG_MS);
++}
++/* off the bus, then (one timer period later) on again as what s->accessory says, if the cable (chardev) is there */
++static void android_plug(void *opaque)
++{
++    USBAndroid *s = opaque;
++
++    if (s->dev.attached) {
++        android_unplug(s);
++        if (s->restart) {
++            qemu_chr_fe_disconnect(&s->chr);    /* plugged in again when it is open again (android_event) */
++        } else {
++            android_replug(s);
++        }
++        return;
++    }
++    if (!qemu_chr_fe_backend_open(&s->chr)) {
++        return;
++    }
++    s->dev.usb_desc = s->accessory ? &desc_acc : &desc_phone;
++    usb_desc_init(&s->dev);
++    usb_device_attach(&s->dev, &error_abort);
++    s->in = usb_ep_get(&s->dev, USB_TOKEN_IN, 1);
++}
++
++static void android_control(USBDevice *dev, USBPacket *p, int request, int value, int index, int length, uint8_t *data)
++{
++    USBAndroid *s = USB_ANDROID(dev);
++
++    if (usb_desc_handle_control(dev, p, request, value, index, length, data) >= 0) {
++        return;
++    }
++    switch (request) {
++    case EndpointOutRequest | USB_REQ_CLEAR_FEATURE:
++        break;
++    case VendorDeviceRequest | 51:
++        data[0] = 2;
++        data[1] = 0;
++        p->actual_length = 2;
++        break;
++    case VendorDeviceOutRequest | 52:
++        break;
++    case VendorDeviceOutRequest | 53:
++        s->restart = s->accessory;
++        s->accessory = 1;
++        android_replug(s);      /* the request completes first */
++        break;
++    default:
++        p->status = USB_RET_STALL;
++    }
++}
++
++static void android_data(USBDevice *dev, USBPacket *p)
++{
++    USBAndroid *s = USB_ANDROID(dev);
++    int i;
++
++    if (dev->usb_desc != &desc_acc || p->ep->nr != 1) {
++        p->status = USB_RET_NAK;        /* the phone's MTP side never answers */
++        return;
++    }
++    if (p->pid == USB_TOKEN_OUT) {
++        for (i = 0; i < p->iov.niov; i++) {
++            qemu_chr_fe_write_all(&s->chr, p->iov.iov[i].iov_base, p->iov.iov[i].iov_len);
++        }
++        p->actual_length = p->iov.size;
++        return;
++    }
++    if (!s->cnt) {
++        p->status = USB_RET_NAK;
++        return;
++    }
++    while (s->cnt && p->actual_length < p->iov.size) {
++        uint32_t n = MIN(MIN(s->cnt, FIFO - s->rd), (uint32_t)(p->iov.size - p->actual_length));
++
++        usb_packet_copy(p, s->fifo + s->rd, n);
++        s->rd = (s->rd + n) % FIFO;
++        s->cnt -= n;
++    }
++    qemu_chr_fe_accept_input(&s->chr);
++}
++
++static int android_can_read(void *opaque)
++{
++    USBAndroid *s = opaque;
++
++    return s->dev.attached && s->dev.usb_desc == &desc_acc ? FIFO - s->cnt : 0;
++}
++static void android_read(void *opaque, const uint8_t *buf, int size)
++{
++    USBAndroid *s = opaque;
++
++    while (size > 0 && s->cnt < FIFO) {
++        uint32_t wr = (s->rd + s->cnt) % FIFO, n = MIN(MIN((uint32_t)size, FIFO - wr), FIFO - s->cnt);
++
++        memcpy(s->fifo + wr, buf, n);
++        s->cnt += n;
++        buf += n;
++        size -= n;
++    }
++    usb_wakeup(s->in, 0);
++}
++static void android_event(void *opaque, QEMUChrEvent event)
++{
++    USBAndroid *s = opaque;
++
++    if (event == CHR_EVENT_OPENED && !s->dev.attached) {
++        s->accessory = s->restart;
++        s->restart = false;
++        android_replug(s);
++    } else if (event == CHR_EVENT_CLOSED && !s->restart) {
++        s->accessory = 0;
++        android_unplug(s);
++    }
++}
++
++static void android_realize(USBDevice *dev, Error **errp)
++{
++    USBAndroid *s = USB_ANDROID(dev);
++
++    usb_desc_init(dev);
++    dev->auto_attach = 0;
++    if (!qemu_chr_fe_backend_connected(&s->chr)) {
++        error_setg(errp, "Property chardev is required");
++        return;
++    }
++    s->fifo = g_malloc(FIFO);
++    s->plug = timer_new_ms(QEMU_CLOCK_VIRTUAL, android_plug, s);
++    qemu_chr_fe_set_handlers(&s->chr, android_can_read, android_read, android_event, NULL, s, NULL, true);
++}
++static void android_unrealize(USBDevice *dev)
++{
++    USBAndroid *s = USB_ANDROID(dev);
++
++    timer_free(s->plug);
++    g_free(s->fifo);
++}
++
++/* a restored machine: the host end is a new one, so the phone leaves the bus and is plugged in again */
++static int android_post_load(void *opaque, int version_id)
++{
++    USBAndroid *s = opaque;
++
++    s->accessory = s->restart = 0;
++    s->rd = s->cnt = 0;
++    android_replug(s);
++    return 0;
++}
++static const VMStateDescription vmstate_android = {
++    .name = "usb-android",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .post_load = android_post_load,
++    .fields = (const VMStateField[]) {
++        VMSTATE_USB_DEVICE(dev, USBAndroid),
++        VMSTATE_END_OF_LIST()
++    },
++};
++static const Property android_properties[] = {
++    DEFINE_PROP_CHR("chardev", USBAndroid, chr),
++};
++static void android_class_init(ObjectClass *klass, const void *data)
++{
++    DeviceClass *dc = DEVICE_CLASS(klass);
++    USBDeviceClass *uc = USB_DEVICE_CLASS(klass);
++
++    uc->product_desc = "Android phone";
++    uc->usb_desc = &desc_phone;
++    uc->realize = android_realize;
++    uc->unrealize = android_unrealize;
++    uc->handle_attach = usb_desc_attach;
++    uc->handle_control = android_control;
++    uc->handle_data = android_data;
++    dc->vmsd = &vmstate_android;
++    device_class_set_props(dc, android_properties);
++}
++static const TypeInfo android_types[] = {
++    { .name = TYPE_USB_ANDROID, .parent = TYPE_USB_DEVICE, .instance_size = sizeof(USBAndroid), .class_init = android_class_init },
++};
++DEFINE_TYPES(android_types)
+diff -Nru a/hw/usb/hcd-ohci-sysbus.c b/hw/usb/hcd-ohci-sysbus.c
+--- a/hw/usb/hcd-ohci-sysbus.c
++++ b/hw/usb/hcd-ohci-sysbus.c
+@@ -57,6 +57,17 @@
+     ohci_hard_reset(ohci);
+ }
+ 
++/* patch 0036: boot snapshots (as hcd-ohci-pci.c) */
++static const VMStateDescription vmstate_ohci_sysbus = {
++    .name = "ohci-sysbus",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_STRUCT(ohci, OHCISysBusState, 1, vmstate_ohci_state, OHCIState),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static const Property ohci_sysbus_properties[] = {
+     DEFINE_PROP_STRING("masterbus", OHCISysBusState, masterbus),
+     DEFINE_PROP_UINT32("num-ports", OHCISysBusState, num_ports, 3),
+@@ -71,6 +82,7 @@
+     dc->realize = ohci_sysbus_realize;
+     set_bit(DEVICE_CATEGORY_USB, dc->categories);
+     dc->desc = "OHCI USB Controller";
++    dc->vmsd = &vmstate_ohci_sysbus;
+     device_class_set_props(dc, ohci_sysbus_properties);
+     device_class_set_legacy_reset(dc, ohci_sysbus_reset);
+ }
+diff -Nru a/hw/usb/meson.build b/hw/usb/meson.build
+--- a/hw/usb/meson.build
++++ b/hw/usb/meson.build
+@@ -42,7 +42,7 @@
+ system_ss.add(when: 'CONFIG_USB_STORAGE_CLASSIC', if_true: files('dev-storage-classic.c'))
+ system_ss.add(when: 'CONFIG_USB_STORAGE_UAS', if_true: files('dev-uas.c'))
+ system_ss.add(when: 'CONFIG_USB_AUDIO', if_true: files('dev-audio.c'))
+-system_ss.add(when: 'CONFIG_USB_SERIAL', if_true: files('dev-serial.c'))
++system_ss.add(when: 'CONFIG_USB_SERIAL', if_true: files('dev-serial.c', 'dev-android.c'))
+ system_ss.add(when: 'CONFIG_USB_NETWORK', if_true: files('dev-network.c'))
+ if host_os != 'windows'
+   system_ss.add(when: 'CONFIG_USB_STORAGE_MTP', if_true: files('dev-mtp.c'))

@@ -61,9 +61,6 @@ static const Sig SIGS[] = {
     { "dev-videoctrl", "car dev-videoctrl PL_qnx_dev-videoctrl_09494A",
       { { 0x08042560, 0x400, 0x45869ea928c887bdULL }, { 0x08042f60, 0x294, 0x51bf5c4199a99655ULL }, { 0x08043b20, 0x250, 0xacee85ae57ad160dULL } },
       0x0804a0e4 },
-#ifdef NAA_EMU
-#include "build/vcsig.h"                            /* emulator: fake-videoctrl (emulator/guest/fakes/videoctrl), same check */
-#endif
 };
 
 typedef struct {

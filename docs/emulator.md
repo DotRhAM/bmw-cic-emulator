@@ -91,7 +91,10 @@ Replaced, because the hardware or the other control units are absent:
 | MOST/MTP side (other control units) | `fake-mtp` | startup queue, rule files for devices outside the unit (settings values), heartbeat watchdog, an inject file |
 | OTF trace agent | `fake-otf` | accepts and logs trace writes |
 | coding store | `fake-eeprom` | serves `/dev/eeprom/Coding/...` from files generated from the profile's coding; writes are dropped and logged |
-| video route | `fake-videoctrl` | the `dev-videoctrl` devctl interface (source, deinterlace, crop, capture) |
+| video capture | `devg-qsm501` | the I2C and capture functions the car's own `dev-videoctrl` calls; its video decoder chip is a register stand-in |
+| video DSP (DM642) | `fake-dspipc` | `/dev/dspipc/dm642.0` as the car's `libdspipc.so` uses it, with the chip's picture size limit; decoding is done on the Mac |
+| video displayable | `fake-root` | registers displayable 28, as `CicHighEceUsaRoot` does |
+| phone on USB | QEMU `usb-android` | a phone with the Android Open Accessory switch, plugged in while the `adb forward` exists; the car's `io-usb` drives it |
 | flash | two QEMU NV windows under `devf-ram` | byte copies of the dump's flash partitions; the emulator never has `/dev/fs0*` (the guest script aborts if it exists) |
 | HDD | IDE disk image | the six qnx6 partitions, formatted on a unit's first boot |
 | NIC | SMC91C111 with host forwards | ftp, ssh, telnet and the 7331 trace port on 127.0.0.1 |
@@ -99,9 +102,10 @@ Replaced, because the hardware or the other control units are absent:
 
 ## Features
 
-- **Apps** (`--enable-apps`): the platform and its apps, see [native-apps.md](native-apps.md). Native Android Auto (`aa`) reaches the
-  phone's head-unit server through `adb forward tcp:5277 tcp:5277` and a relay on the Mac, the video through a host pipe and an SM501
-  overlay. Doom (`doom`) needs your own WAD.
+- **Apps** (`--enable-apps`): the platform and its apps, see [native-apps.md](native-apps.md). Native Android Auto (`aa`) runs the
+  car's files: its USB traffic goes through the emulated phone and a relay on the Mac to the phone's head-unit server
+  (`adb forward tcp:5277 tcp:5277`), and what it feeds the video DSP is decoded on the Mac into an SM501 overlay. It needs the
+  "Video chip patch" setting, as on a car ([native-apps.md](native-apps.md)). Doom (`doom`) needs your own WAD.
 - **Shadow mode** (`--shadow`): real or recorded CIC bus data fed into the emulator, read-only toward the car. `cic run --shadow SRC`
   replays recordings (session files, `:7331` trace logs, ch4 dumps; comma-separated), `cic run --shadow car` runs the read-only tap
   `p_mirror` on a car over ssh (for a session with you present). Both record the session and print a report at the end;

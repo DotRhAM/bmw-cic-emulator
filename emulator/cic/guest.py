@@ -231,12 +231,13 @@ class Guest(Qemu):
         return facts['launched']
 
     def _chardevs_connected(self, secs: float = 15) -> bool:
-        """every client socket chardev (host pipes: AA relay, video sink, shadow feeder) connected to its host end"""
+        """every client socket chardev (host pipes: video sink, shadow feeder) connected to its host end; not the USB phone's (aa):
+        disconnected = no phone on the cable (hprelay.py)"""
         end = time.time() + secs
         bad: list = []
         while time.time() < end:
             r = self.qmp([{'execute': 'query-chardev'}])[0].get('return', [])
-            bad = [c['label'] for c in r if c.get('filename', '').startswith('disconnected:')]
+            bad = [c['label'] for c in r if c.get('filename', '').startswith('disconnected:') and c['label'] != 'aa']
             if not bad:
                 return True
             time.sleep(0.1)

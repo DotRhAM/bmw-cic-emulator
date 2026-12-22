@@ -15,7 +15,7 @@ of AA; HmiMain only hosts a small, frozen handoff shim that turns HmiMain's own 
   handoff, daemon crash restored, HmiMain untouched (section 9, runs NA*).
 - **The stock `CTerminalUIService` does not provide the AA video route** (section 4, proven static): it is a public-API-driven
   arbiter for a *MOST HighSync* video stream of an external device (A4A / Combox), not for the internal DM642 (DVD) source. On the
-  car a separate, minimal **route module** (section 4.3) is needed; in the emulator no route is needed for the picture.
+  car a separate, minimal **route module** (section 4.3) is needed. Since 2026-12-22 the emulator needs it too (section 5).
 - Prerequisites given by the user: coding `REMOTE_HMI` = aktiv (or restricted) is set by the user with their coding app (user action,
   outside G2) — a prerequisite, not a risk. G2 prerequisites P1–P3 stay as in CLAUDE.md.
 
@@ -27,7 +27,7 @@ the platform's, shared by every app; naa contributes only its processes, files a
 ```
   HmiMain (car binary)                          cicsup (platform supervisor)     naad (native AA daemon, prio 10)
   └─ Plugins/APP/CicApps.so  (boot hook spawns ─►  started once per boot;       ├─ libcicaa.so (dlopen): transport, TLS, AA channels
-     the supervisor; Open = a counter)               on Open: spawn naad,         ├─ video thread: /cicaa_live ring -> decoder path
+     the supervisor; Open = a counter)               on Open: spawn naad,         ├─ child cicaalive: /cicaa_live ring -> video DSP  
      focus word, key ring  ◄──── /cicapps shm (slot of naa) ───────────────────► ├─ input: slot key ring -> cicaa_input
                                                      heartbeat; on death:         └─ screen mode, projection state
                                                      on_death hooks + HMI screen
@@ -37,11 +37,11 @@ the platform's, shared by every app; naa contributes only its processes, files a
 |---|---|---|
 | `CicApps.so` (`car/platform/shim.cpp`) | inside HmiMain, HMI thread | the platform's one entry "Apps": with naa the only app, its page ("Open Android Auto", status, settings); Open -> `n_opens++` in naa's slot + terminalUI page 210; focus field 4 -> slot; keys -> the slot's ring; leave on BACK held >= 1 s / app dead / `WANT_LEAVE` |
 | `cicsup` (`car/platform/cicsup.c`) | own process | declares naa from `apps/naa/app.conf`, starts `naad` on Open, kills it if the heartbeat stops `hang_ms` (3 s), after a non-clean death runs `naaroute restore` and `naad --restore` (`on_death=`) and shows the HMI's displayable again |
-| `naad` (`car/apps/aa/naad.c`) | own process, prio 10 (< HmiMain 11) | session (libcicaa), video ring consumer for the whole session, input, Full-screen displayable, projection, settings (`appset.h`), status text |
-| `libcicaa.so` | in naad | USB / pipe transport, AOA, TLS 1.2 (mbedTLS), service discovery, video / input / sensor channels, ring producer (built here with `AAP_DIR=/mnt/hbuser/cicapps/apps/aa`, `car/apps/aa/build.sh`) |
+| `naad` (`car/apps/aa/naad.c`) | own process, prio 10 (< HmiMain 11) | session (libcicaa), DSP image, cicaalive, place of the picture, input, Full-screen displayable, projection, settings (`appset.h`), status text |
+| `libcicaa.so` | in naad | USB transport, AOA, TLS 1.2 (mbedTLS), service discovery, video / input / sensor channels, ring producer (built here with `AAP_DIR=/mnt/hbuser/cicapps/apps/aa`, `car/apps/aa/build.sh`) |
 
-Files on the unit: `/mnt/hbuser/cicapps/apps/aa/` = `app.conf`, `naa.conf`, `naad`, `naaroute`, `libcicaa.so` (+ `hu.crt`/`hu.key`
-in emulator images only), the files naad generates from naa.conf, `logs/` while logging is on. Install: `stage.py install-app naa`.
+Files on the unit: `/mnt/hbuser/cicapps/apps/aa/` = `app.conf`, `naa.conf`, `naad`, `cicaalive`, `dspload`, `naaroute`, `libcicaa.so`, `hu.crt`,
+`hu.key`, the files naad generates from naa.conf, `logs/` while logging is on. Install: `stage.py install-app aa`.
 
 Sections 2-9 below are the design record of the stand-alone prototype (`NaaShim` + `naasup` in `Plugins/NAA`, `/mnt/hbuser/naa`);
 the behaviour they prove carried over to the platform, the names and paths are the ones above.
@@ -70,15 +70,9 @@ Changes for AA:
 
 - **Session:** starts when the AA page has the focus and libcicaa is idle; a session that ends is restarted while the page has the
   focus, with back-off (3 s after a session with video, doubling to 30 s for a phone that never answers).
-- **Video:** one thread consumes libcicaa's LIVE1 ring for the daemon's whole life. That removes two costs of the plugin path: the
-  late attach (the producer writes nothing while `reader_pid == 0`, so the session's first IDR was lost and the phone had to
-  restart its video) and the HMI-side display flow before the reader is spawned. While the page does not have the focus, frames are
-  dropped before any decoder work and the overlay / video is off; at the next focus a fresh IDR is requested.
-  - Emulator backend (built, `-DNAA_EMU`): Annex-B over the video cic-hostpipe -> `vidsink.py` decoder -> SM501 host overlay
-    (QEMU 0025/0026/0032) at the Carmine video layer's depth with the screen mode's geometry, kicked every 250 ms. Capture crop and
-    deinterlace (WEAVE) come from the route module through the emulator's dev-videoctrl (`route-module.md`); naad only switches the
-    DSP output (QO_CTRL bit 0).
-  - Car backend (section 5, not built): DM642 feed with the car's own `libdspipc` protocol.
+- **Video** (since 2026-12-22 the same in the emulator and in the car, section 5): upstream's `cicaalive`, unmodified, runs as a child of
+  naad while the page has the focus. It reads libcicaa's LIVE1 ring and feeds the DM642 through the car's `libdspipc.so`. On focus
+  loss naad stops it (the DSP is free for the HMI), at the next focus it starts again and asks for a fresh IDR.
 - **Input** (AAPlugin's default keymap, changeable with `keymap` in naa.conf, section 3a): rotary cw/ccw -> `CICAA_IN_REL` ±steps; push -> `DPAD_CENTER` 23; pad N/S/W/E -> 19/20/21/22;
   BACK -> 4. Keys are drained only while the page has the focus (without it they are the HMI's).
 - **Audio:** none on the CIC. libcicaa's default mode is "BT audio" (phone audio over the phone's own Bluetooth link to the car).
@@ -86,11 +80,11 @@ Changes for AA:
   is accepted, logged as not available, and falls back to Bluetooth (section 3a).
 - **Screen modes:** `screen` in naa.conf (section 3a; `normal` default). Normal: picture at x 256..1215 under the HMI layer, whose
   terminalUI page area is transparent (CIC left column stays); Native: 720x480 1:1 at x 377 (CIC left column stays). Every mode that
-  covers the left column (centred, left, right, stretched, full) shows the video displayable (cid 28) alone and re-shows it every
-  500 ms while focused; on focus loss / death cid 256 is shown again. Full and Native: naad writes `full_video.txt` (phone UI area).
+  covers the left column (centred, left, right, stretched, full) shows the video displayable (cid 28) alone, the others show it under the
+  HMI's; re-shown every 500 ms while focused; on focus loss / death cid 256 is shown again. Full and Native: naad writes `full_video.txt` (phone UI area).
 - **Priority:** `setprio(0, 10)`: below HmiMain's 11, so the HMI thread always wins (spawned children otherwise inherit 11r).
 
-## 4. The video route (the part the car needs and the emulator does not)
+## 4. The video route
 
 ### 4.1 Static result: the stock TUI service (proven from the car's HmiMain, `firmware/local/f13-us/carfs/hmi/HmiMain`; scratch disassembly
 `$TMPDIR/opencode/naa/{svc,state,tuiapp}.dis.c`)
@@ -149,22 +143,30 @@ daemon asks** (shm word `route_req`), executed on the HMI thread inside the shim
 dev-videoctrl maps mode 0 -> BOB (default for every input), 1 -> WEAVE, 2 -> ODD ONLY; Root has no default and only relays a
 client's `requestSetDeInterlacing`. So the AA route is the client that chooses: **request WEAVE** (full vertical detail for a
 progressive AA picture). Car: one more call of the route module (the request goes through HmiMain's video proxy like steps 1–2).
-Emulator: the route module sets mode 1 through the emulator's dev-videoctrl, which programs `QO_CTRL` bits 3..1 (QEMU 0032); the
+Emulator: the route module sets mode 1 through the car's own dev-videoctrl; the display driver programs `QO_CTRL` bits 3..1 (QEMU 0032); the
 test's reference model renders WEAVE too. B/C/S/H stay neutral; a user's
 DVD picture settings would apply to AA on the same DSP connection (inferred).
 
-## 5. Car video backend (design)
+## 5. Video backend (built 2026-12-22; emulator-tested, **untested on the car**)
 
-Same thread structure as the emulator backend, different sink: open `dm642.0` with the car's `libdspipc.so` (command channels
-0x14/0x15, stream channel 0x20, 0x8400-byte MPEG packets of MRAE entries; protocol as `writer_dm642.so`, documented in the repo's
-`cicaalive.c`). Reuse options: (a) spawn the repo's `cicaalive live` as a child of naad (no code copied; PolyForm NC applies to the
-binary we build and run); (b) our own writer from the protocol facts (new code; the protocol is a fact of the car's library, the
-repo is a reference). Start with (a) behind the same thread interface, replace with (b) when the DSP feed is understood well enough.
-DSP image: the RAM-only 6-byte patch (720->800 width, 46->51 MBs, late-frame counter NOP; `aa-video-fidelity.md` §4) loaded with a
-procnto path link + DSP reboot (`dspload on`, RAM only: a CIC reboot restores the stock image). Stream limits: 800x480 is the only
-decodable AA size, UI inside x < 720, request 30 fps, Baseline/Main (AA phones send Baseline/CAVLC).
-Note: `dspload sysreboot` and anything that writes `EFS_RO` are not part of this design. A DSP reboot is a DSP-only reset (repo
-claim; untested on this car) — treat as halt-and-ask until observed once.
+One path for both targets; the earlier emulator-only backend (naad writing to the host decoder and placing the overlay itself) hid what
+the car needs and is gone.
+
+| Step | Who | Evidence |
+|---|---|---|
+| DSP image: the stock one refuses pictures wider than 720, AA sends 800x480. Upstream's `dspload` makes the patched copy from the car's own file, links it over the original (RAM) and restarts the DSP; naad keeps the copy in `/dev/shmem`, so a CIC restart removes copy and link together | naad, only with `dsp_patch = on` (default **off**: DSP untouched, no picture, the page says so) | the user's `dvd_dm642.bin` has the expected size and words (proven, dump); that the DSP restart is harmless on this car: untested |
+| capture: DSP source, crop, WEAVE | `naaroute` (route-module.md) | |
+| feed | `cicaalive live` (upstream, child of naad) through the car's `libdspipc.so` | runs unmodified against the emulated DSP |
+| place and size | naad: `lmgrResizeDisplayable(28, w, h)` + `lmgrSetDestinationViewport(28, x, y, w, h, 0)`, the calls Root's `setScreenViewPort` makes | proven: Root's code and strings (0x81b3300), the car's sloginfo (Root registers cid 28, 1280x480); `layermanager.elf` 0x80535f4 binds the capture to gf layer 6 and sets its output size |
+| visible set | naad: `lmgrShowDisplayables({256, 28})` (topmost first) or `{28}` alone, every 500 ms while focused | the other order is refused by the car's layermanager ("No attachable layer"; proven in the emulator) |
+
+After use the displayable goes back to 0,0 1280x480 (as registered) and cid 256 is shown alone.
+
+In the emulator the car's own `dev-videoctrl` runs, with its I2C and video capture provided by `emulator/guest/drivers/devg-qsm501.c`.
+Stand-ins: `emulator/guest/fakes/dspipc` (the DSP and its driver) and `fakes/root` (Root's registration of cid 28). The phone is the
+emulated USB phone (QEMU 0036) on the car's `io-usb`. **What the emulator cannot show:** the real DSP's speed, its load time, how much
+audio starts its clock (assumed), a DVD playing when AA opens (the DSP restart ends it), MOST/Root reacting to the capture change.
+A DSP restart is a DSP-only reset (repo claim; untested on this car): first time only with the user present.
 
 ## 6. Lifecycle and supervision
 
@@ -175,8 +177,8 @@ claim; untested on this car) — treat as halt-and-ask until observed once.
 | MENU / hard key / popup | focus 0: picture off, frames dropped, keys ignored by naad; session keeps running | NA runs |
 | reopen | focus 1: IDR requested, picture back in 0.7 s | NA2–NA4 |
 | BACK short / held | to the phone / leave page | short: NA runs; held: untested (same `leave` path as the app shim's BACK, H2) |
-| daemon crash or hang | naasup: overlay/video off, ring reader cleared, cid 256 if naad owned the screen; next key: shim leaves the page | NA runs (kill -9) |
-| supervisor lost | shim leaves at the next key; overlay hides itself 3 s after the last kick (emulator); car: video layer stays until the HMI shows its set (residual) | inferred |
+| daemon crash or hang | supervisor: `naaroute restore`, `naad --restore`, cid 256 if naad owned the screen; cicaalive ends by itself; next key: shim leaves the page | NA runs (kill -9, earlier video backend) |
+| supervisor lost | shim leaves at the next key; car: video layer stays until the HMI shows its set (residual) | inferred |
 | HmiMain | never signalled, never waited for; shim handlers write a few shm words (spawn only on Open) | proven static / NA runs |
 
 ## 3a. Configuration (`/mnt/hbuser/cicapps/apps/aa/naa.conf`, 2026-12-19)
@@ -198,7 +200,8 @@ source of truth (the former `mode` file is retired; naaroute no longer reads it)
 | `driver` | `left` \| right | `driver.txt` "right" / removed |
 | `gps` | `phone` \| car | `gps.txt` "off" always: naad forwards no CIC position yet, so LOCATION is not announced (car -> logged, phone GPS) |
 | `keymap` | `2:4 8:23 9:19 10:20 11:21 12:22` | CIC key -> Android keycode on top of the defaults (13/14 rotary fixed); a bad pair is skipped |
-| `video_lead_ms` | `50` (0..1000) | for the car DSP backend (not built): no effect in the emulator, logged when not 50 |
+| `video_lead_ms` | `50` (50..1000) | presentation lead `cicaalive` uses; written to `vlead_ms.txt` when not 50 |
+| `dsp_patch` | `off` (`off`, `on`) | the DSP image patch of section 5; also on the page ("Video chip patch") |
 | `route` | `full` \| di \| off | `route.conf` route= (naaroute) |
 | `deinterlace` | `weave` \| bob \| odd | `route.conf` deinterlace= |
 | `bcs` | `keep` \| neutral | `route.conf` bcs= |
@@ -237,12 +240,12 @@ and two component properties. Screenshots (emulator, no phone): `var/legacy-runs
 | Logging (`logging`) | Off, On | naad.log at once; libcicaa's cicaa.log (`logs.on`, read at its session start) at the next connection |
 | Autoconnect (`autoconnect`) | Off, On | at once |
 | Driver side (`driver`) | Left, Right | at the next connection (`driver.txt`, read at session start) |
+| Video chip patch (`dsp_patch`) | Off, On | at the next Open (section 5); once the DSP runs the patched image it stays until the CIC restarts |
 
 A value that waits for the next connection is shown with ` *` and the hint line says `* from the next connection` (page width is
 ~30 characters). **Not on the page (decision):** `audio` and `gps` have one working value each (usb / car are not available in native
-AA yet), and `video_lead_ms` has no effect until the car's DSP backend exists: a control that cannot change anything would look
-like a broken feature, so they are hidden; naa.conf still documents and accepts them. The technical keys (`full_margins`, `keymap`,
-`route`, `deinterlace`, `bcs`, `route_viewport`) stay file-only.
+AA yet): a control that cannot change anything would look like a broken feature, so they are hidden; naa.conf still documents and accepts them. The technical keys (`full_margins`, `keymap`,
+`video_lead_ms`, `route`, `deinterlace`, `bcs`, `route_viewport`) stay file-only.
 
 **Ownership.** naad alone owns naa.conf. The shim (inside HmiMain) never opens, writes or stats a file: it reads the shared-memory
 settings block and writes one choice word pair; every handler is O(APPSET_MAX = 8) with fixed buffers, no wait, no allocation
@@ -289,9 +292,9 @@ the HMI watchdog; its death cannot reset the unit (emulator: `--hmi-wd car` defa
 | Item | Path | Class | Notes |
 |---|---|---|---|
 | the platform (shim `Plugins/APP/CicApps.*`, supervisor) | `car/installer` (one G2 install for every app) | PERSISTENT+ G2 once / PERSISTENT | not naa's: `car/platform/README.md`, `car/installer/PROPOSED-GATE.md` |
-| `app.conf`, `naad`, `naaroute`, `naa.conf` (+ the files naad generates from it, `logs/` while logging is on) | `/mnt/hbuser/cicapps/apps/aa/` | PERSISTENT (HDD, not read at boot) | `stage.py install-app naa` / `uninstall-app naa`; only started on Open |
-| `libcicaa.so` | `/mnt/hbuser/cicapps/apps/aa/` (its compiled `AAP_DIR`, `include/aap_paths.h` override) | PERSISTENT | `hu.crt`/`hu.key`: how the car's AA identity is provided is a decision for the user (emulator images only copy them by path) |
-| patched DSP image | HDD file (`/mnt/hbuser/cicapps/apps/aa/dvd_dm642_aa.bin`), activated by a RAM path link | file: PERSISTENT; activation: EPHEMERAL (lost on reboot) | built on the car from its own image (or offline from `private/dumps/`, verified byte-diff 6 B) |
+| `app.conf`, `naad`, `cicaalive`, `dspload`, `naaroute`, `naa.conf` (+ the files naad generates from it, `logs/` while logging is on) | `/mnt/hbuser/cicapps/apps/aa/` | PERSISTENT (HDD, not read at boot) | `stage.py install-app naa` / `uninstall-app naa`; only started on Open |
+| `libcicaa.so` | `/mnt/hbuser/cicapps/apps/aa/` (its compiled `AAP_DIR`, `include/aap_paths.h` override) | PERSISTENT | `hu.crt`/`hu.key` are installed with it, copied by path, mode 600 (user decision 2026-12-22: as in the emulator) |
+| patched DSP image | RAM file `/dev/shmem/dvd_dm642_aa.bin` + RAM path link, then a DSP restart | EPHEMERAL (lost on reboot); first DSP restart: user present | `dspload`, from the car's own image, only with `dsp_patch = on` |
 | coding `REMOTE_HMI` | coding | user's own coding action | user-provided prerequisite |
 
 Read-only car checks before any install (user present; recommended, not run): `ls -lR /mnt/EFS_RO/Hmi/data/ro/Plugins`; `sloginfo`
@@ -300,8 +303,8 @@ after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /pro
 
 ## 8. Safety analysis (CLAUDE.md)
 
-- **H1/H7:** no component opens `/dev/fs0*`, `/dev/eeprom`, `/dev/nvram`, `/dev/sysregs`. The emulator backend maps QEMU-only device
-  windows; the car backend opens `dm642.0` (dspipc), not flash.
+- **H1/H7:** no component opens `/dev/fs0*`, `/dev/eeprom`, `/dev/nvram`, `/dev/sysregs`. `cicaalive` and `dspload` use `dm642.0`
+  (dspipc), not flash.
 - **H2/G2/H6:** one plugin directory is the only flash write and the only boot-time code. **Boot-loop risk minimal by construction:**
   `create()` does no I/O, no thread, no spawn; a missing/broken daemon cannot affect boot (spawn only on Open). Residual: a crash in
   the shim's own handlers — only possible after the user opens it (not at boot) except a crash in `create()` itself (3 framework calls,
@@ -312,6 +315,10 @@ after a boot (which plugin dirs the scanner logs); `pidin -p HmiMain` / `ls /pro
   separately. It is the main car risk and the reason it is not in the first car install (shim + daemon without picture first).
 
 ## 9. Prototype results (emulator)
+
+Correction 2026-12-22: the results below were measured with the earlier emulator-only video backend (naad to the host decoder over a
+host pipe, fake dev-videoctrl, `aa_pipe_qnx.c` transport, 4 settings). That backend is removed; section 5 is the current path, and these
+runs say nothing about it.
 
 Files: `car/apps/aa/{shim.cpp,NaaShim.manifest,NaaShim.xml,naashm.h,naad.c,naasup.c,build.sh,mkimg.sh,emulator/cic/tests/naa.py}`,
 `emulator/guest/boot/cic.sh` (the CIC_NAA=1 part: RAM staging; `/dev/fs0p0` guard and qidle kept), image `archive/emu/ifs/out/cic-naa.ifs`
@@ -384,11 +391,10 @@ properties — untested.
 | Part | Source | Licence | How used |
 |---|---|---|---|
 | libcicaa (transport, TLS, AA protocol) | `third_party/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built unmodified, loaded with `dlopen` by naad |
-| `aa_pipe_qnx.c` (emulator transport) | ours (`archive/emu/aa`) | ours | linked into the emulator libcicaa variant only |
 | `aa_ring.h`, `aap_paths.h` | upstream headers | PolyForm NC | included by naad/naasup (ring layout, paths, geometry, input constants) |
 | keymap, geometries, 720/800 limits | upstream facts, re-verified against dumps where possible | — | values |
 | shim, naad, naasup, naatest | new (`car/apps/aa`) | ours | — |
-| car DSP writer | option (a) upstream `cicaalive` binary / (b) new code from protocol facts | PolyForm NC for (a) | design only |
+| car DSP writer | upstream `cicaalive` and `dspload` binaries, unmodified | PolyForm NC | built, emulator-tested |
 | `third_party/bmw-cic-mmi` | not used | GPL-3.0 parts | — |
 
 Licence implication: as long as libcicaa / the headers are used, the AA stack is **noncommercial use only** (PolyForm NC; personal use

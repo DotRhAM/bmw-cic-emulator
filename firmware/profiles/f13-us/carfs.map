@@ -41,9 +41,11 @@ EFS_RO/Hmi/data/ro/stations_it_IT.txt                          efs:Hmi/data/ro/s
 EFS_RO/Hmi/data/ro/stations_ja_JP.txt                          efs:Hmi/data/ro/stations_ja_JP.txt
 EFS_RO/Hmi/data/ro/stations_nl_NL.txt                          efs:Hmi/data/ro/stations_nl_NL.txt
 HmiMain.elf                                                    copy:carfs/hmi/HmiMain
+aa-carfs/devu-ehci.so                                          img:lib/dll/devu-ehci.so
 aa-carfs/devu-ohci.so                                          img:lib/dll/devu-ohci.so
 aa-carfs/io-usb                                                img:sbin/io-usb
 aa-carfs/libasound.so.2                                        boot:lib/libasound.so.2
+aa-carfs/libdspipc.so                                          img:lib/libdspipc.so
 aa-carfs/libusbdi.so.2                                         img:lib/libusbdi.so.2
 carfs/hmi/HmiMain                                              img:usr/Hmi/bin/HmiMain trim=elf
 carfs/hmi/bin/cat                                              img:bin/cat
@@ -79,6 +81,7 @@ carfs/hmi/ro/ResDB.text                                        efs:Hmi/data/ro/R
 carfs/hmi/ro/ResDB.text.ccm                                    efs:Hmi/data/ro/ResDB.text.ccm
 carfs/hmi/ro/ResDB.text.ccm-l6                                 efs:Hmi/data/ro/ResDB.text.ccm-l6
 carfs/hmi/ro/registry.ffs                                      efs:Hmi/data/ro/registry.ffs
+carfs/ifs/dev-videoctrl                                         boot:usr/bin/dev-videoctrl
 carfs/ifs/devc-sersci                                          boot:proc/boot/devc-sersci
 carfs/ifs/echo                                                 boot:bin/echo
 carfs/ifs/fesh                                                 boot:bin/fesh
@@ -97,6 +100,7 @@ carfs/ifs/procnto-instr                                        boot:proc/boot/pr
 carfs/ifs/slay                                                 boot:bin/slay
 carfs/ifs/slogger                                              boot:usr/bin/slogger
 carfs/ifs/sloginfo                                             boot:bin/sloginfo
+carfs/ifs/videoctrl-L6.cfg                                     boot:etc/videoctrl-L6.cfg
 carfs/ifs/waitfor                                              boot:bin/waitfor
 carfs/layermanager.cfg.car                                     boot:etc/layermanager.cfg
 installer-carfs/efs/bin/ln                                     efs:bin/ln

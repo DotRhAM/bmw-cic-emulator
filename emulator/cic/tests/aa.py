@@ -69,11 +69,7 @@ def run_route(t: Test) -> int:
         s0 = route_state(c)
         t.C('status: capture state readable (dev-videoctrl found, firmware check passed)', s0 and 'dirty=0x0' in s0, s0)
         out = run(c, ROUTE + ' check; echo RC=$?')
-        t.C('check: emulator dev-videoctrl accepted by its signature', 'RC=0' in out and 'firmware ok' in out, out.strip().splitlines()[0] if out.strip() else '')
-        out = run(c, '/usr/bin/naaroute-car set; echo RC=$?')
-        s1 = route_state(c)
-        t.C('car build refuses the emulator dev-videoctrl (unknown code hash) and changes nothing', 'ROUTE-REFUSED' in out and 'RC=3' in out and s1 == s0,
-            ' | '.join(l for l in out.splitlines() if 'ROUTE' in l))
+        t.C("check: the car's dev-videoctrl accepted by its code signature", 'RC=0' in out and 'firmware ok: car dev-videoctrl' in out, out.strip().splitlines()[0] if out.strip() else '')
         out = run(c, ROUTE + ' set; echo RC=$?')
         s2 = route_state(c)
         t.C('set: AA route on VP1 (Root order: source, input size, viewport, deinterlace, capture, update)', 'RC=0' in out and s2 and s2.startswith(route_ours('normal')), s2)
@@ -105,19 +101,19 @@ def run_route(t: Test) -> int:
             'RC=0' in out and s7 == s0.replace('mode=BOB', 'mode=WEAVE') and s8 == s0, '%s / %s' % (s7, s8))
         tt = run(c, '/usr/bin/pidin -p naaroute; /usr/bin/pidin -p HmiMain')
         t.C('HmiMain alive, no naaroute left running', 'HmiMain' in tt and 'naaroute ' not in tt.replace('-p naaroute', ''))
-        t.save('aa-route.txt', '\n'.join(log) + '\n----\n' + '\n'.join(c.lines('VCTL')))
+        t.save('aa-route.txt', '\n'.join(log))
     return t.finish()
 
 
 # ---------------------------------------------------------------- aa-conf
 def run_conf(t: Test) -> int:
-    """the settings file (car/apps/aa/naa.conf) end to end, without the phone (libcicaa starts, logs, and ends its session at once).
+    """the settings file (car/apps/aa/naa.conf) end to end, without the phone (libcicaa starts, logs, and waits for a USB phone).
     Run 1: naa.conf staged by `cic run --aa-conf` (screen native, logging on, audio usb, an invalid deinterlace, an unknown key, a keymap
     with one bad pair), Open from the HMI.  Run 2: naa.conf changed in the guest (invalid screen -> normal, logging off), the daemon
     stopped, Open again: the new values take effect."""
     if t.skip('aa', 'the whole aa-conf group'):
         return t.finish()
-    extra = ['screen = native', 'logging = on', 'audio = usb', 'deinterlace = sideways', 'colour = red', 'keymap = 12:62, 15:9999']
+    extra = ['dsp_patch = on', 'screen = native', 'logging = on', 'audio = usb', 'deinterlace = sideways', 'colour = red', 'keymap = 12:62, 15:9999']
     log = []
 
     with t.emu(enable_apps=True, aa_conf=conf_file(t, extra)) as e:
@@ -144,7 +140,7 @@ def run_conf(t: Test) -> int:
         mk = c.console_mark()
         c.key('enter')
         up = wait_up(mk)
-        time.sleep(12)                                            # libcicaa: start, log, no host pipe peer -> session ends
+        time.sleep(12)                                            # libcicaa: starts, logs, waits for a phone on USB
         L = c.lines('NAAD', mk)
         conf = [l for l in L if ' CONF ' in l]
         log.append('\n'.join(L))
@@ -162,7 +158,7 @@ def run_conf(t: Test) -> int:
         t.C('audio = usb: accepted, logged as not available in native AA yet, Bluetooth used',
             any('USB audio is not available in native AA yet' in l for l in conf) and 'audio=bt(usb requested)' in summ)
         o = ovl()
-        t.C('screen = native in the overlay placement (vctl ovl: dst 377,0 size 718x480)', o == (377, 0, 718, 480), str(o))
+        t.C('screen = native: the video layer is placed through the layermanager (vctl ovl: dst 377,0 size 718x480)', o == (377, 0, 718, 480), str(o))
         out = run('/bin/cat %s/logs/cicaa.log; echo ===; /bin/cat %s/logs/naad.log' % (D, D), 120)
         t.C('logging = on: logs/cicaa.log (libcicaa) and logs/naad.log (naad, incl. the CONF lines) written', '=== libcicaa' in out and 'CONF screen=native' in out, '%d bytes' % len(out))
         mk2 = c.console_mark()
@@ -178,8 +174,8 @@ def run_conf(t: Test) -> int:
         c.key('MENU')
         time.sleep(6)
         pid = next((l.split('pid=')[1].split()[0] for l in L if ' UP pid=' in l), None)
-        run("echo 'screen = huge' > %s/naa.conf; echo 'logging = off' >> %s/naa.conf; kill %s; /bin/sleep 3; /bin/rm -f %s/logs/cicaa.log %s/logs/naad.log"
-            % (D, D, pid, D, D))
+        run("echo 'screen = huge' > %s/naa.conf; echo 'dsp_patch = on' >> %s/naa.conf; echo 'logging = off' >> %s/naa.conf; kill %s; /bin/sleep 3; /bin/rm -f %s/logs/cicaa.log %s/logs/naad.log"
+            % (D, D, D, pid, D, D))
         mk = c.console_mark()                                     # (the HMI may reopen the AA page itself on the way back: Open from there)
         e.to_app('aa')
         if not any(' UP pid=' in l for l in c.lines('NAAD', mk)):
@@ -195,7 +191,7 @@ def run_conf(t: Test) -> int:
             and 'screen=normal' in summ and 'logging=off' in summ, summ)
         o = ovl()
         out = run('/bin/ls %s %s/logs' % (D, D))
-        t.C('screen = normal in the overlay (dst 256,0 size 960x480); full_video.txt removed; logging off: no logs.on, no new cicaa.log / naad.log',
+        t.C('screen = normal: video layer at (dst 256,0 size 960x480); full_video.txt removed; logging off: no logs.on, no new cicaa.log / naad.log',
             o == (256, 0, 960, 480) and 'full_video.txt' not in out and 'logs.on' not in out and 'cicaa.log' not in out and 'naad.log' not in out
             and any('session start' in l for l in L), '%s | %s' % (o, ' '.join(out.split())))
         tt = run('/usr/bin/pidin -p HmiMain')
@@ -246,9 +242,9 @@ def run_ui(t: Test) -> int:
         e.to_app('aa')
         e.shot('aaui-0-before-open')
         L = shim()
-        t.C('before the first Open: the settings from naa.conf are on the page (Normal / Off / Off / Left), "Not running: Open starts it"',
-            rendered(L, 4, 0) and all(x in L for x in ('SHIM Screen: Normal 0', 'SHIM Logging: Off 1', 'SHIM Autoconnect: Off 2', 'SHIM Driver side: Left 3'))
-            and 'SHIM Not running: Open starts it 4' in L and not any('Settings appear after Open' in l for l in L), ' | '.join(L[-8:]))
+        t.C('before the first Open: the settings from naa.conf are on the page (Normal / Off / Off / Left / patch Off), "Not running: Open starts it"',
+            rendered(L, 5, 0) and all(x in L for x in ('SHIM Screen: Normal 0', 'SHIM Logging: Off 1', 'SHIM Autoconnect: Off 2', 'SHIM Driver side: Left 3', 'SHIM Video chip patch: Off 4'))
+            and 'SHIM Not running: Open starts it 5' in L and not any('Settings appear after Open' in l for l in L), ' | '.join(L[-8:]))
         # ---- a change before any Open: the supervisor stores it through naad --set; nothing starts ----
         n0 = len(L)
         mk = c.console_mark()
@@ -282,8 +278,11 @@ def run_ui(t: Test) -> int:
         L, new = to_page(n0)
         e.shot('aaui-1-declared')
         t.C('Open: naad declared its settings in shared memory; the page shows them from naa.conf (Normal / Off / Off / Right)',
-            up and any('SETTINGS declared 4' in l for l in Ln) and rendered(new, 4, 1)
+            up and any('SETTINGS declared 5' in l for l in Ln) and rendered(new, 5, 1)
             and all(x in new for x in ('SHIM Screen: Normal 0', 'SHIM Logging: Off 1', 'SHIM Autoconnect: Off 2', 'SHIM Driver side: Right 3')), ' | '.join(new))
+        t.C('video chip patch off: the video DSP is not restarted, no cicaalive, and the page says why there is no picture',
+            any('no picture: video patch is off' in l for l in new) and not c.lines('DSP reboot') and not any('cicaalive pid' in l for l in Ln),
+            ' | '.join(l for l in new if 'Status' in l))
         # ---- change Screen and Logging with the iDrive on the page ----
         mk = c.console_mark()
         n0 = len(L)
@@ -337,7 +336,7 @@ def run_ui(t: Test) -> int:
         L, new = to_page(n0)
         e.shot('aaui-4-notrunning')
         t.C('naad dead: the page keeps the last values (changeable through the supervisor) with "Not running: Open starts it"',
-            rendered(new, 4, 0) and 'SHIM Not running: Open starts it 4' in new and 'SHIM Screen: Centred 0' in new, ' | '.join(new))
+            rendered(new, 5, 0) and 'SHIM Not running: Open starts it 5' in new and 'SHIM Screen: Centred 0' in new, ' | '.join(new))
         e.nav('rot-8')                                            # the HMI keeps the cursor on the (now disabled) row: back up to Open
         mk = c.console_mark()
         c.key('enter')
@@ -351,7 +350,7 @@ def run_ui(t: Test) -> int:
         L, new = to_page(n0)
         e.shot('aaui-5-restarted')
         t.C('Open after the death: new naad reads naa.conf (screen=centred logging=on) and the page shows it live again',
-            up and summ and 'screen=centred' in summ[0] and 'logging=on' in summ[0] and rendered(new, 4, 1)
+            up and summ and 'screen=centred' in summ[0] and 'logging=on' in summ[0] and rendered(new, 5, 1)
             and 'SHIM Screen: Centred 0' in new, (summ[0] if summ else '') + ' | ' + ' | '.join(new))
         tt = run('/usr/bin/pidin -p HmiMain')
         t.C('HmiMain alive throughout, no watchdog reset', 'HmiMain' in tt and c.status()['resets'] == 0, str(c.status()['reboots']))
@@ -374,7 +373,7 @@ def run_aa(t: Test) -> int:
     if not aa_feature.wait_phone(cfg.aa.phone_port):
         print('PHONE-BUSY')
         return 3
-    conf = conf_file(t, ['logging = on'])
+    conf = conf_file(t, ['logging = on', 'dsp_patch = on'])
     mode = aa_feature.value(aa_feature.lines_for(conf), 'screen', 'normal')
     geo = GEO[mode]
     dx, dw = geo[4], geo[6]
@@ -498,12 +497,12 @@ def run_aa(t: Test) -> int:
         c.sh('kill -9 %s' % pid, 60)
         time.sleep(6)
         pkd = e.shot('aa-killed')
-        # independent of the phone picture's content: the supervisor's own report, the capture state from the emulator's dev-videoctrl,
+        # independent of the phone picture's content: the supervisor's own report, the capture state from dev-videoctrl,
         # and the window's video area against the page before Open (only the shim's status label differs)
         sk = route_state(c)
         ov = re.search(r'OVL ctrl=0x([0-9a-f]+) stat=0x([0-9a-f]+)', c.sh('/usr/bin/vctl ovl', 30))
         ovoff = bool(ov) and not int(ov.group(1), 16) & 1 and not int(ov.group(2), 16) & 2
-        t.C('kill -9 naad: supervisor restores (capture state as before Open, overlay off and not shown), HmiMain untouched',
+        t.C('kill -9 naad: supervisor restores (capture state as before Open, video DSP stopped, picture gone), HmiMain untouched',
             c.lines('app aa: DIED', mk, ('echo', 'kill')) and any("hook 'naaroute restore' -> 0" in l for l in c.lines('app aa:', mk, ('echo', 'kill')))
             and sk == s0 and ovoff, 'capture %s | %s | %s' % (sk, ov.group(0) if ov else 'no overlay state', ' | '.join(c.lines('app aa:', mk, ('echo', 'kill'))[-3:])))
         c.rot(1)
@@ -520,7 +519,7 @@ def run_aa(t: Test) -> int:
         t.C('HMI usable after the kill: MENU + rotate', sel_row(pm2) == row0 and sel_row(pm3) == (row0 or 0) + 1, 'row %s -> %s' % (sel_row(pm2), sel_row(pm3)))
         out = t.save('aa-pidin.txt', c.sh('/usr/bin/pidin -p HmiMain; /usr/bin/pidin -p naad', 60))
         t.C('HmiMain alive throughout (same process, no reset)', 'HmiMain' in out and c.status()['resets'] == 0, 'resets %d' % c.status()['resets'])
-        t.save('aa-console.txt', '\n'.join(c.lines('NAAD') + c.lines('CICSUP') + c.lines('ROUTE') + c.lines('VCTL')))
+        t.save('aa-console.txt', '\n'.join(c.lines('NAAD') + c.lines('CICSUP') + c.lines('ROUTE')))
         t.save('aa-shim.txt', c.sh('cat ' + SHIMLOG, 120))
         t.save('aa-cicaa.txt', c.sh('cat %s/logs/cicaa.log' % D, 120))
         t.result['frames_total'] = aa_feature.frames_decoded(aa['overlay'])

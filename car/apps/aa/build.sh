@@ -1,14 +1,12 @@
 #!/bin/sh
 # car/apps/aa/build.sh -- native Android Auto, the first platform app (car/apps/aa/notes/native-aa-design.md, car/platform/README.md):
-#   naad                 the AA daemon, emulator build (-DNAA_EMU: video to the emulator's host pipe + SM501 overlay)
-#   naad-car             the same source, car build (sessions, input, settings, route; no video backend yet: design section 5)
-#   naaroute             route module (car/apps/aa/notes/route-module.md), emulator build: car signature + fake-videoctrl signature
-#   naaroute-car         same source, car build: car signature only
-#                        + naaroute*.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
-#   libcicaa-naa.so      libcicaa (third_party/bmw-cic-androidauto, PolyForm Noncommercial; unmodified sources), AAP_DIR re-pointed to
-#                        the app directory by include/aap_paths.h, car USB transport
-#   libcicaa-naa-pipe.so the same with aa_pipe_qnx.c (EMULATOR ONLY: the session goes through the QEMU host pipe when
-#                        AAP_DIR/transport.pipe exists)
+#   naad                 the AA daemon (the same binary in the emulator and in the car)
+#   cicaalive, dspload   upstream's DSP feeder and DSP image tool, unmodified sources, AAP_DIR re-pointed as for libcicaa
+#   naaroute             route module (car/apps/aa/notes/route-module.md)
+#                        + naaroute.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
+#   libcicaa.so          libcicaa (third_party/bmw-cic-androidauto, PolyForm Noncommercial; unmodified sources), AAP_DIR re-pointed to
+#                        the app directory by include/aap_paths.h
+# There is one build of everything: the emulator runs the car's files.
 # mbedTLS: third_party/mbedtls-3.6.7 = github.com/Mbed-TLS/mbedtls @ 068ff080 (the AA repo's pinned submodule); the AA repo's x509
 # UTC-offset patch is applied to a copy in build/patched/.  SH-4 QNX 6.3.2 SDK container; sources mounted read-only; link-only stubs
 # for the car's libraries.  -lgcc before -lc: the SH-4 helpers with their own register conventions are linked in, never imported
@@ -23,10 +21,6 @@ B=$HERE/build
 mkdir -p "$B/patched/library" "$B/obj"
 [ -d "$AA/src/libcicaa" ] || { echo "AA sources missing at $AA"; exit 2; }
 [ -f "$MB/library/ssl_tls.c" ] || { echo "mbedTLS missing at $MB"; exit 2; }
-V="$GUEST_FAKES/videoctrl/build/vcsig.txt"
-[ -f "$V" ] || { echo "missing $V: run emulator/guest/fakes/videoctrl/build.sh first"; exit 2; }
-read VA VL VH VS < "$V"
-printf '    { "dev-videoctrl", "emulator fake-videoctrl", { { %s, %s, %sULL } }, %s },\n' "$VA" "$VL" "$VH" "$VS" > "$B/vcsig.h"
 cp "$MB/library/x509.c" "$B/patched/library/x509.c"
 patch -s "$B/patched/library/x509.c" < "$AA/patches/mbedtls-3.6.7-x509-utc-offset.patch"
 docker run --rm --platform linux/386 --entrypoint sh \
@@ -51,32 +45,31 @@ for f in /mb/library/*.c; do
   objs="$objs $o"
 done
 for n in aa_core aa_usb_qnx cicaa aa_video aa_video_native; do $CC $F -c /aa/libcicaa/$n.c -o obj/naa_$n.o; done
-$CC $F -Daa_usb_open=aa_usbreal_open -Daa_usb_close=aa_usbreal_close -c /aa/libcicaa/aa_usb_qnx.c -o obj/naa_aa_usb_real.o
-$CC $F -c ../aa_pipe_qnx.c -o obj/naa_aa_pipe_qnx.o
 N="obj/naa_aa_core.o obj/naa_cicaa.o obj/naa_aa_video.o obj/naa_aa_video_native.o"
-$CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa-naa.so $objs $N obj/naa_aa_usb_qnx.o -lusbdi -lasound -lgcc -lc
-$CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa-naa-pipe.so $objs $N obj/naa_aa_usb_real.o obj/naa_aa_pipe_qnx.o -lusbdi -lasound -lgcc -lc
-ntosh-strip --strip-unneeded libcicaa-naa.so libcicaa-naa-pipe.so
+$CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa.so $objs $N obj/naa_aa_usb_qnx.o -lusbdi -lasound -lgcc -lc
+ntosh-strip --strip-unneeded libcicaa.so
 echo "mbedTLS warnings (not shown): $(grep -c warning obj/mbedtls-warn.txt || true)"
 # ---- naad, naaroute ----
-mk libproject_qnxapp_collect_srvlayermanager_client.so "lmgrComponentConnect lmgrComponentDisconnect lmgrShowDisplayables"
+mk libproject_qnxapp_collect_srvlayermanager_client.so "lmgrComponentConnect lmgrShowDisplayables lmgrResizeDisplayable lmgrSetDestinationViewport"
+mk libdspipc.so "dspipc_create dspipc_destroy dspipc_alloc dspipc_free dspipc_opencommandchannel_prio dspipc_openstreamchannel_prio dspipc_closechannel dspipc_sendmessage dspipc_senddata dspipc_drain"
 L="./libproject_qnxapp_collect_srvlayermanager_client.so -L$QNX_TARGET/shle/lib -L$QNX_TARGET/shle/usr/lib"
 I="-I/w/include -I/plat -I/aa/libcicaa -I/aa/common"
-$X-gcc -m4 -O2 -Wall -DNAA_EMU $I -o naad ../naad.c $L
-$X-gcc -m4 -O2 -Wall $I -o naad-car ../naad.c $L
-$X-gcc -m4 -O2 -Wall -DNAA_EMU -o naaroute ../naaroute.c
-$X-gcc -m4 -O2 -Wall -o naaroute-car ../naaroute.c
-for b in naaroute naaroute-car; do          # audit inputs (car/apps/aa/audit_route.py), from the unstripped binaries
+$X-gcc -m4 -O2 -Wall $I -o naad ../naad.c $L
+U="-m4 -ml -std=gnu99 -D_QNX_SOURCE -Os -I/w/include -I/aa/libcicaa -I/aa/common"
+$CC $U -o cicaalive /aa/cicaalive/cicaalive.c ./libdspipc.so -lgcc -lc
+$CC $U -o dspload /aa/dspload/dspload.c -lgcc -lc
+$X-gcc -m4 -O2 -Wall -o naaroute ../naaroute.c
+for b in naaroute; do          # audit inputs (car/apps/aa/audit_route.py), from the unstripped binaries
   $X-nm -D -u $b | awk "{print \$NF}" > $b.imports
   $X-objdump -d $b > $b.dis
   $X-strings -a $b > $b.strings
   $X-readelf -r $b > $b.relplt
 done
-$X-strip naad naad-car naaroute naaroute-car
+$X-strip naad cicaalive dspload naaroute
 $X-readelf -d naad | grep NEEDED
-ls -l naad naad-car naaroute naaroute-car libcicaa-naa.so libcicaa-naa-pipe.so
+ls -l naad cicaalive dspload naaroute libcicaa.so
 '
-python3 -I "$CAR_PLATFORM/audit_helpers.py" "$B"/naad "$B"/naad-car "$B"/naaroute "$B"/naaroute-car "$B"/libcicaa-naa.so "$B"/libcicaa-naa-pipe.so > "$B/audit_helpers.txt" || { cat "$B/audit_helpers.txt"; exit 1; }
+python3 -I "$CAR_PLATFORM/audit_helpers.py" "$B"/naad "$B"/cicaalive "$B"/dspload "$B"/naaroute "$B"/libcicaa.so > "$B/audit_helpers.txt" || { cat "$B/audit_helpers.txt"; exit 1; }
 python3 -I "$HERE/audit_route.py" > "$B/audit_route.txt" || { grep -E "^FAIL|^AUDIT" "$B/audit_route.txt"; exit 1; }
 echo "aa build ok (audits PASS)"
 : > "$HERE/build/.ok"

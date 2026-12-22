@@ -1,5 +1,5 @@
 /* vctl.c -- EMULATOR test tool: plays CicHighEceUsaRoot's part (the HMI's own video connections) against /dev/videoctrl, with
- * the car's devctls (fake-videoctrl.c header).  `vctl VP field value [field value ...]` then DEVCTL_UPDATE, as Root's
+ * the car's devctls (car/apps/aa/notes/route-module.md section 1).  `vctl VP field value [field value ...]` then DEVCTL_UPDATE, as Root's
  * setFeatureAtVP calls followed by doUpdate.  fields: std src sat con bri hue cap mode vp=x,y,w,h dim=w,h.
  * `vctl ovl`: print the SM501 host overlay's QO_CTRL / QO_STAT and its placement QO_DST / QO_DSIZE (emulator state for tests;
  * read only).  Not on the car. */

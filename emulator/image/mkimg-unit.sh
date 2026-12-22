@@ -16,7 +16,7 @@
 #   No Plugins tree and no EFS_RO content beyond the HMI's ro data: the real EFS_RO is the unit's flash.  No sshd: the installer brings it.
 # --apps (var/images/cic-apps.ifs, `cic run --enable-apps`): + the platform shim Plugins/APP/CicApps.{manifest,xml,so} (the emulator build
 #   with its RAM log) in the IFS under /mnt/EFS_RO, where it shows through underneath the unit's flash (union): the unit's flash itself
-#   is not written.  + naaroute-car (the aa-route test; only with the AA app).  The platform's HDD files, every app and sshd come at boot from the host
+#   is not written.  The platform's HDD files, every app and sshd come at boot from the host
 #   payload disk (emulator/cic/features/apps.py), not from this image.
 # --shim F: the same with a fault-injection build of the shim (cic-apps-cicappscrash.ifs, cic-apps-cicappscrashhook.ifs): only the
 #   watchdog test's crash/late modes build and use these (not part of `cic image build --enable-apps`).
@@ -60,16 +60,18 @@ for f in chmod cmp df grep netstat find tar touch uname du nicinfo mkqnx6fs fdis
 add etc/passwd "$BB/passwd"; add etc/shadow "$BB/shadow"; add etc/group "$BB/group"
 add usr/sbin/unit-trip "$G/build/unit-trip"; add etc/hddmgr.conf "$DR/etc/hddmgr.conf"
 add usr/bin/mirror-rx "$GUEST_MIRROR_RX/build/mirror-rx"; add usr/bin/p_mirror "$CAR_MIRROR/build/p_mirror"; add usr/bin/p_ch4 "$GUEST_TOOLS/p_ch4/build/p_ch4"
-# the car's /dev/videoctrl (dev-videoctrl, started by srv-starter on the car): emulator fake with the car's devctls (cic.sh starts it);
-# the native AA app's route module drives the video capture through it
-add usr/bin/dev-videoctrl "$GUEST_FAKES/videoctrl/build/fake-videoctrl"; add usr/bin/vctl "$GUEST_FAKES/videoctrl/build/vctl"
-# the car's /lib USB and audio libraries (in the car's boot IFS, fs0p2): the AA library of an installed native-AA app links them
-for f in libusbdi.so.2 libasound.so.2; do [ -f "$AA_CARFS/$f" ] || { echo "missing $AA_CARFS/$f (run: python3 firmware/tools/extract_aa_carfs.py)"; exit 2; }; add lib/$f "$AA_CARFS/$f"; done
+# the car's own dev-videoctrl (/dev/videoctrl) with its configuration; what CicHighEceUsaRoot registers for video comes from fake-root
+add usr/bin/dev-videoctrl "$CARFS/ifs/dev-videoctrl"; add etc/videoctrl-L6.cfg "$CARFS/ifs/videoctrl-L6.cfg"
+add usr/bin/fake-root "$GUEST_FAKES/root/build/fake-root"; add usr/bin/vctl "$GUEST_FAKES/root/build/vctl"
+# the car's USB host stack (io-usb with devu-ohci.so and devu-ehci.so), on the board's OHCI and EHCI (QEMU 0036)
+add sbin/io-usb "$AA_CARFS/io-usb"; add lib/dll/devu-ohci.so "$AA_CARFS/devu-ohci.so"; add lib/dll/devu-ehci.so "$AA_CARFS/devu-ehci.so"
+# the car's /dev/dspipc (dev-dspipc and the DM642 video DSP behind it): emulator stand-in, used through the car's own libdspipc.so
+add usr/bin/dev-dspipc "$GUEST_FAKES/dspipc/build/fake-dspipc"
+# the car's /lib USB, audio and video-DSP libraries (in the car's boot IFS, fs0p2): the programs of an installed native-AA app link them
+for f in libusbdi.so.2 libasound.so.2 libdspipc.so; do [ -f "$AA_CARFS/$f" ] || { echo "missing $AA_CARFS/$f (run: python3 firmware/tools/extract_aa_carfs.py)"; exit 2; }; add lib/$f "$AA_CARFS/$f"; done
 if [ -n "$APPS" ]; then
     PB=$CAR_PLATFORM/build; P=mnt/EFS_RO/Hmi/data/ro/Plugins/APP
     for f in $SHIM cicsup cicprobe; do [ -f "$PB/$f" ] || { echo "missing $PB/$f (sh car/platform/build.sh)"; exit 2; }; done
-    NAMES=$(python3 -I "$CAR_PLATFORM/apppkg.py" names)
-    case " $NAMES " in *" aa "*) add usr/bin/naaroute-car "$CAR_AA/build/naaroute-car";; esac      # no AA app, no route tool
     APPX="$P/CicApps.manifest=$CAR_PLATFORM/CicApps.manifest,$P/CicApps.xml=$CAR_PLATFORM/CicApps.xml,$P/CicApps.so=$PB/$SHIM"
 fi
 mkspec "$C" "$X" "$B/cic.json"

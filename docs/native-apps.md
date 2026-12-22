@@ -67,10 +67,15 @@ page, Open, a setting, kill and uninstall on the emulator.
 
 ## Native Android Auto (`aa`)
 
-`car/apps/aa/`: `naad` (the AA daemon, over the car's USB), the route module `naaroute` (sets the CIC's video capture for the phone picture and
-restores it), and `naa.conf`. In the emulator the phone is reached over `adb forward tcp:5277 tcp:5277` and the video goes to a host overlay
-(`cic run --enable-apps`; the test that needs the phone: `cic test aa --phone`). On a car there is no video backend built yet (`naad-car`): sessions, input,
-settings and the route are implemented, the picture is not.
+`car/apps/aa/`: `naad` (the AA daemon, over the car's USB), upstream's `cicaalive` (feeds the CIC's video chip) and `dspload` (its
+program patch), the route module `naaroute` (sets the CIC's video capture for the phone picture and
+restores it), and `naa.conf`. The emulator runs the same programs as the car, unmodified (`cic run --enable-apps`): they see an emulated USB phone, which a relay on the
+Mac connects to the real phone's head-unit server (`adb forward tcp:5277 tcp:5277`); the video chip is a stand-in. The test that needs the
+phone: `cic test aa --phone`. None of it has run in a car yet.
+
+**The picture needs "Video chip patch" (`dsp_patch`) switched on**, on the app's page; it is off by default. The CIC's video chip refuses
+Android Auto's 800 pixel wide video; with the setting on, the first Open after each start of the CIC loads a patched copy of the chip's program
+from RAM and restarts the chip. Nothing is written to flash; restarting the CIC undoes it.
 
 Open it from the HMI: CD/Multimedia, Apps, Open Android Auto. MENU leaves it.
 
@@ -80,6 +85,7 @@ logged and defaulted. Changes apply at the next phone session; made before the f
 | key | values | meaning |
 |---|---|---|
 | `screen` | normal, centred, left, right, stretched, full, native | where and how large the phone picture is shown |
+| `dsp_patch` | off, on | the video chip patch described above; off = no picture |
 | `full_margins` | `margin_w margin_h [dpi]` | with `screen = full`: the phone's UI area (default `80 210 116`) |
 | `logging` | on, off | write `logs/cicaa.log` and `logs/naad.log` in the app directory |
 | `autoconnect` | on, off | also start sessions in the background after the first Open since boot |
@@ -87,7 +93,7 @@ logged and defaulted. Changes apply at the next phone session; made before the f
 | `driver` | left, right | driver seat side told to the phone |
 | `gps` | phone, car | car is not available yet |
 | `keymap` | `cic_key:android_key ...` | iDrive key to Android key code mapping |
-| `video_lead_ms` | 0..1000 | for the car's DSP video backend, not built yet |
+| `video_lead_ms` | 50..1000 | how much later than its arrival a picture is shown |
 | `route` | full, di, off | `full`: naaroute sets the capture and restores it; `off` shows no picture |
 | `deinterlace` | weave, bob, odd | |
 | `bcs` | keep, neutral | brightness/contrast/saturation while AA is shown |

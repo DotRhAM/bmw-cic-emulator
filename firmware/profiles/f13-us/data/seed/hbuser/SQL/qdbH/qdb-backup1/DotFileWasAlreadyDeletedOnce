@@ -1,0 +1,1 @@
+Flag file to indicate that .mme.-file was deleted. When deleting this file, a backup should be done, otherwise the mme backup will be ignored in the next lifecycle.

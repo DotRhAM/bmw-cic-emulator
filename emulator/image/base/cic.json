@@ -136,7 +136,7 @@
   },
   {
    "path": "usr/bin/uname",
-   "src": "${CARFS}/sdk-uname",
+   "src": "${SDK}/target/qnx6/shle/bin/uname",
    "mode": "0o555",
    "align": 4096
   },
@@ -459,19 +459,19 @@
   },
   {
    "path": "usr/bin/flashctl",
-   "src": "${CARFS}/sdk/flashctl",
+   "src": "${SDK}/target/qnx6/shle/usr/bin/flashctl",
    "mode": "0o555",
    "align": 4096
   },
   {
    "path": "sbin/devf-ram",
-   "src": "${CARFS}/sdk/devf-ram",
+   "src": "${SDK}/target/qnx6/shle/sbin/devf-ram",
    "mode": "0o555",
    "align": 4096
   },
   {
    "path": "sbin/fs-etfs-ram",
-   "src": "${CARFS}/sdk/fs-etfs-ram",
+   "src": "${SDK}/target/qnx6/shle/sbin/fs-etfs-ram",
    "mode": "0o555",
    "align": 4096
   },

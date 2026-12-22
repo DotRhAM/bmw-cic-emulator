@@ -4,9 +4,9 @@
 #           img:P       file P of the ImageFS that follows it in fs0p2 (HmiMain, the libraries, the drivers)
 #           efs:P       /mnt/EFS_RO/P of the dump (EFS_RO/P)
 #           hbdata:P    /mnt/hbdata/P of the dump
-#           sdk:P       QNX 6.3.2 SDK target/qnx6/shle/P (third_party/downloads/qnx632-sdk; not from the car)
 #           copy:O      another output
 #           template:O  the same output of the template profile (firmware/local/<template>/O)
+# Car files only: what the image needs from the QNX SDK (network and RAM flash drivers ...) the image build takes from the SDK itself.
 # trim=elf: the file is stored page-padded; keep the bytes up to the end of the last program header segment.
 # Every output is byte-identical to what the reference profile f13-us uses (checked by `cic test usb`).
 EFS_RO/opt/bin/chmod                                           efs:opt/bin/chmod
@@ -99,13 +99,6 @@ carfs/ifs/slogger                                              boot:usr/bin/slog
 carfs/ifs/sloginfo                                             boot:bin/sloginfo
 carfs/ifs/waitfor                                              boot:bin/waitfor
 carfs/layermanager.cfg.car                                     boot:etc/layermanager.cfg
-carfs/sdk-uname                                                sdk:bin/uname
-carfs/sdk/devf-ram                                             sdk:sbin/devf-ram
-carfs/sdk/devg-smi5xx.so                                       sdk:lib/dll/devg-smi5xx.so
-carfs/sdk/flashctl                                             sdk:usr/bin/flashctl
-carfs/sdk/fs-etfs-ram                                          sdk:sbin/fs-etfs-ram
-carfs/sdk/libdisputil.so.2                                     sdk:usr/lib/libdisputil.so.2
-installer-carfs/devf-generic-sdk                               sdk:sbin/devf-generic
 installer-carfs/efs/bin/ln                                     efs:bin/ln
 installer-carfs/efs/bin/ls                                     efs:bin/ls
 installer-carfs/efs/bin/sleep                                  efs:bin/sleep
@@ -137,7 +130,6 @@ installer-carfs/root/etc/ftpd.conf                             img:etc/ftpd.conf
 installer-carfs/root/etc/ftpusers                              boot:etc/ftpusers
 installer-carfs/root/etc/hosts                                 boot:etc/hosts
 installer-carfs/root/etc/inetd.conf                            boot:etc/inetd.conf
-installer-carfs/root/lib/dll/devn-smc9000.so                   sdk:lib/dll/devn-smc9000.so
 installer-carfs/root/lib/dll/npm-tcpip-v4.so                   img:lib/dll/npm-tcpip-v4.so
 installer-carfs/root/lib/libsocket.so.2                        boot:lib/libsocket.so.2
 installer-carfs/root/sbin/devc-pty                             img:sbin/devc-pty

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin>
+	<name>PIM</name>
+	<type>App</type>
+	<file>{staticLibrary}</file>
+	<config>
+    <autoStart>true</autoStart>
+		<dependencies>
+			<pluginAppConnector>
+				<type>MOST</type>
+				<id>5</id>
+				<asyncCallbacks>no</asyncCallbacks>
+			</pluginAppConnector>			
+			<services>
+				<service>
+					<name>MobileOffice</name>
+					<id>1</id>
+				</service>
+			</services>
+		</dependencies>
+		<parameters>
+			<DescFile>{pluginDir}/PIM.xml</DescFile>			
+		</parameters>
+	</config>
+</plugin>

@@ -35,6 +35,9 @@ CAPTURES = _j(PRIVATE, 'captures')
 THIRD_PARTY = _j(ROOT, 'third_party')
 DOWNLOADS = _j(THIRD_PARTY, 'downloads')
 SDK = _j(DOWNLOADS, 'qnx632-sdk')
+AA_SOURCES = os.environ.get('CIC_AA_SOURCES') or _j(THIRD_PARTY, 'bmw-cic-androidauto')   # the AA repo (libcicaa, head-unit cert); with mbedTLS: the AA app
+MBEDTLS = _j(THIRD_PARTY, 'mbedtls-3.6.7')
+
 SSHD_BUNDLE = os.path.abspath(os.environ.get('CIC_SSHD_BUNDLE') or _j(VAR, 'sshd-bundle'))   # OpenSSH for the CIC (installer input; car/installer/build-sshd.sh)
 
 # ---- code and data ----
@@ -57,9 +60,23 @@ DEFAULT_PROFILE = 'f13-us'
 PROFILE_DIR = _j(PROFILES, DEFAULT_PROFILE)
 CH4_RECORDINGS = _j(PROFILE_DIR, 'recordings', 'ch4')
 FW_TOOLS = _j(FIRMWARE, 'tools')                # turn dump content into profile inputs (mkcoding_v.py, mkmtpqueue.py, ...)
-LOCAL = _j(FIRMWARE, 'local')                   # material extracted from the user's car (gitignored); one directory per imported profile
+
+
+def profile_dir(name):
+    """directory of a profile: firmware/profiles/<name> (tracked), else firmware/local/<name> (made by `cic firmware import` / `cic usb import`)"""
+    d = _j(PROFILES, name)
+    return d if os.path.isfile(_j(d, 'profile.json')) else _j(LOCAL, name)
+
+
+def profile_data(name):
+    """where a profile's firmware data lives: <profile dir>/data for a tracked profile (the default one ships PII-free example data), else the imported profile's own directory"""
+    d = _j(PROFILES, name)
+    return _j(d, 'data') if os.path.isfile(_j(d, 'profile.json')) else _j(LOCAL, name)
+
+
+LOCAL = _j(FIRMWARE, 'local')                   # material imported from a car (gitignored); one directory per imported profile
 PROFILE = os.environ.get('CIC_PROFILE') or DEFAULT_PROFILE   # the profile whose local inputs CARFS & co. name (mkimg-unit.sh sets it for `--profile`)
-LOCAL_PROFILE = _j(LOCAL, PROFILE)
+LOCAL_PROFILE = profile_data(PROFILE)           # the profile's data: firmware/profiles/<name>/data (tracked profile) or firmware/local/<name> (imported)
 CARFS = _j(LOCAL_PROFILE, 'carfs')              # hmi/, ifs/, sdk/ ... extracted from the car dumps
 INSTALLER_CARFS = _j(LOCAL_PROFILE, 'installer-carfs')   # the car's tools the unit image and the installer rehearsal use
 AA_CARFS = _j(LOCAL_PROFILE, 'aa-carfs')        # io-usb + USB/audio libs of the car for the Android Auto images (firmware/tools/extract_aa_carfs.py)
@@ -79,12 +96,6 @@ GUEST_MIRROR_RX = _j(GUEST_TOOLS, 'mirror-rx')  # emulator-only guest end of the
 TESTS = _j(ROOT, 'tests')
 SPECS = _j(IMAGES, 'specs')                     # generated image specs (JSON)
 IMAGE_WORK = _j(IMAGES, 'work')                 # scratch of image builds (coding blocks, accounts)
-
-
-def profile_dir(name):
-    """directory of a profile: firmware/profiles/<name> (tracked), else firmware/local/<name> (made by `cic firmware import` / `cic usb import`)"""
-    d = _j(PROFILES, name)
-    return d if os.path.isfile(_j(d, 'profile.json')) else _j(LOCAL, name)
 
 
 def expand(s):

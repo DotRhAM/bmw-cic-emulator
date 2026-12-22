@@ -1,0 +1,876 @@
+<pluginApps>
+    <pluginApp applicationType="Addressbook" textModel="9" text="Office Today">
+        <actions>
+            <hmiAction id="2" target="249" />
+            <combinedAction id="3" sync="TRUE">
+                <actions>
+                    <raAction id="4" />
+                    <hmiAction id="5" target="146" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="6" sync="TRUE">
+                <actions>
+                    <raAction id="7" />
+                    <linkAction id="8" actionType="ShowMessages" linkModel="0" />
+                </actions>
+            </combinedAction>
+        </actions>
+        <models>
+            <textIdModel id="9" textId="48680" preinst="TRUE" />
+            <textIdModel id="12" modelType="Info" textId="54504" preinst="TRUE" />
+            <textIdModel id="13" textId="48064" preinst="TRUE" />
+            <formatDataModel id="14" formatStringModel="13">
+                <models>
+                    <raDataModel id="15" />
+                </models>
+            </formatDataModel>
+            <raListModel id="16" modelType="Calendar" />
+            <raBoolModel id="17" value="TRUE" />
+            <raBoolModel id="18" value="TRUE" />
+            <textIdModel id="19" textId="47008" preinst="TRUE" />
+            <raDataRequestModel id="21" modelType="office.messagescount" />
+            <textIdModel id="22" textId="48032" preinst="TRUE" />
+            <textIdModel id="29" modelType="Info" textId="1" preinst="TRUE" />
+            <raListModel id="30" />
+            <textIdModel id="31" modelType="Info" textId="48032" preinst="TRUE" />
+        </models>
+        <hmiStates>
+            <hmiState id="32" textModel="9">
+                <components>
+                    <label id="34" model="31">
+                        <properties>
+                            <property id="2" value="false" />
+                        </properties>
+                    </label>
+                    <list id="35" model="30" action="6">
+                        <properties>
+                            <property id="17" value="0,6,0,6,0,6,0" />
+                            <property id="37" value="1,2,2,2,2,2,2" />
+                            <property id="6" value="null">
+                                <condition conditionModel="0" conditionType="">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="1,60,174,60,174,60,112" />
+                                        <assignment conditionValue="1" value="1,60,114,60,114,60,114" />
+                                        <assignment conditionValue="3" value="1,60,100,60,100,60,100" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                        </properties>
+                        <listContent>
+                            <lines>
+                                <line>
+                                    <cells>
+                                        <cell textId="48032" preinst="TRUE" />
+                                        <cell imageId="56688" preinst="TRUE" />
+                                        <cell />
+                                        <cell imageId="56684" preinst="TRUE" />
+                                        <cell />
+                                        <cell imageId="56686" preinst="TRUE" />
+                                        <cell />
+                                    </cells>
+                                </line>
+                            </lines>
+                        </listContent>
+                    </list>
+                    <separator id="36" />
+                    <button id="37" action="2" model="14" />
+                    <separator id="38" />
+                    <label id="40" model="12">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="41" model="29">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <list id="42" model="16" action="3">
+                        <properties>
+                            <property id="7" value="true" />
+                            <property id="6" value="">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="180,490,180,490" />
+                                        <assignment conditionValue="1" value="180,340,180,340" />
+                                        <assignment conditionValue="3" value="180,300,180,300" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                            <property id="17" value="0,0" />
+                        </properties>
+                    </list>
+                </components>
+            </hmiState>
+        </hmiStates>
+        <events />
+        <properties>
+            <property id="3" value="true">
+                <condition conditionModel="17" conditionType="" />
+            </property>
+            <property id="1" value="true">
+                <condition conditionModel="18" conditionType="" />
+            </property>
+        </properties>
+    </pluginApp>
+    <pluginApp applicationType="Addressbook" textModel="83" text="Calendar">
+        <actions>
+            <hmiAction id="43" actionType="spellWord" target="145" />
+            <raAction id="45" />
+            <combinedAction id="48" sync="TRUE">
+                <actions>
+                    <raAction id="49" />
+                    <linkAction id="50" actionType="Lookup" linkModel="99" />
+                </actions>
+            </combinedAction>
+            <raAction id="52" />
+            <combinedAction id="53" sync="TRUE">
+                <actions>
+                    <raAction id="54" />
+                    <hmiAction id="55" target="146" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="56" sync="TRUE">
+                <actions>
+                    <raAction id="57" />
+                    <hmiAction id="58" target="144" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="59" sync="TRUE">
+                <actions>
+                    <raAction id="60" />
+                    <hmiAction id="61" target="144" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="62" sync="TRUE">
+                <actions>
+                    <raAction id="63" />
+                    <hmiAction id="64" target="144" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="65" sync="TRUE">
+                <actions>
+                    <raAction id="66" />
+                    <hmiAction id="67" target="144" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="68" sync="TRUE">
+                <actions>
+                    <raAction id="69" />
+                    <linkAction id="70" actionType="Lookup" linkModel="141" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="71">
+                <actions>
+                    <raAction id="72" />
+                    <linkAction id="73" actionType="Readout" linkModel="108" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="74">
+                <actions>
+                    <raAction id="75" />
+                    <linkAction id="76" actionType="Readout" linkModel="108" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="77">
+                <actions>
+                    <raAction id="78" />
+                    <linkAction id="79" actionType="Readout" linkModel="108" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="80">
+                <actions>
+                    <raAction id="81" />
+                    <linkAction id="82" actionType="Readout" linkModel="108" />
+                </actions>
+            </combinedAction>
+        </actions>
+        <models>
+            <textIdModel id="83" textId="48624" preinst="TRUE" />
+            <textIdModel id="85" modelType="Info" textId="47488" preinst="TRUE" />
+            <textIdModel id="87" modelType="Info" textId="54512" preinst="TRUE" />
+            <formatDataModel id="88" formatString="%0">
+                <models>
+                    <textIdModel id="89" textId="48264" preinst="TRUE" />
+                </models>
+            </formatDataModel>
+            <textIdModel id="90" textId="48632" preinst="TRUE" />
+            <textIdModel id="91" textId="47888" preinst="TRUE" />
+            <raGaugeModel id="92" modelType="Date" min="0" max="10" value="5" increment="1" />
+            <textIdModel id="93" textId="47880" preinst="TRUE" />
+            <textIdModel id="94" textId="47904" preinst="TRUE" />
+            <textIdModel id="95" modelType="Info" textId="53232" preinst="TRUE" />
+            <raListModel id="99" modelType="Address" />
+            <imageIdModel id="100" imageId="57025" preinst="TRUE" />
+            <textIdModel id="101" textId="54656" preinst="TRUE" />
+            <imageIdModel id="102" imageId="60453" preinst="TRUE" />
+            <textIdModel id="103" textId="54632" preinst="TRUE" />
+            <imageIdModel id="104" imageId="57015" preinst="TRUE" />
+            <textIdModel id="105" textId="54664" preinst="TRUE" />
+            <imageIdModel id="106" imageId="57022" preinst="TRUE" />
+            <textIdModel id="107" textId="54640" preinst="TRUE" />
+            <raDataModel id="108" />
+            <raDataRequestModel id="109" modelType="office.tts" />
+            <raListModel id="113" modelType="Richtext" />
+            <raDataModel id="116" />
+            <raDataModel id="117" />
+            <raListModel id="118" modelType="Richtext" />
+            <raListModel id="119" />
+            <imageIdModel id="120" imageId="57350" preinst="TRUE" />
+            <imageIdModel id="121" imageId="56992" preinst="TRUE" />
+            <imageIdModel id="122" imageId="56991" preinst="TRUE" />
+            <raListModel id="125" modelType="Calendar" />
+            <raDataModel id="126" />
+            <raBoolModel id="128" value="TRUE" />
+            <raBoolModel id="129" value="TRUE" />
+            <raDataRequestModel id="133" modelType="DateTime" />
+            <textIdModel id="136" textId="47168" preinst="TRUE" />
+            <raDataRequestModel id="137" modelType="mmi.units" />
+            <imageIdModel id="139" imageId="56986" preinst="TRUE" />
+            <textIdModel id="140" textId="47152" preinst="TRUE" />
+            <raListModel id="141" />
+            <textIdModel id="142" modelType="Info" textId="1" preinst="TRUE" />
+            <textIdModel id="143" modelType="Info" textId="53560" preinst="TRUE" />
+            <raDataRequestModel id="428" modelType="vehicle.parkingbrake" />
+            <textIdModel id="429" textId="47728" preinst="TRUE" />
+        </models>
+        <hmiStates>
+            <hmiState id="144" textModel="83">
+                <components>
+                    <button id="147" tooltipModel="429" action="43" model="88" />
+                    <separator id="148" />
+                    <label id="149" model="142">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="150" model="85">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="152" model="87">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="153" model="95" />
+                    <list id="154" model="125" action="53">
+                        <properties>
+                            <property id="6" value="">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="180, 490, 180, 490" />
+                                        <assignment conditionValue="1" value="180, 340, 180, 340" />
+                                        <assignment conditionValue="3" value="180, 300, 180, 300" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                            <property id="7" value="true" />
+                        </properties>
+                    </list>
+                </components>
+            </hmiState>
+            <hmiState id="145" textModel="90">
+                <components>
+                    <button id="155" action="59" model="93" />
+                    <gauge id="156" model="92" action="65" textModel="19" />
+                    <button id="157" action="56" model="91" />
+                    <button id="158" action="62" model="94" />
+                </components>
+            </hmiState>
+            <toolbarHmiState id="146" textModel="126">
+                <properties>
+                    <property id="35" value="true" />
+                </properties>
+                <components>
+                    <label id="159" model="143">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <list id="160" model="113" />
+                    <list id="161" model="119">
+                        <properties>
+                            <property id="6" value="">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="348" />
+                                        <assignment conditionValue="1" value="198" />
+                                        <assignment conditionValue="3" value="158" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                        </properties>
+                    </list>
+                    <label id="162" model="116" />
+                    <label id="163" model="117" />
+                    <list id="164" model="118" />
+                </components>
+                <toolbarComponents>
+                    <button id="165" action="45" model="121" />
+                    <button id="167" tooltipModel="136" action="48" model="120" />
+                    <button id="168" tooltipModel="140" action="68" model="139">
+                        <properties>
+                            <property id="2" value="true" />
+                        </properties>
+                    </button>
+                    <button id="169" tooltipModel="101" action="71" model="100">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="170" tooltipModel="103" action="74" model="102">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="171" tooltipModel="105" action="77" model="104">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="172" tooltipModel="107" action="80" model="106">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="174" action="52" model="122" />
+                </toolbarComponents>
+            </toolbarHmiState>
+        </hmiStates>
+        <events />
+        <properties>
+            <property id="3" value="true">
+                <condition conditionModel="128" conditionType="" />
+            </property>
+            <property id="1" value="true">
+                <condition conditionModel="129" conditionType="" />
+            </property>
+        </properties>
+    </pluginApp>
+    <pluginApp applicationType="Addressbook" textModel="206" text="Tasks">
+        <actions>
+            <hmiAction id="175" target="250" />
+            <combinedAction id="176" sync="TRUE">
+                <actions>
+                    <raAction id="177" />
+                    <hmiAction id="178" target="249" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="179" sync="TRUE">
+                <actions>
+                    <raAction id="180" />
+                    <hmiAction id="181" target="249" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="182" sync="TRUE">
+                <actions>
+                    <raAction id="183" />
+                    <hmiAction id="184" target="249" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="185" sync="TRUE">
+                <actions>
+                    <raAction id="186" />
+                    <hmiAction id="187" target="251" />
+                </actions>
+            </combinedAction>
+            <raAction id="188" />
+            <raAction id="190" />
+            <combinedAction id="191">
+                <actions>
+                    <raAction id="192" />
+                    <linkAction id="193" actionType="Lookup" linkModel="240" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="194">
+                <actions>
+                    <raAction id="195" />
+                    <linkAction id="196" actionType="Readout" linkModel="236" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="197">
+                <actions>
+                    <raAction id="198" />
+                    <linkAction id="199" actionType="Readout" linkModel="236" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="200">
+                <actions>
+                    <raAction id="201" />
+                    <linkAction id="202" actionType="Readout" linkModel="236" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="203">
+                <actions>
+                    <raAction id="204" />
+                    <linkAction id="205" actionType="Readout" linkModel="236" />
+                </actions>
+            </combinedAction>
+        </actions>
+        <models>
+            <textIdModel id="206" textId="48672" preinst="TRUE" />
+            <raListModel id="207" />
+            <textIdModel id="208" textId="48664" preinst="TRUE" />
+            <textIdModel id="209" modelType="Info" textId="49384" preinst="TRUE" />
+            <textIdModel id="210" textId="47040" preinst="TRUE" />
+            <raBoolModel id="211" value="TRUE" />
+            <textIdModel id="212" textId="47048" preinst="TRUE" />
+            <raBoolModel id="213" value="FALSE" />
+            <textIdModel id="214" textId="47032" preinst="TRUE" />
+            <raBoolModel id="215" value="FALSE" />
+            <textIdModel id="217" modelType="Info" textId="47560" preinst="TRUE" />
+            <textIdModel id="218" modelType="Info" textId="54496" preinst="TRUE" />
+            <textIdModel id="219" modelType="Info" textId="47312" preinst="TRUE" />
+            <raListModel id="220" />
+            <imageIdModel id="221" imageId="56992" preinst="TRUE" />
+            <imageIdModel id="222" imageId="57025" preinst="TRUE" />
+            <textIdModel id="223" textId="54656" preinst="TRUE" />
+            <imageIdModel id="224" imageId="60453" preinst="TRUE" />
+            <textIdModel id="225" textId="54632" preinst="TRUE" />
+            <imageIdModel id="226" imageId="57015" preinst="TRUE" />
+            <textIdModel id="227" textId="54664" preinst="TRUE" />
+            <imageIdModel id="229" imageId="57022" preinst="TRUE" />
+            <textIdModel id="230" textId="54640" preinst="TRUE" />
+            <imageIdModel id="231" imageId="56991" preinst="TRUE" />
+            <raListModel id="232" modelType="Richtext" />
+            <raListModel id="233" />
+            <raListModel id="234" />
+            <raListModel id="235" modelType="Richtext" />
+            <raDataModel id="236" />
+            <raBoolModel id="237" value="TRUE" />
+            <raBoolModel id="238" value="TRUE" />
+            <raListModel id="240" />
+            <imageIdModel id="241" imageId="56986" preinst="TRUE" />
+            <textIdModel id="242" textId="47152" preinst="TRUE" />
+            <raListModel id="243" />
+            <raListModel id="244" />
+            <textIdModel id="245" modelType="Info" textId="1" preinst="TRUE" />
+            <textIdModel id="246" modelType="Info" textId="53560" preinst="TRUE" />
+            <raDataRequestModel id="247" modelType="vehicle.speedlock" />
+            <raDataModel id="248" />
+        </models>
+        <hmiStates>
+            <hmiState id="249" textModel="206">
+                <components>
+                    <list id="252" model="207" action="175">
+                        <properties>
+                            <property id="6" value="">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="44,442" />
+                                        <assignment conditionValue="1" value="44,292" />
+                                        <assignment conditionValue="3" value="100,190" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                            <property id="17" value="0,0,0" />
+                        </properties>
+                        <listContent>
+                            <lines>
+                                <line>
+                                    <cells>
+                                        <cell imageId="60388" preinst="TRUE" />
+                                        <cell textId="48000" preinst="TRUE" />
+                                        <cell textId="47968" preinst="TRUE" />
+                                    </cells>
+                                </line>
+                            </lines>
+                        </listContent>
+                    </list>
+                    <list id="253" model="243" action="175">
+                        <properties>
+                            <property id="17" value="0,0" />
+                            <property id="6" value="null">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="320" />
+                                        <assignment conditionValue="1" value="320" />
+                                        <assignment conditionValue="3" value="320" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                        </properties>
+                        <listContent>
+                            <lines>
+                                <line>
+                                    <cells>
+                                        <cell textId="48000" preinst="TRUE" />
+                                        <cell textId="47968" preinst="TRUE" />
+                                    </cells>
+                                </line>
+                            </lines>
+                        </listContent>
+                    </list>
+                    <label id="254" model="245">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="255" model="217">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="256" model="218">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="257" model="219">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <list id="258" model="220" action="185">
+                        <properties>
+                            <property id="7" value="true" />
+                            <property id="6" value="">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="44,442" />
+                                        <assignment conditionValue="1" value="44,292" />
+                                        <assignment conditionValue="3" value="44,292" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                            <property id="17" value="0,0,2" />
+                        </properties>
+                    </list>
+                    <list id="259" model="244" action="185">
+                        <properties>
+                            <property id="7" value="true" />
+                            <property id="6" value="">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="300" />
+                                        <assignment conditionValue="1" value="300" />
+                                        <assignment conditionValue="3" value="298" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                            <property id="17" value="0,2" />
+                        </properties>
+                    </list>
+                </components>
+            </hmiState>
+            <hmiState id="250" textModel="208">
+                <components>
+                    <label id="260" model="209" />
+                    <radiobutton id="261" action="176" model="211" textModel="210" />
+                    <radiobutton id="262" action="179" model="213" textModel="212" />
+                    <radiobutton id="263" action="182" model="215" textModel="214" />
+                </components>
+            </hmiState>
+            <toolbarHmiState id="251" textModel="248">
+                <properties>
+                    <property id="35" value="true" />
+                </properties>
+                <components>
+                    <label id="264" model="246">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <list id="265" model="232" />
+                    <list id="266" model="233">
+                        <properties>
+                            <property id="6" value="200" />
+                        </properties>
+                        <listContent>
+                            <lines>
+                                <line>
+                                    <cells>
+                                        <cell textId="47984" preinst="TRUE" />
+                                    </cells>
+                                </line>
+                            </lines>
+                        </listContent>
+                    </list>
+                    <list id="267" model="234">
+                        <properties>
+                            <property id="6" value="200" />
+                        </properties>
+                        <listContent>
+                            <lines>
+                                <line>
+                                    <cells>
+                                        <cell textId="47976" preinst="TRUE" />
+                                    </cells>
+                                </line>
+                            </lines>
+                        </listContent>
+                    </list>
+                    <list id="268" model="235" />
+                </components>
+                <toolbarComponents>
+                    <button id="269" action="188" model="221" />
+                    <button id="270" tooltipModel="242" action="191" model="241">
+                        <properties>
+                            <property id="2" value="false" />
+                        </properties>
+                    </button>
+                    <button id="271">
+                        <properties>
+                            <property id="2" value="false" />
+                        </properties>
+                    </button>
+                    <button id="272" tooltipModel="223" action="194" model="222">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="273" tooltipModel="225" action="197" model="224">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="274" tooltipModel="227" action="200" model="226">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="275" tooltipModel="230" action="203" model="229">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="277" action="190" model="231" />
+                </toolbarComponents>
+            </toolbarHmiState>
+        </hmiStates>
+        <events />
+        <properties>
+            <property id="3" value="true">
+                <condition conditionModel="237" conditionType="" />
+            </property>
+            <property id="1" value="true">
+                <condition conditionModel="238" conditionType="" />
+            </property>
+        </properties>
+    </pluginApp>
+    <pluginApp applicationType="Addressbook" textModel="315" text="Notes">
+        <actions>
+            <combinedAction id="292" sync="TRUE">
+                <actions>
+                    <raAction id="293" />
+                    <hmiAction id="294" target="370" />
+                </actions>
+            </combinedAction>
+            <raAction id="298" />
+            <raAction id="299" />
+            <combinedAction id="300">
+                <actions>
+                    <raAction id="301" />
+                    <linkAction id="302" actionType="Lookup" linkModel="355" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="303">
+                <actions>
+                    <raAction id="304" />
+                    <linkAction id="305" actionType="Readout" linkModel="359" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="306">
+                <actions>
+                    <raAction id="307" />
+                    <linkAction id="308" actionType="Readout" linkModel="359" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="309">
+                <actions>
+                    <raAction id="310" />
+                    <linkAction id="311" actionType="Readout" linkModel="359" />
+                </actions>
+            </combinedAction>
+            <combinedAction id="312">
+                <actions>
+                    <raAction id="313" />
+                    <linkAction id="314" actionType="Readout" linkModel="359" />
+                </actions>
+            </combinedAction>
+        </actions>
+        <models>
+            <textIdModel id="315" textId="33096" preinst="TRUE" />
+            <raDataModel id="329" />
+            <raDataModel id="330" />
+            <textIdModel id="339" textId="48608" preinst="TRUE" />
+            <imageIdModel id="340" imageId="56992" preinst="TRUE" />
+            <imageIdModel id="341" imageId="57025" preinst="TRUE" />
+            <textIdModel id="342" textId="47136" preinst="TRUE" />
+            <imageIdModel id="343" imageId="60453" preinst="TRUE" />
+            <textIdModel id="344" textId="54632" preinst="TRUE" />
+            <imageIdModel id="345" imageId="57015" preinst="TRUE" />
+            <textIdModel id="346" textId="54664" preinst="TRUE" />
+            <imageIdModel id="347" imageId="57022" preinst="TRUE" />
+            <textIdModel id="348" textId="54640" preinst="TRUE" />
+            <imageIdModel id="349" imageId="56991" preinst="TRUE" />
+            <raListModel id="350" modelType="Richtext" />
+            <raListModel id="351" />
+            <raBoolModel id="353" value="TRUE" />
+            <raBoolModel id="354" value="TRUE" />
+            <raListModel id="355" />
+            <imageIdModel id="356" imageId="56986" preinst="TRUE" />
+            <textIdModel id="357" textId="47152" preinst="TRUE" />
+            <textIdModel id="358" modelType="Info" textId="47016" preinst="TRUE" />
+            <raDataModel id="359" />
+            <textIdModel id="361" modelType="Info" textId="54520" preinst="TRUE" />
+            <textIdModel id="362" modelType="Info" textId="53240" preinst="TRUE" />
+            <textIdModel id="363" modelType="Info" textId="1" preinst="TRUE" />
+            <textIdModel id="364" modelType="Info" textId="54528" preinst="TRUE" />
+            <textIdModel id="365" modelType="Info" textId="53560" preinst="TRUE" />
+        </models>
+        <hmiStates>
+            <hmiState id="366" textModel="315">
+                <components>
+                    <label id="372" model="358">
+                        <properties>
+                            <property id="3" value="true" />
+                        </properties>
+                    </label>
+                    <label id="373" model="363">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="374" model="364">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="375" model="361">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="376" model="362" />
+                    <list id="378" model="351" action="292">
+                        <properties>
+                            <property id="6" value="">
+                                <condition conditionModel="0" conditionType="LAYOUTBAG">
+                                    <assignments>
+                                        <assignment conditionValue="0" value="650" />
+                                        <assignment conditionValue="1" value="510" />
+                                        <assignment conditionValue="3" value="460" />
+                                    </assignments>
+                                </condition>
+                            </property>
+                            <property id="7" value="true" />
+                            <property id="17" value="0,0" />
+                        </properties>
+                    </list>
+                </components>
+            </hmiState>
+            <toolbarHmiState id="370" textModel="339">
+                <properties>
+                    <property id="35" value="true" />
+                </properties>
+                <components>
+                    <list id="391" model="350" />
+                    <label id="392" model="365">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                </components>
+                <toolbarComponents>
+                    <button id="393" action="298" model="340" />
+                    <button id="394" tooltipModel="357" action="300" model="356">
+                        <properties>
+                            <property id="2" value="false" />
+                        </properties>
+                    </button>
+                    <button id="395" tooltipModel="342" action="303" model="341">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="396" tooltipModel="344" action="306" model="343">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="397" tooltipModel="346" action="309" model="345">
+                        <properties>
+                            <property id="1" value="false" />
+                        </properties>
+                    </button>
+                    <button id="398" tooltipModel="348" action="312" model="347" />
+                    <button id="399">
+                        <properties>
+                            <property id="2" value="false" />
+                        </properties>
+                    </button>
+                    <button id="400" action="299" model="349" />
+                </toolbarComponents>
+            </toolbarHmiState>
+        </hmiStates>
+        <events />
+        <properties>
+            <property id="3" value="true">
+                <condition conditionModel="354" conditionType="" />
+            </property>
+            <property id="1" value="true">
+                <condition conditionModel="353" conditionType="" />
+            </property>
+        </properties>
+    </pluginApp>
+    <pluginApp applicationType="Addressbook" textModel="406" text="Reminder">
+        <actions>
+            <raAction id="403" />
+            <hmiAction id="404" target="146" />
+            <hmiAction id="405" target="251" />
+        </actions>
+        <models>
+            <textIdModel id="406" textId="48656" preinst="TRUE" />
+            <textIdModel id="409" modelType="Info" textId="54520" preinst="TRUE" />
+            <textIdModel id="410" modelType="Info" textId="47544" preinst="TRUE" />
+            <raListModel id="413" />
+            <raBoolModel id="414" value="TRUE" />
+            <raBoolModel id="415" value="TRUE" />
+            <textIdModel id="416" modelType="Info" textId="1" preinst="TRUE" />
+            <textIdModel id="417" modelType="Info" textId="47536" preinst="TRUE" />
+        </models>
+        <hmiStates>
+            <hmiState id="420" textModel="406">
+                <components>
+                    <label id="421" model="416">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="422" model="417">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="424" model="409">
+                        <properties>
+                            <property id="3" value="false" />
+                        </properties>
+                    </label>
+                    <label id="426" model="410" />
+                    <list id="427" model="413" action="403">
+                        <properties>
+                            <property id="1" value="false" />
+                            <property id="7" value="true" />
+                        </properties>
+                    </list>
+                </components>
+            </hmiState>
+        </hmiStates>
+        <events>
+            <actionEvent id="418" action="404" />
+            <actionEvent id="419" action="405" />
+        </events>
+        <properties>
+            <property id="3" value="true">
+                <condition conditionModel="414" conditionType="" />
+            </property>
+            <property id="1" value="true">
+                <condition conditionModel="415" conditionType="" />
+            </property>
+        </properties>
+    </pluginApp>
+</pluginApps>

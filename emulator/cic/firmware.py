@@ -164,16 +164,10 @@ class Sources:
                 raise SystemExit('missing %s/%s in the dump' % ('EFS_RO' if kind == 'efs' else 'hbdata', path))
             with open(p, 'rb') as f:
                 return f.read()
-        if kind == 'sdk':
-            p = os.path.join(paths.SDK, 'target/qnx6/shle', path)
-            if not os.path.isfile(p):
-                raise SystemExit('missing %s: the QNX 6.3.2 SDK (third_party/downloads/qnx632-sdk) is a separate download, see docs/firmware.md' % p)
-            with open(p, 'rb') as f:
-                return f.read()
         if kind == 'copy':
             return done[path]
         if kind == 'template':
-            p = os.path.join(paths.LOCAL, self.template, path)
+            p = os.path.join(paths.profile_data(self.template), path)
             if not os.path.isfile(p):
                 raise SystemExit('missing %s: this input is the template profile\'s own (docs/firmware.md, "Open items")' % p)
             with open(p, 'rb') as f:
@@ -235,7 +229,7 @@ def import_dump(dump: str, name: str, template: str = TEMPLATE, force: bool = Fa
                 f.write(b)
             os.chmod(o, 0o644)
             n += 1
-        log('derived %d inputs from fs0p2, EFS_RO and the SDK' % n)
+        log('derived %d inputs from fs0p2 and EFS_RO' % n)
         if os.path.isfile(os.path.join(dump, QUEUE_FILE)):       # optional: the dump brings its own MOST startup queue (an example set does)
             shutil.copyfile(os.path.join(dump, QUEUE_FILE), os.path.join(tmp, 'carfs', 'hmi', 'mtp-queue.txt'))
             log('MOST startup queue from the dump (%s), not the template\'s' % QUEUE_FILE)
@@ -266,7 +260,7 @@ def import_dump(dump: str, name: str, template: str = TEMPLATE, force: bool = Fa
     missing = local_missing(name)
     if missing:
         raise SystemExit('internal error: imported profile %s lacks %s' % (name, missing[:3]))
-    log('profile %s is ready: cic run --profile %s   (first build its images: `cic image build unit --profile %s`)' % (name, name, name))
+    log('profile %s is ready: cic run --profile %s   (first build its images: `cic image build --profile %s`)' % (name, name, name))
     return dest
 
 

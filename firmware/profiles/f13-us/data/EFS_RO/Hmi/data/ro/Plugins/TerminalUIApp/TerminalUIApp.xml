@@ -1,0 +1,106 @@
+<pluginApps>
+    <pluginApp applicationType="TerminalUI" text="TerminalUI">
+        <actions>
+            <raAction id="15" />
+            <hmiAction id="10" target="3" targetModel="11" />
+            <raAction id="9" />
+            <raAction id="13" />
+            <raAction id="21" />
+            <raAction id="24" />
+            <raAction id="27" />
+            <raAction id="30" />
+            <raAction id="32" />
+        </actions>
+        <models>
+            <raIntModel id="11" value="0" />
+            <imageIdModel id="44" imageId="56202" preinst="TRUE" />
+            <imageIdModel id="45" imageId="56203" preinst="TRUE" />
+            <imageIdModel id="46" imageId="0" />
+            <imageIdModel id="47" imageId="0" />
+            <raGaugeModel id="20" min="0" max="100" value="50" increment="1" />
+            <raGaugeModel id="23" min="0" max="100" value="50" increment="1" />
+            <raGaugeModel id="26" min="0" max="100" value="50" increment="1" />
+            <raGaugeModel id="29" min="0" max="100" value="50" increment="1" />
+            <imageIdModel id="38" imageId="57009" preinst="TRUE" />
+            <imageIdModel id="39" imageId="60458" preinst="TRUE" />
+            <textIdModel id="41" textId="43232" preinst="TRUE" />
+            <textIdModel id="42" textId="43224" preinst="TRUE" />
+            <textIdModel id="43" textId="43440" preinst="TRUE" />
+            <textIdModel id="37" modelType="Info" textId="43240" preinst="TRUE" />
+            <textIdModel id="2" modelType="Info" textId="43528" preinst="TRUE" />
+            <textIdModel id="6" modelType="Info" textId="43520" preinst="TRUE" />
+            <textIdModel id="8" textId="43440" preinst="TRUE" />
+            <textIdModel id="36" modelType="Info" textId="43528" preinst="TRUE" />
+            <textIdModel id="40" textId="43216" preinst="TRUE" />
+        </models>
+        <hmiStates>
+            <terminalUI action="15" id="3" text="zzz" textModel="36">
+                <properties>
+                    <property id="26" value="2,0,8" />
+                </properties>
+                <components>
+                    <label id="34" model="0" />
+                    <label id="35" text="No TUI capable device found." model="37" />
+                </components>
+                <toolbarComponents>
+                    <button id="17" tooltipText="xxx" tooltipModel="40" action="9" imageModel="38">
+                        <properties>
+                            <property id="1" value="true" />
+                            <property id="22" value="true" />
+                        </properties>
+                    </button>
+                    <button id="18">
+                        <properties>
+                            <property id="2" value="false" />
+                        </properties>
+                    </button>
+                    <gauge id="19" tooltipText="%d%%" model="20" action="0" changeAction="21" imageModel="44">
+                        <properties>
+                            <property id="1" value="false" />
+                            <property id="2" value="false" />
+                        </properties>
+                    </gauge>
+                    <gauge id="22" tooltipText="%d%%" model="23" action="0" changeAction="24" imageModel="45">
+                        <properties>
+                            <property id="1" value="false" />
+                            <property id="2" value="false" />
+                        </properties>
+                    </gauge>
+                    <gauge id="25" tooltipText="Tint: %d%%" model="26" action="0" changeAction="27" imageModel="46">
+                        <properties>
+                            <property id="1" value="false" />
+                            <property id="2" value="false" />
+                        </properties>
+                    </gauge>
+                    <gauge id="28" tooltipText="Color: %d%%" model="29" action="0" changeAction="30" imageModel="47">
+                        <properties>
+                            <property id="1" value="false" />
+                            <property id="2" value="false" />
+                        </properties>
+                    </gauge>
+                    <button id="31" text="RD" action="32">
+                        <properties>
+                            <property id="1" value="false" />
+                            <property id="2" value="false" />
+                        </properties>
+                    </button>
+                    <button id="33">
+                        <properties>
+                            <property id="2" value="false" />
+                        </properties>
+                    </button>
+                </toolbarComponents>
+            </terminalUI>
+        </hmiStates>
+        <events>
+            <actionEvent id="12" action="10" />
+            <actionEvent id="14" action="13" />
+            <focusEvent id="16" target="3" />
+        </events>
+        <entryButton id="1" text="zTerminalUI" action="10" model="2">
+            <properties>
+                <property id="22" value="true" />
+            </properties>
+        </entryButton>
+    </pluginApp>
+</pluginApps>

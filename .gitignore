@@ -69,3 +69,6 @@ firmware/tools/cafd/out-*/
 # Editor settings and generated disassemblies of the QEMU test programs
 .vscode/
 emulator/qemu/tests/**/*.dis
+
+!/firmware/profiles/f13-us/data/
+!/firmware/profiles/f13-us/data/**

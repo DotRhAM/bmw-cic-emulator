@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin>
+    <name>TerminalUIApp</name>
+    <type>App</type>
+    <file>{staticLibrary}</file> 
+    <config>
+        <autoStart>true</autoStart>
+        <dependencies>
+            <pluginAppConnector>
+                <asyncCallbacks>true</asyncCallbacks>
+                <type>ICE</type>
+                <id>140</id>
+            </pluginAppConnector>
+        </dependencies>
+        <parameters>
+            <DescFile>{pluginDir}/TerminalUIApp.xml</DescFile>
+        </parameters>
+    </config>
+</plugin>

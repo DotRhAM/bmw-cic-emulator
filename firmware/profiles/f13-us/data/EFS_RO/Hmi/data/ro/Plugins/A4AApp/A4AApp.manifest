@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin>
+    <name>A4AApp</name>
+    <type>App</type>
+    <file>{staticLibrary}</file> 
+    <config>
+        <autoStart>true</autoStart>
+        <dependencies>
+            <pluginAppConnector>
+                <type>MOST</type>
+                <id>124</id>
+            </pluginAppConnector>
+        </dependencies>
+        <parameters>
+            <DescFile>{pluginDir}/A4AApp.xml</DescFile>
+        </parameters>
+    </config>
+</plugin>

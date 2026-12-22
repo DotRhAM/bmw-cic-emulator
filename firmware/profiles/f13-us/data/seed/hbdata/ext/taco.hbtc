@@ -1,0 +1,10 @@
+HBTracePersistence 1.0.0
+* 00 00
+# enable errors and warnings for all taco scopes
+platform_sysctrl_collect_trace_taco 22 01
+# this scope contains the actual program output
+platform_sysctrl_collect_trace_taco_CGTraceMessageSink_write 62 01
+# list sessions
+platform_sysctrl_collect_trace_taco_CGCommandAdmin_listRunningSessions 62 01
+platform_sysctrl_collect_trace_taco_CGCommandAdmin_startSession 62 01
+platform_sysctrl_collect_trace_taco_CGCommandAdmin_stopSession 62 01

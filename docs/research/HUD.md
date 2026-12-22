@@ -520,3 +520,361 @@ Reading (**inferred**):
    - **Conflict with the navigation program:** Second owns the 0x82 instances 1…0x16 and re-creates them after errors; HmiMain owns CA.00 and re-sends all three properties on every change. A second writer races both, and can trigger Second's re-init path or be overwritten at any time.
    - **Reach:** the only tested path to the ring from our side is through the HMI process; sending from inside it also touches the G2b conditions (nothing on the HMI thread but bounded shared-memory work).
    The lowest-risk form, to be judged then, is to let the car's own serialiser speak (step 4's approach on the car), not to emit raw 0x82 or 0xCA telegrams.
+
+---
+
+# Part 3 — A4A/TUI text, cluster list trigger, own-text options, emulator (appended 2026-12-21)
+
+Static analysis of `firmware/local/f13-us/HmiMain.elf` plus the emulator unit `hud3` (one run, stopped; logs
+kept). Labels: **proven** = file + address/offset or quoted command/log line; **inferred**; **untested**;
+**observed by the owner**. No car action. `private/dumps/` read-only (no forbidden pidin/cert/env files
+read). Scratch (not committed): `$TMPDIR/opencode/hud/s3/` (`NOTES.md`, `sub_a4a.md`, `sub_tui.md`,
+`sub_opts.md`, `emu.md`, `d.py`, `mtp_*.txt`, `otf_txt*.txt`). Addresses below are HmiMain VAs (base
+`0x08040000`, as in Part 2). Privacy: no captured personal strings are quoted.
+
+## 15. Corrections (append-only; original text above is kept)
+
+| # | earlier statement | correction | basis |
+|---|---|---|---|
+| 15.1 | §14 step 3: "The emulator already runs HmiMain including the HmiIC application (its `CDevKombiMiscFkts::restoreSettingsFromKey` line is in `m4-notes/hmimain-boot.md`)" | In the emulator run of Part 3, the CA.00 stub registered at boot is the **Rueko** one created by `CHmiAppProcUnit` (`H:0x082052f0`, log `creating and registering KombiMiscFkts fblock (Rueko)`), and only function `0x247` exists on CA.00. `0xC01/0xC02/0xC03` are rejected as invalid functions and never emitted. The `CDevKombiMiscFkts` that registers those three (via base `CStbKombiMiscFkts` ctor `H:0x089ee748`, calls at `H:0x089ee7de..0x089ee80c`) is created only by `CHmiICProcUnit` slot4 (`H:0x082c3cdc`, call to `H:0x082f6d70` at `H:0x082c3d70`); no `CHmiICProcUnit`/HmiIC startup trace appeared in this run. So the restore line in the boot note is not evidence that the HmiIC list was registered. | **proven** logs/static call sites (`emu.md` §2–§3); cause of HmiICProcUnit inactivity **inferred/open** |
+| 15.2 | Q17 (§13) | Q17 is answered **negative** for the public plugin/framework API: no API reaches `CICA4AController` (event) or `CICTUIController` (AuxiliaryInput) from a plugin. See §19–§20. | **proven static** (`sub_opts.md`) |
+
+## 16. Answer in short
+
+1. **The A4A text ("A4A _Text") is not a separate message from the A4AApp plugin binary.** The stock
+   `Plugins/A4AApp` is `{staticLibrary}` with an empty page XML; the A4A/RemoteHMI implementation is linked
+   into HmiMain (`CRemotingServiceSession`, `CHmiCommunicator`, `CA4ADataProxyDispatch`, `CRHMIEntertainmentInfo`).
+   The text is the remote-app model text1, set by the phone/remote app over the A4A/RHMI RPCs
+   (`rhmi_setData`/`rhmi_triggerEvent`) and carried into HmiMain through the HmiGen
+   `CMultimediaInfoEvent` → `CRHMIEntertainmentInfo::setCurrentA4AAudioText1` (`H:0x08f451e4`) →
+   `CHmiEntertainmentEvent` subtype 2 (`+0x18=2`, text `THmiString` at `+0x1c`) →
+   `CICA4AController::onHmiEntertainmentEvent` (`H:0x082f58f4`) → controller text `+0x50` → label
+   `0x668b`. (§17, **proven** addresses; exact description/model IDs **inferred/untested**)
+2. **The TUI path is a different input.** `CICTUIController` (`H:0x082f5e20`) listens to external
+   `AuxiliaryInput` FBlock **0x24** instances **0x0C/0x0D** (`CPxyAuxiliaryInput`, `CHAMP2_0C/0D`):
+   `CTrackInformation` FktID **0x434** (`+0x1174`) gates, then it requests
+   `CSelectCurrentAudioListInfo` FktID **0x4a4** (`+0x1848`, callback sub-object `+0x18d4`) operation
+   **12**; the result callback takes item 0's `THmiString` at `+4` from
+   `TSvcList<CAuxAudioMediaData>` and sets label `0x6690`. The same AuxiliaryInput proxies are used by
+   the statically linked TerminalUI code (`CA4ADispatcher`/`CA4ATerminalUIDispatcher`/
+   `CTerminalUIAuxiliaryInputHelperMOST`). (§18, **proven** addresses; provider outside HmiMain **inferred**)
+3. **Trigger for showing those lists:** the HmiIC app has a 45-entry controller array at app`+0x758`
+   (indices 41–44 are the last four); `CICAudioModeController::onHighSyncConnectionTableExt`
+   (`H:0x082cb570`) reads the active audio-source ID and calls `setCurrentMode` (`H:0x082cacc4`):
+   sources **64–67 → mode 42 = CICA4A (arg 1, ListIdentifier 1)**, **60–63/68/69 → mode 43 = CICA4A
+   (arg 2, ListIdentifier 3)**, **70–73 → mode 44 = CICTUI**. `setCurrentMode` sets app`+0x6f4`; the
+   debounce timer callback `onDebounceTimer` (`H:0x082cba98`) notifies app `onModeChanged`
+   (`H:0x082c76f4`), which hides the old controller and shows the new one via vtable slot 12
+   (`H:0x082f57e4`/`H:0x082f625c`). MFL MODE/Telephone/rotary events only open state/phone/restore the
+   last radio or CDMM mode; they do not directly select A4A/TUI. (§19, **proven** static)
+4. **What it looks like:** one visible text label becomes one KIListContent text row
+   (`A=02/B=01/C=01`); KIListInfo e1 = ListIdentifier (1 or 3 for CICA4A; default/0 reset for CICTUI);
+   e3 = 4 when rows exist; buttons created by the controllers have no serialiser branch and are
+   ignored in the cluster list; no icon/symbol field is set by this path. (§19.4, **proven** no button
+   branch; exact component text/ResDB definitions **untested**)
+5. **Own text:** **no public plugin/framework interface exists** to post into either controller. The
+   only no-new-MOST route reusing HmiMain's own 0xCA serialiser is a future **HmiMain-resident helper
+   posting `CHmiEntertainmentEvent` subtype 2** (or calling `setCurrentA4AAudioText1`), which is a new
+   binary/new G2 install and must be prototyped in the emulator first; it is **not** done here. Without
+   a new flash write, only the HMI Apps page status text is available. (§20, **proven** API negative;
+   design **inferred/untested**)
+6. **Emulator:** only CA.00 `0x247` is live; list functions `0xC01/0xC02/0xC03` are invalid in this
+   run (`HmiICProcUnit`/`CDevKombiMiscFkts` not created); MFL 15.02 `0xC30/0xC31` are invalid
+   functions; 24.0C/0D are absent from the default registry/rules and only `0x120` is requested after
+   manual activation; the A4A/TUI text path cannot be exercised from stock fake-mtp. (§21, **proven**
+   logs)
+
+## 17. CICA4AController route: source → CHmiEntertainmentEvent → label
+
+### 17.1 Source side (A4A/RemoteHMI in HmiMain)
+
+**Proven** unless marked:
+- Stock `Plugins/A4AApp` (`private/dumps/hdd-20261217/EFS_RO/Hmi/data/ro/Plugins/A4AApp/A4AApp.manifest`,
+  `A4AApp.xml`) is `{staticLibrary}`, `autoStart`, connector `MOST` id 124, and its XML page is an empty
+  `A4A` app (no models/events/actions). The classes on this path are dynsyms in HmiMain
+  (`CRemotingServiceSession`, `CHmiCommunicator`, `CA4ADataProxyDispatch`, `CRHMIEntertainmentInfo`), not
+  a separately loaded A4A plugin .so.
+- Generated `bmwremoting` RPC stubs on the phone/remote side: `rhmi_setData` `H:0x08dc7af4`,
+  `rhmi_setProperty` `H:0x08dc7980`, `rhmi_triggerEvent` `H:0x08dc8350` (defs `H:0x08dc49d0/4970/4c70`).
+- `CRemotingServiceSession` (vtable `H:0x09230120`): `rhmi_setData` `H:0x08dae354`,
+  `rhmi_triggerEvent` `H:0x08db035c`; wrappers `H:0x08dbb900/0x08dbb94c` call `IHmiCommunicator` slots
+  2/3 (`updateDataModel` `H:0x082af610` / `updateListModel` `H:0x082afef4`), `H:0x08dbb9a0` slot 4
+  `setComponentProperty` `H:0x082b0924`, `H:0x08dbb9f0` slot 5 `handleApplicationEvent`
+  `H:0x082b0a70`. `IHmiCommunicator::m_pInstance` is `H:0x09249008`, getter `H:0x08f376c0`.
+- `handleApplicationEvent` sends `CHmiGenMessageEvent::TriggerEventRequest` type 9
+  (ctor `H:0x08f3ea5c`, send helper `H:0x08f3e8c8`, pool `H:0x092f26f0`, event group `H:0x092f26ec`)
+  to `CHmiGenMessenger::onIncomingMessage` (`H:0x08f3d830`, jump table `H:0x08f3d89c`; type 9 at
+  `H:0x08f3db18` re-enters slot 5 on the HmiGen thread); the direct branch `H:0x082b0ad0` looks up an
+  event by registry ID and calls its vptr+`0x18` (slot 6).
+- HmiGen description tag `TAG_MULTIMEDIAINFOEVENT` `H:0x09245958` → `"multimediaInfoEvent"`
+  `H:0x09166178`; class registration name `"CMultimediaInfoEvent"` at `H:0x08f174e2`; `CMultimediaInfoEvent`
+  vtable `H:0x09245ea4` (factory `H:0x09245f00`, create `H:0x08f16340`; CLASSINFO/FACTORY
+  `H:0x092f1cb0/0x092f1cb4`). **Inferred/untested:** the HmiGen description data file (not in the ELF)
+  binds `multimediaInfoEvent` to the two `CRemoteAppDataModel` IDs (`textModel1`/`textModel2`).
+- `CMultimediaInfoEvent::perform` `H:0x08f2f5ec`: fields `+0x18` modelId1, `+0x1c` modelId2, `+0x20`
+  text1Set, `+0x24` text2Set; resolves `0x082ac7d8(context, modelId1)` → dynamic_cast
+  `CRemoteAppDataModel` (RTTI `_ZTI19CRemoteAppDataModel` at `H:0x08f2f72a`), copies model text into a
+  `THmiString`, logs `[CMultimediaInfoEvent] setCurrentA4AAudioText1(%s)` (`H:0x091699bc`), and calls
+  `m_pInstance` interface slot 3 at `H:0x08f2f6cc..0x08f2f6da` (thunk `H:0x08f451d4` →
+  `setCurrentA4AAudioText1` `H:0x08f451e4`); destructor `H:0x08f2f2e4` clears it with `STR_EMPTY` at
+  `H:0x08f2f30c`. These are the **only** calls to text1 (direct xref to `H:0x08f451e4` = 0; both
+  indirect through `m_pInstance`). Text2 uses interface slot 4 (thunk `H:0x08f454d4` → `H:0x08f454e4`)
+  and does **not** create a `CHmiEntertainmentEvent` (proven disassembly). `setCurrentA4AAudioAppName`
+  `H:0x08f44fe4` creates subtype 1; `setCurrentA4AAudioSource` `H:0x08f4514c` and `statusbarText`
+  `H:0x08f45354` do not publish `CHmiEntertainmentEvent`.
+- `CRHMIEntertainmentInfo` (`vtable H:0x0924942c`, primary vptr `H:0x09249434`; interface sub-object
+  vptr `H:0x092494d0`, abstract interface vtable `H:0x0924952c`; `m_pInstance` `H:0x091e4420`, GOT slot
+  `H:0x0926a5a0`; ctor `H:0x08f44280`, lazy getter `H:0x08f446c4`). Primary slot 13 at
+  `H:0x09249468` = `H:0x08f451e4`; interface slot 3 at `H:0x092494dc` = thunk `H:0x08f451d4`.
+  `CRHMIEntertainmentInfoMarshal::onIncomingEvent` `H:0x08f46ddc` does **not** call text1 (it calls
+  app/blocking-source methods).
+
+### 17.2 Event and consumer
+
+- `CHmiEntertainmentEvent`: CLASSINFO `H:0x092eaa28`, FACTORY `H:0x092eaa2c`, EVENTGROUP (u16)
+  `H:0x092eaa34`, pool `H:0x092eaa38`; vtable `H:0x0922db64`, typeinfo `H:0x0922dbc8`; ctors
+  `H:0x08d61580/0x08d6161c`; layout: `+0x18` u32 subtype, `+0x1c` `THmiString<u16>` text, `+0x20`
+  extra u32 (set from `this+0x80` for subtype 1 only; 0 for subtype 2).
+- `setCurrentA4AAudioText1` `H:0x08f451e4`: copies text to `this+0x3c`; allocates event from the pool
+  via helper `H:0x08f4511c` → `H:0x08d61820(pool, 0)`; sets `event+0x18 = 2`; copies text to
+  `event+0x1c`; logs `[RHMIEntertainmentInfo] Sending text1 event. text: %s` (`H:0x0916c570`); sends
+  through current proc unit `H:0x08d5c930()` (OSThread `H:0x08d6e8f4` → dynamic_cast `CHmiProcUnit`)
+  vptr+`0x24` (slot 9, `H:0x08d5c78c`); updates `this+124` flags and calls `H:0x082f8338`.
+- `CICA4AController::onHmiEntertainmentEvent` `H:0x082f58f4` (registered for EVENTGROUP in slot4
+  `H:0x082f565c` via `H:0x082f5b68`): dynamic_cast to `CHmiEntertainmentEvent`; requires
+  `*(event+0x18)==2` (`H:0x082f5934`); reads text `event+0x1c` via `H:0x08d6b030`, logs
+  `ICA4A got A4A _Text %s` (`H:0x08ffec4c`); copies to controller `+0x50` (or `CHmiStringConstants::EMPTY`);
+  sets label `*(this+0x44)` text via label vtable+`0xe0` → text interface slot+12 with
+  `(this+0x50, 1)`. Slot12 `H:0x082f57e4` (when shown) repeats the set-text from `+0x50` and binds the
+  two buttons; forward/back `H:0x082f5a38/0x082f5ad0` send `CHmiSkipEvent` (`H:0x0825e304`, pool
+  `H:0x0929247c`; `+0x18`=1/2) — next/prev, not text.
+
+## 18. CICTUIController route: AuxiliaryInput FBlock 0x24 instances 0x0C/0x0D
+
+- `CICTUIController` ctor `H:0x082f5e20`, vtable `H:0x0918472c`; base `CICAudioBaseController` ctor
+  `H:0x082c965c(this, 0x668d, 0x668e)` (fields `+0x2c` container id, `+0x34` base-label id, `+0x30`
+  container, `+0x38` base label). Slot4 `H:0x082f5f3c`:
+  - label `0x895d550(this, 0x6690)` → `+0x50`; variant 0x28e1 check: nonzero = low-cluster branch
+    (no buttons); zero = buttons `0x668f` (`+0x54`) and `0x6691` (`+0x58`) with forward/back actions.
+  - `CPxyConnectionMaster` = `H:0x08b9d5b8(0)` (FBlock 0x03 inst 0) → `+0x4c`.
+  - `CPxyAuxiliaryInput` instance **0x0C** = `H:0x08b65120(12)` (`H:0x08d0dcd4(FBlock 0x24=36, inst)`)
+    → `+0x44`; instance **0x0D** = `H:0x08b65120(13)` → `+0x48`. On each proxy:
+    callback `onSelectCurrentAudioListInfoResultAck` `H:0x082f62a0` at proxy `+0x18d4`;
+    callback `onTrackInformationStatus` `H:0x082f6414` at proxy `+0x1174`.
+- **Property map (proven):** `CPxyAuxiliaryInput` size 0x3114, ctor `H:0x08b64364`; offsets:
+  - `+0x1174` = `CTrackInformation` (vtable `H:0x09208440`), **FktID 0x434** (registration
+    `H:0x08b649e6`); status property.
+  - `+0x1848` = `CSelectCurrentAudioListInfo` (vtable `H:0x092080cc`), **FktID 0x4a4**
+    (`H:0x08b64a02`); its secondary sub-object at `+0x8c` = proxy `+0x18d4` is where the result
+    callback attaches.
+- `onTrackInformationStatus` `H:0x082f6414`: reads u32 at response `+0x80` from each proxy's
+  `CTrackInformation` via `H:0x08b666b8` (non-zero = trigger only, not displayed); if proxy 0x0C
+  non-zero and `H:0x0899e8fc(CPxyConnectionMaster, 0)` == **70** (or proxy 0x0D and == **72**) calls
+  `queryTitleDetails` `H:0x082f60dc`.
+- `queryTitleDetails` `H:0x082f60dc`: builds a `TSvcBitfield<4>` value (bit 2/1), logs
+  `"Sending TUI query for Inst1"` / `"Sending TUI query for Inst2"` (`H:0x08ffed68/0x08ffed84`), calls
+  `H:0x08d1ebcc(proxy+0x1848, 12)` to get a sequence number (stored at controller `+0x5c`), then
+  `H:0x08b6818c(..., seq, 0, 0, 1, &bitfield)`. Operation code **12** = query title details.
+- `onSelectCurrentAudioListInfoResultAck` `H:0x082f62a0`: filters `(arg>>8)==12`; reads item 0 of the
+  `TSvcList<CAuxAudioMediaData>` result (`H:0x082cd670(list,0)`), takes its **`THmiString` at item+4**
+  (item stride **0x60** bytes; empty string/list → label `EMPTY`), optionally does a substring/fill
+  step (`H:0x082f6678`, `H:0x0829b0c8(...,5,1)`, `H:0x081fe600`; intent undecoded) and sets label
+  `0x6690` via label vtable+`0xe0` → text interface slot+12. Twin
+  `CICBluetoothController::onSelectCurrentAudioListInfoResultAck` `H:0x082cd350` has the same shape
+  with op code 9 (Bluetooth), evidence that item+4 is the title text.
+- **Provenance:** TerminalUIApp is the stock static-library plugin (`TerminalUIApp.terminalui`, ICE id
+  140, `TerminalUIApp.xml`; classes `CTerminalUIApp`/`CA4ATerminalUIDispatcher`/
+  `CTerminalUIAuxiliaryInputHelperMOST` are in HmiMain). `CA4ADispatcher::init` `H:0x08d83b98`
+  (variant 0x313 gate) creates `CA4ATerminalUIDispatcher` (`H:0x08d8c884`) and
+  `CTerminalUIAuxiliaryInputHelperMOST` (`H:0x08d98f2c`) on configured AuxiliaryInput instance IDs and
+  binds A4A/TUI properties on the same `CPxyAuxiliaryInput` proxies. The CICTUI gate and
+  CICTUI/TUI helper both read the same external A4A/TUI device data through FBlock 0x24. **Inferred:**
+  the provider of the AuxiliaryInput data is outside HmiMain (`CicHighEceUsaRoot` AuxIn service
+  tables; HmiMain's own REG_STUBs are only 10.01/CF.01/E7.06/D1.26/CA.00 — proven from existing logs).
+
+## 19. Trigger, mode selection, and what reaches 0xCA
+
+### 19.1 Controller array and show/hide
+
+- `CHmiInstrumentClusterApp` vtable `H:0x09181e6c`: 45-controller array at app`+0x758`, index 0..44;
+  current mode app`+0x6f4`, previous app`+0x80c`; embedded `CICAudioModeController` at app`+0x6bc`
+  (ctor `H:0x082c9c64`, init `H:0x082c9d54`). Entries 41–44 (**proven** ctor around `H:0x082c60a4..6110`):
+  - 41: generic object `H:0x082ea900` (ids `0x3fe/0x65b9/0x6610/0x6611`)
+  - 42: `CICA4AController` ctor `H:0x082f5518(this, 1)`
+  - 43: `CICA4AController` ctor `H:0x082f5518(this, 2)`
+  - 44: `CICTUIController` ctor `H:0x082f5e20`
+- `onModeChanged` `H:0x082c76f4`: if `m_cur != m_prev`, calls old controller vtable slot 12
+  (vptr+0x30) with 0 and new controller slot 12 with 1 (`H:0x082f57e4` CICA4A / `H:0x082f625c`
+  CICTUI), updates `m_prev`, calls `H:0x082c682c` and `H:0x082c7204(this,0)` (openCurrentState).
+  **Proven**; only the selected controller's window is visible to the serialiser.
+
+### 19.2 Source selection (proven)
+
+- `CICAudioModeController::onHighSyncConnectionTableExt` `H:0x082cb570` (handler attached in init to
+  `CPxyConnectionMaster` HighSyncConnectionTable) reads active source via `H:0x0899e818`, switches on
+  source ID at table `H:0x082cb5ac` (base `H:0x082cb5a4`, 74 entries):
+  - source `64..67` → helper `H:0x082cae54` → mode **42** → CICA4A arg1, ListIdentifier **1**
+  - source `60..63, 68, 69` → helper `H:0x082caf8c` → mode **43** → CICA4A arg2, ListIdentifier **3**
+  - source `70..73` → `setCurrentMode(controller, 44)` at `H:0x082cb682` → **CICTUI**; CICTUI further
+    gates on source == 70 for instance 0x0C and == 72 for instance 0x0D.
+  - Other sources map to radio/CD/other controller modes (19–41 etc.); `56..59` logs unknown source.
+  Exact enum names for 60..73 are not in symbols/strings (**proven numeric IDs, names untested**).
+- `setCurrentMode` `H:0x082cacc4` stores mode at controller`+0x38` = app`+0x6f4`, starts/resets the
+  debounce timer (`H:0x082cc5ac/0x082cc5dc`); `onDebounceTimer` `H:0x082cba98` notifies the listener
+  list app`+0x6e8` whose only listener is `CHmiInstrumentClusterApp::onModeChanged` `H:0x082c76f4`.
+- MFL `CHmiICControllerEvent` ids `9/10/11/19/24` (`onICControllerEvent` `H:0x082c6a6c`, mask
+  `0x01080e00`; source `CICControlElementsMFLController` `H:0x082d31d4/3280/3324/3408`) act on
+  `openCurrentState`, phone (`onTelephoneButtonPressed`), or restore last radio/CDMM mode (`id 24`;
+  restore handlers `H:0x082ca0c4/0x082ca1a0` send `CHmiControllerEvent` id 52). They do **not**
+  directly select the A4A/TUI controllers.
+
+### 19.3 List identifier
+
+- `0x89ea5bc`/`0x89f1ed0` write container`+0x50` = 3 (CICA4A arg2) or 1 (CICA4A arg1); CPeerICContainer
+  update `H:0x089ea4bc` copies `+0x50/+0x54/+0x58` into `CStbKombiMiscFkts` KIListInfo fields via
+  `H:0x089eeaec/0x089eeca0/0x089eece4` (e1/e4/e5; e1 = ListIdentifier, e3 set to 4 for text rows in
+  the window serialiser at `H:0x089eec5c`). `CPeerICWindow::updateKombiMiscFkts` starts around
+  `H:0x089ed4ac` (HUD.md §11 gives the property order 0xC02, 0xC03, 0xC01).
+
+### 19.4 Rows/visuals (proven serializer behaviour; untested on-car look for this exact path)
+
+- The serialiser switches on visible peer child type IDs: `0x3ef/0x7e0` → `CPeerICLabel`, stores up
+  to three label slots by row index (0..2); `0x3ee`/`0xfc7`/`0xbed`/`0x138f` → other slots;
+  **no CPeerICButton branch exists** (button components are ignored by list serialisation).
+- Each visible label becomes a text row: Pos 1-based, row fields `A=02`, `B=01`, `C=01`, Text =
+  label `THmiString`, `D=0` (matches §11.3 text rows). CICA4A label `0x668b` shows the A4A text1
+  string; CICTUI label `0x6690` shows TUI item0+4 title string. No icon/symbol rows are produced by
+  this path; component IDs `0x6688..0x6691` text/model definitions are in HMI resources (not in
+  HmiMain; **untested**). Buttons still drive forward/back `CHmiSkipEvent` via button delegates.
+
+## 20. Options for our own text (ranked by touch)
+
+**Verified API facts (proven static, `sub_opts.md` §1–§2):**
+- Our `car/platform/shim.cpp` calls only exported `libAppFramework`/`libCoreFramework` APIs
+  (`PluginApp` ctor, `addHandler`, `addHandlerWithMap`, `updateModel`, `setProperty`, `triggerEvent`,
+  `post(Runnable*,ms)`, `pluginAppInfo`) and makes **no direct HmiMain address calls**.
+- `bmw::PluginApp` has no handle to `CHmiProcUnit`/`THmiEventPool`/`CHmiEntertainmentEvent`,
+  `CRHMIEntertainmentInfo`/`setCurrentA4AAudioText1`, `CPxyAuxiliaryInput`, HmiIC component directory,
+  or any mutable HmiIC model. `triggerEvent` goes through `CLocalPluginAppConnector` (slots 26/27
+  `H:0x08e5eb58/0x08e5ebb4`) → `IHmiCommunicator` slot 5 `H:0x082b0a70` for the plugin's own
+  application context; `post` only schedules the plugin's own `PluginAppHandler`; `updateModel`/
+  `setProperty` affect the plugin's own XML models/components (`MODEL-NAMESPACE.md` §2.1/§7);
+  `IPluginAppConnector` is a plugin-app RPC seam, not an event/FBlock transport
+  (`PLUGINAPP-CONNECTOR.md` §4).
+- Stock static A4A/TUI code (`A4AApp`, `TerminalUIApp`) is compiled into HmiMain and reaches internals
+  directly; it is not a loadable plugin interface for our app.
+- `KombiInterface` service dependency in the manifest would only expose typed `CPxyKombiInterface`/
+  HUD proxies (different FBlocks, new MOST traffic), not the HmiIC 0xCA list; our APP manifest in
+  EFS_RO is fixed anyway under G2.
+
+| Rank | Option | What it achieves | Needs | No new MOST? | Emulator/car status |
+|---|---|---|---|---|---|
+| **1** | **A1: future HmiMain-resident helper posts `CHmiEntertainmentEvent` subtype 2** (e.g. via `H:0x08f4511c` alloc + `+0x18=2` + `THmiString +0x1c`, or `setCurrentA4AAudioText1` on `m_pInstance` `H:0x091e4420`, then `H:0x08d5c930` proc unit vtable slot 9 `H:0x08d5c78c`) | CICA4A label text updates; HmiMain's `CPeerICWindow::updateKombiMiscFkts` sends 0xCA 0xC01/0xC02/0xC03 as today | new HmiMain-resident binary (fixed-address calls to this HmiMain build), text channel from app (`/cicapps` status or new contract), must run on HMI dispatcher thread; **new G2 install/review** in future (cannot replace existing `Plugins/APP/CicApps.so` under G2); controller must be selected by active source 60–69 | **Yes (no MOST from our code)** | emulator prototype required (not done); car untested; **not done now** |
+| 2 | **A0: no code change** — app status/title in `/cicapps` shown on HMI Apps page | HMI page status only, **not** cluster text | none | yes | available today |
+| 3 | **B: feed CICTUI via AuxiliaryInput 0x24.0C/0D** | TUI label via `onTrackInformationStatus`/select-list result | external provider/MOST responses or poking HmiMain proxy/controller internals by address; source must be 70/72; controller selected (source 70–73); new binary/G2 anyway | **No/unknown** (provider outside HmiMain; new requests) | untested; higher risk |
+| 4 | **C: plugin manifest service `KombiInterface`/raw typed proxies** | not HmiIC 0xCA list; different FBlock/new MOST writes | new plugin dir/manifest + G2 | No | unproven; wrong serializer |
+| 5 | **D: raw 0x82/0xCA MOST** | duplicates HmiMain serialiser | impossible from separate process (no MOST/MoCCA seat, LEDGER B28/IPC-PROTOCOL §7); inside HmiMain new shim + raw MOST | No | rejected |
+
+**Key caveats for A1 (untested):** `H:0x08d5c930` must resolve to a valid `CHmiProcUnit` from the
+plugin handler/dispatcher thread (failure trips `ASSERT_EXIT` `H:0x08d76490` = HmiMain dies);
+`CHmiEntertainmentEvent` group is broadcast to other handlers; event pooling/lifetime must match
+`setCurrentA4AAudioText1`; and the selected controller must be mode 42/43 (active source 64–67 or
+60–63/68/69) or nothing reaches the window serialiser. If zero new flash write is a hard constraint,
+only A0 is available.
+
+## 21. Emulator observation (`hud3`, one unit, stopped)
+
+Run: `cic run hud3 --headless --fresh` (background), waited ready; `cic ctl --unit hud3 quit`; `cic unit
+list` shows `hud3 off`; guard report `FORBIDDEN total 0` (no flash/EFS/coding write). Logs kept under
+`var/runs/run/20261221T201431/` and `var/units/hud3/`; guest copies in `$TMPDIR/opencode/hud/s3/`
+(`mtp_*.txt`, `otf_*.txt`, `otf_txt*.txt`). **No repo/shim binary changes.**
+
+**Proven log facts:**
+- Startup OTF: `w107 [HMI] creating and registering KombiMiscFkts fblock (Rueko)`, `w108
+  CDevKombiMiscFkts::restoreSettingsFromKey failed - default value used!`, `w109 ... (Rueko) done`,
+  `w141 CA.00 activity state (0,1)`, `w162 Registered STUB CA.00.`, `w185 [TUI] terminal UI service
+  started`. No `CHmiICProcUnit`/`CHmiInstrumentClusterApp` startup trace.
+- fake-mtp: queue 111 telegrams; rules `/etc/cic-most.txt: 4 rules` (only 6F.01/D1.02); startup
+  registry has 15.02, `24.0e`/`24.0b` but **no 24.0C/24.0D**; `REG_STUB FB=CA INST=00` at
+  `mtp_full.txt:94`. HmiMain sends CA.00 `0x247` every ~10 s (`00 01 F0 7A`, dev=03C8); **no
+  0xC01/0xC02/0xC03 anywhere** (`grep` count 0).
+- Injecting CA.00 Notification.Set for 0xC02/0xC03/0xC01 → Error `0x03`; OTF
+  `FBlock CA.00 Fkt 001 Notification.set SetFunction for invalid function C02/C03/C01`; Get C02/C01 →
+  `invalid function CA.00.C02/C01`; Get 0x247 answers the 4-byte status. So in this emulator run only
+  0x247 is registered on CA.00.
+- MFL 15.02 (inst 02): 0xC30/0xC31 → `invalid function 15.02.C30/C31`; 0x513 delivered, no visible
+  IC/CA reaction; 0x400 delivered and triggers phone logs (`MMPhoneCtrl::onMFL: Action = 0x60`), no
+  CA list telegram. After manually adding 15.02 + 24.0C/24.0D to `02.00` CentralRegistry and setting
+  config 2, proxies activate (`Registered PROXY 24.0C/24.0D`, `15.02`); HmiMain then requests
+  notification on 24.0C/24.0D **only fkt 0x120**, and on 15.02 fkts `0x512,0x516,0x511,0x400,0x513`
+  (no C30/C31). Injecting 24.0C/0D 0x120 status `10 01 01` produced no HmiIC/list reaction.
+- Re-injecting power/ignition/EVA statuses after proxy activation changed nothing (no list
+  registration, no 0xCA C01/C02/C03).
+- **A4A/RHMI path cannot be exercised in this emulator as-is:** no A4A/RHMI provider, no A4A service
+  logs, no fake-mtp rule/inject produces `CHmiEntertainmentEvent` subtype 2. **CICTUI path** is only
+  partially reachable by manually adding 24.0C/0D; stock fake-mtp has no AuxiliaryInput property
+  statuses/rules, and HmiMain did not register the TUI properties (`0x434`, `0x4a4`) in this state.
+
+**What fake-mtp would need to show the IC list:**
+1. HmiMain-side first: get `CHmiICProcUnit`/`CDevKombiMiscFkts` active so CA.00 registers
+   `0xC01/0xC02/0xC03` (only 0x247 now; fake-mtp alone cannot make them valid). Why it is inactive is
+   **open** (not a cosmetic fake-mtp rule).
+2. CentralRegistry entries for target FBlocks: `15.02`, `24.0C`, `24.0D` (manual expansion worked);
+   stock rules/queue lack them.
+3. MFL 15.02: HmiMain must register `0xC30/0xC31` (currently rejected); fake-mtp needs rules/status
+   feed for `0x512/0x516/0x511/0x400/0x513` notifications.
+4. AuxIn 24.0C/0D: fake-mtp would need provider/property statuses for `CTrackInformation` (0x434),
+   `CSelectCurrentAudioListInfo` (0x4a4) and the HighSyncConnectionTable source selection (source
+   IDs 60–73) — stock only answers 0x120. **Untested** exact minimal set.
+5. A4A/RHMI: fake-mtp would need an A4A/RHMI entertainment provider (RHMI setData/triggerEvent path
+   or direct entertainment model events) to produce `CHmiEntertainmentEvent` subtype 2. **Untested.**
+   A subscriber rule for CA.00 is not sufficient while functions are absent.
+
+## 22. Open questions (additions to §6/§13)
+
+| # | question | how to settle |
+|---|---|---|
+| Q18 | Why is `CHmiICProcUnit`/`CDevKombiMiscFkts` not created in the emulator (making 0xC01–0xC03 absent)? What starts it (role/coding/vehicle activation)? | emulator: inspect HmiMainProcess init/role/coding path; static: find construction/start condition of `CHmiICProcUnit`; then register CA.00 list functions in emulator |
+| Q19 | Exactly which HmiGen description rule/model IDs bind `multimediaInfoEvent` to `CMultimediaInfoEvent` for A4A text1/text2, and which RHMI calls trigger it? | inspect HmiGen description data files (RF/ResDB/HmiGen resources) and A4A/RHMI logs; emulator/AA provider experiment |
+| Q20 | Source enum names for audio source IDs 60–73 (the A4A/TUI source groups) and whether source transitions into 60–69/70–73 happen on a real car with A4A apps | read platform/provider headers/strings; on-car passive recording (owner, READ-ONLY) |
+| Q21 | Meaning of `CTrackInformation` response u32 at `+0x80`; exact effect of `0x082f6678`/`0x0829b0c8(...,5,1)`/`0x081fe600` in CICTUI result handling; full layout of `CAuxAudioMediaData` (0x60 bytes) | static deeper decode; logs/provider data |
+| Q22 | Do CICA4A/CICTUI windows actually show only one label row (base label `+0x38` vs derived label `+0x44`/`+0x50`) and what are fixed component definitions 0x6688–0x6691? | ResDB/component config decode or emulator with HmiIC active |
+| Q23 | Does a helper on the plugin handler/dispatcher thread get a valid `CHmiProcUnit` from `H:0x08d5c930`; do broadcast handlers of `CHmiEntertainmentEvent` have side effects? | emulator prototype only (future, no shim change now) |
+| Q24 | Minimal fake-mtp provider for AuxIn 24.0C/0D (which properties/statuses and source-change event) to reproduce CICTUI list rows | emulator prototype after HmiIC active |
+
+## 23. Updated plan — own text in the cluster/HUD list (emulator prototype first; car decision owner)
+
+Replaces/extends §14 step 4 (no car action in this task):
+
+1. **Emulator prototype, phase 0 (HmiMain state):** find why `CHmiICProcUnit`/`CDevKombiMiscFkts` is
+   not active in the emulator; get CA.00's real list functions (`0xC01/0xC02/0xC03`) registered and
+   visible in fake-mtp logs. This is a prerequisite for any list test; HUD.md §14's HmiIC assumption is
+   corrected in §15.1.
+2. **Emulator prototype, phase 1 (exercise existing paths without touching the shim binary):**
+   - A4A route: use a test-only emulator method (or a future test plugin/shim variant in a throwaway
+     image) to call the exact `setCurrentA4AAudioText1`/`CHmiEntertainmentEvent` sequence, with active
+     audio source set to 64–67 or 60–63/68–69 so mode 42/43 is selected. Check OTF
+     `ICA4A got A4A _Text %s`, `IC mode = 42/43`, and CA.00 `0xC02/0xC03/0xC01` payloads; verify
+     thread/proc-unit resolution and broadcasting side effects.
+   - TUI route: extend fake-mtp with AuxIn 24.0C/0D registry/rules for 0x434/0x4a4 and source 70–73;
+     verify CICTUI query/result rows. This needs new MOST/provider responses, so it is a comparison
+     path, not the preferred one.
+3. **Choose app→shim text channel** (future): reuse `/cicapps` status/title (truncated: status 32 /
+   title 24 bytes; status also visible on the HMI Apps page) or add a dedicated shared field (requires
+   future shim/supervisor/app rebuild). No new MOST traffic from our code; HmiMain's serialiser sends
+   0xCA.
+4. **Owner decision and review before any car work:** a new HmiMain-resident helper/plugin binary is
+   a **new G2 install/review** (existing `Plugins/APP/CicApps.so` cannot be replaced under G2; fixed
+   addresses tied to this HmiMain build; crash = inferred boot-loop failure mode; P4 rehearsal +
+   `audit_shim.py`/`audit_helpers.py` required; G2b conditions would need review). Nothing is
+   authorised or changed now.
+5. **If no new flash write is allowed:** only the HMI Apps page status text (rank 2) is available;
+   say so plainly to the owner.
+
+## 24. Plan status
+
+- Part 3 documentation: appended here (uncommitted until owner approves).
+- Static follow-up for Q17: answered negative for public plugin API; A1/B/C/D ranked (§20).
+- Emulator observation done (unit `hud3`, stopped; §21). The only car-facing items remain
+  recommendations for the owner (READ-ONLY passive recordings of source changes/A4A events, P-A..P-E
+  of §14), none run here.

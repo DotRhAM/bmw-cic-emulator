@@ -7,6 +7,7 @@ name = "cic-emulator"
 version = "0.1.0"
 description = "Emulator of a BMW CIC head unit (QNX 6.3.2 on SH-4): run, control and test it"
 requires-python = ">=3.12"
+license = { file = "LICENSE.md" }
 dependencies = [
     "typer>=0.29,<1",
     "rich>=15,<16",

@@ -1,0 +1,46 @@
+# Who owns what
+
+Required Notice: Copyright (c) 2026 isaacrivas10 (https://github.com/isaacrivas10)
+
+The code and documents of this project that isaacrivas10 wrote are licensed under the **PolyForm Noncommercial License 1.0.0**
+([LICENSE.md](LICENSE.md)): use, study, change and share them for any noncommercial purpose. That license covers **only** our own work.
+
+Everything listed below belongs to others. **We do not own it and we do not license it to you**; each part keeps its owner's terms. Where
+we extend or patch such a part, our changes are under that part's license, not under ours.
+
+This is a private, noncommercial project. It is not affiliated with, endorsed by or supported by BMW, Harman, QNX / BlackBerry, Google or
+any project named here. Product names and trademarks belong to their owners and are used only to say what the software works with.
+
+## Parts with an open license
+
+| Part | Owner | License | What is ours |
+|---|---|---|---|
+| `emulator/qemu/patches/` (changes to QEMU, which `cic qemu build` downloads) | the QEMU project and its contributors | QEMU as a whole: GPL-2.0; every patched file keeps the license in its header ([text](LICENSES/GPL-2.0.txt)) | the patches: GPL-2.0-or-later |
+| `third_party/doomgeneric` (submodule, not copied here) | ozkl and contributors; Doom source: id Software | GPL-2.0 | nothing |
+| `car/apps/doom/` (platform layer, built into one program with doomgeneric) | isaacrivas10, except the files named under "Without a license" | GPL-2.0-or-later | our files there; our parts of the display files that other apps also use (`lmgr.*`, `qnx_backend.*`) are also under PolyForm Noncommercial 1.0.0 |
+| `emulator/guest/startup/vendor-qnx650/` | QNX Software Systems | Apache-2.0, notices in the files ([text](LICENSES/Apache-2.0.txt)) | any change to them: Apache-2.0 |
+| `third_party/qnx632-openssh` (submodule, not copied here) | chundla; OpenSSH: the OpenBSD project and others | BSD-2-Clause; OpenSSH's own licenses | the build recipe `car/installer/build-sshd.sh` |
+
+## Parts with a noncommercial license
+
+| Part | Owner | License | What is ours |
+|---|---|---|---|
+| `third_party/bmw-cic-androidauto` (submodule, not copied here): libcicaa, cicaalive, dspload; its own submodule Mbed TLS is Apache-2.0 or GPL-2.0-or-later | josemalm32 | PolyForm Noncommercial 1.0.0. Required Notice: Copyright (c) 2026 josemalm32 (https://github.com/josemalm32) | the programs around it in `car/apps/aa/`, which use its interface headers and settings |
+| `car/usb/encode.py` (the update script encoding, transcribed from that repository's `tools/encdec_sh.py`) | josemalm32 | the same license and notice | our rewrite of it, under the same license |
+
+The head-unit certificate in that repository is not ours, is not in this repository and is not licensed by us.
+
+## Without a license
+
+These files are here without a license from their owners. We claim no rights to them and cannot grant any. If you own one of them and want it
+removed, open an issue.
+
+| Part | Owner |
+|---|---|
+| `firmware/profiles/*/data/`: programs, libraries, images and data of the head unit | BMW, Harman, QNX and their suppliers |
+| `emulator/guest/startup/callouts_sh7785.S` (copied bytes of the head unit's startup code) and the excerpts of configuration files, strings and disassembly in `archive/` and `docs/research/`, the symbol lists in `car/platform/car-symbols/`, and what screenshots show of the HMI | the same |
+| `car/apps/doom/pixels.c`, `pixels.h`, and parts of `qnx_backend.c`, `qnx_backend.h`, `lmgr.c` (also built into the example and status apps) | josemalm32, from `cic-plugin-framework`, which has no license |
+
+## Not included, you bring them
+
+The QNX 6.3.2 SDK (QNX's license), a Doom WAD (id Software's), and your own car's firmware.

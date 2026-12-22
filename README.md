@@ -86,3 +86,11 @@ docs/       user documents; docs/research holds the research notes
 archive/    kept, not shipped
 private/ third_party/ var/    gitignored: your car's data, external sources, generated state
 ```
+
+## License
+
+Our own code and documents: [PolyForm Noncommercial 1.0.0](LICENSE.md), Copyright (c) 2026 isaacrivas10. No commercial use.
+
+Third-party parts are not ours and keep their owners' licenses, also where we patch or extend them: the QEMU patches and the Doom app are
+GPL-2.0-or-later, the QNX startup files Apache-2.0. The head unit's firmware files belong to BMW, Harman, QNX and their suppliers and are not covered
+by any license of ours. [NOTICE.md](NOTICE.md) lists every part. Not affiliated with BMW, Harman, QNX or Google.

@@ -9,10 +9,12 @@ REGISTRY = {
     'boot-installer': ('boot', 'run', 'boot'),
     'boot-apps': ('boot', 'run', 'boot'),
     'import-boot': ('importing', 'run_boot', 'boot'),
+    'example-boot': ('scrubbing', 'run_boot', 'boot'),
     'installer': ('external', 'run_installer', 'test'),       # longest first: this is the run order
     'guard': ('external', 'run_guard', 'test'),
     'usb': ('importing', 'run_usb', 'test'),
     'firmware-import': ('importing', 'run_ssh', 'test'),
+    'scrub': ('scrubbing', 'run', 'test'),
     'aa-conf': ('aa', 'run_conf', 'test'),
     'aa-ui': ('aa', 'run_ui', 'test'),
     'apps': ('apps', 'run', 'test'),

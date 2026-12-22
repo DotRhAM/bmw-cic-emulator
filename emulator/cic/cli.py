@@ -276,6 +276,22 @@ def firmware_import(name: Annotated[Optional[str], typer.Option('--name', help='
         shutil.rmtree(dump, ignore_errors=True)
 
 
+@fw_app.command('scrub')
+def firmware_scrub(out: Annotated[str, typer.Option('--out', help='output directory (a dump-shaped example set; replaced if it is an earlier scrub output)')] = 'var/release/f13-us',
+                   import_as: Annotated[Optional[str], typer.Option('--import', help='also make the profile firmware/local/NAME of it')] = None,
+                   force: Annotated[bool, typer.Option('--force', help='with --import: replace an existing profile of that name')] = False):
+    """Make an EXAMPLE CAR from the default profile's inputs: the owner's personal data (contacts, phones, radio stations, media,
+    navigation, caches) replaced by made-up values of the same shape, checked against a denylist of the owner's own values (in memory
+    only; the report shows categories and counts).  Reads the owner's dump, never writes it."""
+    import os
+    from . import firmware, scrub
+    out = os.path.join(paths.ROOT, out) if not os.path.isabs(out) else out
+    rec = scrub.build(out)
+    print(json.dumps({k: rec[k] for k in ('denylist', 'scan', 'size_bytes')}, indent=1))
+    if import_as:
+        firmware.import_dump(out, import_as, force=force)
+
+
 @fw_app.command('list')
 def firmware_list():
     """List the profiles (tracked and imported) and whether their firmware inputs are all there."""

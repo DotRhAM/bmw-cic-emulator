@@ -79,6 +79,44 @@ inputs are still the template profile's own, not read from your car (see Open it
 startup queue (`carfs/hmi/mtp-queue.txt`). The image builder takes every car file from the profile (`profile.json`: `firmware.efs`,
 `hmi_rw`, the local inputs); an imported profile's image reads nothing under `private/` (`cic test usb` checks the spec).
 
+## The example car (`cic firmware scrub`)
+
+`cic firmware scrub [--out var/release/f13-us] [--import NAME]` makes an example car from the default profile's inputs: a dump-shaped
+directory (the layout `cic firmware import` reads, plus `mtp-queue.txt` and `scrub.json`) where the owner's personal data is replaced by
+made-up values of the same shape and size, so the emulated HMI still looks lived-in. It only reads the owner's dump and
+`firmware/local/f13-us`; it writes only the output directory. `--import NAME` makes a profile of it (the importer takes the dump's
+`mtp-queue.txt` instead of the template's, and keeps the replaced personal-data paths that `needs.txt` otherwise skips).
+
+How it checks itself: a denylist of every personal value of the ORIGINAL inputs (the queue's phones, contacts and stations, the contact book,
+the media DBs and speech lists, the HBpersistence files of the owner's navigation, tuner, provisioning and trip data) is built in memory at run
+time, minus values that also occur in the stock firmware (fs0p2, fs0p3, hbdata). Every output file is scanned for it (ASCII/UTF-8 and UTF-16,
+any case); one hit and nothing is written. Reports give categories and counts only. `cic test scrub` repeats the scan independently,
+also over every tracked file of the repository (its identifying values); `cic test example-boot` imports the set as profile
+`t-example`, boots it to the HMI and checks that fake-mtp sent the HMI every replaced message.
+
+What the emulator shows of it: little. The FM page lists only "Manual" and the Telephone pages stay at "Please wait...", for the
+owner's profile exactly as for the example (the FM page is pixel-identical, checked 2026-12-21): nothing in the emulator answers the
+HMI's phone and tuner requests, and the FM station list (a 1268-byte message) never reaches the HMI because fake-mtp reads queue lines
+into a 1024-byte buffer (`load_queue` in `emulator/guest/fakes/mtp/fake-mtp.c`). The replaced values are delivered (proven from
+fake-mtp's log) but not drawn (proven for both profiles).
+
+| item | in the example set |
+|---|---|
+| `mtp-queue.txt` (MOST startup queue) | radio station names, frequencies (spread over the US FM/AM channels), PI codes; paired phones' names and Bluetooth addresses; the connected phone's name; contact names and numbers (555-01xx): replaced. Every message is parsed; text the scrub does not know stops it |
+| `hbuser/SQL/contactbook*` | every text value replaced (names, numbers, e-mail at example.com, addresses), coordinates and `CrossSum` 0 (its hash is not known; the address and message tables already use 0), then `VACUUM` (no deleted rows left) |
+| `hbuser/SQL/qdbH` media DBs | artists, albums, titles, folders, device names and identifiers replaced; the speech enrolment DB emptied (phonetic transcriptions cannot be made for invented titles). The qdb backup headers (`.mme.`) are kept and no longer match (their checksum is not known): a car would likely ignore these backups (inferred) |
+| `hbuser/textenrolements` | compiled speech grammars: left out (reset) |
+| `hbuser/navigation` | `BMW_L6.swap` (binary, format unknown) left out (reset); `NavSQLDB.dat` has no personal rows, copied through `VACUUM` |
+| `hbuser/Gracenote`, `hbuser/online/SGBrowser` | lookup and browser caches: emptied |
+| `hbdebug` | crash dumps out; `data03` (serial-number shaped values) out |
+| `hmi-rw/` | the HMI rw store: denylist strings replaced in place (today: one station-type name, UTF-16, in the registry files) |
+| `flash/fs0p5.img` (HBpersistence) | denylist strings replaced in place, same length, in live and stale extents alike (the flash file system's metadata is not touched). **Not touched: FSC certificates, coding values, and binary values** (map position, trip and error memory). The persistence files carry a checksum we do not know, so an edited file would likely be reset by its owner process on a car (inferred); in the emulator no process reads them |
+| `flash/fs0p6.img`, `hbdata/logisticsdata` | the car's SVK (software versions): copied unchanged, an owner decision |
+| `fs0p1`, `fs0p2`, `fs0p3`, `EFS_RO`, rest of `hbdata` | copied unchanged (stock firmware and EQ presets) |
+
+Owner decisions still open before the set can be shipped: fs0p5's FSC certificates and coding (keep / erased partition), the SVK
+(`fs0p6`, `logisticsdata`), and shipping BMW's firmware at all.
+
 ## Device names: car and emulator
 
 On the car the flash partitions are `/dev/fs0p0` to `/dev/fs0p7`. The emulator exposes only the four flash file systems it runs, under other
@@ -109,8 +147,8 @@ A profile is a directory with `profile.json` (name, image, `firmware` paths, `co
 
 - The coding of an imported profile is the template's synthetic one; reading the car's own coding is a separate, car-side job.
 - `carfs/hmi/mtp-queue.txt` (the HMI's MOST startup queue) is built from recorded bus traffic of the author's car and is copied from the
-  template profile's local inputs (`firmware/local/f13-us`, gitignored), so a clean clone cannot import yet: it needs to be shipped (a
-  decision about the author's recorded data) or generated (`firmware/tools/mkmtpqueue.py`).
+  template profile's local inputs (`firmware/local/f13-us`, gitignored), unless the dump brings its own `mtp-queue.txt` (the example set
+  does, with the author's values replaced). A clean clone without the example set cannot import yet.
 - The default profile `f13-us` reads the author's dumps under `private/` through its `profile.json`; whether that data is shipped is open.
 - The import is checked on the reference car's firmware (F13 US, one version). Another firmware version may carry other file layouts; the import names
   the first item it cannot find.

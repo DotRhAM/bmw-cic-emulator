@@ -38,14 +38,6 @@ class Watchdog(str, Enum):
     off = 'off'
 
 
-class ImageName(str, Enum):
-    all = 'all'
-    unit = 'unit'
-    apps = 'apps'
-    shadow = 'shadow'
-    plain = 'plain'
-
-
 @app.command()
 def run(
     unit: Annotated[str, typer.Argument(help='unit to start (created when new)')] = 'car',
@@ -198,19 +190,12 @@ def unit_delete(name: Annotated[str, typer.Argument(help='unit name')]):
 
 # ---- cic image / qemu ----
 @image_app.command('build')
-def image_build(target: Annotated[ImageName, typer.Argument(help='image to build; all also builds the guest binaries')] = ImageName.all,
-                profile: Annotated[Optional[str], typer.Option(help='profile of the unit or apps image (an imported one: cic firmware list)')] = None):
-    """Build boot images from the tracked sources plus your local firmware inputs."""
-    if profile and target not in (ImageName.unit, ImageName.apps):
-        raise SystemExit('--profile applies to the unit and apps images')
-    if target == ImageName.all:
-        script = ['sh', paths.EMULATOR + '/build-all.sh']
-    elif target == ImageName.apps:
-        script = ['sh', paths.IMAGE_BUILDER + '/mkimg-unit.sh', '--apps'] + ([profile] if profile else [])
-    elif target == ImageName.unit:
-        script = ['sh', paths.IMAGE_BUILDER + '/mkimg-unit.sh'] + ([profile] if profile else [])
-    else:
-        script = ['sh', '%s/mkimg-%s.sh' % (paths.IMAGE_BUILDER, target.value)]
+def image_build(profile: Annotated[Optional[str], typer.Option(help='profile of the images (an imported one: cic firmware list)')] = None,
+                enable_apps: Annotated[bool, typer.Option('--enable-apps', help='also the apps image: the app platform and every app (an app that fails to build or lacks an input is left out with a warning)')] = False):
+    """Build the stock unit image (and with --enable-apps the apps image) from the tracked sources plus your profile's firmware inputs."""
+    from . import unit
+    unit.emu_creds(quiet=True)          # the emulator-only login the unit image carries (emulator/emu.env), created when missing
+    script = ['sh', paths.EMULATOR + '/build.sh'] + (['--enable-apps'] if enable_apps else []) + ([profile] if profile else [])
     raise typer.Exit(subprocess.run(script).returncode)
 
 

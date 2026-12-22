@@ -41,15 +41,16 @@ def profile(name):
         raise SystemExit('no profile %s: `cic firmware list` shows the profiles; make one with `cic firmware import` or `cic usb import`' % name)
     p = json.load(open(os.path.join(d, 'profile.json'))); p['_dir'] = d; return p
 
-def emu_creds() -> tuple[str, str]:
+def emu_creds(quiet: bool = False) -> tuple[str, str]:
     """the EMULATOR-only account (emulator/emu.env), never the car's; created with a random password when missing.
-    The password is baked into the unit image's /etc/shadow, so a new file means `cic image build unit` has to run again."""
+    The password is baked into the unit image's /etc/shadow, so a new file means `cic image build` has to run again."""
     if not os.path.exists(EMU_ENV):
         with open(EMU_ENV, 'w') as f:
             os.chmod(EMU_ENV, 0o600)
             f.write("# Emulator-only credentials (the unit image's /etc/shadow holds this password). Not the car's.\n"
                     'CIC_USER=root\nCIC_PASS=%s\n' % secrets.token_urlsafe(9))
-        print('[unit] created %s (emulator-only account): rebuild the unit image with `cic image build unit`' % EMU_ENV, flush=True)
+        if not quiet:
+            print('[unit] created %s (emulator-only account): rebuild the unit image with `cic image build`' % EMU_ENV, flush=True)
     with open(EMU_ENV) as f:
         env = dict(l.strip().split('=', 1) for l in f if '=' in l and not l.startswith('#'))
     return env['CIC_USER'], env['CIC_PASS']

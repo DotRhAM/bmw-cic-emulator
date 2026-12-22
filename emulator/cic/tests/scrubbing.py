@@ -140,7 +140,7 @@ def run_boot(t: Test) -> int:
         t.C('example set built', r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-1][:100] if (r.stdout + r.stderr).strip() else '')
     if firmware.local_missing(NAME) or not os.path.isfile(paths.image(NAME + '.ifs')):
         firmware.import_dump(rel, NAME, force=True, log=lambda *a: None)
-        r = cli('image', 'build', 'unit', '--profile', NAME)
+        r = cli('image', 'build', '--profile', NAME)
         t.C('unit image built from the example profile', r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-1][:100])
     q = open(os.path.join(paths.LOCAL, NAME, 'carfs', 'hmi', 'mtp-queue.txt')).read()
     t.C('the example profile carries the example queue (not the template\'s)', q.startswith('# example car'))

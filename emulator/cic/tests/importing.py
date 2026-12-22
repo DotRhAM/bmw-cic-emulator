@@ -168,7 +168,7 @@ def run_usb(t: Test) -> int:
         t.C('seed directories hold %d files and none of the profile\'s skip entries' % len(seed_ref),
             seed_ref and not [x for x in seed_ref if any(x == s or x.startswith(s + '/') for s in needs.skip)])
         t.C('cic firmware list shows it ready', re.search(r'%s\s+imported\s+ready' % name, cli('firmware', 'list').stdout) is not None)
-        r = cli('image', 'build', 'unit', '--profile', name)
+        r = cli('image', 'build', '--profile', name)
         img, ref_img = paths.image(name + '.ifs'), paths.image(prof['image'].replace(name, 'cic'))
         t.C('the unit image built from the imported profile is byte-identical to the reference profile\'s (%s)' % os.path.basename(ref_img),
             r.returncode == 0 and os.path.exists(ref_img) and sha(img) == sha(ref_img), (r.stdout + r.stderr).strip().splitlines()[-1][:80])
@@ -285,7 +285,7 @@ def run_boot(t: Test) -> int:
         if firmware.local_missing(name) or not os.path.isfile(paths.image(name + '.ifs')):
             r = cli('usb', 'import', fixture_stick(os.path.join(tmp, 'stick')), '--name', name, '--force')
             t.C('imported a stick-shaped dump as profile %s' % name, r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-1][:100])
-            r = cli('image', 'build', 'unit', '--profile', name)
+            r = cli('image', 'build', '--profile', name)
             t.C('unit image built from the imported profile', r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-1][:100])
         t.C('cic firmware list: %s is ready' % name, re.search(r'%s\s+imported\s+ready' % name, cli('firmware', 'list').stdout) is not None)
         with t.emu('cold', profile=name, snapshot='refresh') as e:

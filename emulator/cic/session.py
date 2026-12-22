@@ -129,16 +129,16 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
     if aa_conf and not enable_apps:
         raise SystemExit('--aa-conf needs --enable-apps')
     if shadow and enable_apps:
-        raise SystemExit('--shadow and --enable-apps: one at a time (shadow mode runs on its own image)')
+        raise SystemExit('--shadow and --enable-apps: one at a time')
     if aa_conf:
         if not os.path.isfile(aa_conf):
             raise SystemExit('--aa-conf %s: no such file' % aa_conf)
         aa_conf = os.path.abspath(aa_conf)
     stock = units.profile(profile)['image']
-    default, hint = (stock.replace('.ifs', '-apps.ifs'), 'apps') if enable_apps else ('cic-shadow.ifs', 'shadow') if shadow else (stock, 'unit')
+    default, hint = (stock.replace('.ifs', '-apps.ifs'), ' --enable-apps') if enable_apps else (stock, '')
     ifs = os.path.abspath(image or paths.image(default))
     if not os.path.isfile(ifs):
-        raise SystemExit('image %s is missing: build it with `cic image build %s`' % (ifs, hint))
+        raise SystemExit('image %s is missing: build it with `cic image build%s`' % (ifs, hint))
     qemu_bin = paths.QEMU_BIN
     if not os.path.isfile(qemu_bin):
         raise SystemExit('QEMU %s is missing: build it with `cic qemu build`' % qemu_bin)

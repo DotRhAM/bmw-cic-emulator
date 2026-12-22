@@ -9,14 +9,17 @@
 #       devb-eide (QEMU patch 0034 ATA channel), mkqnx6fs/fdisk for the factory step;
 #     - the car's tools at the car's paths (installer and guard procedures use exactly these);
 #     - the SDK's devf-ram, which runs the car's four flash file systems from QEMU's host-backed NV window (patch 0034);
-#     - unit-trip (tripwires on the flash and the coding store); cic.sh with CIC_UNIT=1 brings the platform up as the car's starter does it.
+#     - unit-trip (tripwires on the flash and the coding store); cic.sh with CIC_UNIT=1 brings the platform up as the car's starter does it;
+#     - shadow mode's guest end and the car-side tap (car/tools/mirror/notes/mirror.md): usr/bin/mirror-rx (host pipe -> fake-mtp /
+#       fake-ch4 inject files), usr/bin/p_mirror (the READ-ONLY car tap, run here against fake-ch4 only), usr/bin/p_ch4 (ch4 framing
+#       reader the shadow test runs).  Nothing starts them unless `cic run --shadow` asks (it types mirror-rx's start before cic.sh).
 #   No Plugins tree and no EFS_RO content beyond the HMI's ro data: the real EFS_RO is the unit's flash.  No sshd: the installer brings it.
 # --apps (var/images/cic-apps.ifs, `cic run --enable-apps`): + the platform shim Plugins/APP/CicApps.{manifest,xml,so} (the emulator build
 #   with its RAM log) in the IFS under /mnt/EFS_RO, where it shows through underneath the unit's flash (union): the unit's flash itself
-#   is not written.  + naaroute-car (the aa-route test).  The platform's HDD files, every app and sshd come at boot from the host
+#   is not written.  + naaroute-car (the aa-route test; only with the AA app).  The platform's HDD files, every app and sshd come at boot from the host
 #   payload disk (emulator/cic/features/apps.py), not from this image.
 # --shim F: the same with a fault-injection build of the shim (cic-apps-cicappscrash.ifs, cic-apps-cicappscrashhook.ifs): only the
-#   watchdog test's crash/late modes build and use these (not part of `cic image build all`).
+#   watchdog test's crash/late modes build and use these (not part of `cic image build --enable-apps`).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"; . "$HERE/common.sh"
 APPS=; SHIM=CicApps-emu.so; PROFILE=
@@ -44,7 +47,9 @@ DR=$ROOT/$FR; DU=$ROOT/$FU; DE=$ROOT/$FE; BB=$B; G=$GUEST_UNIT
 X=""
 add() { X="$X${X:+,}$1=$2"; }
 for f in sbin/io-net lib/dll/npm-tcpip-v4.so sbin/ifconfig usr/bin/inetd usr/sbin/telnetd usr/sbin/ftpd bin/login sbin/devc-pty \
-         lib/libsocket.so.2 lib/dll/devn-smc9000.so etc/inetd.conf etc/ftpd.conf etc/ftpusers etc/hosts bin/mount bin/umount bin/sync \
+         lib/libsocket.so.2; do add "$f" "$R/$f"; done
+add lib/dll/devn-smc9000.so "$S/lib/dll/devn-smc9000.so"
+for f in etc/inetd.conf etc/ftpd.conf etc/ftpusers etc/hosts bin/mount bin/umount bin/sync \
          usr/bin/rm usr/bin/touch bin/cp bin/mv bin/mkdir bin/cat sbin/pipe bin/slay sbin/route; do add "$f" "$R/$f"; done
 add usr/bin/flashctl-car "$R/usr/bin/flashctl"
 add usr/sbin/if_up "$DU/sbin/if_up"; add usr/bin/dhcp.client "$DU/bin/dhcp.client"; add lib/dll/nfm-autoip.so "$DR/lib/dll/nfm-autoip.so"
@@ -54,6 +59,7 @@ for f in ls sleep ln; do add "mnt/EFS_RO/bin/$f" "$E/bin/$f"; done
 for f in chmod cmp df grep netstat find tar touch uname du nicinfo mkqnx6fs fdisk; do add "mnt/EFS_RO/opt/bin/$f" "$DE/opt/bin/$f"; done
 add etc/passwd "$BB/passwd"; add etc/shadow "$BB/shadow"; add etc/group "$BB/group"
 add usr/sbin/unit-trip "$G/build/unit-trip"; add etc/hddmgr.conf "$DR/etc/hddmgr.conf"
+add usr/bin/mirror-rx "$GUEST_MIRROR_RX/build/mirror-rx"; add usr/bin/p_mirror "$CAR_MIRROR/build/p_mirror"; add usr/bin/p_ch4 "$GUEST_TOOLS/p_ch4/build/p_ch4"
 # the car's /dev/videoctrl (dev-videoctrl, started by srv-starter on the car): emulator fake with the car's devctls (cic.sh starts it);
 # the native AA app's route module drives the video capture through it
 add usr/bin/dev-videoctrl "$GUEST_FAKES/videoctrl/build/fake-videoctrl"; add usr/bin/vctl "$GUEST_FAKES/videoctrl/build/vctl"
@@ -62,8 +68,8 @@ for f in libusbdi.so.2 libasound.so.2; do [ -f "$AA_CARFS/$f" ] || { echo "missi
 if [ -n "$APPS" ]; then
     PB=$CAR_PLATFORM/build; P=mnt/EFS_RO/Hmi/data/ro/Plugins/APP
     for f in $SHIM cicsup cicprobe; do [ -f "$PB/$f" ] || { echo "missing $PB/$f (sh car/platform/build.sh)"; exit 2; }; done
-    [ -f "$CAR_AA/build/naaroute-car" ] || { echo "missing $CAR_AA/build/naaroute-car (sh car/apps/aa/build.sh)"; exit 2; }
-    add usr/bin/naaroute-car "$CAR_AA/build/naaroute-car"
+    NAMES=$(python3 -I "$CAR_PLATFORM/apppkg.py" names)
+    case " $NAMES " in *" aa "*) add usr/bin/naaroute-car "$CAR_AA/build/naaroute-car";; esac      # no AA app, no route tool
     APPX="$P/CicApps.manifest=$CAR_PLATFORM/CicApps.manifest,$P/CicApps.xml=$CAR_PLATFORM/CicApps.xml,$P/CicApps.so=$PB/$SHIM"
 fi
 mkspec "$C" "$X" "$B/cic.json"

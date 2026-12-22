@@ -54,6 +54,15 @@ def emu_variant(plain: bytes, stick: str) -> bytes:
     return src.replace(a, 'USB=%s\n' % stick).replace(b, case).encode()
 
 
+def spec_files(profile: str) -> dict:
+    """{image path: content hash} of the last stock image built for a profile, from its spec"""
+    s = json.load(open(os.path.join(paths.SPECS, 'unit-%s.json' % profile)))
+    src = lambda x: re.sub(r'\$\{(\w+)\}', lambda m: getattr(paths, m.group(1)), x)
+    # (carfs paths follow the profile the image was built for, not the one this process runs with)
+    own = lambda x: x.replace('${CARFS}', os.path.join(paths.profile_data(profile), 'carfs'))
+    return {f['path']: sha(os.path.join(paths.ROOT, src(own(f['src'])))) for f in s['files'] if f.get('src')}
+
+
 def sha(p: str) -> str:
     h = hashlib.sha256()
     with open(p, 'rb') as f:
@@ -150,7 +159,7 @@ def run_usb(t: Test) -> int:
         r = cli('usb', 'import', full, '--name', name)
         t.save('import.log', r.stdout + r.stderr)
         local = os.path.join(paths.LOCAL, name)
-        ref = os.path.join(paths.LOCAL, firmware.TEMPLATE)
+        ref = paths.profile_data(firmware.TEMPLATE)
         t.C('import of a complete stick makes firmware/local/%s' % name, r.returncode == 0 and os.path.isfile(os.path.join(local, 'profile.json')), r.stdout.strip().splitlines()[-1][:90] if r.stdout else r.stderr[-200:])
         outs = [o for o, k, *_ in firmware.read_map(tdir) if o.split('/')[0] in ('carfs', 'installer-carfs', 'aa-carfs') or o == 'HmiMain.elf']
         diff = tree_equal(local, ref, outs)
@@ -170,8 +179,13 @@ def run_usb(t: Test) -> int:
         t.C('cic firmware list shows it ready', re.search(r'%s\s+imported\s+ready' % name, cli('firmware', 'list').stdout) is not None)
         r = cli('image', 'build', '--profile', name)
         img, ref_img = paths.image(name + '.ifs'), paths.image(prof['image'].replace(name, 'cic'))
-        t.C('the unit image built from the imported profile is byte-identical to the reference profile\'s (%s)' % os.path.basename(ref_img),
-            r.returncode == 0 and os.path.exists(ref_img) and sha(img) == sha(ref_img), (r.stdout + r.stderr).strip().splitlines()[-1][:80])
+        # the default profile ships example data: its HMI rw store (hmi-rw) has made-up values where the dump has the owner's; every other
+        # file of the two images must be the same
+        a, b = spec_files(name), spec_files(firmware.TEMPLATE)
+        other = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
+        rw = [k for k in other if k.startswith('etc/hmirw/')]
+        t.C('the unit image built from the imported profile holds the same %d files as the reference profile\'s (%s), but for the HMI rw store\'s example values' % (len(b), os.path.basename(ref_img)),
+            r.returncode == 0 and os.path.exists(img) and os.path.exists(ref_img) and len(b) > 100 and other == rw, '%d differ, in the rw store: %d; others: %s' % (len(other), len(rw), [k for k in other if k not in rw][:3]))
         sp = os.path.join(paths.SPECS, 'unit-%s.json' % name)
         srcs = [f.get('src', '') for f in json.load(open(sp))['files']] if os.path.exists(sp) else ['?']
         priv = [x for x in srcs if paths.PRIVATE in os.path.abspath(os.path.join(paths.ROOT, x)) or 'private/' in x]

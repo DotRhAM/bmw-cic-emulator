@@ -14,6 +14,8 @@ until the user types  ksh /mnt/hbuser/cicapps-stage/install.sh  in a telnet/ssh 
   stage.py build   ...                   only build the local stage directory (no network)
   stage.py install-app NAME              one app (car/apps/NAME/files.txt) over ssh: tar stream into the stage, then app.sh install
   stage.py uninstall-app NAME            app.sh uninstall NAME over ssh
+An app whose build failed or whose files are missing is left out with a warning (--apps, install-app; car/platform/apppkg.py);
+the platform and the status app are required.
 The app commands need the platform installed (sshd up).  They write only /mnt/hbuser (PERSISTENT): no flash, no mount, no reboot;
 every remote command passes car/tools/connect.py's guard first.
 
@@ -102,10 +104,13 @@ def build(a, receipt=None):
     put(os.path.join(B, a.shim), 'plugin/CicApps.so', 0o755)
     put(os.path.join(PLATFORM, 'boot.sh'), 'cicapps/boot.sh'); put(os.path.join(PLATFORM, 'cicsup.conf'), 'cicapps/etc/cicsup.conf')
     put(os.path.join(B, 'cicsup'), 'cicapps/bin/cicsup', 0o755); put(os.path.join(PLATFORM, 'app.sh'), 'cicapps/bin/app.sh')
-    names = [n for n in (a.apps or '').replace(',', ' ').split() if n]
-    for n in names:            # the first install's apps (default: the status app only), the files of the target's column
+    names, tgt = [], app_target(cictarget.config())
+    for n in (a.apps or '').replace(',', ' ').split():   # the first install's apps (default: the status app only), the target's column
         if not apppkg.NAME_RE.match(n): raise SystemExit('--apps: %r is not an app name' % n)
-        for dest, mode, src in apppkg.files(n, app_target(cictarget.config())):
+        why = apppkg.why_left_out(n, tgt)
+        if why: print(apppkg.warning(n, why)); continue
+        names.append(n)
+        for dest, mode, src in apppkg.files(n, tgt):
             if src is None: p = os.path.join(d, 'apps', n, dest); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').close(); os.chmod(p, mode)
             else: put(src, 'apps/%s/%s' % (n, dest), mode)
     if a.sshd_bundle:
@@ -315,6 +320,8 @@ def app_target(tc):
 
 def install_app(a, tc):
     name = a.name; tgt = app_target(tc)
+    why = apppkg.why_left_out(name, tgt)
+    if why: print(apppkg.warning(name, why) + '\nnothing installed'); return 0
     data = apppkg.tar_stream(name, tgt)
     print('app %s: %d files (%s), %d B tar -> %s/%s, then app.sh install' % (name, len(apppkg.files(name, tgt)), tgt, len(data), APP_STAGE, name))
     up = APP_STAGE + '/' + name

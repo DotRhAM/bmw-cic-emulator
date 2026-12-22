@@ -56,6 +56,8 @@ def conf_file(t: Test, lines: list[str]) -> str:
 # ---------------------------------------------------------------- aa-route
 def run_route(t: Test) -> int:
     """the route module without the phone: guest commands only (naaroute / vctl), HmiMain is up"""
+    if t.skip('aa', 'the whole aa-route group'):
+        return t.finish()
     log = []
 
     def run(c, cmd):
@@ -113,6 +115,8 @@ def run_conf(t: Test) -> int:
     Run 1: naa.conf staged by `cic run --aa-conf` (screen native, logging on, audio usb, an invalid deinterlace, an unknown key, a keymap
     with one bad pair), Open from the HMI.  Run 2: naa.conf changed in the guest (invalid screen -> normal, logging off), the daemon
     stopped, Open again: the new values take effect."""
+    if t.skip('aa', 'the whole aa-conf group'):
+        return t.finish()
     extra = ['screen = native', 'logging = on', 'audio = usb', 'deinterlace = sideways', 'colour = red', 'keymap = 12:62, 15:9999']
     log = []
 
@@ -207,6 +211,8 @@ def run_ui(t: Test) -> int:
     naad declares its settings in shared memory and uses the stored value.  Screen and Logging changed with iDrive keys on the page ->
     naad rewrites naa.conf (only those values; comments and the other lines kept), applies them and the page shows the new values.
     naad killed -> page keeps the values; Open -> the new naad reads the file and the page shows the stored values.  HmiMain alive, no reset."""
+    if t.skip('aa', 'the whole aa-ui group'):
+        return t.finish()
     log = []
     with t.emu(enable_apps=True) as e:
         c = e.ctl
@@ -361,6 +367,8 @@ def _match(ppm, ovl, geo, step=6):
 def run_aa(t: Test) -> int:
     """native AA with the phone: open AA from the HMI -> phone picture in the CIC window; rotate / press / pad / BACK reach the phone; MENU
     -> HMI menu and keys go to the HMI; reopen -> AA back; kill the daemon -> HMI usable; HmiMain alive; Connect -> first frame; CPU of naad"""
+    if t.skip('aa', 'the whole aa group'):
+        return t.finish()
     from ..config import cfg
     quiet = os.environ.get('NAA_QUIET') == '1'                    # NAA_QUIET=1: the CPU/latency numbers are taken with no other QEMU running
     if not aa_feature.wait_phone(cfg.aa.phone_port):

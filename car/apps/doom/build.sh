@@ -7,12 +7,15 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../emulator/paths.sh"
+rm -f "$HERE/build/.ok"      # written again at the end: a successful build (car/platform/apppkg.py)
 DG=$THIRD_PARTY/doomgeneric
 PIN=e257a09527062bfb986b6e5e0780839b6cbd5b71
 if [ ! -f "$DG/doomgeneric/doomgeneric.c" ]; then
     git clone -q https://github.com/ozkl/doomgeneric "$DG"
     git -C "$DG" checkout -q "$PIN"
 fi
+AT=$(git --git-dir="$DG/.git" rev-parse HEAD 2>/dev/null || true)
+[ "$AT" = "$PIN" ] || { echo "doomgeneric in $DG is at ${AT:-no commit}, not the pinned $PIN (remove the directory to fetch it again)"; exit 2; }
 mkdir -p "$HERE/build"
 docker run --rm --platform linux/386 --entrypoint sh -v "$SDK:/sdk:ro" -v "$DG/doomgeneric:/doom:ro" -v "$CAR_PLATFORM:/plat:ro" \
     -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
@@ -52,3 +55,4 @@ $X-readelf -d doom | grep NEEDED
 ls -l doom
 '
 echo "doom build ok"
+: > "$HERE/build/.ok"

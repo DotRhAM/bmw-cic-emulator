@@ -103,7 +103,11 @@ keep=naa.conf               file kept across an update by app.sh (repeatable)
 `DEST MODE IMAGE UNIT CAR`: one line per file of `apps/NAME`, with the source per target: `IMAGE` = the emulator (`cic run --enable-apps`),
 `UNIT` = an emulated car unit (stage.py with `CIC_TARGET=emu`), `CAR` = the car. `@empty` = an empty file, `@AA_CERT/F` = the AA head
 unit certificate/key copied by path (emulator images only, CLAUDE.md §6 item 3; `apppkg.py` refuses it for any other target), `-` = not
-installed for that target, `@DOOM_WAD` = the user's own Doom WAD (optional: left out when missing).
+installed for that target, `@DOOM_WAD` = the user's own Doom WAD (unit, car: installed without it when missing;
+image: the app is left out).
+
+No app makes `cic image build --enable-apps` or `cic run --enable-apps` fail: one whose build fails or whose inputs are missing is left
+out with a warning (`apppkg.py`); only the platform and the status app are required.
 
 ## The status app
 

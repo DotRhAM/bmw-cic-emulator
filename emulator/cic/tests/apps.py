@@ -17,6 +17,10 @@ SRC = '/mnt/hbuser/tmp/example-src'
 
 def run(t: Test) -> int:
     log = []
+    aa = not t.skip('aa', 'AA declared and untouched, the one-app entry (aa\'s page)')
+    doom = not t.skip('doom', 'Doom declared, untouched and uninstalled')
+    apps = ['aa'] * aa + ['doom'] * doom + ['example', 'status']
+    kept = ' and '.join(['aa'] * aa + ['doom'] * doom)
     with t.emu(enable_apps=True) as e:
         c = e.ctl
 
@@ -45,7 +49,7 @@ def run(t: Test) -> int:
 
         c.wait_line('apps: scan complete', 300, 0)          # the supervisor's first scan: every app declared
         p = probe()
-        t.C('platform up: supervisor running, aa, doom, example and status declared', re.search(r'sup=[1-9]', p) and all('name="%s"' % n in p for n in ('aa', 'doom', 'example', 'status')),
+        t.C('platform up: supervisor running, %s declared' % ', '.join(apps), re.search(r'sup=[1-9]', p) and all('name="%s"' % n in p for n in apps),
             ' | '.join(l[:40] for l in p.splitlines()[:4]))
         # ---- the example's setting before any Open: shown, changed through the supervisor, nothing starts ----
         mk0 = c.console_mark()
@@ -71,8 +75,8 @@ def run(t: Test) -> int:
         run_('/bin/mkdir /mnt/hbuser/tmp %s 2>/dev/null; /bin/cp %s/apps/example/app.conf %s/apps/example/example %s/' % (SRC, B, B, SRC))  # QNX mkdir -p fails on /mnt
         out = run_('ksh %s/bin/app.sh uninstall example; echo RC=$?' % B)
         p = probe()
-        t.C('app.sh uninstall example: apps/example removed, its slot freed, aa and doom untouched', 'RC=0' in out and 'name="example"' not in p
-            and 'name="aa"' in p and 'name="doom"' in p, ' | '.join(l for l in out.splitlines() if l.startswith(('RUN', '==', 'ABORT', 'slot'))))
+        t.C('app.sh uninstall example: apps/example removed, its slot freed' + (', %s untouched' % kept if kept else ''),
+            'RC=0' in out and 'name="example"' not in p and all('name="%s"' % n in p for n in apps if n != 'example'), ' | '.join(l for l in out.splitlines() if l.startswith(('RUN', '==', 'ABORT', 'slot'))))
         mk = c.console_mark()
         out = run_('ksh %s/bin/app.sh install example %s; echo RC=$?' % (B, SRC))
         c.wait_line("app example: settings '", 60, mk)
@@ -162,26 +166,28 @@ def run(t: Test) -> int:
         L = example_page(n0)
         t.C('the example\'s page after the death: setting with its last value, "Not running: Open starts it"',
             'SHIM Greeting: Hi 0' in L and 'SHIM Not running: Open starts it 1' in L and any(l.startswith('SHIM render app page 1 alive 0') for l in L), ' | '.join(L))
-        # ---- uninstall example and doom: one app left, the entry is aa's page ----
-        c.key('MENU')
-        time.sleep(4)
-        out = run_('ksh %s/bin/app.sh uninstall example; echo RC=$?; ksh %s/bin/app.sh uninstall doom; echo RC=$?; ksh %s/bin/app.sh uninstall status; echo RC=$?' % (B, B, B), 360)
-        p = probe()
-        ls = run_('/mnt/EFS_RO/bin/ls %s/apps' % B)
-        t.C('app.sh uninstall example, doom and status: removed, slots free, aa untouched', out.count('RC=0') == 3 and 'name="example"' not in p
-            and 'name="doom"' not in p and 'name="status"' not in p and 'name="aa"' in p and [x for x in ls.split() if x not in ('.', '..')] == ['aa'], ' | '.join(l for l in out.splitlines() if l.startswith(('RUN', '==', 'ABORT'))))
-        n0 = len(shim())
-        e.nav('enter w20')
-        L = shim()[n0:]
-        if not (renders(L) and renders(L)[-1].startswith('SHIM render page') and 'alive' in renders(L)[-1]):
-            e.nav('BACK w6')                                      # the HMI reopened the (removed) example's page: back to page 10
+        if aa:
+            # ---- uninstall example and doom: one app left, the entry is aa's page ----
+            c.key('MENU')
+            time.sleep(4)
+            gone = [n for n in apps if n != 'aa']
+            out = run_('; '.join('ksh %s/bin/app.sh uninstall %s; echo RC=$?' % (B, n) for n in gone), 360)
+            p = probe()
+            ls = run_('/mnt/EFS_RO/bin/ls %s/apps' % B)
+            t.C('app.sh uninstall %s: removed, slots free, aa untouched' % ', '.join(gone), out.count('RC=0') == len(gone)
+                and not any('name="%s"' % n in p for n in gone) and 'name="aa"' in p and [x for x in ls.split() if x not in ('.', '..')] == ['aa'], ' | '.join(l for l in out.splitlines() if l.startswith(('RUN', '==', 'ABORT'))))
+            n0 = len(shim())
+            e.nav('enter w20')
             L = shim()[n0:]
-            if not any(l.startswith('SHIM render page 4 alive') for l in L):
-                e.nav('MENU w4 ' + APPS_ENTRY)
+            if not (renders(L) and renders(L)[-1].startswith('SHIM render page') and 'alive' in renders(L)[-1]):
+                e.nav('BACK w6')                                      # the HMI reopened the (removed) example's page: back to page 10
                 L = shim()[n0:]
-        e.shot('apps-4-single')
-        t.C('one app again: the entry opens aa\'s page directly ("Open Android Auto")', 'SHIM Open Android Auto %d' % slot_of(p, 'aa') in L
-            and any(l.startswith('SHIM render page 4 alive 0') for l in L), ' | '.join(L))
+                if not any(l.startswith('SHIM render page 4 alive') for l in L):
+                    e.nav('MENU w4 ' + APPS_ENTRY)
+                    L = shim()[n0:]
+            e.shot('apps-4-single')
+            t.C('one app again: the entry opens aa\'s page directly ("Open Android Auto")', 'SHIM Open Android Auto %d' % slot_of(p, 'aa') in L
+                and any(l.startswith('SHIM render page 4 alive 0') for l in L), ' | '.join(L))
         tt = run_('/usr/bin/pidin -p HmiMain')
         st = c.status()
         t.C('HmiMain alive throughout, no reset', 'HmiMain' in tt and st['resets'] == 0, 'resets %d' % st['resets'])

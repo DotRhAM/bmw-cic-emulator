@@ -16,10 +16,12 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../emulator/paths.sh"
-AA=$THIRD_PARTY/bmw-cic-androidauto
-MB=$THIRD_PARTY/mbedtls-3.6.7
+rm -f "$HERE/build/.ok"      # written again at the end: a successful build (car/platform/apppkg.py)
+AA=$AA_SOURCES
+MB=$MBEDTLS
 B=$HERE/build
 mkdir -p "$B/patched/library" "$B/obj"
+[ -d "$AA/src/libcicaa" ] || { echo "AA sources missing at $AA"; exit 2; }
 [ -f "$MB/library/ssl_tls.c" ] || { echo "mbedTLS missing at $MB"; exit 2; }
 V="$GUEST_FAKES/videoctrl/build/vcsig.txt"
 [ -f "$V" ] || { echo "missing $V: run emulator/guest/fakes/videoctrl/build.sh first"; exit 2; }
@@ -77,3 +79,4 @@ ls -l naad naad-car naaroute naaroute-car libcicaa-naa.so libcicaa-naa-pipe.so
 python3 -I "$CAR_PLATFORM/audit_helpers.py" "$B"/naad "$B"/naad-car "$B"/naaroute "$B"/naaroute-car "$B"/libcicaa-naa.so "$B"/libcicaa-naa-pipe.so > "$B/audit_helpers.txt" || { cat "$B/audit_helpers.txt"; exit 1; }
 python3 -I "$HERE/audit_route.py" > "$B/audit_route.txt" || { grep -E "^FAIL|^AUDIT" "$B/audit_route.txt"; exit 1; }
 echo "aa build ok (audits PASS)"
+: > "$HERE/build/.ok"

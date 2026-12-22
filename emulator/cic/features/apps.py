@@ -37,7 +37,8 @@ def apppkg():
 
 
 def app_names() -> list[str]:
-    return sorted(n for n in os.listdir(paths.CAR_APPS) if os.path.isfile(os.path.join(paths.CAR_APPS, n, 'files.txt')))
+    """the apps of car/apps that built and have their inputs (apppkg.available)"""
+    return apppkg().available()[0]
 
 
 def _keep(name: str) -> set[str]:
@@ -71,7 +72,7 @@ class Payload:
         plat, pb = paths.CAR_PLATFORM, os.path.join(paths.CAR_PLATFORM, 'build')
         for f in ('cicsup', 'cicprobe'):
             if not os.path.isfile(os.path.join(pb, f)):
-                raise SystemExit('%s missing: build the platform with `cic image build all` (or sh car/platform/build.sh)' % os.path.join(pb, f))
+                raise SystemExit('%s missing: build the platform with `cic image build --enable-apps` (or sh car/platform/build.sh)' % os.path.join(pb, f))
         conf = open(os.path.join(plat, 'cicsup.conf')).read()
         if not self.ssh:
             conf = conf.replace('ssh=on', 'ssh=off')
@@ -82,7 +83,13 @@ class Payload:
         self._file('cicapps/bin/app.sh', os.path.join(plat, 'app.sh'), 0o644)
         self._file('cicapps/bin/cicsup', os.path.join(pb, 'cicsup'), 0o755)
         self._file('cicapps/bin/cicprobe', os.path.join(pb, 'cicprobe'), 0o755)
-        self.apps = app_names()
+        self.apps, left = pkg.available()
+        self.left_out = sorted(left)
+        for name, why in sorted(left.items()):
+            print('[apps] ' + pkg.warning(name, why), flush=True)
+        if aa_lines is not None and 'aa' not in self.apps:
+            print('[apps] warning: --aa-conf ignored: the AA app is left out', flush=True)
+            aa_lines = None
         for name in self.apps:
             keep = _keep(name)
             for dest, mode, src in pkg.files(name, 'image'):
@@ -105,7 +112,7 @@ class Payload:
                 keys += open(USER_PUB).read().strip() + '\n'
             self._data('openssh/etc/authorized_keys', keys.encode(), 0o600)
             self.dirs.append('openssh/empty')                     # sshd's privilege separation directory (root, 755, empty)
-        h = hashlib.sha256(b'payload layout 2 ' + ' '.join(self.dirs).encode())
+        h = hashlib.sha256(b'payload layout 2 ' + ' '.join(self.dirs + ['-'] + self.left_out).encode())
         for name, mode, data in self.files:
             h.update(b'%s %o %d\0' % (name.encode(), mode, len(data)))
             h.update(data)
@@ -152,7 +159,7 @@ class Payload:
         return ['-drive', 'if=ide,index=1,format=raw,file=%s' % self.path]
 
     def guest_exports(self) -> str:
-        return 'export CIC_APPS="1" CIC_APPS_ID="%s"' % self.id
+        return 'export CIC_APPS="1" CIC_APPS_ID="%s" CIC_APPS_OUT="%s"' % (self.id, ' '.join(self.left_out))
 
     def known_hosts(self, path: str, port: int):
         """the unit's known_hosts for the car tools (CIC_TARGET=emu): the emulator host key on the forwarded ssh port"""

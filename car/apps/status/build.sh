@@ -6,6 +6,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../emulator/paths.sh"
+rm -f "$HERE/build/.ok"      # written again at the end: a successful build (car/platform/apppkg.py)
 V=$CAR_PLATFORM/VERSION
 PV=$(sed -n 's/^platform=//p' "$V"); IV=$(sed -n 's/^installer=//p' "$V")
 [ -n "$PV" ] && [ -n "$IV" ] || { echo "no platform= / installer= in $V"; exit 1; }
@@ -39,3 +40,4 @@ ls -l status
 '
 python3 -I "$CAR_PLATFORM/audit_helpers.py" "$HERE/build/status" >/dev/null || { python3 -I "$CAR_PLATFORM/audit_helpers.py" "$HERE/build/status"; exit 1; }
 echo "status build ok (platform $PV, installer $IV)"
+: > "$HERE/build/.ok"

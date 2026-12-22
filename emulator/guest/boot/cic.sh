@@ -82,6 +82,8 @@ EOF
             done
             echo "$CIC_APPS_ID" > $H/cicapps/etc/payload.id
         fi
+        # an app left out of this run that an earlier one installed: undeclare it (its settings stay)
+        for n in $CIC_APPS_OUT; do [ -f $H/cicapps/apps/$n/app.conf ] && /usr/bin/rm $H/cicapps/apps/$n/app.conf; done
         cd /
         /bin/sync
         echo APPS-STAGED

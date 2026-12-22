@@ -34,6 +34,8 @@ AUDITS = [
 def run_audits(t: Test) -> int:
     """the machine audits of the built car binaries (the builds run them too); every PASS/FAIL line is a check"""
     for name, path in AUDITS:
+        if name == 'route' and t.skip('aa', 'route audit'):
+            continue
         r = subprocess.run([sys.executable, '-I', path], capture_output=True, text=True, cwd=paths.ROOT)
         t.save('audit_%s.txt' % name, r.stdout + r.stderr)
         for line in r.stdout.splitlines():

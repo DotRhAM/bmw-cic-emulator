@@ -8,6 +8,7 @@ import sys
 import time
 
 from .. import control, screen, unit as units
+from ..features import apps as apps_feature
 from ..qemu import free_ports, wait_for_slot
 
 
@@ -182,12 +183,22 @@ class Test:
         self.name, self.out, self.keep, self.mode = name, out, keep, mode
         os.makedirs(out, exist_ok=True)
         self.checks: list = []
+        self.skipped: list = []
+        self.left_out = apps_feature.apppkg().available()[1]          # apps this run goes without (car/platform/apppkg.py)
         self.result: dict = {'test': name}
         self.n = 0
 
     def C(self, name: str, ok, extra: str = ''):
         self.checks.append((name, bool(ok), extra))
         print('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra), flush=True)
+
+    def skip(self, app: str, what: str) -> bool:
+        """True when APP is left out: WHAT (checks that need it) is then reported as skipped, not run"""
+        if app not in self.left_out:
+            return False
+        self.skipped.append((what, app))
+        print('SKIP %s: skipped: app %s left out' % (what, app), flush=True)
+        return True
 
     def emu(self, label: str | None = None, **kw) -> Emu:
         """a `cic run` of this test; own unit name so tests never meet: <test>-<n>-<pid>"""
@@ -202,8 +213,8 @@ class Test:
         return text
 
     def finish(self) -> int:
-        ok = bool(self.checks) and all(o for _, o, _ in self.checks)
-        self.result.update(ok=ok, checks=self.checks)
+        ok = bool(self.checks or self.skipped) and all(o for _, o, _ in self.checks)
+        self.result.update(ok=ok, checks=self.checks, skipped=self.skipped)
         with open(os.path.join(self.out, 'result.json'), 'w') as f:
             json.dump(self.result, f, indent=1)
         print('%d/%d' % (sum(1 for _, o, _ in self.checks if o), len(self.checks)), flush=True)

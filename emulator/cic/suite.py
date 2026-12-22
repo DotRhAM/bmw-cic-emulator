@@ -61,7 +61,12 @@ def _run_phase(names: list[str], jobs: int, out: str, keep: bool, mode: str | No
             r['ok'] = p.returncode == 0 or bool(exp)
             if exp:
                 r['expected_fail'] = exp
+            skipped = re.findall(r'^SKIP (.*)$', txt, re.M)
+            if skipped:
+                r['skipped'] = skipped
             print('%-15s rc=%s %4d s  %-8s boots %s%s' % (n, r['rc'], r['wall_s'], r['checks'], r['boots'], '  (expected failures only)' if exp else ''), flush=True)
+            for s in skipped:
+                print('    skipped: %s' % s.replace(': skipped:', ' --'), flush=True)
             del running[n]
         while pending and len(running) < jobs and running_machines() < cfg.qemu.max_machines:
             n = pending.pop(0)

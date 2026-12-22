@@ -5,6 +5,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../emulator/paths.sh"
+rm -f "$HERE/build/.ok"      # written again at the end: a successful build (car/platform/apppkg.py)
 mkdir -p "$HERE/build"
 docker run --rm --platform linux/386 --entrypoint sh -v "$SDK:/sdk:ro" -v "$CAR_PLATFORM:/plat:ro" -v "$CAR_APPS/doom:/doom:ro" -v "$CAR_APPS/status:/status:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
@@ -25,3 +26,4 @@ $X-gcc -m4 -O2 -o example obj/*.o -lgcc ./libgf.so.1 ./libproject_qnxapp_collect
 $X-strip example
 ls -l example
 '
+: > "$HERE/build/.ok"

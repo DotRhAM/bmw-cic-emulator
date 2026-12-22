@@ -16,6 +16,12 @@ SHIMLOG = '/dev/shmem/cicapps-shim.log'
 
 def run(t: Test) -> int:
     log = []
+    aa = not t.skip('aa', 'AA in the status app\'s rows, screen and uninstall choice')
+    doom = not t.skip('doom', 'Doom in the status app\'s rows, screen and uninstall choice')
+    others = ['aa'] * aa + ['doom'] * doom + ['example']              # the apps the status app lists, in row (slot) order
+    titles = {'aa': 'Android Auto', 'doom': 'Doom', 'example': 'Example'}
+    n_apps, ex_row = len(others), len(others) - 1                     # rows: the apps, then uninstall, confirm, kill switch
+    kept = others[:-1]                                                # what is left beside status after the example's uninstall
     with t.emu(enable_apps=True) as e:
         c = e.ctl
 
@@ -58,26 +64,27 @@ def run(t: Test) -> int:
         c.wait_line('apps: scan complete', 300, 0)
         p = probe()
         st = sline(p, 'status')
-        t.C('the status app is listed: declared by the supervisor ("Status"), its 6 rows published before any Open (3 apps, uninstall, '
-            'confirm, kill switch), not started', 'title="Status" state=0 ' in st and 'settings=6 cur=0,0,0,0,0,0 ' in st, st[-90:])
+        t.C('the status app is listed: declared by the supervisor ("Status"), its %d rows published before any Open (%d apps, uninstall, '
+            'confirm, kill switch), not started' % (n_apps + 3, n_apps),
+            'title="Status" state=0 ' in st and 'settings=%d cur=%s ' % (n_apps + 3, ','.join('0' * (n_apps + 3))) in st, st[-90:])
         # ---- its page before any Open ----
         to_status('status')
         k = int(re.match(r'slot (\d+)', st).group(1))
         L = shim()
-        rows = ['SHIM Android Auto: On 0', 'SHIM Doom: On 1', 'SHIM Example: On 2', 'SHIM Uninstall app: - 3', 'SHIM Remove chosen app?: No 4',
-                'SHIM Kill switch (all): Off 5']
+        rows = ['SHIM %s: On %d' % (titles[n], i) for i, n in enumerate(others)] + [
+            'SHIM Uninstall app: - %d' % n_apps, 'SHIM Remove chosen app?: No %d' % (n_apps + 1), 'SHIM Kill switch (all): Off %d' % (n_apps + 2)]
         page = e.shot('status-0-page')
         t.C('its page: "Open Status", the other apps On, "Uninstall app: -", "Remove chosen app?: No", "Kill switch (all): Off"',
             'SHIM Open Status %d' % k in L and all(r in L for r in rows), ' | '.join(L[-9:]))
         # ---- per-app Off before any Open: the supervisor runs status --set, the example's kill switch ----
         n0, mk = len(L), c.console_mark()
-        L = press(2, n0, 'SHIM setting 2 ')
+        L = press(ex_row, n0, 'SHIM setting %d ' % ex_row)
         c.wait_line("app status: settings 'status --set example=1'", 60, mk)
         c.wait_line('app example: declared in slot', 30, mk)
         p = probe()
         dz = sh('/mnt/EFS_RO/bin/ls %s/apps/example/DISABLE 2>&1' % B)
         t.C('Example Off pressed before any Open: the page shows Off, the supervisor stored it (apps/example/DISABLE), the example is '
-            '"not available" (state 4), the status app did not start', 'SHIM setting 2 -> 1' in L and 'SHIM Example: Off 2' in L
+            '"not available" (state 4), the status app did not start', 'SHIM setting %d -> 1' % ex_row in L and 'SHIM Example: Off %d' % ex_row in L
             and 'No such file' not in dz and ' state=4 ' in sline(p, 'example') and ' state=0 ' in sline(p, 'status') and not c.lines('STATUS UP', mk),
             ' | '.join(c.lines('STATUS SET', mk)[-1:] + [sline(p, 'example')[:70]]))
         # ---- Open: the status screen ----
@@ -92,7 +99,7 @@ def run(t: Test) -> int:
         want = ['Versions: this app 1.0.0/1.0.0; installed: platform 1.0.0, installer 1.0.0', 'Supervisor: running, pid', 'sshd: ',
                 'Kill switch (all): off', 'OFF', 'uninstall.sh --dry-run', 'stage.py backup', 'Supervisor log']
         t.C('Open: the status app starts and draws its screen (versions, supervisor, sshd, kill switch, apps, log, uninstall commands)',
-            up and end and all(w in txt for w in want) and all(re.search(r'\b%s\b' % n, txt) for n in ('aa', 'doom', 'example', 'status')),
+            up and end and all(w in txt for w in want) and all(re.search(r'\b%s\b' % n, txt) for n in others + ['status']),
             ' / '.join(w for w in want if w not in txt) or '%d lines' % len(scr))
         # the log lines are cut to 76 characters by the app; the console is shared, so another writer's text can land inside them
         own = [l for i, l in enumerate(scr) if not (any(x.startswith('Supervisor log') for x in scr[:i]) and l.startswith('  ')
@@ -103,7 +110,7 @@ def run(t: Test) -> int:
             'diff %d px, nonblack %d' % (pdiff(page, shot), nonblack(shot)))
         p = probe()
         stl = sline(p, 'status')
-        t.C('its slot: running, focus 1, screen_owned 1, status line "up ..., ssh on, 3 apps"', re.search(r' state=1 [^\n]*focus=1 [^\n]*screen_owned=1 status="up \S+, ssh on, 3 apps"', stl),
+        t.C('its slot: running, focus 1, screen_owned 1, status line "up ..., ssh on, %d apps"' % n_apps, re.search(r' state=1 [^\n]*focus=1 [^\n]*screen_owned=1 status="up \S+, ssh on, %d apps?"' % n_apps, stl),
             stl[:200])
         # ---- MENU: the HMI is back, the app keeps running; its page: Example On (the running app stores it) ----
         mk = c.console_mark()
@@ -113,32 +120,41 @@ def run(t: Test) -> int:
         to_status('status')
         L = shim()[n0:]
         t.C('MENU: the screen is given back (show 256), the app keeps running; its page: "Example: Off", status from the app',
-            back and 'SHIM Example: Off 2' in L and any(l.startswith('SHIM Status: up ') for l in L), ' | '.join(L[-9:]))
+            back and 'SHIM Example: Off %d' % ex_row in L and any(l.startswith('SHIM Status: up ') for l in L), ' | '.join(L[-9:]))
         n0, mk = len(shim()), c.console_mark()
-        L = press(2, n0, 'SHIM setting 2 ')
+        L = press(ex_row, n0, 'SHIM setting %d ' % ex_row)
         c.wait_line('STATUS SET example on', 30, mk)
         c.wait_line('app example: declared in slot', 30, mk)
         p = probe()
         dz = sh('/mnt/EFS_RO/bin/ls %s/apps/example/DISABLE 2>&1' % B)
         t.C('Example On pressed while the app runs: the app removed apps/example/DISABLE, the example is startable again (state 0)',
-            'SHIM setting 2 -> 0' in L and 'SHIM Example: On 2' in L and 'No such file' in dz and ' state=0 ' in sline(p, 'example'),
+            'SHIM setting %d -> 0' % ex_row in L and 'SHIM Example: On %d' % ex_row in L and 'No such file' in dz and ' state=0 ' in sline(p, 'example'),
             ' | '.join(c.lines('STATUS SET', mk)[-1:] + [sline(p, 'example')[:70]]))
         # ---- uninstall the example: choose it, confirm ----
         n0, mk = len(shim()), c.console_mark()
         got = []
-        for name in ('aa', 'doom', 'example'):                     # - -> aa -> doom -> example: one press each, the app confirms each
-            press(3, len(shim()), 'SHIM setting 3 ')
+        for name in others:                                        # - -> each app in turn -> example: one press each, the app confirms each
+            press(n_apps, len(shim()), 'SHIM setting %d ' % n_apps)
             got.append(bool(c.wait_line('STATUS SET uninstall choice: %s' % name, 30, mk)))
-        chosen = all(got) and 'SHIM Uninstall app: example 3' in shim()[n0:]
-        L = press(4, len(shim()), 'SHIM setting 4 ')
+        chosen = all(got) and 'SHIM Uninstall app: example %d' % n_apps in shim()[n0:]
+        confirm = 'SHIM setting %d ' % (n_apps + 1)
+        for _ in range(3):      # a detent lost under load lands the confirm press on the choice row above (it cycles): choose again
+            for _ in range(n_apps + 1):
+                if next((l for l in reversed(shim()) if l.startswith('SHIM Uninstall app: ')), '') == 'SHIM Uninstall app: example %d' % n_apps:
+                    break
+                press(n_apps, len(shim()), 'SHIM setting %d ' % n_apps)
+            L = press(n_apps + 1, len(shim()), confirm)
+            if confirm + '-> 1' in L:
+                break
+            print('confirm row not pressed: %s' % ' | '.join(l for l in L if l.startswith('SHIM setting')), flush=True)
         started = c.wait_line('STATUS uninstall example: ', 30, mk)
         removed = c.wait_line('app example: removed from slot', 90, mk)
         p = probe()
         ls = sh('/mnt/EFS_RO/bin/ls %s/apps' % B)
         applog = sh('/bin/cat %s/log/app.log' % B)
         t.C('uninstall from the page: "Uninstall app: example", "Remove chosen app?: Yes" -> app.sh uninstall example (its kill switch, '
-            'rm apps/example), the slot is freed, aa and doom untouched', chosen and 'SHIM setting 4 -> 1' in L and started and removed
-            and 'name="example"' not in p and 'name="aa"' in p and 'name="doom"' in p and sorted(x for x in ls.split() if x not in ('.', '..')) == ['aa', 'doom', 'status']
+            'rm apps/example), the slot is freed, the other apps untouched', chosen and 'SHIM setting %d -> 1' % (n_apps + 1) in L and started and removed
+            and 'name="example"' not in p and all('name="%s"' % n in p for n in kept) and sorted(x for x in ls.split() if x not in ('.', '..')) == kept + ['status']
             and '== done: example removed (no flash write)' in applog, ' | '.join(c.lines('STATUS', mk)[-3:]))
         n0 = len(shim())
         c.key('MENU')
@@ -146,19 +162,21 @@ def run(t: Test) -> int:
         to_status('status')
         L = shim()[n0:]
         e.shot('status-2-after-uninstall')
-        t.C('the page follows: aa and doom On, "Uninstall app: -", no example row; the status app is never offered for removal',
-            'SHIM Android Auto: On 0' in L and 'SHIM Doom: On 1' in L and 'SHIM Uninstall app: - 2' in L and 'SHIM Kill switch (all): Off 4' in L
+        t.C('the page follows: the other apps On, "Uninstall app: -", no example row; the status app is never offered for removal',
+            all('SHIM %s: On %d' % (titles[n], i) in L for i, n in enumerate(kept)) and 'SHIM Uninstall app: - %d' % len(kept) in L
+            and 'SHIM Kill switch (all): Off %d' % (len(kept) + 2) in L
             and not any('Example' in l for l in L) and not any(re.match(r'SHIM Status: (On|Off) \d', l) for l in L),
             ' | '.join(L[-8:]))
         # ---- the master kill switch ----
         n0, mk = len(shim()), c.console_mark()
-        L = press(4, n0, 'SHIM setting 4 ')
+        kill_row = len(kept) + 2
+        L = press(kill_row, n0, 'SHIM setting %d ' % kill_row)
         ex = c.wait_line('EXIT (kill switch)', 30, mk)
         c.wait_line('STATUS EXIT clean', 10, mk)
         ps = sh('/usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -c -E "cicsup|sshd|entropy-pool|apps/status"').strip().splitlines()
         kz = sh('/mnt/EFS_RO/bin/ls %s/DISABLE 2>&1' % B)
         t.C('kill switch ON from the page: DISABLE created, the supervisor stops every app (the status app too) and sshd within ~1 s and exits',
-            'SHIM setting 4 -> 1' in L and 'No such file' not in kz and ex and c.lines('STATUS EXIT clean', mk) and ps and ps[-1].strip() == '0',
+            'SHIM setting %d -> 1' % kill_row in L and 'No such file' not in kz and ex and c.lines('STATUS EXIT clean', mk) and ps and ps[-1].strip() == '0',
             ' | '.join(c.lines('STATUS SET kill', mk)[-1:] + c.lines('STOP all', mk)[-1:]) + ' | processes %s' % (ps[-1:] if ps else '?'))
         n0 = len(shim())
         c.key('MENU')
@@ -167,7 +185,7 @@ def run(t: Test) -> int:
         L = shim()[n0:]
         e.shot('status-3-killed')
         t.C('the page then: "Status: supervisor not running", the kill switch row shows ON (rows can not be changed without a supervisor)',
-            'SHIM Status: supervisor not running %d' % k in L and 'SHIM Kill switch (all): ON: stops all 4' in L, ' | '.join(L[-8:]))
+            'SHIM Status: supervisor not running %d' % k in L and 'SHIM Kill switch (all): ON: stops all %d' % kill_row in L, ' | '.join(L[-8:]))
         # ---- clear: over the shell (telnet/FTP on a car); it takes effect at the next boot ----
         mk = c.console_mark()
         sh('/usr/bin/rm %s/DISABLE' % B)

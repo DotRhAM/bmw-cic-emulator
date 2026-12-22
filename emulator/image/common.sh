@@ -16,4 +16,4 @@ mkcoding() {
 mkspec() { python3 -I "$IMAGE_BUILDER/mk-cic-spec.py" --coding "$1" --extra "$2" > "$3"; }
 
 # the AA / NAA staging inputs: the AA repo's head-unit certificate and key (copied BY PATH, never read or printed) and the car's USB/audio libs
-AA_CERT=$THIRD_PARTY/bmw-cic-androidauto/certs
+AA_CERT=$AA_SOURCES/certs

@@ -1,6 +1,6 @@
 # files.txt -- the files of the app in /mnt/hbuser/cicapps/apps/doom, per target (car/platform/apppkg.py).
 # @DOOM_WAD = the user's own WAD (third_party/BMWDoom_0.2/doom2.wad, or the file CIC_DOOM_WAD names); never in the repository.  When it
-# is missing the app is installed without it and shows "no WAD".
+# is missing the unit and car installs go without it (the app shows "no WAD"); the emulator apps build leaves the app out.
 # DEST       MODE  IMAGE            UNIT             CAR
 app.conf     644   app.conf         app.conf         app.conf
 doom         755   build/doom       build/doom       build/doom

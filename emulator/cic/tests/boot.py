@@ -54,17 +54,22 @@ def platform(t: Test, c, e):
     settings published without starting anything; sshd"""
     import subprocess
     from ..features import apps as apps_feature
-    for n in ('aa', 'example', 'status'):                             # the supervisor's settings runs at its first scan (console lines)
+    aa, doom = not t.skip('aa', 'AA declared in its slot, its settings, its part of the settings counts'), not t.skip('doom', 'Doom declared, its part of the settings counts')
+    others = [n for n in apps_feature.app_names() if n != 'status']
+    for n in ['aa'] * aa + ['example', 'status']:                     # the supervisor's settings runs at its first scan (console lines)
         c.wait_line("app %s: settings '" % n, 180, 0)
     c.wait_line('apps: scan complete', 300, 0)                       # every app declared (one line after the first scan)
     probe = c.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 30)
-    t.C('platform: boot hook fired once (boot=1), supervisor up, aa declared in its slot with its title',
-        'platform boot=1 ' in probe and re.search(r'sup=[1-9]', probe) and 'name="aa" title="Android Auto"' in probe, ' | '.join(probe.split('\n')[:2]))
+    t.C('platform: boot hook fired once (boot=1), supervisor up' + ', aa declared in its slot with its title' * aa,
+        'platform boot=1 ' in probe and re.search(r'sup=[1-9]', probe) and (not aa or 'name="aa" title="Android Auto"' in probe), ' | '.join(probe.split('\n')[:2]))
     t.C('every app of car/apps declared: %s' % ', '.join(apps_feature.app_names()), all('name="%s"' % n in probe for n in apps_feature.app_names()), ' '.join(apps_feature.app_names()))
     line = {n: next((l for l in probe.splitlines() if 'name="%s"' % n in l), '') for n in ('aa', 'example', 'doom', 'status')}
-    t.C('settings before any Open: aa (4), example (1) and status (6: three apps, uninstall, confirm, kill switch) published by the supervisor, apps idle (state=0)',
-        ' state=0 ' in line['aa'] and 'settings=4' in line['aa'] and ' state=0 ' in line['example'] and 'settings=1' in line['example']
-        and ' state=0 ' in line['status'] and 'settings=6' in line['status'], '%s | %s | %s' % (line['aa'][-60:], line['example'][-60:], line['status'][-60:]))
+    rows = len(others) + 3                                            # status: every other app on/off, uninstall, confirm, kill switch
+    t.C('settings before any Open: %sexample (1) and status (%d: %d apps, uninstall, confirm, kill switch) published by the supervisor, '
+        'apps idle (state=0)' % ('aa (4), ' * aa, rows, len(others)),
+        (not aa or (' state=0 ' in line['aa'] and 'settings=4' in line['aa'])) and ' state=0 ' in line['example'] and 'settings=1' in line['example']
+        and ' state=0 ' in line['status'] and 'settings=%d' % rows in line['status'],
+        ' | '.join(line[n][-60:] for n in ['aa'] * aa + ['example', 'status']))
     ps = c.sh('/usr/bin/pidin -p naad; /usr/bin/pidin -p example; /usr/bin/pidin -p doom; /usr/bin/pidin -p status', 60)
     t.C('nothing started by it: no naad, example, doom or status process', not re.search(r'\b(naad|example|doom|status)\b', re.sub(r'-p \w+', '', ps)), ps.strip()[-120:])
     logs = c.sh('/bin/cat /mnt/hbuser/cicapps/log/boot.log; echo ===; /bin/cat /mnt/hbuser/cicapps/log/cicsup.log; echo ===; /bin/cat /dev/shmem/cicapps-shim.log', 60)

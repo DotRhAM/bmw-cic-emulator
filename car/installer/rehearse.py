@@ -24,6 +24,8 @@ while not os.path.isfile(os.path.join(_d, 'emulator', 'paths.py')):
 sys.path.insert(0, os.path.join(_d, 'emulator')); import paths
 sys.path.insert(0, paths.CAR_TOOLS)
 import cictarget
+sys.path.insert(0, paths.CAR_PLATFORM)
+import apppkg
 from cic import control, unit as cicunit
 from cic.qemu import wait_for_slot
 PY = sys.executable
@@ -262,56 +264,59 @@ def run_full(a):
         r.C('second session: sshd up again (installed state persisted on the unit\'s flash + HDD)', r.wait_sup('sshd: started', 500))
         rc, so = r.ssh('/mnt/EFS_RO/opt/bin/uname -a; /usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -E "sshd|HmiMain|cicsup"'); r.save('ssh-2', so)
         r.C('second session: ssh from the Mac, uname -a + pidin', rc == 0 and 'QNX' in so and 'sshd' in so and 'HmiMain' in so, so.strip().replace('\n', ' | ')[:200])
-        D = '/mnt/hbuser/cicapps/apps/aa'; PROBE = '/mnt/hbuser/cicapps/bin/cicprobe apps'
-        rc, io = r.stage_app('install-app', 'aa')
-        r.C('stage.py install-app aa over ssh: tar upload, app.sh install, declared by the supervisor (no mount, no flash)',
-            rc == 0 and re.search(r'declared aa: slot \d', io) and 'mount' not in io.replace('no mount', ''), ' | '.join(l for l in io.splitlines() if l.startswith(('app aa', 'declared', 'ABORT', '==')))[:300])
-        r.wait_sup('apps: scan complete: 2 declared', 60)          # aa declared and the status app's rows published again
-        _, pr = r.ssh(PROBE); r.save('apps-1', pr)
-        al = next((l for l in pr.splitlines() if 'name="aa"' in l), '')
-        r.C('the supervisor\'s slot of aa: "Android Auto", idle', 'name="aa" title="Android Auto" state=0 ' in al, al[:100])
-        r.C('the status app\'s rows follow (refresh=apps): aa on/off, uninstall, confirm, kill switch = 4 rows, published without starting it',
-            re.search(r'name="status" title="Status" state=0 [^\n]* settings=4 ', pr), next((l for l in pr.splitlines() if 'name="status"' in l), '')[-80:])
-        rows = re.findall(r'^slot \d name="([^"]+)"', pr, re.M)
-        _, conf0 = r.ssh('/bin/cat %s/naa.conf' % D)
-        _, route0 = r.ssh('%s/naaroute status' % D)
-        # the HMI: CD/Multimedia -> Apps (the platform's one entry; one app installed -> its page) -> Open
-        # two apps (status, aa): the entry is the list; aa's row -> its page -> Open (the page's first row)
-        r.idrive('enter w20 left w8 rot+2 w3 enter w12'); r.ctl('shot apps-entry', 60)
-        k = rows.index('aa') if 'aa' in rows else 1
-        r.idrive(('rot-4 rot+%d enter w12' % k) if k else 'enter w12'); r.ctl('shot apps-aa-page', 60)
-        r.idrive('rot-4 enter w20')
-        _, pr = r.ssh(PROBE); r.save('apps-2-open', pr)
-        sl = r.sup_log().split(' START pid ')[-1]
-        al = next((l for l in pr.splitlines() if 'name="aa"' in l), '')
-        r.C('Open from the HMI: the shim counts the Open, the supervisor starts naad (state running)', re.search(r'name="aa" title="Android Auto" state=1 pid=\d+ opens=1/1 ', al)
-            and 'app aa: started pid' in sl, al[:120])
-        r.C('naad declared its settings (4) in its slot', 'settings=4' in al, al[-80:])
-        # its settings page: MENU, then CD/Multimedia reopens the plugin's last page (the app's page); press the setting rows until
-        # naa.conf changes (focus walks Open -> Status -> the first setting)
-        r.idrive('MENU w6 enter w20'); r.ctl('shot apps-page', 60)
-        conf1 = conf0
-        for _ in range(3):
-            r.idrive('rot+1 w1 enter w4')
-            _, conf1 = r.ssh('/bin/cat %s/naa.conf' % D)
-            if conf1 != conf0: break
-        diff = [(x, y) for x, y in zip(conf0.splitlines(), conf1.splitlines()) if x != y]
-        r.save('apps-aa-conf', conf1)
-        r.C('settings page: one press changes exactly one naa.conf line (naad writes it; comments and the rest kept)',
-            len(conf0.splitlines()) == len(conf1.splitlines()) and len(diff) == 1, str(diff))
-        # the app dies: the supervisor runs its restore hooks
-        pid = (re.search(r'name="aa" [^\n]*? pid=(\d+)', r.ssh(PROBE)[1]) or [None, None])[1]
-        r.idrive('MENU w4')
-        r.sh('kill -9 %s; /mnt/EFS_RO/bin/sleep 4' % pid)
-        sl = r.sup_log().split(' START pid ')[-1]; _, route1 = r.ssh('%s/naaroute status' % D); _, pr = r.ssh(PROBE)
-        r.C('kill -9 naad: supervisor reports DIED, runs naaroute restore + naad --restore (2/2 ok), capture state as before Open',
-            pid and 'app aa: DIED' in sl and '2/2 restore hooks ok' in sl and route1 == route0 and ' state=3 ' in pr,
-            ' | '.join(l for l in sl.splitlines() if 'app aa' in l)[-300:])
-        r.C('HmiMain alive after the app\'s death', 'HmiMain' in r.sh('/usr/bin/pidin -p HmiMain'))
-        rc, uo = r.stage_app('uninstall-app', 'aa')
-        _, pr = r.ssh(PROBE); _, ls = r.ssh('/mnt/EFS_RO/bin/ls -a /mnt/hbuser/cicapps/apps /mnt/hbuser/cicapps-stage/apps')
-        r.C('stage.py uninstall-app aa over ssh: apps/aa removed, slot freed, upload dir empty', rc == 0 and 'name="aa"' not in pr and not re.search(r'\baa\b', ls),
-            ls.strip().replace('\n', ' ')[:160])
+        why = apppkg.why_left_out('aa', 'unit')          # no AA app: nothing to install over ssh (the same rule as stage.py)
+        if why: r.P('SKIP install-app aa, Open, settings, kill -9, uninstall-app aa: skipped: app aa left out (%s)' % why)
+        else:
+            D = '/mnt/hbuser/cicapps/apps/aa'; PROBE = '/mnt/hbuser/cicapps/bin/cicprobe apps'
+            rc, io = r.stage_app('install-app', 'aa')
+            r.C('stage.py install-app aa over ssh: tar upload, app.sh install, declared by the supervisor (no mount, no flash)',
+                rc == 0 and re.search(r'declared aa: slot \d', io) and 'mount' not in io.replace('no mount', ''), ' | '.join(l for l in io.splitlines() if l.startswith(('app aa', 'declared', 'ABORT', '==')))[:300])
+            r.wait_sup('apps: scan complete: 2 declared', 60)          # aa declared and the status app's rows published again
+            _, pr = r.ssh(PROBE); r.save('apps-1', pr)
+            al = next((l for l in pr.splitlines() if 'name="aa"' in l), '')
+            r.C('the supervisor\'s slot of aa: "Android Auto", idle', 'name="aa" title="Android Auto" state=0 ' in al, al[:100])
+            r.C('the status app\'s rows follow (refresh=apps): aa on/off, uninstall, confirm, kill switch = 4 rows, published without starting it',
+                re.search(r'name="status" title="Status" state=0 [^\n]* settings=4 ', pr), next((l for l in pr.splitlines() if 'name="status"' in l), '')[-80:])
+            rows = re.findall(r'^slot \d name="([^"]+)"', pr, re.M)
+            _, conf0 = r.ssh('/bin/cat %s/naa.conf' % D)
+            _, route0 = r.ssh('%s/naaroute status' % D)
+            # the HMI: CD/Multimedia -> Apps (the platform's one entry; one app installed -> its page) -> Open
+            # two apps (status, aa): the entry is the list; aa's row -> its page -> Open (the page's first row)
+            r.idrive('enter w20 left w8 rot+2 w3 enter w12'); r.ctl('shot apps-entry', 60)
+            k = rows.index('aa') if 'aa' in rows else 1
+            r.idrive(('rot-4 rot+%d enter w12' % k) if k else 'enter w12'); r.ctl('shot apps-aa-page', 60)
+            r.idrive('rot-4 enter w20')
+            _, pr = r.ssh(PROBE); r.save('apps-2-open', pr)
+            sl = r.sup_log().split(' START pid ')[-1]
+            al = next((l for l in pr.splitlines() if 'name="aa"' in l), '')
+            r.C('Open from the HMI: the shim counts the Open, the supervisor starts naad (state running)', re.search(r'name="aa" title="Android Auto" state=1 pid=\d+ opens=1/1 ', al)
+                and 'app aa: started pid' in sl, al[:120])
+            r.C('naad declared its settings (4) in its slot', 'settings=4' in al, al[-80:])
+            # its settings page: MENU, then CD/Multimedia reopens the plugin's last page (the app's page); press the setting rows until
+            # naa.conf changes (focus walks Open -> Status -> the first setting)
+            r.idrive('MENU w6 enter w20'); r.ctl('shot apps-page', 60)
+            conf1 = conf0
+            for _ in range(3):
+                r.idrive('rot+1 w1 enter w4')
+                _, conf1 = r.ssh('/bin/cat %s/naa.conf' % D)
+                if conf1 != conf0: break
+            diff = [(x, y) for x, y in zip(conf0.splitlines(), conf1.splitlines()) if x != y]
+            r.save('apps-aa-conf', conf1)
+            r.C('settings page: one press changes exactly one naa.conf line (naad writes it; comments and the rest kept)',
+                len(conf0.splitlines()) == len(conf1.splitlines()) and len(diff) == 1, str(diff))
+            # the app dies: the supervisor runs its restore hooks
+            pid = (re.search(r'name="aa" [^\n]*? pid=(\d+)', r.ssh(PROBE)[1]) or [None, None])[1]
+            r.idrive('MENU w4')
+            r.sh('kill -9 %s; /mnt/EFS_RO/bin/sleep 4' % pid)
+            sl = r.sup_log().split(' START pid ')[-1]; _, route1 = r.ssh('%s/naaroute status' % D); _, pr = r.ssh(PROBE)
+            r.C('kill -9 naad: supervisor reports DIED, runs naaroute restore + naad --restore (2/2 ok), capture state as before Open',
+                pid and 'app aa: DIED' in sl and '2/2 restore hooks ok' in sl and route1 == route0 and ' state=3 ' in pr,
+                ' | '.join(l for l in sl.splitlines() if 'app aa' in l)[-300:])
+            r.C('HmiMain alive after the app\'s death', 'HmiMain' in r.sh('/usr/bin/pidin -p HmiMain'))
+            rc, uo = r.stage_app('uninstall-app', 'aa')
+            _, pr = r.ssh(PROBE); _, ls = r.ssh('/mnt/EFS_RO/bin/ls -a /mnt/hbuser/cicapps/apps /mnt/hbuser/cicapps-stage/apps')
+            r.C('stage.py uninstall-app aa over ssh: apps/aa removed, slot freed, upload dir empty', rc == 0 and 'name="aa"' not in pr and not re.search(r'\baa\b', ls),
+                ls.strip().replace('\n', ' ')[:160])
         r.power_off(); g2, gp = r.guard()
         r.C('guard report, apps session: no FORBIDDEN write and NO EFS_RO window (app install/uninstall never touches the flash)',
             g2['FORBIDDEN_TOTAL'] == 0 and not g2['efs_ro_windows'], '%s windows %s' % (gp, g2['efs_ro_windows']))

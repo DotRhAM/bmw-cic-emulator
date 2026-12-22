@@ -5,14 +5,23 @@ files.txt lines: DEST MODE IMAGE UNIT CAR -- the source of each file for the thr
 an emulated car unit (stage.py install-app with CIC_TARGET=emu), the car (relative to the app's directory; '-' = not shipped to that
 target; '@empty' = an empty file; '@AA_CERT/F' = file F of the AA repo's head-unit certificate directory, used by path only: CLAUDE.md
 section 6 item 3 allows it into emulator images, never off the Mac, so '@AA_CERT' is refused for the unit and car targets;
-'@DOOM_WAD' = the user's own Doom WAD, CIC_DOOM_WAD or third_party/BMWDoom_0.2/doom2.wad, optional: left out when missing).
+'@DOOM_WAD' = the user's own Doom WAD, CIC_DOOM_WAD or third_party/BMWDoom_0.2/doom2.wad: unit and car ship the app without it when
+it is missing; for the emulator (image) a missing WAD is a missing input of the app).
+
+The one rule of `cic image build --enable-apps` / `cic run --enable-apps`: no app makes them fail.  An app whose build failed or
+whose inputs are missing is left out with a warning (build(), why_left_out(), available()); only the REQUIRED apps and the platform
+are errors.  A failed build is recorded in LEFT_OUT and counts until that app's build.sh succeeds again (it writes build/.ok, newer
+than the record); missing inputs are not recorded, they are looked at each time.
 
   apppkg.py spec NAME image PREFIX EMPTY   "PREFIX/DEST=SRC,..." for an image spec (EMPTY = an existing empty file)
   apppkg.py list NAME image|unit|car       DEST MODE SRC per line
+  apppkg.py build                          every app's build.sh, the failed ones recorded in LEFT_OUT (emulator/build.sh)
+  apppkg.py names                          the apps the emulator image and payload contain
 Used by car/installer/stage.py (install-app: a tar stream over ssh) and emulator/cic/features/apps.py (the --enable-apps payload)."""
 import io
 import os
 import re
+import subprocess
 import sys
 import tarfile
 
@@ -22,9 +31,11 @@ while not os.path.isfile(os.path.join(_d, 'emulator', 'paths.py')):
 sys.path.insert(0, os.path.join(_d, 'emulator'))
 import paths  # noqa: E402
 
-AA_CERT = os.path.join(paths.THIRD_PARTY, 'bmw-cic-androidauto', 'certs')
+AA_CERT = os.path.join(paths.AA_SOURCES, 'certs')
 DOOM_WAD = os.environ.get('CIC_DOOM_WAD') or os.path.join(paths.THIRD_PARTY, 'BMWDoom_0.2', 'doom2.wad')
 NAME_RE = re.compile(r'^[a-z0-9_-]{1,15}$')
+REQUIRED = ('status',)                                              # the platform's own app: without it there is no apps build
+LEFT_OUT = os.path.join(paths.IMAGES, 'apps-left-out.txt')          # NAME<tab>reason per app whose build failed
 
 
 def app_dir(name: str) -> str:
@@ -60,7 +71,9 @@ def files(name: str, target: str) -> list[tuple[str, int, str | None]]:
         if src == '@DOOM_WAD':
             if os.path.isfile(DOOM_WAD):
                 out.append((dest, mode, DOOM_WAD))
-            continue                                    # optional: the app reports "no WAD"
+            elif target == 'image':
+                raise SystemExit('%s: no Doom WAD at %s' % (name, DOOM_WAD))
+            continue                                    # unit, car: optional, the app reports "no WAD"
         if src.startswith('@AA_CERT/'):
             if target != 'image':
                 raise SystemExit('%s/files.txt: the AA head-unit certificate/key may go into emulator images only (CLAUDE.md §6 item 3)' % d)
@@ -73,6 +86,85 @@ def files(name: str, target: str) -> list[tuple[str, int, str | None]]:
     if not any(f[0] == 'app.conf' for f in out):
         raise SystemExit('%s/files.txt: no app.conf' % d)
     return out
+
+
+def all_apps() -> list[str]:
+    return sorted(n for n in os.listdir(paths.CAR_APPS) if os.path.isfile(os.path.join(paths.CAR_APPS, n, 'files.txt')))
+
+
+def _missing(name: str, target: str = 'image') -> str | None:
+    """why the app's files for the target are not all there (None: they are)"""
+    try:
+        files(name, target)
+    except (SystemExit, Exception) as e:
+        if name in REQUIRED:
+            raise
+        return ' '.join(str(e).split())
+    return None
+
+
+def _failed_builds() -> dict[str, str]:
+    """{app: reason} of LEFT_OUT, without the apps whose build.sh has succeeded since"""
+    if not os.path.isfile(LEFT_OUT):
+        return {}
+    with open(LEFT_OUT) as f:
+        out = dict(l.rstrip('\n').split('\t', 1) for l in f if '\t' in l)
+    since = os.stat(LEFT_OUT).st_mtime_ns
+    for n in list(out):
+        ok = os.path.join(paths.CAR_APPS, n, 'build', '.ok')
+        if os.path.isfile(ok) and os.stat(ok).st_mtime_ns > since:
+            del out[n]
+    return out
+
+
+def why_left_out(name: str, target: str = 'image') -> str | None:
+    """why this app is left out for target image|unit|car (None: it is shipped); a REQUIRED app with a missing file is an error"""
+    app_dir(name)                                                   # an unknown name is an error, not a left-out app
+    return (None if name in REQUIRED else _failed_builds().get(name)) or _missing(name, target)
+
+
+def available() -> tuple[list[str], dict[str, str]]:
+    """(apps of the emulator image and payload, {app left out: reason})"""
+    names, left = [], {}
+    for n in all_apps():
+        why = why_left_out(n)
+        if why:
+            left[n] = why
+        else:
+            names.append(n)
+    return names, left
+
+
+def warning(name: str, why: str) -> str:
+    return 'warning: app %s left out: %s' % (name, why)
+
+
+def build():
+    """build every app; a failed build or a missing file leaves the app out (REQUIRED: an error)"""
+    logs = os.path.join(paths.IMAGE_WORK, 'apps')
+    os.makedirs(logs, exist_ok=True)
+    failed = {}
+    for n in all_apps():
+        script, log = os.path.join(paths.CAR_APPS, n, 'build.sh'), os.path.join(logs, n + '.log')
+        why = None
+        if os.path.isfile(script):
+            print('== build car/apps/%s' % n, flush=True)
+            with open(log, 'wb') as f:
+                rc = subprocess.run(['sh', script], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT,
+                                    env=dict(os.environ, GIT_TERMINAL_PROMPT='0')).returncode
+            if rc:
+                with open(log, errors='replace') as f:
+                    last = ([l.strip() for l in f if l.strip()] or ['exit status %d' % rc])[-1]
+                why = 'build failed: %s (log %s)' % (last[:200], os.path.relpath(log, paths.ROOT))
+                if n in REQUIRED:
+                    raise SystemExit('app %s: %s' % (n, why))
+                failed[n] = why
+        why = why or _missing(n)
+        if why:
+            print(warning(n, why), flush=True)
+    os.makedirs(paths.IMAGES, exist_ok=True)
+    with open(LEFT_OUT, 'w') as f:
+        f.writelines('%s\t%s\n' % kv for kv in failed.items())
 
 
 def tar_stream(name: str, target: str) -> bytes:
@@ -98,6 +190,10 @@ def main():
     elif len(a) == 3 and a[0] == 'list':
         for dest, mode, src in files(a[1], a[2]):
             print('%s %o %s' % (dest, mode, src or '(empty)'))
+    elif a == ['build']:
+        build()
+    elif a == ['names']:
+        print(' '.join(available()[0]))
     else:
         raise SystemExit(__doc__)
 

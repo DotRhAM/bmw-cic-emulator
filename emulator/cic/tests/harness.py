@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from .. import control, screen, unit as units
+from .. import console, control, screen, unit as units
 from ..features import apps as apps_feature
 from ..qemu import free_ports, wait_for_slot
 
@@ -130,6 +130,18 @@ class Emu:
     def app_rows(self) -> list[str]:
         return [n for _, n, _ in self.app_slots()]
 
+    def slot(self, name: str) -> str:
+        """the app's line in the supervisor's shared memory, '' when it is not declared"""
+        p = self.ctl.sh('/mnt/hbuser/cicapps/bin/cicprobe apps', 60).replace('\r', '')
+        return next((l + ' ' for l in p.splitlines() if ' name="%s" ' % name in l), '')
+
+    def app_pid(self, name: str) -> int:
+        """the running app's pid from its slot (a console line can be cut); raises when it does not run: kill 0 would end the shell"""
+        m = re.search(r' pid=([1-9]\d*) ', self.slot(name))
+        if not m:
+            raise RuntimeError('%s is not running: %s' % (name, self.slot(name)))
+        return int(m.group(1))
+
     def shim_lines(self) -> list[str]:
         return [l.strip() for l in self.ctl.sh('/bin/cat /dev/shmem/cicapps-shim.log', 120).replace('\r', '\n').splitlines() if l.startswith('SHIM ')]
 
@@ -170,7 +182,7 @@ class Emu:
                 new = self.shim_lines()[n1:]
             if any(l.startswith('SHIM render app page') for l in new):
                 return
-            print('to_app %s: no app page after the row press (attempt %d): %s' % (name, attempt + 1, ' | '.join(new[-4:])), flush=True)
+            console.warn('to_app %s: no app page after the row press (attempt %d): %s' % (name, attempt + 1, ' | '.join(new[-4:])))
             rend = [l for l in new if l.startswith('SHIM render')]
             if new and not (rend and re.match(r'SHIM render page \d+ apps', rend[-1])):
                 return                                            # not on the list (e.g. a setting was pressed): never press again
@@ -192,14 +204,14 @@ class Test:
 
     def C(self, name: str, ok, extra: str = ''):
         self.checks.append((name, bool(ok), extra))
-        print('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra), flush=True)
+        (console.good if ok else console.bad)('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra))
 
     def skip(self, app: str, what: str) -> bool:
         """True when APP is left out: WHAT (checks that need it) is then reported as skipped, not run"""
         if app not in self.left_out:
             return False
         self.skipped.append((what, app))
-        print('SKIP %s: skipped: app %s left out' % (what, app), flush=True)
+        console.warn('SKIP %s: skipped: app %s left out' % (what, app))
         return True
 
     def emu(self, label: str | None = None, **kw) -> Emu:
@@ -219,5 +231,5 @@ class Test:
         self.result.update(ok=ok, checks=self.checks, skipped=self.skipped)
         with open(os.path.join(self.out, 'result.json'), 'w') as f:
             json.dump(self.result, f, indent=1)
-        print('%d/%d' % (sum(1 for _, o, _ in self.checks if o), len(self.checks)), flush=True)
+        console.say('%d/%d' % (sum(1 for _, o, _ in self.checks if o), len(self.checks)))
         return 0 if ok else 1

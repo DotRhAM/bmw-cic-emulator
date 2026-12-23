@@ -1,6 +1,7 @@
-"""Firmware: turn a dump of a car into a profile the emulator boots (`cic firmware import`, `cic usb import`), and list the profiles.
+"""Firmware: turn a dump of a car into a profile the emulator boots (`cic firmware import DIR`, `cic usb import`), and list the profiles;
+the reading of a unit for `cic car dump`.
 
-A DUMP is a directory with this layout (the USB stick's CICDUMP/ and the ssh pull make the same one; car/usb/dump.sh writes it):
+A DUMP is a directory with this layout (`cic car dump` and the USB stick's CICDUMP/, written by car/usb/dump.sh, are the same):
     flash/fs0pN.img   raw flash partitions (cp /dev/fs0pN)         EFS_RO/   copy of /mnt/EFS_RO
     hbuser/ hbdata/ hbdebug/   the HDD directories the unit's disk is seeded with
 A PROFILE made from it lives in firmware/local/<name>/ (gitignored): profile.json + the dump's needed files + the inputs derived from them.
@@ -11,7 +12,9 @@ DEVICE NAMES (the one place that says which is which).  On the CAR the flash par
 flash file systems it runs, under other names: /dev/fs9p0 (= fs0p3, EFS_RO) and /dev/fsAp0, fsAp1, fsAp2 (= fs0p1, fs0p5, fs0p6; see
 profile.json "flash"); it has no fs0p0, fs0p2 (the emulator boots its own startup code and image), fs0p4, fs0p7.
 """
+import ftplib
 import hashlib
+import io
 import json
 import os
 import re
@@ -20,8 +23,11 @@ import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 
 import paths
+
+from . import console
 
 sys.path.insert(0, paths.IMAGE_BUILDER)
 import ifsinfo                               # noqa: E402  (the QNX image parser the image builder uses)
@@ -102,7 +108,7 @@ def find_dump(path: str) -> str:
     for d in (os.path.join(path, 'CICDUMP'), path):
         if os.path.isdir(os.path.join(d, 'flash')):
             return d
-    raise SystemExit('%s holds no dump (expected CICDUMP/flash/fs0pN.img): run the stick in the car first (car/usb/README.md)' % path)
+    raise SystemExit('%s holds no dump with flash images (flash/fs0pN.img): make one with `cic car dump` over ssh, or run the USB stick in the car (docs/firmware.md)' % path)
 
 
 # ---------------------------------------------------------------- deriving the local inputs
@@ -190,7 +196,7 @@ def _clone(src: str, dst: str):
     shutil.copyfile(src, dst)
 
 
-def import_dump(dump: str, name: str, template: str = TEMPLATE, force: bool = False, log=print) -> str:
+def import_dump(dump: str, name: str, template: str = TEMPLATE, force: bool = False, log=console.say) -> str:
     """check the dump, build firmware/local/<name>/ next to it and move it into place; returns the profile directory"""
     if not NAME_RE.match(name):
         raise SystemExit('profile name %r: letters, digits, . _ - only' % name)
@@ -309,8 +315,8 @@ def profiles() -> list[dict]:
     return out
 
 
-# ---------------------------------------------------------------- the ssh pull
-def _connect(target: str | None):
+# ---------------------------------------------------------------- reading a unit (`cic car dump`): nothing is written on it
+def connect_module(target: str | None):
     """car/tools/connect.py (its guard and ssh settings) for the CIC_TARGET given (default: the environment's)"""
     if target:
         os.environ['CIC_TARGET'] = target
@@ -320,76 +326,114 @@ def _connect(target: str | None):
     return importlib.reload(connect)
 
 
-def pull_ssh(dump: str, target: str | None = None, log=print) -> list[str]:
-    """read the needed items of the unit over ssh into DUMP (the layout above).  READ-ONLY toward the unit: every command passes
+def pull_ssh(dump: str, c, say, step) -> list[str]:
+    """the needed items of the unit over ssh into DUMP (the layout above); C: connect_module(), its ssh works.  Every command passes
     connect.guard(); the flash is read with `cat /dev/...` (a read of the device), directories with `tar cf -` to stdout.
-    Returns the problems (a partition the target does not have, a failed copy)."""
-    c = _connect(target)
+    SAY(text): one line per item; STEP(bytes, name): progress.  Returns the problems (a partition the target does not have, a failed copy)."""
     kind = 'emu' if c.cictarget.is_emu() else 'car'
-    devs = FLASH_DEVICES[kind]
     needs = Needs(paths.profile_dir(TEMPLATE))
-    key, user = c.ssh_key_path(argparse_ns()), c.ssh_user()
-    ok, why = c.ssh_key_ready(key)
-    if not ok:
-        raise SystemExit('ssh to the unit: %s (see car/tools/README-connect.md)' % why)
-    if not c.ssh_probe(c.HOST, c.PORT_SSH, user, key):
-        raise SystemExit('sshd on %s:%s does not answer with the key %s (a car needs the installer\'s sshd; the emulator needs --enable-apps)' % (c.HOST, c.PORT_SSH, key))
+    key, user = c.ssh_key_path(None), c.ssh_user()
     problems = []
 
-    def run(line: str, out=None) -> bytes:
+    def run(line: str, out, name: str):
+        """the output of a command into the file OUT"""
         allowed, reason = c.guard(line)
         if not allowed:
             raise SystemExit('refused by the guard, nothing sent: %s' % reason)
-        p = subprocess.run(c.ssh_argv(user, c.HOST, c.PORT_SSH, key, line), stdout=out or subprocess.PIPE, stderr=subprocess.PIPE)
-        if p.returncode:
-            raise RuntimeError('%s: exit %d %s' % (line[:60], p.returncode, (p.stderr or b'').decode('utf-8', 'replace')[-200:]))
-        return p.stdout or b''
+        with tempfile.TemporaryFile() as err:
+            p = subprocess.Popen(c.ssh_argv(user, c.HOST, c.PORT_SSH, key, line), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=err)
+            while b := p.stdout.read(1 << 18):
+                out.write(b)
+                step(len(b), name)
+            if p.wait():
+                err.seek(0)
+                raise RuntimeError('%s: exit %d %s' % (line[:60], p.returncode, err.read().decode('utf-8', 'replace').strip()[-200:]))
+
+    def names(path: str) -> list[str]:
+        b = io.BytesIO()
+        run('/bin/ls %s' % path, b, path)
+        return [n for n in b.getvalue().decode('utf-8', 'replace').split() if n not in ('.', '..')]
 
     os.makedirs(os.path.join(dump, 'flash'), exist_ok=True)
     for fname in needs.flash:
         n = int(re.search(r'fs0p(\d)', fname).group(1))
-        dev = devs.get(n)
+        dev = FLASH_DEVICES[kind].get(n)
         if not dev:
             problems.append('%s: the %s has no partition fs0p%d (%s)' % (fname, kind, n, 'the emulator boots its own startup image' if n == 2 else 'not exposed'))
             continue
-        log('read %s -> flash/%s' % (dev, fname))
-        with open(os.path.join(dump, 'flash', fname), 'wb') as f:
-            run('cat %s' % dev, f)
-    tarbin = '/mnt/EFS_RO/opt/bin/tar'
+        say('read %s -> flash/%s' % (dev, fname))
+        p = os.path.join(dump, 'flash', fname)
+        try:
+            with open(p, 'wb') as f:
+                run('cat %s' % dev, f, dev)
+        except RuntimeError as e:                          # half an image is worse than none
+            os.remove(p)
+            problems.append('%s: %s' % (fname, e))
 
     def pull_tar(frm: str, items: list[str], to: str):
         os.makedirs(to, exist_ok=True)
-        data = run('cd %s && %s cf - %s' % (frm, tarbin, ' '.join(items)))
-        import io
-        with tarfile.open(fileobj=io.BytesIO(data), mode='r:') as t:
-            for m in t.getmembers():
-                if m.name.startswith('/') or '..' in m.name.split('/'):
-                    raise SystemExit('refusing tar member %r' % m.name)
-            t.extractall(to, filter='data')
+        with tempfile.TemporaryFile() as data:
+            run('cd %s && /mnt/EFS_RO/opt/bin/tar cf - %s' % (frm, ' '.join(items)), data, frm)
+            data.seek(0)
+            with tarfile.open(fileobj=data, mode='r:') as t:
+                for m in t.getmembers():
+                    if m.name.startswith('/') or '..' in m.name.split('/'):
+                        raise SystemExit('refusing tar member %r' % m.name)
+                t.extractall(to, filter='data')
 
-    log('read /mnt/EFS_RO files -> EFS_RO/')
+    say('read /mnt/EFS_RO files -> EFS_RO/')
     try:
         pull_tar('/mnt/EFS_RO', sorted(needs.efs), os.path.join(dump, 'EFS_RO'))
     except (RuntimeError, tarfile.TarError) as e:
         problems.append('EFS_RO: %s' % e)
     try:                                                    # optional: the HMI's rw store (read; a unit without it is not a problem)
-        names = [n for n in run('/bin/ls /usr/Hmi/data/rw/').decode('utf-8', 'replace').split() if n not in ('.', '..')]
-        if names:
-            log('read /usr/Hmi/data/rw (%d entries) -> %s/' % (len(names), HMI_RW))
-            pull_tar('/usr/Hmi/data/rw', names, os.path.join(dump, HMI_RW))
+        items = names('/usr/Hmi/data/rw/')
+        if items:
+            say('read /usr/Hmi/data/rw (%d entries) -> %s/' % (len(items), HMI_RW))
+            pull_tar('/usr/Hmi/data/rw', items, os.path.join(dump, HMI_RW))
     except (RuntimeError, tarfile.TarError) as e:
-        log('no HMI rw store pulled (%s): the image will start the HMI with an empty one' % str(e)[:80])
+        say('no HMI rw store read (%s): the image will start the HMI with an empty one' % str(e)[:80])
     for d in needs.seed:
         skip = {s.split('/', 1)[1] for s in needs.skip if s.startswith(d + '/')}
         try:
-            names = [n for n in run('/bin/ls /mnt/%s' % d).decode('utf-8', 'replace').split() if n not in skip and n not in ('.', '..')]
-            log('read /mnt/%s (%d entries) -> %s/' % (d, len(names), d))
-            pull_tar('/mnt/' + d, names, os.path.join(dump, d))
+            items = [n for n in names('/mnt/%s' % d) if n not in skip]
+            say('read /mnt/%s (%d entries) -> %s/' % (d, len(items), d))
+            pull_tar('/mnt/' + d, items, os.path.join(dump, d))
         except (RuntimeError, tarfile.TarError) as e:
             problems.append('%s: %s' % (d, e))
     return problems
 
 
-def argparse_ns():
-    import argparse
-    return argparse.Namespace(ssh_key=None)
+def pull_ftp(dump: str, f, stage, say, step) -> list[str]:
+    """what FTP can read of the needed items; F: an FTP session of car/installer/stage.py (STAGE).  The unit's ftpd serves plain files only:
+    no flash partition ("550 not a plain file").  Returns the problems."""
+    needs, problems = Needs(paths.profile_dir(TEMPLATE)), []
+
+    def fetch(remote: str, rel: str) -> bool:
+        p = os.path.join(dump, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        try:
+            with open(p, 'wb') as o:
+                f.retrbinary('RETR %s' % remote, lambda b: (o.write(b), step(len(b), remote)))
+            return True
+        except ftplib.error_perm as e:
+            os.remove(p)
+            problems.append('%s: %s' % (rel, e))
+            return False
+
+    def tree(remote: str, rel: str, skip=()):
+        odd: list[str] = []
+        files = stage.ls_tree(f, remote, odd=odd, skip=skip)
+        say('read %s (%d files) -> %s/' % (remote, len(files), rel))
+        for r, size in files:
+            if fetch('%s/%s' % (remote, r), '%s/%s' % (rel, r)) and os.path.getsize(os.path.join(dump, rel, r)) != size:
+                problems.append('%s/%s: %d bytes, listed with %d' % (rel, r, os.path.getsize(os.path.join(dump, rel, r)), size))
+        problems.extend('%s/%s: not a plain file' % (rel, o) for o in odd)
+
+    say('read /mnt/EFS_RO files -> EFS_RO/')
+    for p in sorted(needs.efs):
+        fetch('/mnt/EFS_RO/' + p, 'EFS_RO/' + p)
+    tree('/mnt/HBpersistence/Hmi/data/rw', HMI_RW)           # what /usr/Hmi/data/rw points to
+    for d in needs.seed:
+        tree('/mnt/' + d, d, {s.split('/', 1)[1] for s in needs.skip if s.startswith(d + '/')})
+    return problems

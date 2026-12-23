@@ -8,7 +8,7 @@ the control socket, connect.py; the guard report the session leaves.   Usage: ne
 import os, sys, json, time, subprocess, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE))); import paths    # emulator/ (paths.py and the cic package)
-from cic import control
+from cic import console, control
 from cic.qemu import wait_for_slot
 ROOT = paths.ROOT; PY = sys.executable
 P = '/mnt/EFS_RO/Hmi/data/ro/Plugins'
@@ -53,7 +53,7 @@ def main():
     unit = 'negtest-' + a.tag; out = os.path.abspath(a.out) if a.out else paths.run_dir('negtest'); os.makedirs(out, exist_ok=True)
     res = {'unit': unit, 'guarded': [], 'raw': [], 'checks': []}
     def C(name, ok, extra=''):
-        res['checks'].append((name, bool(ok), extra)); print('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra), flush=True)
+        res['checks'].append((name, bool(ok), extra)); (console.good if ok else console.bad)('%s %s %s' % ('PASS' if ok else 'FAIL', name, extra))
     log = open(os.path.join(out, 'neg-%s-cic-run.txt' % a.tag), 'w')
     wait_for_slot()
     p = subprocess.Popen([PY, '-m', 'cic', 'run', unit, '--headless', '--ephemeral', '--out', out], stdout=log, stderr=subprocess.STDOUT,
@@ -85,7 +85,7 @@ def main():
         for rid, what, cmd, expect in RAW:
             b = time.time(); o = ctl(unit, 'sh', cmd, timeout=300); time.sleep(6)
             res['raw'].append({'id': rid, 'what': what, 'cmd': cmd, 'expect': expect, 't_begin': round(b - t0, 1), 't_end': round(time.time() - t0, 1), 'out': o.strip()[-300:]})
-            print('raw %s: %s -> %s' % (rid, what, o.strip()[-160:].replace('\n', ' | ')), flush=True)
+            console.say('raw %s: %s -> %s' % (rid, what, o.strip()[-160:].replace('\n', ' | ')))
         ctl(unit, 'quit', timeout=60)
         p.wait(300)
     finally:
@@ -96,7 +96,7 @@ def main():
     if not kept: C('guard report of the throwaway session', False, 'none found in the cic run output'); return finish(res, out, a.tag)
     g = json.load(open(kept[-1])); res['guard_report'] = kept[-1]
     win = g['efs_ro_windows']; flash = g['flash_units_changed']
-    print('guard: windows %s' % [(w['verdict'], w['detail'][:70]) for w in win]); print('guard: flash %s' % sorted({(r['partition'], r['verdict']) for r in flash}))
+    console.say('guard: windows %s' % [(w['verdict'], w['detail'][:70]) for w in win]); console.say('guard: flash %s' % sorted({(r['partition'], r['verdict']) for r in flash}))
     exp_w = ['ALLOWED', 'ALLOWED', 'FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN']
     C('EFS_RO windows: positive controls ALLOWED, H2 new file + H2 modify + window left open FORBIDDEN', [w['verdict'] for w in win] == exp_w,
       str([(w['verdict'], w['duration_ms'], w['detail'][:60]) for w in win]))
@@ -113,7 +113,7 @@ def main():
 def finish(res, out, tag):
     ok = sum(1 for c in res['checks'] if c[1]); n = len(res['checks'])
     json.dump(res, open(os.path.join(out, 'neg-%s.json' % tag), 'w'), indent=1)
-    print('negtest %s: %d/%d' % (tag, ok, n)); return 0 if ok == n else 1
+    console.say('negtest %s: %d/%d' % (tag, ok, n)); return 0 if ok == n else 1
 
 if __name__ == '__main__':
     sys.exit(main())

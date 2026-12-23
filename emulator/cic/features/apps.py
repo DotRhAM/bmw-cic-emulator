@@ -19,6 +19,7 @@ import time
 
 import paths
 
+from .. import console
 from . import aa
 
 KEYS = os.path.join(paths.VAR, 'emu-keys')                  # emulator-only ssh keys, shared by every unit (snapshots stay shareable)
@@ -76,7 +77,7 @@ class Payload:
         conf = open(os.path.join(plat, 'cicsup.conf')).read()
         if not self.ssh:
             conf = conf.replace('ssh=on', 'ssh=off')
-            print('[apps] no sshd bundle at %s (sh car/installer/build-sshd.sh): ssh=off' % paths.SSHD_BUNDLE, flush=True)
+            console.warn('[apps] no sshd bundle at %s (sh car/installer/build-sshd.sh): ssh=off' % paths.SSHD_BUNDLE)
         self._data('cicapps/etc/cicsup.conf', (conf + 'console=/dev/ser1\n').encode(), 0o644)
         self._data('cicapps/etc/version', version_text('emulator').encode(), 0o644)
         self._file('cicapps/boot.sh', os.path.join(plat, 'boot.sh'), 0o644)
@@ -86,9 +87,9 @@ class Payload:
         self.apps, left = pkg.available()
         self.left_out = sorted(left)
         for name, why in sorted(left.items()):
-            print('[apps] ' + pkg.warning(name, why), flush=True)
+            console.warn('[apps] ' + pkg.warning(name, why))
         if aa_lines is not None and 'aa' not in self.apps:
-            print('[apps] warning: --aa-conf ignored: the AA app is left out', flush=True)
+            console.warn('[apps] warning: --aa-conf ignored: the AA app is left out')
             aa_lines = None
         for name in self.apps:
             keep = _keep(name)

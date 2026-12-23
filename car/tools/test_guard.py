@@ -3,19 +3,18 @@
 
 BYPASSES: every spelling that once got past the guard (the 2026-12-20 review's probe list) plus the
 classes it named; each must be REFUSED, with and without --allow-write.
-LEGIT: the commands the project's own tools really send (stage.py install-app/uninstall-app, the firmware
+LEGIT: the commands the project's own tools really send (`cic car install/uninstall NAME`, the firmware
 import's ssh pull, shadow's one fixed command, car-probe.py, ftp-put.py, the documented dump forms, G1),
 taken from those tools' code where it can be called offline; each must be ALLOWED.
 KNOWN_GAP: the accepted numeric `kill <pid>` gap, pinned so a change to it is noticed.
 
 Run: python car/tools/test_guard.py   (also run by `cic test guard-offline`)
 """
+import contextlib
 import importlib.util
 import io
 import os
 import sys
-import contextlib
-import types
 import unittest
 from unittest import mock
 
@@ -255,7 +254,7 @@ class TestLegitimateFlowsPass(unittest.TestCase):
             self.assertTrue(guard(cmd)[0], "the numeric-kill gap changed: update KNOWN_GAP and the guard test")
 
     def test_stage_install_and_uninstall_app(self):
-        """the exact commands stage.py install-app / uninstall-app send (ssh replaced by a recorder)"""
+        """the exact commands `cic car install NAME` / `cic car uninstall NAME` send (ssh replaced by a recorder)"""
         stage = load("cicstage_guardtest", os.path.join(paths.CAR_INSTALLER, "stage.py"))
         sent = []
 
@@ -266,18 +265,15 @@ class TestLegitimateFlowsPass(unittest.TestCase):
         with mock.patch.object(stage, "ssh_run", rec), \
                 mock.patch.object(stage.apppkg, "tar_stream", lambda n, t: b""), \
                 mock.patch.object(stage.apppkg, "files", lambda n, t: []):
-            for dry in (False, True):
-                a = types.SimpleNamespace(name="aa", dry_run=dry)
-                with contextlib.redirect_stdout(io.StringIO()):
-                    stage.install_app(a, {"CIC_TARGET": "car"})
-                    stage.uninstall_app(a, {"CIC_TARGET": "car"})
-        self.assertGreaterEqual(len(sent), 10)
+            stage.install_app("aa", {"CIC_TARGET": "car"}, lambda text: None)
+            stage.uninstall_app("aa", {"CIC_TARGET": "car"}, lambda text: None)
+        self.assertEqual(len(sent), 7)
         for cmd, ok, why in sent:
             with self.subTest(cmd=cmd):
                 self.assertTrue(ok, why)
 
     def test_firmware_import_pull(self):
-        """the commands `cic firmware import --from-ssh` builds: flash reads, tar to stdout, ls"""
+        """the commands `cic car dump` builds over ssh: flash reads, tar to stdout, ls"""
         sys.path.insert(0, os.path.join(paths.ROOT, "emulator"))
         from cic import firmware as fw
         cmds = ["cat %s" % d for kind in fw.FLASH_DEVICES.values() for d in kind.values()]
@@ -288,11 +284,11 @@ class TestLegitimateFlowsPass(unittest.TestCase):
             cmds += ["/bin/ls /mnt/%s" % d, "cd /mnt/%s && /mnt/EFS_RO/opt/bin/tar cf - a b c" % d]
         for cmd in cmds:
             with self.subTest(cmd=cmd):
-                ok, why = guard(cmd)                  # the import never passes --allow-write
+                ok, why = guard(cmd)                  # the dump never passes --allow-write
                 self.assertTrue(ok, why)
 
     def test_shadow_fixed_command(self):
-        sb = load("cicshadow_guardtest", os.path.join(paths.ROOT, "emulator", "cic", "features", "shadow_bridge.py"))
+        from cic.features import shadow_bridge as sb
         for trace in (True, False):
             cmd = sb.car_remote_cmd(300, trace)
             with self.subTest(cmd=cmd):

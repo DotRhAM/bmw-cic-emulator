@@ -1,5 +1,5 @@
 #!/bin/ksh
-# CIC one-shot dump for the emulator, USB FALLBACK (car/usb/README.md; the main path is `cic firmware import` over ssh).
+# CIC one-shot dump for the emulator, USB FALLBACK (car/usb/README.md; the main path is `cic car dump` over ssh).
 # `cic usb prepare` encodes this file into the stick's copie_scr.sh.
 #
 # WHAT THIS SCRIPT DOES: it only reads the car and writes files to the USB stick (/fs/usb0).  It never writes flash itself, never

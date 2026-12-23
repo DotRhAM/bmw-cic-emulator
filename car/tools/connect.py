@@ -480,7 +480,7 @@ HUDTEST = "/tmp/hudtest"                               # car/tools/hudtest.c: re
 _SSH = "/mnt/hbuser/openssh"                             # starting sshd by hand (SSH-HANDOFF.md): these two commands only
 SSHD_START = ([_SSH + "/bin/entropy-pool", _SSH + "/entropy-pool-once.bin"], [_SSH + "/sbin/sshd", "-f", _SSH + "/etc/sshd_config"])
 APP_SH = "/mnt/hbuser/cicapps/bin/app.sh"
-APP_UPLOAD = "/mnt/hbuser/cicapps-stage/apps"           # stage.py install-app uploads here
+APP_UPLOAD = "/mnt/hbuser/cicapps-stage/apps"           # `cic car install NAME` uploads here
 EXPORT_OK = {"LD_LIBRARY_PATH"}
 FLASH_RX = re.compile(r"/dev/fs0|fs0p", re.I)
 FLASH_TOOL_WORDS = ("flashit", "devf-generic", "mkqnx6fs", "chkfsys", "chkqnx6fs", "flashctl")
@@ -626,7 +626,7 @@ def _check(argv, red, allow_write, gate, cwd, depth=0):
     # the parse below thinks of it.
     for rx, name in RAW_HALT:
         if rx.search(joined) or any(rx.search(p) for _, p in red):
-            # the one exception: a flash tool's *file* read by a reader (the firmware import tars
+            # the one exception: a flash tool's *file* read by a reader (`cic car dump` tars
             # /mnt/EFS_RO/opt/bin/mkqnx6fs). Only for the tool names, only when the command word is a
             # reader that never executes its operands, every hit is inside a path operand, and no
             # redirect names it. The destination checks below still apply.

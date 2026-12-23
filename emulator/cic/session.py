@@ -8,7 +8,7 @@ import time
 
 import paths
 
-from . import control, unit as units
+from . import console, control, unit as units
 from .config import cfg
 from .features import aa as aa_feature, apps as apps_feature, shadow as shadow_feature
 from .guest import Guest, Spec
@@ -51,23 +51,23 @@ class Session:
         if g.wait_menu(cfg.boot.menu_wait):
             g.nm_bootstrap()
             self.server.ready.set()
-            print('HMI ready (iDrive keys now drive the menu).', flush=True)
+            console.good('HMI ready (iDrive keys now drive the menu).')
             if g.shadow:
                 if cfg.shadow.autostart:
                     g.shadow.live()
-                    print('Shadow mode: car state + controller events from %s now drive the HMI.' % sp.shadow_source, flush=True)
+                    console.say('Shadow mode: car state + controller events from %s now drive the HMI.' % sp.shadow_source)
                 else:
-                    print('Shadow mode: waiting for the control command `shadow live`.', flush=True)
+                    console.warn('Shadow mode: waiting for the control command `shadow live`.')
             if sp.apps:
-                print(APPS_HELP, flush=True)
+                console.say(APPS_HELP)
 
     def serve(self) -> int:
         g, sp = self.guest, self.spec
-        print('booting the CIC%s ... console: nc localhost %d ; control: cic ctl%s ...  (socket %s)%s' % (
+        console.say('booting the CIC%s ... console: nc localhost %d ; control: cic ctl%s ...  (socket %s)%s' % (
             ' (apps)' if sp.apps else ' (shadow)' if sp.shadow_source else '', self.console_port, '' if self.name == 'car' else ' --unit ' + self.name, self.server.path,
-            '' if self.headless else '; type into the QEMU window (click it once if not focused).'), flush=True)
+            '' if self.headless else '; type into the QEMU window (click it once if not focused).'))
         if not g.boot_cic():
-            print('boot failed')
+            console.bad('boot failed')
             return 1
         threading.Thread(target=self.boot_hmi, daemon=True).start()
         if g.window:
@@ -92,9 +92,9 @@ class Session:
                 try:
                     got = aa_feature.pull_logs(g, os.path.join(sp.out, 'aa-logs'))
                     if got:
-                        print('native AA logs copied to the Mac: %s' % ', '.join(got), flush=True)
+                        console.say('native AA logs copied to the Mac: %s' % ', '.join(got))
                 except Exception as e:
-                    print('native AA log pull failed: %s' % e, flush=True)
+                    console.warn('native AA log pull failed: %s' % e)
             if g.shadow:
                 filt = ''
                 if g.q.poll() is None:
@@ -113,13 +113,13 @@ class Session:
     def shadow_report(self, rep: dict):
         import json
         text = shadow_feature.module().report_text(rep)
-        print(text, flush=True)
+        console.say(text)
         base = self.guest.shadow.br.out
         with open(base + '.report.json', 'w') as f:
             json.dump(rep, f, indent=1)
         with open(os.path.join(self.spec.out, 'shadow-report.txt'), 'w') as f:
             f.write(text + '\n')
-        print('shadow session: %s (+ .report.json; `cic shadow report %s` decodes it again)' % (base, base), flush=True)
+        console.say('shadow session: %s (+ .report.json; `cic shadow report %s` decodes it again)' % (base, base))
 
 
 def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool = False, enable_apps: bool = False, aa_conf: str | None = None,
@@ -172,13 +172,13 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
                 spec.qextra += spec.payload.qemu_args()
                 spec.payload.known_hosts(os.path.join(unit.dir, 'keys', 'known_hosts'), ports['ssh'])
             console_port = ports['console']
-            print(unit.banner(), flush=True)
+            console.say(unit.banner())
             if spec.payload:
-                print('  apps: %s (payload %s)%s' % (', '.join(spec.payload.apps), spec.payload.id, '; ssh -p %d root@127.0.0.1 (key %s) once the network is up'
-                      % (ports['ssh'], apps_feature.CLIENT_KEY) if spec.payload.ssh else ''), flush=True)
+                console.say('  apps: %s (payload %s)%s' % (', '.join(spec.payload.apps), spec.payload.id, '; ssh -p %d root@127.0.0.1 (key %s) once the network is up'
+                      % (ports['ssh'], apps_feature.CLIENT_KEY) if spec.payload.ssh else ''))
         else:
             console_port = free_ports(1)[0]
-            print('[cic] image %s has no unit stack (flash, HDD, network): no network, no persistent disks' % os.path.basename(ifs), flush=True)
+            console.warn('[cic] image %s has no unit stack (flash, HDD, network): no network, no persistent disks' % os.path.basename(ifs))
         if enable_apps:
             aa = aa_feature.AaHost(out, cfg.aa.phone_port)
             spec.qextra += aa.qemu_args()
@@ -194,5 +194,4 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
         elif aa:
             aa.stop()
         if unit:
-            console = bytes(sess.guest.console).decode('latin1') if sess and sess.guest else ''
-            unit.stop(console)
+            unit.stop(bytes(sess.guest.console).decode('latin1') if sess and sess.guest else '')

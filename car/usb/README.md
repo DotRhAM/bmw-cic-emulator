@@ -1,7 +1,7 @@
 # car/usb: the USB dump stick (fallback)
 
 A way to get a dump of your own head unit's firmware without ssh: a USB stick with one script on it. **It is the fallback**: the main
-path is `cic firmware import` over ssh (`docs/firmware.md`). Use the stick only when ssh is not possible, because of the warning below.
+path is `cic car dump` over ssh (`docs/firmware.md`). Use the stick only when ssh is not possible, because of the warning below.
 `cic usb prepare` makes the stick, the car writes its dump onto it, `cic usb import` turns the dump into an emulator profile.
 
 | file | what it is |

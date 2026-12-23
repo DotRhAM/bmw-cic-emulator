@@ -3,6 +3,19 @@
 **You run this, with the car in front of you. Agents and scripts do not.** `CLAUDE.md` is binding for every tool in this repository; the
 sections below are a summary, not a replacement. If a step conflicts with it, stop.
 
+Everything goes through one command group, `cic car`:
+
+| command | what it does |
+|---|---|
+| `cic car install [APP...]` | looks at the unit and does what is missing: the platform first, then apps |
+| `cic car uninstall [APP]` | removes an app, or without a name the platform |
+| `cic car ssh` | only sshd, on the hard disk, until the next restart; no flash write |
+| `cic car dump [DIR]` | reads the firmware the emulator needs ([firmware.md](firmware.md)); writes nothing on the unit |
+| `cic car rescue [--check]` | removes the plugin over telnet when the HMI dies because of it |
+
+`install` and `uninstall` take `--dry-run`: all checks and the plan, nothing is written to the unit. Every command takes `--target emu:NAME` for a running emulated
+unit and says first which unit it talks to. The default is the car. None of them restarts the CIC.
+
 Nothing in `car/` has run on a real car yet. Everything below is **proven in the emulator** (the rehearsal) and **untested on a car** unless
 a logged on-car test says otherwise (`docs/research/LEDGER.md`).
 
@@ -42,14 +55,14 @@ Per use of G2: you present, an explicit go-ahead for that action, a written test
 
 | G2 says | the installer today |
 |---|---|
-| back up the whole `Plugins/` tree **to the Mac** over FTP, automatically, and refuse if that fails | `stage.py upload` first fetches every file to `private/backups/plugins-<time>/` (FTP GET; read back and compared with the unit's listing) and uploads nothing if that fails. `install.sh` and `uninstall.sh` refuse to open the window unless every live file matches the Mac's copy in size and FNV-1a 64 and no other file is there (checked in the preflight and right before `mount -uw`). Before `uninstall.sh`, run `stage.py backup` again (the tree then holds `APP`). Proven in the emulator (rehearsal fault runs), untested on a car |
-| the first car install is the shim with **only the status app** | the default: `stage.py --apps status`. Other apps later with `stage.py install-app` (ssh, no flash), after the first install survived a full boot |
-| P4: the rehearsal "plus its fault runs" passed on that exact installer version | `cic test installer` (`rehearse.py full`) includes the backup fault runs (no receipt, a mismatching receipt, uninstall with the pre-install receipt) and the dropped session inside the window; the shim's fault runs are `cic test watchdog --mode crash` and `--mode late`. The rehearsal prints the installer id; the car's `stage.py upload` must print the same one |
+| back up the whole `Plugins/` tree **to the Mac** over FTP, automatically, and refuse if that fails | `cic car install` and `cic car uninstall` first fetch every file to `private/backups/cic-<time>/` (FTP GET; read back and compared with the unit's listing) and stop if that fails. The same directory gets a record of what is ours on the hard disk (`unit.json`), copies of the settings files (`hdd/`) and the report of the run (`report.txt`). `install.sh` and `uninstall.sh` refuse to open the window unless every live file matches the Mac's copy in size and FNV-1a 64 and no other file is there (checked in the preflight and right before `mount -uw`). Proven in the emulator (rehearsal fault runs), untested on a car |
+| the first car install is the shim with **only the status app** | `cic car install` brings nothing else. Other apps later with `cic car install NAME` (ssh, no flash): refused until the platform is installed and has started once |
+| P4: the rehearsal "plus its fault runs" passed on that exact installer version | `cic test installer` (`rehearse.py full`) includes the backup fault runs (no receipt, a mismatching receipt, uninstall with the pre-install receipt) and the dropped session inside the window; the shim's fault runs are `cic test watchdog --mode crash` and `--mode late`. `cic car install` on the car refuses an installer id without a passed rehearsal recorded on this Mac (`var/runs`) |
 | P1: the running image is the analysed one | the preflight hashes HmiMain's text only; the framework libraries the shim depends on (`libAppFramework`, `libCoreFramework`) are not checked (review 2026-12-20, I4) |
 
 A plugin is loaded on every boot. If the shim crashed HmiMain, the inferred path is a reset loop. Recovery is
-`python3 car/installer/rescue.py` on the Mac (P2): start it, let the unit restart; it waits for telnet, logs in and removes the `APP`
-directory in one G2 window. `rescue.py --check --restarts 1` changes nothing and measures how long after a restart the login works. The
+`cic car rescue` on the Mac (P2): start it, let the unit restart; it waits for telnet, logs in and removes the `APP`
+directory in one G2 window. `cic car rescue --check` changes nothing and measures, across one restart that you make, how long after it the login works. The
 time window inside such a loop is untested on a car. On this unit telnet starts about 41 s after power-on, 24 s after the HMI reports ready;
 whether it starts when the HMI never gets that far is unknown. A crash of the shim's boot hook itself, 20 s after loading, comes before
 telnet and cannot be rescued this way (accepted, CLAUDE.md P2). In the emulator's watchdog model (a model result, not the car): a shim that crashes after registration (`cic test watchdog --mode
@@ -58,7 +71,8 @@ late`) gives a reset loop of about 75 s per boot, with the HMI menu up for a sho
 
 ## Connecting: the guard
 
-All remote commands of the tools go through `car/tools/connect.py`. Its guard fails closed: it sends only commands it can classify. It
+All remote commands of the tools go through `car/tools/connect.py`. (Two exceptions, both fixed text in a telnet session that you started and answer yourself:
+`install.sh`/`uninstall.sh` run by `cic car install`/`uninstall`, and the removal in `cic car rescue`.) Its guard fails closed: it sends only commands it can classify. It
 refuses shell syntax that hides what runs (newlines, `$` expansion, backticks, `\`, subshells, braces, `if`/`for`/`while`/`case`/`!`,
 here-documents, variable assignments), wrappers and interpreters (`env`, `exec`, `nohup`, `on`, `nice`, `time`, `xargs`, `eval`, `awk`,
 `sed`, `perl`), unknown programs, `find` with an action, and any write whose destination it cannot resolve to one absolute path. Among
@@ -85,49 +99,64 @@ run unchanged against both.
 
 ```sh
 .venv/bin/cic image build                # once
-.venv/bin/python car/installer/rehearse.py full --tag R1
+.venv/bin/cic test installer
 ```
 
-Three sessions of one fresh unit, each with its own guard report: the backup to the Mac and the base install with the status app
+Three sessions of one fresh unit, each with its own guard report, driven with the same `cic car` commands: the backup to the Mac and the base install with the status app
 (including the refused installs without a matching backup and a telnet session dropped inside the G2 window, which the installer's trap
-closes), apps over ssh (`install-app aa`, Open from the HMI, change a setting, kill the app and watch the restore hook, `uninstall-app`;
-no flash window at all), base uninstall (refused with the pre-install backup, then after `stage.py backup`). Results are in
-`var/runs/installer/`; note the installer id it prints (P4). The shim's fault runs: `cic test watchdog --mode crash`, `--mode late`. `cic test installer` runs the same thing as part of the suite; `cic test guard` checks that the guard and the
+closes), apps over ssh (`cic car install aa`, Open from the HMI, change a setting, kill the app and watch the restore hook, `cic car uninstall aa`;
+no flash window at all), base uninstall (refused with the pre-install backup, then with a fresh one). Results are in
+`var/runs/suite/<time>/installer/`, with the installer id (P4). The shim's fault runs: `cic test watchdog --mode crash`, `--mode late`. `cic test guard` checks that the guard and the
 tripwire catch every H1-H8 action in the emulator.
 
 ## On the car
 
-Prerequisites: P1, P2 and P4 logged, coding `REMOTE_HMI` active (HmiMain loads non-PIM plugins only then; you code it yourself), a client
-ssh key, stable power, a built platform and status app. The sequence below is the plan for the first install; none of it has run on a car.
+Prerequisites: P1, P2 and P4 logged, coding `REMOTE_HMI` active (HmiMain loads non-PIM plugins only then; you code it yourself),
+stable power, a built platform and status app. The sequence below is the plan for the first install; none of it has run on a car.
 
 ```sh
 sh car/installer/build.sh                           # SDK container: CicApps.so, cicsup, cicprobe (+ audits)
 sh car/apps/status/build.sh                         # the status app
-python3 car/installer/stage.py upload --pubkey ~/.ssh/<key>.pub --pools 200      # Plugins/ to the Mac (verified), then FTP to /mnt/hbuser/cicapps-stage
+sh car/installer/build-sshd.sh                      # sshd, once
+cic car install --dry-run --profile f13-us          # offline: the plan, and what can be checked without the unit
+cic car install --dry-run                           # reads the car, writes nothing: read the plan and the checks
+cic car install                                     # the install
 ```
 
-`upload` adds `--sshd-bundle DIR` (build one with `sh car/installer/build-sshd.sh`) and `--gen-host-key DIR` only if the unit has no
-`/mnt/hbuser/openssh` yet. It prints the installer id: it must be the one the rehearsal printed (P4). Nothing runs on the unit yet. Then,
-in a telnet shell:
+`cic car install`:
 
-```
-ksh /mnt/hbuser/cicapps-stage/install.sh --dry-run     # read it (the backup check and P1 run here too, read-only)
-ksh /mnt/hbuser/cicapps-stage/install.sh               # asks for G2 and POWER; prints the CIC-CHANGES.md entry
-```
+1. reads the unit and saves the snapshot (table above);
+2. shows every file it writes, and where, and its checks; a `NO` ends it, nothing is changed. The check of the running HMI (P1), of the free space and of
+   EFS_RO need the unit's own help: `install.sh` makes them before it asks you anything;
+3. asks you to type `yes`, then uploads to `/mnt/hbuser/cicapps-stage` (hard disk only). What the unit has of sshd, its host key and `authorized_keys` is
+   kept; what is missing comes along (your ssh key: `CIC_SSH_KEY` in `car/tools/cic.env`, else `car/tools/cic_client_ed25519`, made when there is none);
+4. runs `install.sh` in a telnet session and shows its output. You type `G2` and `POWER` when it asks. If the connection drops inside the flash window the
+   unit undoes the write itself; run `cic car install --dry-run` to see what is there before you restart anything;
+5. writes `report.txt` next to the snapshot. Its last part is the entry for `CIC-CHANGES.md`: copy it there (CLAUDE.md section 9).
 
-Add that entry to `CIC-CHANGES.md` (the format is in CLAUDE.md section 9). Reboot yourself, and measure from power-on to the telnet login
-and to the plugin load (G2). About 20 s after the HMI is up the supervisor starts and sshd follows once the network is up.
-`ksh /mnt/hbuser/cicapps-stage/verify.sh` shows the state; in the HMI, CD/Multimedia -> Apps is the status app's page, and Open shows
-its screen. Only after this install has survived a full boot: other apps, [native-apps.md](native-apps.md).
+Restart the CIC yourself, and measure from power-on to the telnet login and to the plugin load (G2). About 20 s after the HMI is up the supervisor starts and
+sshd follows once the network is up. In the HMI, CD/Multimedia -> Apps is the status app's page, and Open shows its screen.
+`ksh /mnt/hbuser/cicapps-stage/verify.sh` in a shell on the unit shows the same in detail.
 
-Each boot consumes one entropy pool (the unit has no random source). `stage.py refill --pools 200` tops up; the log says `POOL-LOW` below 5.
+Only after this install has survived a full boot: other apps. `cic car install` without a name then lists them, `cic car install NAME` installs or updates one
+([native-apps.md](native-apps.md)). An app built for another version of the platform's shared memory is refused.
+
+**Another version of the platform.** `cic car install` compares the unit with what is built here. Changed files on the hard disk are replaced
+without a flash write. A changed plugin is only replaced by `cic car uninstall`, your restart, and `cic car install`; it says so and changes nothing.
+
+Each boot consumes one entropy pool (the unit has no random source). `cic car ssh` shows how many are left and brings new ones when they are low.
+
+## ssh without the installer
+
+`cic car ssh` puts sshd, its configuration, a host key, your public key and a one-use entropy file on the hard disk over FTP and starts sshd over telnet
+(`car/tools/SSH-HANDOFF.md`, proven on the car 2026-12-16; this command itself is untested on a car). No flash write, no boot hook: after a restart sshd is gone, run it again. Files that are
+there already are kept.
 
 ## Uninstall
 
-First `python3 car/installer/stage.py backup` on the Mac (the tree now holds `APP`; uninstall refuses without a matching backup). Then
-`ksh /mnt/hbuser/cicapps-stage/uninstall.sh` checks the backup, runs the kill switch, removes the `APP` plugin directory in one G2 window,
-and removes the HDD tree (`/mnt/hbuser/openssh` stays unless `--remove-sshd`). The status app's screen shows these commands. Apps alone:
-`stage.py uninstall-app NAME` or the status app's page, no flash.
+`cic car uninstall` (first with `--dry-run`) takes a fresh snapshot, then runs `uninstall.sh`, which checks the backup, sets the kill switch, removes the `APP`
+plugin directory in one G2 window and removes the platform and every app from the hard disk. You type `G2` and `POWER`, and restart the CIC yourself.
+`/mnt/hbuser/openssh` stays. One app alone: `cic car uninstall NAME` or the status app's page, no flash.
 
 Details: `car/installer/README.md`, `car/platform/README.md`, `car/tools/README-connect.md`; the rehearsal history is in
 `docs/research/INSTALLER-WORKLOG.md`.

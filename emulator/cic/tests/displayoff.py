@@ -4,6 +4,7 @@ re-enables it.  Rotate is not a wake key in HmiMain."""
 import re
 import time
 
+from .. import console
 from ..screen import nonblack, opt_row, pdiff_hdr, sel_row
 from .harness import Test
 
@@ -24,7 +25,7 @@ def display_off(e, name: str):
         c.rot(1 if r < 1 else -1)
         time.sleep(3)
         p = e.shot(name + 'opt')
-    print('options panel row %s' % opt_row(p), flush=True)
+    console.say('options panel row %s' % opt_row(p))
     c.key('enter')
     time.sleep(6)
     return e.shot(name), opt_row(p)

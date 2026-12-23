@@ -1,5 +1,8 @@
 # SSH on the CIC — verified install runbook
 
+`cic car ssh` does sections 2 to 5 (2026-12-22; untested on a car). It leaves out `sshd -t`, which the guard does not send: sshd checks its configuration
+itself when it starts.
+
 **Status: VERIFIED end-to-end on the car on 2026-12-16** — sshd deployed, started, and
 logged in from the Mac over publickey. This supersedes the earlier draft; several of
 its steps were wrong (see the corrections box). **For:** an assistant on the Mac with

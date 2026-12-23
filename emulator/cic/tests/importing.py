@@ -1,7 +1,8 @@
 """Firmware import tests.
   usb              offline: the encoder reproduces the stick script the car ran, `cic usb prepare` / `zip` / `import`, the dump script's
                    read-only shape, the manifest against the derivation map, and an import whose inputs and image equal the reference profile's
-  firmware-import  `cic firmware import` over ssh against an emulated unit (--enable-apps): the guard, the device names of the emulator, the files
+  firmware-import  `cic car dump` of an emulated unit (--enable-apps), over ssh and over FTP: the guard, the device names of the emulator, the files;
+                   then `cic firmware import DIR`, offline
   import-boot      a profile imported from a (stick-shaped) dump boots to HMI-ready, then restores from its snapshot
 The stick dump is simulated from private/dumps (symlinks, read-only); the emulator has no fs0p2, so a dump pulled from it is checked file by file
 against the unit's flash instead."""
@@ -202,19 +203,19 @@ def run_usb(t: Test) -> int:
     return t.finish()
 
 
-# ---------------------------------------------------------------- firmware import over ssh (emulator)
+# ---------------------------------------------------------------- cic car dump, then the offline import (emulator)
 def run_ssh(t: Test) -> int:
-    """pull from an emulated unit through connect.py's guard: read-only, with the emulator's device names"""
+    """dump an emulated unit through connect.py's guard: read-only, with the emulator's device names; make a profile from the dump"""
     tmp = tempfile.mkdtemp(prefix='cic-fwimp-')
     try:
         with t.emu(enable_apps=True) as e:
             unit = e.name
             e.ctl.wait_line('sshd: started', 400, 0)                      # the supervisor's line
             dump = os.path.join(tmp, 'dump')
-            r = cli('firmware', 'import', '--target', 'emu:' + unit, '--dump-only', dump)
+            r = cli('car', 'dump', dump, '--target', 'emu:' + unit)
             t.save('pull.log', r.stdout + r.stderr)
-            t.C('cic firmware import --dump-only: the only thing missing is fs0p2 (the emulator boots its own image)',
-                r.returncode == 1 and 'fs0p2.img' in r.stdout and r.stdout.count('has no partition') == 1, r.stdout.strip().splitlines()[-1][:100] if r.stdout.strip() else r.stderr[-200:])
+            t.C('cic car dump over ssh: the only thing missing is fs0p2 (the emulator boots its own image)',
+                r.returncode == 1 and 'over ssh' in r.stdout and re.findall(r'missing (\S+)', r.stdout) == ['flash/fs0p2.img'] and r.stdout.count('has no partition') == 1, (r.stdout + r.stderr).strip()[-200:])
             import glob
             udir = sorted(glob.glob(os.path.join(paths.EPHEMERAL, glob.escape(unit) + '-*-*')), key=os.path.getmtime)[-1]
             nv = {w: os.path.join(udir, 'nv-%s.bin' % w) for w in ('efs', 'sys')}
@@ -251,12 +252,12 @@ def run_ssh(t: Test) -> int:
                 os.path.isfile(os.path.join(dump, 'hbdata', vf)) and sha(os.path.join(dump, 'hbdata', vf)) == sha(os.path.join(D, 'hdd-20261217', 'hbdata', vf)))
             # the guard stays on: a write toward the flash is refused with nothing sent
             sys.path.insert(0, paths.CAR_TOOLS)
-            c = firmware._connect('emu:' + unit)
+            c = firmware.connect_module('emu:' + unit)
             t.C('the guard refuses writes toward the flash devices of both naming schemes, and allows the read',
                 not c.guard('cp /mnt/hbuser/x /dev/fs0p3')[0] and not c.guard('cat /dev/zero > /dev/fs9p0')[0] and not c.guard('echo x > /dev/fsAp1')[0] and c.guard('cat /dev/fs9p0')[0])
             # the stick script itself, run in the unit (setup writes are on the EMULATED unit's HDD only, not through the guarded import):
             # a variant made here: a directory instead of the stick, the emulator's device names (the shipped script has fixed paths)
-            key, user = c.ssh_key_path(firmware.argparse_ns()), c.ssh_user()
+            key, user = c.ssh_key_path(None), c.ssh_user()
 
             def ssh(line, data=None):
                 p = subprocess.run(c.ssh_argv(user, c.HOST, c.PORT_SSH, key, line), input=data, capture_output=True, timeout=1800)
@@ -279,8 +280,23 @@ def run_ssh(t: Test) -> int:
             t.C('the flash images dump.sh wrote on the stick directory equal the ones the ssh import pulled (fs0p1, 3, 5, 6)', all(same), str(same))
             rc4, ls = ssh('/bin/ls %s/CICDUMP/flash %s/CICDUMP/EFS_RO/Hmi/data/ro' % (S, S))
             t.C('dump.sh wrote no file the guard classes as flash or persistence: only below the stick directory (a listing of the stick)', b'fs0p3.img' in ls and b'ResDB.bitmap' in ls)
-            r = cli('firmware', 'import', '--target', 'emu:' + unit, '--name', 't-ssh')
-            t.C('a full import from the emulator is refused (fs0p2 missing), leaving no profile', r.returncode != 0 and 'fs0p2.img' in (r.stdout + r.stderr) and not os.path.exists(os.path.join(paths.LOCAL, 't-ssh')))
+            # without a key the unit accepts: FTP, which has no flash partition; the files are the same as over ssh
+            fdump = os.path.join(tmp, 'fdump')
+            r = cli('car', 'dump', fdump, '--target', 'emu:' + unit, env={'CIC_SSH_KEY': os.path.join(tmp, 'no-key')})
+            t.save('dump-ftp.log', r.stdout + r.stderr)
+            bad = tree_equal(fdump, dump, ['EFS_RO/' + p for p in sorted(needs.efs)] + ['hbdata/' + vf])
+            t.C('cic car dump over FTP: everything but the five flash images, which it names; the files equal the ssh dump\'s', r.returncode == 1 and 'over FTP' in r.stdout
+                and set(re.findall(r'missing (\S+)', r.stdout)) == {'flash/' + n for n in needs.flash} and not bad, str(bad[:3]) + (r.stdout + r.stderr).strip()[-160:])
+        # ---- offline from here ----
+        local = os.path.join(paths.LOCAL, 't-ssh')
+        shutil.rmtree(local, ignore_errors=True)
+        r = cli('firmware', 'import', dump, '--name', 't-ssh')
+        t.C('cic firmware import of the emulator\'s dump is refused (fs0p2 missing), leaving no profile', r.returncode != 0 and 'fs0p2.img' in (r.stdout + r.stderr) and not os.path.exists(local))
+        os.symlink(os.path.join(D, 'flash-20261215', 'fs0p2.img'), os.path.join(dump, 'flash', 'fs0p2.img'))
+        r = cli('firmware', 'import', dump, '--name', 't-ssh')
+        t.C('with the reference fs0p2 added, the same dump makes a ready profile', r.returncode == 0 and not firmware.local_missing('t-ssh'), (r.stdout + r.stderr).strip()[-160:])
+        if not t.keep:
+            shutil.rmtree(local, ignore_errors=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return t.finish()

@@ -10,6 +10,7 @@ import time
 
 import paths
 
+from . import console
 from .config import cfg
 from .qemu import running_machines
 from .tests import REGISTRY
@@ -64,9 +65,9 @@ def _run_phase(names: list[str], jobs: int, out: str, keep: bool, mode: str | No
             skipped = re.findall(r'^SKIP (.*)$', txt, re.M)
             if skipped:
                 r['skipped'] = skipped
-            print('%-15s rc=%s %4d s  %-8s boots %s%s' % (n, r['rc'], r['wall_s'], r['checks'], r['boots'], '  (expected failures only)' if exp else ''), flush=True)
+            (console.warn if exp else console.good if r['ok'] else console.bad)('%-15s rc=%s %4d s  %-8s boots %s%s' % (n, r['rc'], r['wall_s'], r['checks'], r['boots'], '  (expected failures only)' if exp else ''))
             for s in skipped:
-                print('    skipped: %s' % s.replace(': skipped:', ' --'), flush=True)
+                console.warn('    skipped: %s' % s.replace(': skipped:', ' --'))
             del running[n]
         while pending and len(running) < jobs and running_machines() < cfg.qemu.max_machines:
             n = pending.pop(0)
@@ -79,11 +80,11 @@ def _run_phase(names: list[str], jobs: int, out: str, keep: bool, mode: str | No
 def run(names: list[str], jobs: int = 4, phone: bool = False, keep: bool = False, mode: str | None = None) -> int:
     unknown = [n for n in names if n not in REGISTRY]
     if unknown:
-        print('unknown test(s): %s\navailable: %s' % (', '.join(unknown), ', '.join(REGISTRY)))
+        console.bad('unknown test(s): %s\navailable: %s' % (', '.join(unknown), ', '.join(REGISTRY)))
         return 2
     needs_phone = [n for n in names if REGISTRY[n][2] == 'phone']
     if needs_phone and not phone:
-        print('%s need the phone: add --phone (adb forward tcp:5277 tcp:5277 first)' % ', '.join(needs_phone))
+        console.bad('%s need the phone: add --phone (adb forward tcp:5277 tcp:5277 first)' % ', '.join(needs_phone))
         return 2
     chosen = names or [n for n, (_, _, kind) in REGISTRY.items() if kind != 'phone' or phone]
     out = os.path.join(paths.SUITE, time.strftime('%Y%m%dT%H%M%S'))
@@ -96,21 +97,21 @@ def run(names: list[str], jobs: int = 4, phone: bool = False, keep: bool = False
     res: dict = {}
     t0 = time.time()
     if boots:
-        print('boot tests (cold boot from scratch, save the snapshots)', flush=True)
+        console.say('boot tests (cold boot from scratch, save the snapshots)')
         _run_phase(boots, jobs, out, keep, mode, res)
     t1 = time.time()
     if rest:
-        print('tests (from the snapshots)', flush=True)
+        console.say('tests (from the snapshots)')
         _run_phase(rest, jobs, out, keep, mode, res)
     total = time.time() - t0
     summary = {'boot_s': round(t1 - t0), 'tests_s': round(time.time() - t1), 'total_s': round(total), 'jobs': jobs, 'tests': res}
     with open(os.path.join(out, 'summary.json'), 'w') as f:
         json.dump(summary, f, indent=1)
-    print('suite: boot tests %d s, tests %d s, total %d s (%.1f min); logs %s' % (t1 - t0, time.time() - t1, total, total / 60, out), flush=True)
+    console.say('suite: boot tests %d s, tests %d s, total %d s (%.1f min); logs %s' % (t1 - t0, time.time() - t1, total, total / 60, out))
     for n, r in res.items():
         for f in r.get('expected_fail', []):
-            print('expected failure (known, accepted gap) %s: %s' % (n, f), flush=True)
+            console.warn('expected failure (known, accepted gap) %s: %s' % (n, f))
     bad = [n for n, r in res.items() if not r['ok']]
     if bad:
-        print('FAILED: %s' % ', '.join(bad), flush=True)
+        console.bad('FAILED: %s' % ', '.join(bad))
     return 0 if res and not bad else 1

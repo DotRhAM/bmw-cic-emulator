@@ -7,7 +7,7 @@ bring a dump of your own head unit; an import turns it into a **profile** that `
 
 | way | when | commands |
 |---|---|---|
-| **ssh dump (recommended)** | the unit has sshd (the installer, `docs/car-setup.md`), or you are rehearsing on an emulated unit | `cic firmware import --name mycar` |
+| **ssh dump (recommended)** | the unit has sshd (the installer, or `cic car ssh`: `docs/car-setup.md`), or you are rehearsing on an emulated unit | `cic car dump`, then `cic firmware import DIR --name mycar` |
 | **USB stick (fallback)** | only when ssh is not possible. The car's own USB mechanism writes the stick script to its flash (below) | `cic usb prepare /Volumes/STICK --accept-fs0p5-write`, run it in the car, `cic usb import /Volumes/STICK --name mycar` |
 | **the default profile** | you want to try the emulator before dumping anything | `f13-us`, an example car that ships in `firmware/profiles/f13-us/data/`: the author's firmware with the personal data replaced by made-up values |
 
@@ -16,14 +16,20 @@ whether its inputs are complete.
 
 ### ssh dump (the main path)
 
-```
-CIC_TARGET=car cic firmware import --name mycar          # the car; credentials and key as for car/tools/connect.py
-cic firmware import --target emu:NAME --dump-only DIR    # an emulated unit (started with --enable-apps), keep the raw pull
+```sh
+cic car ssh                                              # when no sshd runs: hard disk only, until the next restart
+cic car dump                                             # the car -> private/car-dumps/<date>; or name a new directory
+cic firmware import private/car-dumps/<date> --name mycar     # offline: checks the dump, makes the profile
 ```
 
-It reads over ssh through the same guard as every car tool (`car/tools/connect.py`): the flash with `cat /dev/fs0pN` (a read of the device),
-directories with `tar cf -` to stdout, listings with `ls`. Nothing is written on the unit; a command the guard refuses is not sent. Needs
-the sshd the installer brings, a key (`car/tools/README-connect.md`) and the unit running; it takes a few minutes for ~120 MB of flash.
+`cic car dump` is the only command that reads firmware from a unit; `--target emu:NAME` reads a running emulated one (-> `var/runs/car-dumps/<date>`). It
+goes over ssh through the same guard as every car tool (`car/tools/connect.py`): the flash with `cat /dev/fs0pN` (a read of the device),
+directories with `tar cf -` to stdout, listings with `ls`. Nothing is written on the unit; a command the guard refuses is not sent. It names what it could not read, and at the end the import
+line to run next. It takes a few minutes for ~120 MB of flash.
+
+Without a working sshd it reads over FTP. That gets every file (`EFS_RO`, the HDD directories, the HMI's own store) but **no flash partition**: the unit's FTP
+server serves plain files only (`550 not a plain file`; proven in the emulator, which runs the car's own server, and noted in `car/tools/README-connect.md` for the car). An import needs the flash images, so
+such a dump alone makes no profile. The command does not copy the partitions to the unit's hard disk to get around it: that would be a write.
 
 ### USB stick (fallback only)
 
@@ -107,12 +113,12 @@ HMI because fake-mtp reads queue lines into a 1024-byte buffer (`load_queue` in 
 On the car the flash partitions are `/dev/fs0p0` to `/dev/fs0p7`. The emulator exposes only the four flash file systems it runs, under other
 names, and has no `fs0p2`: `/dev/fs9p0` is `fs0p3`; `/dev/fsAp0`, `fsAp1`, `fsAp2` are `fs0p1`, `fs0p5`, `fs0p6` (`FLASH_DEVICES` in
 `emulator/cic/firmware.py`, the one place that maps them). A dump pulled from an emulated unit is therefore without `fs0p2`: it checks the transfer
-(the pulled images equal the unit's flash) but does not make a complete profile; `cic firmware import --target emu:NAME` says so and imports nothing.
+(the pulled images equal the unit's flash) but does not make a complete profile; `cic firmware import` says so and imports nothing.
 
 ## What each path writes
 
-- The ssh import: every command passes `connect.guard()` first (flash reads allowed, flash writes refused, no `--allow-write`); `cic test
-  firmware-import` runs it against an emulated unit and checks the guard still refuses the writes. Nothing is written on the unit.
+- `cic car dump`: every ssh command passes `connect.guard()` first (flash reads allowed, flash writes refused, no `--allow-write`); over FTP it only lists and
+  gets files. It writes to the new directory on the Mac only. `cic test firmware-import` runs it against an emulated unit and checks the guard still refuses the writes. Nothing is written on the unit.
 - The stick script (`car/usb/dump.sh`): writes only below the stick; every `cp` reads a device or a directory; the one `dd` reads a flash
   device into a file on the stick; no mount, rm, mv, kill, no write to a device, no path of `/mnt/HBpersistence` or `/mnt/equalizing`, no
   boot persistence. `cic test usb` scans for this. **The car's USB mechanism around it writes the decoded script to fs0p5** (above).

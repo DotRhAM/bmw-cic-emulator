@@ -8,15 +8,31 @@ import typer
 
 import paths
 
-app = typer.Typer(help='Run, control and test the CIC head-unit emulator.', no_args_is_help=True, add_completion=False, rich_markup_mode=None)
+from . import console
+
+class _Errors(typer.core.TyperGroup):
+    """SystemExit('text') of any command: the text as one error line, exit code 1"""
+    def invoke(self, ctx):
+        try:
+            return super().invoke(ctx)
+        except SystemExit as e:
+            if not isinstance(e.code, str):
+                raise
+            console.error(e.code)
+            raise typer.Exit(1)
+
+
+app = typer.Typer(cls=_Errors, help='Run, control and test the CIC head-unit emulator.', no_args_is_help=True, add_completion=False, rich_markup_mode='markdown')
 ctl_app = typer.Typer(help='Control a running unit through its control socket.', no_args_is_help=True)
 unit_app = typer.Typer(help='Emulated cars: a profile plus its state on disk.', no_args_is_help=True)
 image_app = typer.Typer(help='Boot images for the emulator.', no_args_is_help=True)
 qemu_app = typer.Typer(help='The patched QEMU the emulator runs on.', no_args_is_help=True)
 snap_app = typer.Typer(help='Boot snapshots: save the HMI-ready state, restore it in seconds.', no_args_is_help=True)
 shadow_app = typer.Typer(help='Shadow mode sessions (cic run --shadow records them).', no_args_is_help=True)
-usb_app = typer.Typer(help='The USB dump stick, the FALLBACK when ssh (cic firmware import) is not possible: the car stores and runs the stick script from /mnt/HBpersistence (a flash write by the car).', no_args_is_help=True)
+usb_app = typer.Typer(help='The USB dump stick, the FALLBACK when ssh (cic car dump) is not possible: the car stores and runs the stick script from /mnt/HBpersistence (a flash write by the car).', no_args_is_help=True)
 fw_app = typer.Typer(help='Firmware: profiles made from a dump of your car.', no_args_is_help=True)
+car_app = typer.Typer(help='A REAL car: install the app platform and apps, ssh, dump, rescue.  These commands talk to the connected CIC and can change it.', no_args_is_help=True)
+app.add_typer(car_app, name='car')
 app.add_typer(ctl_app, name='ctl')
 app.add_typer(usb_app, name='usb')
 app.add_typer(fw_app, name='firmware')
@@ -72,7 +88,7 @@ def ctl_main(ctx: typer.Context, unit: Annotated[str, typer.Option('--unit', hel
 def _ctl(ctx: typer.Context, line: str, timeout: float | None = 900):
     from . import control
     r = control.Client.for_unit(ctx.obj).send(line, timeout)
-    print(r)
+    console.say(r)
     if r.startswith('ERR'):
         raise typer.Exit(1)
 
@@ -139,7 +155,7 @@ def reset(ctx: typer.Context):
 def status(ctx: typer.Context):
     """Show readiness, unit, ports, boot timings and snapshot facts."""
     from . import control
-    print(json.dumps(control.Client.for_unit(ctx.obj).status(), indent=1))
+    console.say(json.dumps(control.Client.for_unit(ctx.obj).status(), indent=1))
 
 
 @ctl_app.command()
@@ -153,8 +169,9 @@ def quit(ctx: typer.Context):
 def unit_list():
     """List units, their profile, ports and whether they run."""
     from . import unit
-    for u in unit.list_units():
-        print('%-12s profile %-8s factory %-5s %s  %s' % (u['name'], u['profile'], u['factory_done'], 'RUNNING pid %s' % u['pid'] if u['running'] else 'off', u['ports']))
+    console.table('Units', ['name', 'profile', 'state', 'ports'], [
+        [u['name'], u['profile'], 'running, pid %s' % u['pid'] if u['running'] else 'off' if u['factory_done'] else 'off, never booted',
+         '  '.join('%s %s' % x for x in u['ports'].items())] for u in unit.list_units()])
 
 
 @unit_app.command('create')
@@ -162,14 +179,14 @@ def unit_create(name: Annotated[str, typer.Argument(help='unit name')], profile:
     """Create a unit in the factory state of its profile."""
     from . import unit
     u = unit.create(name, profile)
-    print('created unit %s (profile %s) in %s' % (name, profile, u.dir))
+    console.good('created unit %s (profile %s) in %s' % (name, profile, u.dir))
 
 
 @unit_app.command('info')
 def unit_info(name: Annotated[str, typer.Argument(help='unit name')]):
     """Show a unit's profile, state, ports and last guard report."""
     from . import unit
-    print(json.dumps(unit.info(name), indent=1))
+    console.say(json.dumps(unit.info(name), indent=1))
 
 
 @unit_app.command('reset')
@@ -177,7 +194,7 @@ def unit_reset(name: Annotated[str, typer.Argument(help='unit name')]):
     """Return a unit to the factory state of its profile."""
     from . import unit
     unit.reset(name)
-    print('unit %s reset to the factory state' % name)
+    console.good('unit %s reset to the factory state' % name)
 
 
 @unit_app.command('delete')
@@ -185,7 +202,7 @@ def unit_delete(name: Annotated[str, typer.Argument(help='unit name')]):
     """Delete a unit and everything it stored."""
     from . import unit
     unit.delete(name)
-    print('unit %s deleted' % name)
+    console.good('unit %s deleted' % name)
 
 
 # ---- cic image / qemu ----
@@ -213,7 +230,7 @@ ACCEPT = typer.Option('--accept-fs0p5-write', help='acknowledge that the car\'s 
 def usb_prepare(stick: Annotated[str, typer.Argument(help='the stick: a FAT32 volume such as /Volumes/NAME')],
                 force_dir: Annotated[bool, typer.Option('--force-dir', help='write to any directory (a test directory), not only a mounted volume')] = False,
                 accept: Annotated[bool, ACCEPT] = False):
-    """Write the dump script (encoded as the copie_scr.sh the car runs) onto a stick and verify it.  Fallback only: prefer `cic firmware import` over ssh."""
+    """Write the dump script (encoded as the copie_scr.sh the car runs) onto a stick and verify it.  Fallback only: prefer `cic car dump` over ssh."""
     from . import usb
     usb.require_ack(accept)
     usb.prepare(stick, force_dir)
@@ -237,36 +254,85 @@ def usb_zip(out: Annotated[str, typer.Argument(help='zip file to write')], accep
     usb.zip_to(out)
 
 
+# ---- cic car ----
+TARGET = typer.Option('--target', help='car (default; else CIC_TARGET) or emu:NAME, a running emulated unit', show_default=False)
+DRY = typer.Option('--dry-run', help='all checks and the plan; nothing is written to the unit')
+YES = typer.Option('--yes', '-y', help='emulated units only: do not ask')
+
+
+def _car(command: str, *args):
+    """run car.COMMAND; its errors go to stderr, exit code 1"""
+    from . import car, console
+    try:
+        code = getattr(car, command)(*args)
+    except SystemExit as e:
+        if not isinstance(e.code, str):
+            raise
+        console.error(e.code)
+        code = 1
+    except KeyboardInterrupt:
+        console.error('Stopped.')
+        code = 130
+    raise typer.Exit(code)
+
+
+@car_app.command('install')
+def car_install(apps: Annotated[Optional[list[str]], typer.Argument(metavar='APP', help='apps to install or update; none: the platform, then a list to choose from', show_default=False)] = None,
+                dry_run: Annotated[bool, DRY] = False,
+                profile: Annotated[Optional[str], typer.Option('--profile', help='with --dry-run: check against the files of a local profile, offline')] = None,
+                target: Annotated[Optional[str], TARGET] = None, yes: Annotated[bool, YES] = False):
+    """Install the app platform, and apps.  The platform is one flash write, once; apps are none.
+
+    Looks at the unit first and decides what is to do.  Saves a snapshot on the Mac before anything is written, shows what is written and
+    where, and asks you.  Never restarts the CIC: you do.
+    """
+    _car('install', apps or [], dry_run, profile, target, yes)
+
+
+@car_app.command('uninstall')
+def car_uninstall(name: Annotated[Optional[str], typer.Argument(metavar='APP', help='the app to remove; none: the whole platform (one flash write)', show_default=False)] = None,
+                  dry_run: Annotated[bool, DRY] = False, target: Annotated[Optional[str], TARGET] = None, yes: Annotated[bool, YES] = False):
+    """Remove an app, or the whole platform."""
+    _car('uninstall', name, dry_run, target, yes)
+
+
+@car_app.command('ssh')
+def car_ssh(target: Annotated[Optional[str], TARGET] = None):
+    """Install and start only sshd.  Hard disk only, no flash write; it runs until the next restart of the CIC."""
+    _car('ssh', target)
+
+
+@car_app.command('dump')
+def car_dump(directory: Annotated[Optional[str], typer.Argument(metavar='DIR', help='a new directory (default: private/car-dumps/<date>; an emulated unit: var/runs/car-dumps/<date>)', show_default=False)] = None,
+             target: Annotated[Optional[str], TARGET] = None):
+    """Read the firmware for the emulator.  Nothing is written on the unit; over ssh, else FTP.  Then: cic firmware import DIR."""
+    _car('dump', directory, target)
+
+
+@car_app.command('rescue')
+def car_rescue(check: Annotated[bool, typer.Option('--check', help='change nothing: measure how long after a restart the login works')] = False,
+               target: Annotated[Optional[str], TARGET] = None):
+    """Remove a plugin that breaks the HMI.  Over telnet, as often as it takes (a flash write)."""
+    _car('rescue', check, target)
+
+
 # ---- cic firmware ----
 @fw_app.command('import')
-def firmware_import(name: Annotated[Optional[str], typer.Option('--name', help='profile name (default car-<date>)')] = None,
-                    target: Annotated[Optional[str], typer.Option(help='where to read: car (default; CIC_TARGET) or emu[:NAME], an emulated unit')] = None,
-                    dump_only: Annotated[Optional[str], typer.Option('--dump-only', help='only pull the dump into this directory, make no profile')] = None,
+def firmware_import(directory: Annotated[str, typer.Argument(metavar='DIR', help='the dump (cic car dump)', show_default=False)],
+                    name: Annotated[Optional[str], typer.Option('--name', help='profile name (default car-<date>)')] = None,
                     force: Annotated[bool, typer.Option('--force', help='replace an existing profile of that name')] = False):
-    """Pull the firmware the emulator needs over ssh (read-only, through the guard) and make the profile firmware/local/NAME."""
-    import tempfile
+    """Check a dump and make the profile firmware/local/NAME from it, offline."""
     import time
     from . import firmware
-    name = name or time.strftime('car-%Y%m%d')
-    dump = dump_only or tempfile.mkdtemp(prefix='cic-dump-')
-    problems = firmware.pull_ssh(dump, target)
-    if problems:
-        print('the unit did not give everything:\n  ' + '\n  '.join(problems))
-    if dump_only:
-        raise typer.Exit(1 if problems else 0)
-    try:
-        firmware.import_dump(dump, name, force=force)
-    finally:
-        import shutil
-        shutil.rmtree(dump, ignore_errors=True)
+    firmware.import_dump(firmware.find_dump(directory), name or time.strftime('car-%Y%m%d'), force=force)
 
 
 @fw_app.command('list')
 def firmware_list():
     """List the profiles (tracked and imported) and whether their firmware inputs are all there."""
     from . import firmware
-    for p in firmware.profiles():
-        print('%-14s %-8s %s' % (p['name'], p['kind'], 'ready' if p['ready'] else 'missing %d input(s), e.g. %s' % (len(p['missing']), p['missing'][0])))
+    console.table('Profiles', ['name', 'kind', 'firmware'], [
+        [p['name'], p['kind'], 'ready' if p['ready'] else 'missing %d input(s), e.g. %s' % (len(p['missing']), p['missing'][0])] for p in firmware.profiles()])
 
 
 # ---- cic snapshot ----
@@ -274,8 +340,7 @@ def firmware_list():
 def snap_list():
     """List stored snapshots."""
     from . import snapshot
-    for e in snapshot.entries():
-        print('%-34s %-6s %6.1f GB  %s' % (e['name'], e['kind'], e['bytes'] / 2**30, e['created']))
+    console.table('Snapshots', ['name', 'kind', 'size', 'created'], [[e['name'], e['kind'], '%.1f GB' % (e['bytes'] / 2**30), e['created']] for e in snapshot.entries()])
 
 
 @snap_app.command('prune')
@@ -283,14 +348,14 @@ def snap_prune():
     """Drop the oldest snapshots over the count and size caps."""
     from . import snapshot
     snapshot.prune()
-    print('%d snapshots kept' % len(snapshot.entries()))
+    console.say('%d snapshots kept' % len(snapshot.entries()))
 
 
 @snap_app.command('clear')
 def snap_clear():
     """Remove every snapshot."""
     from . import snapshot
-    print('%d snapshots removed' % snapshot.clear())
+    console.say('%d snapshots removed' % snapshot.clear())
 
 
 # ---- cic shadow ----

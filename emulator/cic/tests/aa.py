@@ -4,6 +4,7 @@ import re
 import shutil
 import time
 
+from .. import console
 from ..features import aa as aa_feature
 from ..screen import nonblack, pdiff, rdiff, sel_row
 from .harness import Test
@@ -464,7 +465,7 @@ def run_aa(t: Test) -> int:
     from ..config import cfg
     quiet = os.environ.get('NAA_QUIET') == '1'                    # NAA_QUIET=1: the CPU/latency numbers are taken with no other QEMU running
     if not aa_feature.wait_phone(cfg.aa.phone_port):
-        print('PHONE-BUSY')
+        console.bad('PHONE-BUSY')
         return 3
     conf = conf_file(t, ['logging = on', 'dsp_patch = on'])
     mode = aa_feature.value(aa_feature.lines_for(conf), 'screen', 'normal')
@@ -493,8 +494,8 @@ def run_aa(t: Test) -> int:
                 except OSError:
                     rl = ''
                 if 'phone->guest 0 B' in rl or 'phone connect failed' in rl:
-                    print('PHONE-NOT-ANSWERING: on the phone: reconnect USB, Android Auto settings -> menu -> Stop/Start head unit server; '
-                          'on the Mac: adb forward tcp:5277 tcp:5277', flush=True)
+                    console.bad('PHONE-NOT-ANSWERING: on the phone: reconnect USB, Android Auto settings -> menu -> Stop/Start head unit server; '
+                          'on the Mac: adb forward tcp:5277 tcp:5277')
                     return None, None
             return None, None
 
@@ -518,7 +519,7 @@ def run_aa(t: Test) -> int:
                              aa_feature.log_time(aa['vlog'], 'first frame decoded'))
         lat = t.result['latency_s'] = {k: (round(v - t_conn, 2) if v else None) for k, v in
                                        (('phone_session_start', t_ss), ('first_frame_received', t_rx), ('first_frame_decoded', t_dec), ('picture_in_window', t_win))}
-        print('INFO latency after Open: %s' % lat, flush=True)
+        console.say('INFO latency after Open: %s' % lat)
         t.C('Open: daemon up (own process), session, phone picture in the CIC window', t_win is not None and c.lines('NAAD', mk, ('echo', 'kill')) and c.lines('app aa: started pid', mk, ('echo', 'kill')),
             'match %.2f | %s' % (_match(p0, aa['overlay'], geo) if p0 else 0, ' | '.join(c.lines('NAAD', mk)[:4])))
         if t_win is None:
@@ -536,7 +537,7 @@ def run_aa(t: Test) -> int:
         dh = (cpu_s(c1, 'HmiMain') or 0) - (cpu_s(c0, 'HmiMain') or 0)
         t.result['cpu_30s'] = {'naad_s': round(dn, 2), 'HmiMain_s': round(dh, 2)}
         t.save('aa-cpu.txt', c0 + '\n----\n' + c1)
-        print('INFO guest CPU in 30 s of streaming: naad %.2f s, HmiMain %.2f s' % (dn, dh), flush=True)
+        console.say('INFO guest CPU in 30 s of streaming: naad %.2f s, HmiMain %.2f s' % (dn, dh))
         # ---- iDrive -> phone ----
         pa = e.shot('aa-pre')
         mk = c.console_mark()

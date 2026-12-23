@@ -1,0 +1,752 @@
+"""`cic car`: everything this project does to a real head unit, for the user at the car (docs/car-setup.md; CLAUDE.md is binding).
+
+One path for the car and for an emulated unit (--target emu:NAME; car/tools/cictarget.py): the rehearsal runs the very commands the user runs.
+The work is done by the existing pieces: car/installer/stage.py (stage, backup, uploads, apps over ssh), its payload scripts on the unit,
+car/installer/rescue.py, car/tools/connect.py (transports and the guard), firmware.py (what a profile needs).  What is shown: console.py.
+
+Looking comes first and only reads (FTP).  Nothing is written before the snapshot is on the Mac and read back.  Two scripts open the flash
+window, install.sh and uninstall.sh; they are the only commands sent past the guard (which refuses them from any tool), as fixed text,
+in a telnet session whose questions the user answers at the terminal.  The CIC is never restarted from here."""
+import contextlib
+import glob
+import hashlib
+import json
+import os
+import re
+import select
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+import paths
+
+from . import console, firmware
+from .console import good, head, say, table, warn
+
+POOLS, POOLS_EMU, POOLS_LOW = 200, 20, 10      # one-use entropy pools brought; the stock below which more are brought (one per start of the CIC)
+CODING = '/dev/eeprom/Coding/Cod_Master/HMI'   # REMOTE_HMI = byte 19, bits 3-5 (car/platform/cicprobe.c)
+SECRET = re.compile(r'\.(key|crt|pem)$', re.I)  # never fetched: size only
+LATER = ('the running HMI is the analysed one (P1)', 'EFS_RO is read-only and has room; 4 MB are free on the hard disk',
+         'the backup on the Mac equals the live Plugins tree, again right before the flash window')
+UNCHANGED = 'Nothing was changed.'
+
+
+def _sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def _read(path: str) -> bytes:
+    with open(path, 'rb') as f:
+        return f.read()
+
+
+def _kv(text: bytes | None) -> dict:
+    return dict(l.split('=', 1) for l in (text or b'').decode('utf-8', 'replace').splitlines() if '=' in l and not l.startswith('#'))
+
+
+def _rel(path: str) -> str:
+    return os.path.relpath(path, paths.ROOT)
+
+
+def _stage():
+    if paths.CAR_INSTALLER not in sys.path:
+        sys.path.insert(0, paths.CAR_INSTALLER)
+    import stage
+    return stage
+
+
+def _unit_text(text: str):
+    """output of a program on the unit, line by line as it is"""
+    for l in console.plain(text).splitlines():
+        say(l)
+
+
+# ---------------------------------------------------------------- the unit
+class Unit:
+    """the car or an emulated unit; a session is opened when it is needed"""
+    def __init__(self, target: str | None):
+        self.c = firmware.connect_module(target)           # connect.py for this target (it reads the target when it is loaded)
+        self.tc = self.c.config()
+        self.emu = self.c.cictarget.is_emu()
+        self.name = 'the emulated unit %s' % self.tc['CIC_TARGET'].partition(':')[2] if self.emu else 'THE CAR'
+        self.stage = _stage()
+        self.column = self.stage.app_target(self.tc)
+        self.pools = POOLS_EMU if self.emu else POOLS
+        say(self.c.cictarget.describe(self.tc))
+
+    def ftp(self):
+        return self.stage.ftp(self.tc)
+
+    def key(self) -> str:
+        return os.path.expanduser(self.tc.get('CIC_SSH_KEY') or self.c.DEFAULT_SSH_KEY)
+
+    def user_only(self, yes: bool = False):
+        """a change of the car needs the user at the terminal; only an emulated unit takes prepared answers"""
+        if yes and not self.emu:
+            raise SystemExit('--yes is for emulated units only')
+        if not self.emu and not sys.stdin.isatty():
+            raise SystemExit('This changes the car: run it yourself in a terminal.  Nothing was done.')
+
+    def confirm(self, what: str = ''):
+        self.user_only()
+        if what:
+            say('\n' + what)
+        if not self.emu and console.ask('Type yes to continue: ') != 'yes':
+            raise SystemExit('Not confirmed.  ' + UNCHANGED)
+
+    def answers(self, port_key: str, secs: float = 20) -> bytes:
+        """the first bytes a service sends (nc, as connect.py: a port check alone succeeds on an emulated unit's forwards)"""
+        p = subprocess.Popen([self.c.NC, '-G', '5', self.tc['CIC_HOST'], str(self.tc[port_key])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        try:
+            return os.read(p.stdout.fileno(), 256) if select.select([p.stdout], [], [], secs)[0] else b''
+        finally:
+            p.kill()
+            p.communicate()
+
+    def ssh_state(self) -> str:
+        """ok; refused: sshd answers but does not take our key; none: no sshd"""
+        if not self.answers('CIC_SSH_PORT').startswith(b'SSH-'):
+            return 'none'
+        if self.c.ssh_key_ready(self.key())[0]:
+            for _ in range(3):                              # a slow first key exchange can time out
+                if self.c.ssh_probe(self.tc['CIC_HOST'], self.tc['CIC_SSH_PORT'], self.c.ssh_user(), self.key(), 60):
+                    return 'ok'
+        return 'refused'
+
+    def telnet(self):
+        """one login, no retries: this unit's telnet does not take repeated ones well"""
+        import rescue
+        s = self.c.Telnet(self.tc['CIC_HOST'], int(self.tc['CIC_TELNET_PORT']))
+        for wait, answer in ((r'login:\s*', self.tc['CIC_USER']), (r'(?i)password:\s*', self.tc['CIC_PASS']), (rescue.SHELL, None)):
+            if not s.expect(wait, 30)[1]:
+                s.close()
+                raise SystemExit('telnet: no login on %s:%s.  Telnet comes up some time after the HMI menu; try again later.' % (self.tc['CIC_HOST'], self.tc['CIC_TELNET_PORT']))
+            if answer is not None:
+                s.send(answer + '\r')
+        return s
+
+    def ready_for_apps(self) -> tuple[bool, str, int]:
+        """(ok, what is wrong or the layout version, app slots): the platform runs, and ssh works"""
+        st = self.ssh_state()
+        if st == 'refused':
+            return False, 'sshd on the unit does not accept your key %s' % self.key(), 0
+        if st == 'none':
+            return False, ('no sshd answers.  Not restarted since the install?  Restart the CIC yourself and wait a minute after the menu is up; '
+                           'else Apps -> Status on the CIC says why sshd is not running'), 0
+        header = self.stage.ssh_exec(self.tc, '/bin/cat /dev/shmem/cicapps').stdout[:32]
+        if len(header) < 32:
+            return False, 'the platform has not started yet: restart the CIC yourself first', 0
+        magic, version, _, slots, _, _, _, sup = struct.unpack('<8I', header)     # CicAppsShm, car/platform/cicapps.h
+        if magic != 0x53504143:
+            return False, 'the platform\'s shared memory is not readable', 0
+        if version != layout_version():
+            return False, ('the installed platform has shared-memory layout %d, the apps here are built for layout %d: they would not work with it.  '
+                           'Uninstall the platform and install it again (two flash writes), or use the apps that belong to it' % (version, layout_version())), 0
+        if not sup:
+            return False, 'the platform\'s supervisor is not running (kill switch?): see Apps -> Status on the CIC', 0
+        return True, 'the platform runs; shared-memory layout %d on both sides' % version, slots
+
+
+def layout_version() -> int:
+    with open(os.path.join(paths.CAR_PLATFORM, 'cicapps.h')) as f:
+        return int(re.search(r'^#define CICAPPS_VERSION (\d+)', f.read(), re.M).group(1))
+
+
+# ---------------------------------------------------------------- the snapshot
+class Snapshot:
+    """what is on the unit, read over FTP: the whole Plugins tree and what is ours on the hard disk.  KEEP: on the Mac under private/backups
+    (an emulated unit: var/runs/installer/backups); else (a dry run) in a temporary directory that is deleted at the end."""
+    def __init__(self, u: Unit, keep: bool):
+        head('Reading %s (nothing is written)' % u.name)
+        st, self.keep = u.stage, keep
+        if keep:
+            base = os.path.join(paths.RUNS, 'installer', 'backups') if u.emu else os.path.join(paths.PRIVATE, 'backups')
+            d = os.path.join(base, 'cic-' + time.strftime('%Y%m%d-%H%M%S') + ('-' + u.tc['CIC_TARGET'].partition(':')[2] if u.emu else ''))
+            while os.path.exists(d):                       # two in one second
+                d += '+'
+            os.makedirs(d, mode=0o700)
+        else:
+            d = tempfile.mkdtemp(prefix='cic-look-')
+        self.dir = d
+        try:
+            with u.ftp() as f:
+                self.receipt, n, size = st.backup(f, d)
+                self.coding = st.get(f, CODING)
+                self._hdd(st, f)
+            tree = [l.split(' ', 2)[2] for l in self.receipt.splitlines() if not l.startswith('#')]
+            self.plugin = {r[4:]: _read(os.path.join(d, 'Plugins', r)) for r in tree if r.startswith('APP/')}
+            with open(os.path.join(d, 'unit.json'), 'w') as h:
+                json.dump(self.rec, h, indent=1)
+            # read back: the record, and every settings file as it came
+            bad = [r for r in self.settings if _sha(_read(os.path.join(d, 'hdd', r))) != self.files[r]['sha256']]
+            if bad or json.loads(_read(os.path.join(d, 'unit.json'))) != self.rec:
+                raise SystemExit('The snapshot cannot be read back (%s).  %s' % (', '.join(bad) or 'unit.json', UNCHANGED))
+        except BaseException:
+            self.close()
+            raise
+        where = _rel(d) if keep else 'read only, not kept'
+        table('Snapshot on the Mac: %s' % where, ['what', 'files', 'content'], [
+            ['Plugins', n, '%d B, sizes equal to the unit\'s listing, read back' % size], ['our files', len(self.files), 'sizes and checksums'],
+            ['settings', len(self.settings), 'copies' + (': ' + ', '.join(self.settings) if self.settings else '')]])
+
+    def _hdd(self, st, f):
+        self.files, self.settings, small = {}, [], {}
+        for rel, size in st.ls_tree(f, st.APPS, skip=('entropy', 'log')):
+            row = self.files[rel] = {'size': size}
+            if SECRET.search(rel):
+                continue
+            data = st.get(f, st.APPS + '/' + rel)
+            if data is None or len(data) != size:
+                raise SystemExit('Snapshot failed: %s/%s could not be read completely.  %s' % (st.APPS, rel, UNCHANGED))
+            row['sha256'] = _sha(data)
+            if size < 1 << 20:
+                small[rel] = data
+        self.apps = sorted(r.split('/')[1] for r in self.files if re.fullmatch(r'apps/[^/]+/app\.conf', r))
+        want = ['etc/version', 'etc/cicsup.conf']
+        for n in self.apps:
+            want += ['apps/%s/app.conf' % n] + ['apps/%s/%s' % (n, k) for k in keep_files(small['apps/%s/app.conf' % n])]
+        for r in want:
+            if r in small:
+                p = os.path.join(self.dir, 'hdd', r)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, 'wb') as h:
+                    h.write(small[r])
+                self.settings.append(r)
+        self.version = _kv(small.get('etc/version'))
+        self.pools = count_pools(st, f)
+        self.sshd = dict(st.ls_tree(f, st.SSHD))
+        keys = st.get(f, st.SSHD + '/' + st.AUTHORIZED) if st.AUTHORIZED in self.sshd else None
+        self.authorized = {l.split()[1] for l in (keys or b'').decode('latin1').splitlines() if len(l.split()) > 1}
+        self.rec = {'platform': self.version, 'files': self.files, 'pools': self.pools, 'sshd': self.sshd, 'kill_switch': 'DISABLE' in self.files,
+                    'apps': {n: {'off': 'apps/%s/DISABLE' % n in self.files, 'start_at_boot': 'apps/%s/BOOT' % n in self.files} for n in self.apps}}
+
+    def close(self):
+        if not self.keep:
+            shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def keep_files(conf: bytes) -> list[str]:
+    """the settings files an app.conf names (keep=)"""
+    return [l[5:].strip() for l in conf.decode('utf-8', 'replace').splitlines() if l.startswith('keep=') and '/' not in l and '..' not in l]
+
+
+def count_pools(st, f) -> int:
+    return sum(n.startswith('pool.') and not n.endswith('.tmp') for _, _, n in st.ls(f, st.APPS + '/entropy'))
+
+
+@contextlib.contextmanager
+def report(command: str):
+    """everything shown goes to report.txt next to the snapshot too (r['snap'] = the Snapshot, once there is one)"""
+    r, console.record = {'snap': None}, []
+    try:
+        yield r
+    except SystemExit as e:
+        if isinstance(e.code, str):
+            console.record.append(e.code + '\n')
+        raise
+    finally:
+        text, console.record, s = ''.join(console.record), None, r['snap']
+        if s and s.keep:
+            entry = re.search(r'^---- append to CIC-CHANGES\.md.*?\n(.*?^- Verified:[^\n]*)', text, re.M | re.S)
+            p = os.path.join(s.dir, 'report.txt')
+            with open(p, 'w') as f:
+                f.write('%s  %s\n\n%s' % (time.strftime('%Y-%m-%d %H:%M'), command, text))
+                if entry:
+                    f.write('\n==== entry for CIC-CHANGES.md ====\n%s\n' % entry.group(1).replace('<YYYY-MM-DD HH:MM>', time.strftime('%Y-%m-%d %H:%M')))
+            say('Report: %s%s' % (_rel(p), '  (its last part is the entry for CIC-CHANGES.md: copy it there)' if entry else ''))
+        if s:
+            s.close()
+
+
+# ---------------------------------------------------------------- install.sh / uninstall.sh on the unit
+def run_script(u: Unit, script: str, yes: bool) -> bool:
+    """`ksh STAGE/install.sh` or uninstall.sh over telnet, its output shown line by line; its questions go to the user.  Fixed text, not
+    through the guard: the guard refuses these two from tools, this is the user's own run of them."""
+    assert script in ('install.sh', 'uninstall.sh')
+    u.user_only(yes)
+    s = u.telnet()
+    head('%s on %s' % (script, u.name))
+    rest, last = '', time.time()
+    s.send('ksh %s/%s%s; echo CICCAR_""END_$?\r' % (u.stage.STAGE, script, ' -y' if yes else ''))
+    try:
+        while True:
+            if s._pump(1.0):
+                last = time.time()
+            *lines, rest = (rest + s.buf).split('\n')
+            s.buf = ''
+            for l in lines:
+                l = console.plain(l)
+                end = re.search(r'CICCAR_END_(\d+)', l)
+                if end:
+                    return end.group(1) == '0'
+                if 'CICCAR_' in l:                              # the echo of the command itself
+                    continue
+                say(l)
+                if re.search(r'Type \w+ to continue, anything else aborts:', l):
+                    try:
+                        a = console.ask('> ')
+                    except EOFError:
+                        a = ''
+                    s.send((a if a.isalnum() else 'no') + '\r')
+                    last = time.time()
+            if time.time() - last > 900:
+                raise u.c.SessionError('no output for 15 minutes')
+    except (u.c.SessionError, KeyboardInterrupt) as e:
+        raise SystemExit('The session ended before %s did (%s).  If it was inside the flash window it undoes its files and makes EFS_RO read-only by itself.  '
+                         'Do not restart the CIC yet: run the same `cic car` command with --dry-run, it shows what is there now.  The log is in %s on the unit.'
+                         % (script, str(e) or 'stopped', u.stage.STAGE))
+    finally:
+        s.close()
+
+
+# ---------------------------------------------------------------- install
+def _checks(rows: list[tuple[bool | None, str]]) -> bool:
+    """shows the checks; None = cannot be told, for information"""
+    table('Checks', ['', 'check'], [['ok' if ok else 'NO' if ok is False else '?', text] for ok, text in rows], {'ok': 'green', 'NO': 'bold red', '?': 'yellow'})
+    return all(ok is not False for ok, _ in rows)
+
+
+def _refused() -> int:
+    console.error('Not possible yet: see NO in the checks.  ' + UNCHANGED)
+    return 1
+
+
+def _dry(u: Unit) -> int:
+    good('\nDry run: nothing was written to %s.' % u.name)
+    return 0
+
+
+def remote_hmi(coding: bytes | None) -> tuple[bool | None, str]:
+    if not coding or len(coding) < 20:
+        return None, 'REMOTE_HMI coding: not readable from here, install.sh checks it on the unit'
+    v = (coding[19] & 0x38) >> 3
+    return v != 0, 'REMOTE_HMI coding = %d: the HMI %s' % (v, 'loads plugins' if v else 'refuses plugins; activate it with your coding tool first')
+
+
+def rehearsed(iid: str) -> str | None:
+    """the newest rehearsal of this installer id that passed every check (car/installer/rehearse.py), P4"""
+    found = []
+    for p in glob.glob(os.path.join(paths.RUNS, 'suite', '*', 'installer', '*.json')) + glob.glob(os.path.join(paths.RUNS, 'installer', '*.json')):
+        try:
+            r = json.loads(_read(p))
+            if r.get('installer_id') == iid and r['pass'] == r['total'] > 0:
+                found.append((os.path.getmtime(p), p))
+        except (OSError, ValueError, KeyError, AttributeError):
+            continue
+    return max(found)[1] if found else None
+
+
+def _p4(iid: str, needed: bool) -> tuple[bool | None, str]:
+    p = rehearsed(iid)
+    return (True, 'P4: installer id %s passed its rehearsal (%s)' % (iid, _rel(p))) if p else \
+        (False if needed else None, 'P4: no passed rehearsal of installer id %s is recorded here: run  cic test installer' % iid)
+
+
+def _differences(stage_dir: str, snap: Snapshot) -> tuple[list[str], list[str]]:
+    """(plugin files, hard disk files) of the stage that the unit does not have exactly so"""
+    plug = os.path.join(stage_dir, 'plugin')
+    names = set(os.listdir(plug))
+    want = {'bin/cicsup': 'cicapps/bin/cicsup', 'bin/app.sh': 'cicapps/bin/app.sh', 'bin/cicprobe': 'bin/cicprobe', 'boot.sh': 'cicapps/boot.sh', 'etc/version': 'VERSION'}
+    want.update({'apps/status/' + n: 'apps/status/' + n for n in os.listdir(os.path.join(stage_dir, 'apps', 'status'))})
+    return ([n for n in sorted(names | set(snap.plugin)) if n not in names or snap.plugin.get(n) != _read(os.path.join(plug, n))],
+            [r for r, s in want.items() if snap.files.get(r, {}).get('sha256') != _sha(_read(os.path.join(stage_dir, s)))])
+
+
+def _show_first(st, d: str, keys: list[str], pools: int):
+    """what a first install writes, and where"""
+    size = lambda rel: '%d B' % os.path.getsize(os.path.join(d, rel))
+    table('Written to the flash (gate G2, one short window): one new directory, no existing file is touched', ['size', 'file'],
+          [[size('plugin/' + n), '%s/APP/%s' % (st.PLUGINS, n)] for n in st.PLUGIN_FILES])
+    rows = [[size(rel), '%s/%s' % (st.APPS, to)] for rel, to in (
+        ('cicapps/boot.sh', 'boot.sh'), ('cicapps/bin/cicsup', 'bin/cicsup'), ('cicapps/bin/app.sh', 'bin/app.sh'), ('bin/cicprobe', 'bin/cicprobe'),
+        ('cicapps/etc/cicsup.conf', 'etc/cicsup.conf'), ('VERSION', 'etc/version'), *(('apps/status/' + n,) * 2 for n in sorted(os.listdir(os.path.join(d, 'apps', 'status')))))]
+    rows.append(['%d B' % (pools * st.POOL_SIZE), '%s/entropy/ (%d one-use pools for sshd)' % (st.APPS, pools)])
+    for k in keys:
+        p = os.path.join(paths.SSHD_BUNDLE, k)
+        rows.append(['%d B' % os.path.getsize(p) if os.path.isfile(p) else 'new', '%s/%s' % (st.SSHD, k)])
+    table('Written to the hard disk (uploaded to %s first; install.sh copies it from there)' % st.STAGE, ['size', 'file'], rows)
+    say('\nAt every start of the CIC afterwards: about 20 s after the HMI is up the platform starts, with sshd.  No app starts by itself.')
+
+
+def install(apps: list[str], dry: bool, profile: str | None, target: str | None, yes: bool) -> int:
+    if profile:
+        if not dry or target:
+            raise SystemExit('--profile works offline: use it with --dry-run and without --target')
+        return _offline(profile, apps)
+    u = Unit(target)
+    if not dry:
+        u.user_only(yes)
+    with report('cic car install ' + ' '.join(apps)) as r:
+        snap = r['snap'] = Snapshot(u, keep=not dry)
+        if apps:
+            return _install_apps(u, snap, apps, dry)
+        with tempfile.TemporaryDirectory(prefix='cic-stage-') as work:
+            return _install_platform(u, snap, work, dry, yes)
+
+
+def _install_platform(u: Unit, snap: Snapshot, work: str, dry: bool, yes: bool) -> int:
+    st = u.stage
+    missing = [x for x in st.SSHD_BINS + [st.SSHD_CONFIG] if x not in snap.sshd]
+    need_host, need_auth = st.HOST_KEY not in snap.sshd, st.AUTHORIZED not in snap.sshd
+    pools = u.pools if snap.pools < POOLS_LOW else 0
+    look = os.path.join(work, 'look')
+    iid = st.build(look, u.column)
+    plug, hdd = _differences(look, snap)
+    first, v = not snap.plugin, snap.version
+    table('Platform', ['', 'version'], [
+        ['here', 'installer id %s' % iid],
+        ['on the unit', ('none' + (' (an unfinished install or an uninstall left files in %s)' % st.APPS if snap.files else '')) if first
+         else 'platform %s, installer id %s, apps: %s' % (v.get('platform', '?'), v.get('installer_id', '?'), ', '.join(snap.apps) or 'none')]])
+    if not first:
+        if plug:
+            warn('\nThe plugin on the flash is another version (%s).  It is only replaced by removing it and installing again: `cic car uninstall`, '
+                 'your restart of the CIC, `cic car install`.  %s' % (', '.join(plug), UNCHANGED))
+            return 1
+        if not hdd:
+            good('\nThe platform is installed and is this version: nothing to do.')
+            return _choose_apps(u, snap, dry, yes)
+        table('Replaced on the hard disk (the plugin on the flash is this version: no flash write; settings stay)', ['now', 'file'],
+              [['differs' if r in snap.files else 'missing', '%s/%s' % (st.APPS, r)] for r in hdd])
+    else:
+        _show_first(st, look, missing + [st.HOST_KEY] * need_host + [st.AUTHORIZED] * need_auth, pools)
+    rows = [(True, 'the Plugins tree and our files are read and verified on the Mac'), (True, 'the audits of the shim and the binaries pass'), _p4(iid, not u.emu),
+            (bool(u.answers('CIC_TELNET_PORT')), 'telnet answers (install.sh runs in a telnet session)')]
+    if first:
+        rows.append(remote_hmi(snap.coding))
+    if missing:
+        rows.append(_sshd_built(missing))
+    if not need_auth:
+        rows.append(_key_known(u, snap))
+    ok = _checks(rows)
+    table('Checked by install.sh on the unit, before it asks you anything', ['check'], [[t] for t in LATER])
+    if not ok:
+        return _refused()
+    if dry:
+        return _dry(u)
+    u.confirm('This uploads to %s (hard disk only) and starts install.sh there, which asks you again before the flash.' % st.STAGE)
+    if need_auth:
+        make_key(u.key())
+    host = os.path.join(work, 'host')
+    os.makedirs(host, mode=0o700)
+    d = os.path.join(work, 'stage')
+    st.build(d, u.column, sshd=missing, host_key=st.new_host_key(host) if need_host else None, pubkey=u.key() + '.pub' if need_auth else None, pools=pools, receipt=snap.receipt)
+    total = sum(os.path.getsize(os.path.join(r, n)) for r, _, fs in os.walk(d) for n in fs)
+    with u.ftp() as f, console.progress('upload', total) as step:
+        n = st.upload(f, d, step)
+    say('Uploaded %d files, %d B to %s: all sizes verified' % (n, total, st.STAGE))
+    if not run_script(u, 'install.sh', yes):
+        console.error('install.sh did not finish: see its last lines.  Do not restart the CIC before `cic car install --dry-run` shows what is there.')
+        return 1
+    with u.ftp() as f:
+        got = dict(st.ls_tree(f, st.PLUGINS + '/APP'))
+    if got != {n: os.path.getsize(os.path.join(d, 'plugin', n)) for n in st.PLUGIN_FILES}:
+        console.error('The plugin directory is not as expected (%s): run  cic car uninstall  before you restart the CIC.' % got)
+        return 1
+    good('\nInstalled.  Restart the CIC yourself.  Then CD/Multimedia -> Apps shows the platform\'s state, and `cic car install` offers the other apps.')
+    return 0
+
+
+def _sshd_built(files: list[str]) -> tuple[bool, str]:
+    lack = [x for x in files if not os.path.isfile(os.path.join(paths.SSHD_BUNDLE, x))]
+    return not lack, 'sshd is not built here: run  sh car/installer/build-sshd.sh' if lack else 'sshd is built'
+
+
+def _key_known(u: Unit, snap: Snapshot) -> tuple[bool | None, str]:
+    try:
+        mine = u.stage.public_key(u.key() + '.pub').split()[1]
+    except (OSError, SystemExit):
+        return None, 'no public key at %s.pub: cannot tell whether the unit accepts your key' % u.key()
+    if mine in snap.authorized:
+        return True, 'the unit already accepts your ssh key'
+    return None, 'the unit\'s authorized_keys (kept as it is) does not hold your key %s.pub: ssh will not work' % u.key()
+
+
+def make_key(key: str):
+    if not os.path.exists(key):
+        os.makedirs(os.path.dirname(key), exist_ok=True)
+        subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'cic', '-f', key], check=True)
+        say('New ssh key for the unit: %s' % key)
+    if not os.path.exists(key + '.pub'):
+        raise SystemExit('%s.pub is missing (ssh-keygen -y -f KEY > KEY.pub makes it)' % key)
+
+
+# ---- apps
+def _known(pkg, name: str):
+    if name not in pkg.all_apps():
+        raise SystemExit('No app %r here; there are: %s' % (name, ', '.join(pkg.all_apps())))
+
+
+def _app_state(u: Unit, snap: Snapshot, name: str) -> tuple[str, str]:
+    """(same | update | new | left-out, words)"""
+    why = u.stage.apppkg.why_left_out(name, u.column)
+    if why:
+        return 'left-out', 'cannot be installed: ' + why
+    if name not in snap.apps:
+        return 'new', 'not installed'
+    files = u.stage.apppkg.files(name, u.column)
+    keep, diff = keep_files(_app_conf(files)), []
+    for dest, _, src in files:
+        data, have = _read(src) if src else b'', snap.files.get('apps/%s/%s' % (name, dest))
+        if dest not in keep and (not have or have['size'] != len(data) or have.get('sha256', _sha(data)) != _sha(data)):
+            diff.append(dest)
+    return ('update', 'installed, another version (%s)' % ', '.join(diff)) if diff else ('same', 'installed, this version')
+
+
+def _app_conf(files) -> bytes:
+    return next(_read(src) for dest, _, src in files if dest == 'app.conf')
+
+
+def _choose_apps(u: Unit, snap: Snapshot, dry: bool, yes: bool) -> int:
+    table('Apps', ['app', 'state'], [[n, _app_state(u, snap, n)[1]] for n in u.stage.apppkg.all_apps()])
+    if dry or yes or not sys.stdin.isatty():
+        say('Install or update one:  cic car install NAME')
+        return 0
+    names = console.ask('Which ones to install or update (names, Enter = none)? ').replace(',', ' ').split()
+    return _install_apps(u, snap, names, False) if names else 0
+
+
+def _install_apps(u: Unit, snap: Snapshot, names: list[str], dry: bool) -> int:
+    pkg, st = u.stage.apppkg, u.stage
+    for n in names:
+        _known(pkg, n)
+    states = {n: _app_state(u, snap, n) for n in names}
+    table('Apps', ['app', 'state'], [[n, words] for n, (_, words) in states.items()])
+    if not snap.plugin:
+        console.error('The platform is not installed yet: `cic car install` without a name first, then your restart of the CIC, then the apps.  ' + UNCHANGED)
+        return 1
+    if any(s == 'left-out' for s, _ in states.values()):
+        console.error(UNCHANGED)
+        return 1
+    todo = [n for n, (s, _) in states.items() if s != 'same']
+    if not todo:
+        good('\nNothing to do.')
+        return 0
+    ok, words, slots = u.ready_for_apps()
+    total = len(set(snap.apps) | set(todo))
+    rows = [(ok, words)] + ([(total <= slots, '%d apps with these, the platform has room for %d' % (total, slots))] if ok else [])
+    for n in todo:
+        table('%s, written to %s/apps/%s (hard disk, no flash write)' % (n, st.APPS, n), ['size', 'file'],
+              [['%d B' % (os.path.getsize(src) if src else 0), dest] for dest, _, src in pkg.files(n, u.column)])
+    if not _checks(rows):
+        return _refused()
+    if dry:
+        return _dry(u)
+    u.confirm()
+    for n in todo:
+        head('app.sh install %s on %s' % (n, u.name))
+        if not st.install_app(n, u.tc, _unit_text):
+            console.error('%s was not installed: see above.' % n)
+            return 1
+        good('%s is installed.  Open it on the CIC: CD/Multimedia -> Apps.' % n)
+        if _kv(_app_conf(pkg.files(n, u.column))).get('start', '').strip() == 'boot':
+            say('It can start with the CIC.  Only you switch that on, in the status app on the CIC (Apps -> Status).')
+    return 0
+
+
+# ---- offline, against a profile's files
+def _offline(name: str, apps: list[str]) -> int:
+    d = paths.profile_dir(name)
+    if not os.path.isfile(os.path.join(d, 'profile.json')):
+        raise SystemExit('No profile %s (cic firmware list)' % name)
+    st = _stage()
+    for n in apps:
+        _known(st.apppkg, n)
+    prof = json.loads(_read(os.path.join(d, 'profile.json')))
+    say('Offline: the files of profile %s.  No unit is contacted.' % name)
+    with tempfile.TemporaryDirectory(prefix='cic-stage-') as work:
+        s = os.path.join(work, 'look')
+        iid = st.build(s, 'car')
+        table('Platform', ['', 'version'], [['here', 'installer id %s' % iid]])
+        _show_first(st, s, st.SSHD_BINS + [st.SSHD_CONFIG, st.HOST_KEY, st.AUTHORIZED], POOLS)
+    tree = os.path.join(paths.ROOT, prof['firmware']['efs'], 'Hmi/data/ro/Plugins')
+    dirs = sorted(os.listdir(tree)) if os.path.isdir(tree) else []
+    elf, own = os.path.join(paths.profile_data(name), 'HmiMain.elf'), os.path.join(d, 'coding', 'HMI')
+    rows = [(bool(dirs) and 'APP' not in dirs, 'the Plugins tree of the profile: %s' % (', '.join(dirs) or 'not there')),
+            (os.path.isfile(elf) and st.p1_windows(elf) == st.p1_windows(st.P1_REF), 'P1: its HmiMain is the analysed one (the same three windows install.sh compares)'),
+            remote_hmi(_read(own)) if os.path.isfile(own) else (None, 'REMOTE_HMI coding: the profile holds no coding read from a car, so it says nothing about yours'),
+            (True, 'the audits of the shim and the binaries pass'), _p4(iid, True), _sshd_built(st.SSHD_BINS + [st.SSHD_CONFIG])]
+    for n in apps:
+        why = st.apppkg.why_left_out(n, 'car')
+        rows.append((not why, 'app %s: %s (over ssh, once the platform runs)' % (n, why or '%d files' % len(st.apppkg.files(n, 'car')))))
+    ok = _checks(rows)
+    table('Needs the unit (`cic car install --dry-run` without --profile, then install.sh itself)', ['check'],
+          [[t] for t in ('what of ours is on it, its sshd and ssh keys', 'the backup of its own Plugins tree', 'telnet and FTP answer') + LATER])
+    return 0 if ok else _refused()
+
+
+# ---------------------------------------------------------------- uninstall
+def uninstall(app: str | None, dry: bool, target: str | None, yes: bool) -> int:
+    u = Unit(target)
+    if not dry:
+        u.user_only(yes)
+    with report('cic car uninstall ' + (app or '')) as r:
+        snap = r['snap'] = Snapshot(u, keep=not dry)
+        return _uninstall_app(u, snap, app, dry) if app else _uninstall_platform(u, snap, dry, yes)
+
+
+def _uninstall_app(u: Unit, snap: Snapshot, app: str, dry: bool) -> int:
+    if app not in snap.apps:
+        good('\n%s is not installed (installed: %s): nothing to do.' % (app, ', '.join(snap.apps) or 'none'))
+        return 0
+    table('Removed from the hard disk (no flash write)', ['what', 'where'], [['%s with its settings' % app, '%s/apps/%s' % (u.stage.APPS, app)]])
+    state = u.ssh_state()
+    if not _checks([(state == 'ok', {'ok': 'ssh works', 'none': 'no sshd answers: remove the app on the CIC instead, Apps -> Status',
+                                     'refused': 'sshd does not accept your key: remove the app on the CIC instead, Apps -> Status'}[state])]):
+        return _refused()
+    if dry:
+        return _dry(u)
+    u.confirm()
+    head('app.sh uninstall %s on %s' % (app, u.name))
+    if not u.stage.uninstall_app(app, u.tc, _unit_text):
+        console.error('%s was not removed: see above.' % app)
+        return 1
+    good('%s is removed.' % app)
+    return 0
+
+
+def _uninstall_platform(u: Unit, snap: Snapshot, dry: bool, yes: bool) -> int:
+    st = u.stage
+    if not snap.plugin and not snap.files:
+        good('\nThe platform is not installed: nothing to do.')
+        return 0
+    rows = [['flash (gate G2, one short window)', '%s/APP/%s' % (st.PLUGINS, n)] for n in sorted(snap.plugin)]
+    if snap.files:
+        rows.append(['hard disk', '%s with the apps %s and their settings (the snapshot has a copy of the settings)' % (st.APPS, ', '.join(snap.apps) or '(none)')])
+    table('Removed', ['from', 'what'], rows)
+    say('\nStays: %s (sshd; nothing starts it any more) and %s' % (st.SSHD, st.STAGE))
+    foreign = sorted(set(snap.plugin) - set(st.PLUGIN_FILES))
+    if not _checks([(not foreign, 'the plugin directory holds %s' % ('files that are not ours: ' + ', '.join(foreign) if foreign else 'only our files')),
+                    (bool(u.answers('CIC_TELNET_PORT')), 'telnet answers (uninstall.sh runs in a telnet session)')]):
+        return _refused()
+    if dry:
+        return _dry(u)
+    u.confirm('This starts uninstall.sh on the unit, which asks you again before the flash.')
+    with u.ftp() as f:
+        st.upload_uninstaller(f, snap.receipt)
+    if not run_script(u, 'uninstall.sh', yes):
+        console.error('uninstall.sh did not finish: see its last lines.')
+        return 1
+    good('\nRemoved.  Restart the CIC yourself; the HMI then starts as before the install.')
+    return 0
+
+
+# ---------------------------------------------------------------- ssh without the platform
+def ssh(target: str | None) -> int:
+    """sshd on the hard disk, started for this session as car/tools/SSH-HANDOFF.md documents; no flash, no boot hook"""
+    u = Unit(target)
+    st = u.stage
+    with u.ftp() as f:
+        have = dict(st.ls_tree(f, st.SSHD))
+        platform = bool(st.ls(f, st.PLUGINS + '/APP') and st.ls(f, st.APPS + '/bin'))
+        pools = count_pools(st, f)
+        sup = _kv(st.get(f, '/dev/shmem/cicsup.state'))
+    state = u.ssh_state()
+    if state == 'refused':
+        console.error('sshd runs, but it does not accept your key %s.  Its list of keys is kept as it is.  %s' % (u.key(), UNCHANGED))
+        return 1
+    if state == 'ok' or (platform and sup.get('ssh') == 'on'):
+        if state == 'ok':
+            good('sshd already runs and accepts your key.')
+        else:
+            warn('The platform starts sshd by itself; now it says: %s' % sup.get('sshd', '?'))
+        if platform:
+            say('%d one-use entropy pools left (one per start of the CIC)' % pools)
+            if pools < POOLS_LOW:
+                u.confirm('That is low: this uploads %d new ones (hard disk).' % u.pools)
+                with u.ftp() as f, console.progress('upload', u.pools * st.POOL_SIZE) as step:
+                    st.refill(f, u.pools, step)
+                good('%d pools uploaded.%s' % (u.pools, '' if state == 'ok' else '  The platform takes them within 10 minutes, or at the next start of the CIC.'))
+        return 0 if state == 'ok' else 1
+    missing = [x for x in st.SSHD_BINS + [st.SSHD_CONFIG] if x not in have]
+    built, words = _sshd_built(missing)
+    if not built:
+        raise SystemExit('%s.  %s' % (words, UNCHANGED))
+    once = st.SSHD + '/entropy-pool-once.bin'
+    table('Written to %s (hard disk, no flash write); what is there already is kept' % st.SSHD, ['file'],
+          [[x] for x in missing + [k for k in (st.HOST_KEY, st.AUTHORIZED) if k not in have] + ['entropy-pool-once.bin (one-use, fresh)']])
+    u.confirm('Then sshd is started, for this session of the CIC.')
+    make_key(u.key())
+    todo = [('%s/%s' % (st.SSHD, x), _read(os.path.join(paths.SSHD_BUNDLE, x)), 0o600 if x == st.SSHD_CONFIG else 0o755) for x in missing]
+    if st.AUTHORIZED not in have:
+        todo.append((st.SSHD + '/' + st.AUTHORIZED, st.public_key(u.key() + '.pub').encode(), 0o600))
+    if st.HOST_KEY not in have:
+        with tempfile.TemporaryDirectory(prefix='cic-host-') as t:
+            hk = st.new_host_key(t)
+            todo += [(st.SSHD + '/' + st.HOST_KEY, _read(hk), 0o600), (st.SSHD + '/' + st.HOST_KEY + '.pub', _read(hk + '.pub'), 0o644)]
+    todo.append((once, os.urandom(1 << 20), 0o600))
+    with u.ftp() as f, console.progress('upload', sum(len(b) for _, b, _ in todo)) as step:
+        st.mkd_tree(f, [st.SSHD] + ['%s/%s' % (st.SSHD, x) for x in ('sbin', 'libexec', 'bin', 'etc', 'empty')])
+        f.sendcmd('SITE CHMOD 755 %s/empty' % st.SSHD)               # sshd's privilege separation directory
+        st.put_files(f, todo, step)
+    say('Uploaded %d files: all sizes verified' % len(todo))
+    s = u.telnet()
+    try:
+        def run(cmd: str, secs: float) -> str:
+            ok, why = u.c.guard(cmd, allow_write=True)
+            if not ok:
+                raise SystemExit(why)
+            s.send('%s echo CICCAR_""END\r' % (cmd if cmd.endswith('&') else cmd + ';'))
+            return s.expect(r'CICCAR_END', secs)[0]
+        # entropy first: the unit has no random device, sshd takes its entropy from this helper.  sshd checks its configuration when it starts
+        run('%s/bin/entropy-pool %s > /tmp/egd.log &' % (st.SSHD, once), 20)
+        for _ in range(10):
+            if 'EGD ready' in run('/bin/cat /tmp/egd.log', 20):
+                break
+            time.sleep(1)
+        else:
+            raise SystemExit('The entropy helper did not start (/tmp/egd.log on the unit): sshd was not started.')
+        text = run('%s/sbin/sshd -f %s/%s' % (st.SSHD, st.SSHD, st.SSHD_CONFIG), 60)
+        s.send('exit\r')
+    finally:
+        s.close()
+    if u.ssh_state() != 'ok':
+        console.error('sshd was started but does not let us in.  It said: %s' % ' '.join(console.plain(text).split())[-300:])
+        return 1
+    good('sshd runs:  ssh -i %s -p %s root@%s' % (u.key(), u.tc['CIC_SSH_PORT'], u.tc['CIC_HOST']))
+    say('It is gone after a restart of the CIC (run `cic car ssh` again); with the platform installed it starts by itself.')
+    return 0
+
+
+# ---------------------------------------------------------------- dump, rescue
+def dump(directory: str | None, target: str | None) -> int:
+    """the files and flash partitions a profile is made from; the unit is only read"""
+    u = Unit(target)
+    d = os.path.abspath(directory or os.path.join(paths.RUNS if u.emu else paths.PRIVATE, 'car-dumps', time.strftime('%Y%m%d-%H%M%S')))
+    if os.path.isdir(d) and os.listdir(d):
+        raise SystemExit('%s is not empty: name a new directory' % d)
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    needs, state = firmware.Needs(paths.profile_dir(firmware.TEMPLATE)), u.ssh_state()
+    head('Reading %s over %s (nothing is written on it)' % (u.name, 'ssh' if state == 'ok' else 'FTP: %s' % ('no sshd answers' if state == 'none' else 'sshd does not accept your key')))
+    with console.progress('read', needs.total_bytes()) as step:
+        if state == 'ok':
+            problems = firmware.pull_ssh(d, u.c, say, step)
+        else:
+            with u.ftp() as f:
+                problems = firmware.pull_ftp(d, f, u.stage, say, step)
+    lacking, found = firmware.check_dump(d, needs)
+    named = {p.split(': ')[0] for p in problems}
+    if problems or lacking:
+        table('Left out', ['what'], [[x] for x in problems + [l for l in lacking if l.removeprefix('missing ') not in named]])
+    say('\n%s: %.0f MB of what a profile needs' % (d, found / 1e6))
+    if state != 'ok':
+        warn('FTP cannot read the flash partitions.  `cic car ssh` brings sshd up without a flash write; then run `cic car dump` again.')
+    if lacking:
+        console.error('No profile can be made from this dump: it is not complete.')
+        return 1
+    good('Next:  cic firmware import %s --name %s' % (d, 'mycar'))
+    return 0
+
+
+def rescue(check: bool, target: str | None) -> int:
+    u = Unit(target)
+    if not check:
+        u.user_only()
+    # --restarts 1: P2 wants the time from a restart to the login
+    p = subprocess.Popen([sys.executable, '-u', os.path.join(paths.CAR_INSTALLER, 'rescue.py')] + (['--check', '--restarts', '1'] if check else []),
+                         stdout=subprocess.PIPE, text=True, errors='replace', env=dict(os.environ, CIC_TARGET=u.tc['CIC_TARGET']))
+    for l in p.stdout:                                     # it asks for G2 itself, on this terminal
+        say(l.rstrip('\n'))
+    return p.wait()

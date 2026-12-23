@@ -4,6 +4,7 @@ this side plays the IOC: QMP system_reset (a cold boot of the same image), then 
 import threading
 import time
 
+from .. import console
 from ..config import cfg
 
 
@@ -29,12 +30,12 @@ def reset(guest, line: str):
     """IOC reset: QMP system_reset, then the bring-up (script, menu, NetworkMaster bootstrap) again"""
     t = time.time()
     guest.resets.append(t)
-    print('[cic] %s -> IOC reset (QMP system_reset), reset #%d at %.1f s' % (line, len(guest.resets), t - guest.t_start), flush=True)
+    console.say('[cic] %s -> IOC reset (QMP system_reset), reset #%d at %.1f s' % (line, len(guest.resets), t - guest.t_start))
     mark = len(guest.console)
     try:
         guest.qmp([{'execute': 'system_reset'}])
     except Exception as e:
-        print('[cic] system_reset failed: %s' % e, flush=True)
+        console.bad('[cic] system_reset failed: %s' % e)
         guest.resetting = False
         return
     guest.nm_prepared = False
@@ -45,6 +46,6 @@ def reset(guest, line: str):
     if ok and guest.rebringup_menu and guest.wait_menu(cfg.boot.menu_wait):
         guest.nm_bootstrap()
         rec['menu_back_epoch'] = time.time()
-        print('[cic] HMI back after the reset (%.0f s)' % (time.time() - t), flush=True)
+        console.good('[cic] HMI back after the reset (%.0f s)' % (time.time() - t))
         if guest.shadow:
             guest.shadow.live()         # the new guest starts empty: send the car state again

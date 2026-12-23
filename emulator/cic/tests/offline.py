@@ -5,12 +5,13 @@ import sys
 
 import paths
 
+from .. import console
 from .harness import Test
 
 
 def _unittest(t: Test, label: str, path: str) -> None:
     r = subprocess.run([sys.executable, path, '-v'], capture_output=True, text=True, cwd=paths.ROOT)
-    print(r.stderr[-4000:], flush=True)
+    console.say(r.stderr[-4000:])
     last = (r.stderr.strip().splitlines() or ['?'])
     ran = next((l for l in last if l.startswith('Ran ')), '?')
     t.C('%s (%s, %s)' % (label, ran, last[-1]), r.returncode == 0)

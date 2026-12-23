@@ -16,6 +16,7 @@ import time
 
 import paths
 
+from .. import console
 from ..qemu import free_ports
 from ..screen import read_ppm
 
@@ -143,7 +144,7 @@ def wait_phone(port: int, cap: int = 2700) -> bool:
     waited = 0
     while phone_busy(port):
         if waited == 0:
-            print('waiting: another AA relay has a session with the phone', flush=True)
+            console.warn('waiting: another AA relay has a session with the phone')
         if waited >= cap:
             return False
         time.sleep(20)

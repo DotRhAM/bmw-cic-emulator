@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 
+from . import console
 from .config import cfg
 from .keys import frame
 
@@ -33,7 +34,7 @@ def wait_for_slot(limit: int | None = None, cap: float = 2700) -> bool:
     waited = 0
     while running_machines() >= limit:
         if waited == 0:
-            print('waiting for a QEMU slot (>= %d qemu-system-sh4 running)' % limit, flush=True)
+            console.warn('waiting for a QEMU slot (>= %d qemu-system-sh4 running)' % limit)
         if waited >= cap:
             return False
         time.sleep(20)
@@ -98,7 +99,7 @@ class Qemu:
                 text = line.decode('latin1').strip()
                 self.timeline.append('%.1f %s' % (now - self.t_start, text[:100]))
                 if self.echo and text.startswith('CH4SER'):
-                    print('[guest]', text, flush=True)
+                    console.say('[guest]' + ' ' + text)
 
     def front(self):
         """best effort: bring the QEMU window to the front"""
@@ -119,7 +120,7 @@ class Qemu:
             time.sleep(0.1)
         return False
 
-    def type(self, line: str, delay: float = 0.03):
+    def type(self, line: str, delay: float = 0.001):
         """type one line on the guest's serial console"""
         for ch in line.encode() + b'\r':
             try:

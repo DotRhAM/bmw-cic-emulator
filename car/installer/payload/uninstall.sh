@@ -1,13 +1,13 @@
 #!/bin/ksh
 # uninstall.sh -- remove what install.sh added, nothing else.
-#   ksh /mnt/hbuser/cicapps-stage/uninstall.sh [--dry-run] [-y] [--keep-hdd] [--remove-sshd]
+#   ksh /mnt/hbuser/cicapps-stage/uninstall.sh [--dry-run] [-y] [--keep-hdd] [--remove-sshd]     (run by `cic car uninstall`)
 # WHAT THIS DOES TO THE UNIT (CLAUDE.md section 2):
 #   PERSISTENT   creates /mnt/hbuser/cicapps/DISABLE first (the running supervisor stops sshd/entropy-pool/apps and exits
 #                within ~1 s, running each app's restore hooks; it does nothing at later boots), then removes /mnt/hbuser/cicapps with
 #                every installed app (unless --keep-hdd).
 #                /mnt/hbuser/openssh is KEPT (it predates the installer: the manual SSH of car/tools/SSH-HANDOFF.md) unless --remove-sshd.
-#   READ-ONLY    before the window: the live Plugins tree must match the Mac's backup (stage.py backup -> plugins-backup.txt; lib.sh
-#                backup_check), as for the install (CLAUDE.md G2 "Before").  Run  stage.py backup  on the Mac first.
+#   READ-ONLY    before the window: the live Plugins tree must match the Mac's backup (plugins-backup.txt; lib.sh
+#                backup_check), as for the install (CLAUDE.md G2 "Before").  `cic car uninstall` takes it first.
 #   PERSISTENT+  (G2 procedure) removes ONLY /mnt/EFS_RO/Hmi/data/ro/Plugins/APP: its 3 named files, then the empty directory, inside
 #                sync; mount -uw /mnt/EFS_RO; rm x3; rm -r <that dir>; sync; mount -ur /mnt/EFS_RO.
 #                Refuses if the directory holds any file other than the 3 it installed.
@@ -32,7 +32,7 @@ if [ -d $TARGET ]; then
         case " $PLUGIN_FILES " in *" $n "*) ;; *) die "$TARGET holds $n, which install.sh did not put there: refusing (remove it by hand under the G2 procedure)";; esac
     done
     G2_NEEDED=1
-    backup_check || die "no verified backup of $PLUGINS on the Mac: nothing was changed (on the Mac: stage.py backup, then run this again)"
+    backup_check || die "no verified backup of $PLUGINS on the Mac: nothing was changed (on the Mac: cic car uninstall takes a new one)"
     confirm "G2 removal of $TARGET (user present, go-ahead for this action)" "G2"
     confirm "Stable power: engine running or a charger on the battery, for the whole flash step" "POWER"
 else say "no $TARGET: nothing to remove on the flash"; fi
@@ -64,9 +64,9 @@ cat <<EOF | while read l; do say "$l"; done
 ## <YYYY-MM-DD HH:MM> - cicapps uninstall: plugin dir $PDIR removed (G2)
 - Target:      $TARGET (fs0p3)$( [ $KEEP_HDD = 0 ] && echo ", $APPS (HDD)")
 - Class:       PERSISTENT+ (G2) / PERSISTENT (HDD)
-- Action:      ksh $STAGE/uninstall.sh  (log: $LOG)
-- Backup:      on the Mac: $($GREP '^# mac ' $RECEIPT | { read h m p rest; echo $p; }) (stage.py backup; checked against the live tree right before the window)
-- Rollback:    ksh $STAGE/install.sh (re-install)
+- Action:      cic car uninstall: ksh $STAGE/uninstall.sh  (log: $LOG)
+- Backup:      on the Mac: $($GREP '^# mac ' $RECEIPT | { read h m p rest; echo $p; }) (checked against the live tree right before the window)
+- Rollback:    cic car install
 - Verified:    after the reboot: HMI up, no APP in the plugin scan, no cicsup/sshd process
 EOF
 fi

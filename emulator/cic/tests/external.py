@@ -7,6 +7,7 @@ import sys
 
 import paths
 
+from .. import console
 from .harness import Test
 
 
@@ -14,7 +15,7 @@ def _run(t: Test, cmd: list[str], env: dict, pattern: str) -> int:
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, **env))
     last = None
     for line in p.stdout:
-        print(line, end='', flush=True)
+        console.say(line.rstrip('\n'))
         m = re.search(pattern, line)
         if m:
             last = m
@@ -22,7 +23,7 @@ def _run(t: Test, cmd: list[str], env: dict, pattern: str) -> int:
     if last:
         ok, n = int(last.group(1)), int(last.group(2))
         t.result.update(passed=ok, total=n, ok=rc == 0)
-        print('%d/%d' % (ok, n), flush=True)
+        console.say('%d/%d' % (ok, n))
     return rc
 
 

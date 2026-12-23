@@ -17,7 +17,7 @@ for the real unit. Both run on the car's own firmware: an example car (`f13-us`)
 - The app platform and the installer pass their emulator rehearsals. **Nothing in `car/` has been run on a real car** except read-only
   probes; every on-car behaviour in the documents is labelled `untested` unless a logged test says otherwise.
 - One firmware profile ships (`f13-us`, CIC with US coding, personal data replaced by made-up values). To run your own car, bring a dump:
-  `cic firmware import` over ssh (recommended) or, as a fallback, the USB stick (`cic usb prepare` / `import`; the car's USB mechanism
+  `cic car dump` over ssh and `cic firmware import DIR` (recommended) or, as a fallback, the USB stick (`cic usb prepare` / `import`; the car's USB mechanism
   writes the stick script to its flash, see `docs/firmware.md`) turns it into a profile.
 - macOS only (the QEMU build and the window use Cocoa).
 
@@ -58,7 +58,8 @@ To run your own car's firmware, import it as a profile and add `--profile mycar`
 ([docs/firmware.md](docs/firmware.md), which also lists the open items of an import on another machine):
 
 ```sh
-.venv/bin/cic firmware import --name mycar             # your dump over ssh (or the USB fallback: cic usb ...)
+.venv/bin/cic car dump                                 # reads your car over ssh, writes nothing on it (or the USB fallback: cic usb ...)
+.venv/bin/cic firmware import private/car-dumps/<date> --name mycar
 ```
 
 ## Documents
@@ -67,7 +68,7 @@ To run your own car's firmware, import it as a profile and add `--profile mycar`
 |---|---|
 | [docs/getting-started.md](docs/getting-started.md) | prerequisites, builds, first boot, keys |
 | [docs/emulator.md](docs/emulator.md) | `cic run/ctl/unit/snapshot/test`, units, snapshots, what is emulated and what is faked |
-| [docs/car-setup.md](docs/car-setup.md) | the one-time installer on a car, the safety gates, rehearsing it first |
+| [docs/car-setup.md](docs/car-setup.md) | `cic car`: install the platform and apps on a car, uninstall, ssh, dump, rescue; the safety gates, rehearsing it first |
 | [docs/native-apps.md](docs/native-apps.md) | the platform, installing and writing apps, native Android Auto |
 | [docs/hud.md](docs/hud.md) | drawing our own text, icons and gauges on the head-up display: how it works, the rules, the tools |
 | [docs/firmware.md](docs/firmware.md) | getting your firmware in (ssh, the USB fallback, the default profile), what the emulator needs, what each path writes |

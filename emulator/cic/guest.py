@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import paths
 
-from . import snapshot as snap
+from . import console, snapshot as snap
 from .config import cfg
 from .features import shadow as shadow_feature, watchdog
 from .qemu import Qemu
@@ -122,7 +122,7 @@ class Guest(Qemu):
         if spec.unit:
             spec.unit.pristine = False          # this boot (cold or restored) makes the unit's disks its own
         if self.snap.mode != 'off':
-            print('[snapshot] %s: %s' % (self.snap.action, self.snap.why), flush=True)
+            console.say('[snapshot] %s: %s' % (self.snap.action, self.snap.why))
         extra = list(spec.qextra)
         if self.snap.action == 'restore':
             self.snap.prepare_restore()
@@ -175,7 +175,7 @@ class Guest(Qemu):
             srv.bind(('127.0.0.1', port))
             srv.listen(4)
         except OSError as e:
-            print('console port %d unavailable: %s' % (port, e))
+            console.warn('console port %d unavailable: %s' % (port, e))
             return
 
         def accept():
@@ -226,7 +226,7 @@ class Guest(Qemu):
         self.connect_keys()
         ch = self._chardevs_connected()
         self.qmp([{'execute': 'cont'}])
-        print('[snapshot] restored in %.1f s (state load %.2f s; cold boot to HMI-ready was %.0f s)' % (time.time() - self.t_created, self.snap.load_s, facts['ready_rel']), flush=True)
+        console.say('[snapshot] restored in %.1f s (state load %.2f s; cold boot to HMI-ready was %.0f s)' % (time.time() - self.t_created, self.snap.load_s, facts['ready_rel']))
         self._at_ready(chardevs=ch)
         return facts['launched']
 
@@ -241,7 +241,7 @@ class Guest(Qemu):
             if not bad:
                 return True
             time.sleep(0.1)
-        print('[snapshot] WARNING: chardevs not connected: %s' % bad, flush=True)
+        console.warn('[snapshot] WARNING: chardevs not connected: %s' % bad)
         return False
 
     def _at_ready(self, chardevs=None):
@@ -250,15 +250,15 @@ class Guest(Qemu):
         self.ready_t = time.time()
         if self.snap.action == 'create':
             if not self.boot_ok or b'CIC-IOC-RESET' in bytes(self.out_buf) or self.resets:
-                print('[snapshot] not saved: the boot was not clean (launched %s, resets %s)' % (self.boot_ok, len(self.resets)), flush=True)
+                console.warn('[snapshot] not saved: the boot was not clean (launched %s, resets %s)' % (self.boot_ok, len(self.resets)))
             else:
                 facts = {'launched': self.boot_ok, 'boot_s': self.boot_s, 'launch_rel': self.launch_t - self.t_start, 'ready_rel': time.time() - self.t_start,
                          'tl': self.timeline[-300:]}
                 try:
                     self.snap.save(self.qmp, facts, bytes(self.out_buf))
-                    print('[snapshot] saved %s in %.1f s (cold boot to HMI-ready %.0f s)' % (self.snap.saved, self.snap.save_s, facts['ready_rel']), flush=True)
+                    console.say('[snapshot] saved %s in %.1f s (cold boot to HMI-ready %.0f s)' % (self.snap.saved, self.snap.save_s, facts['ready_rel']))
                 except Exception as e:
-                    print('[snapshot] save failed: %s' % e, flush=True)
+                    console.warn('[snapshot] save failed: %s' % e)
         self.ready_mark = len(self.out_buf)
         if self.snap.mode == 'off':
             return
@@ -268,15 +268,15 @@ class Guest(Qemu):
         self.gsh('/bin/sleep 1', 60)
         dt = time.time() - t
         self.snap_health = {'console_and_timer': bool(self.typ_wait), 'sleep1_host_s': round(dt, 2), 'chardevs': chardevs, 'restored': self.snap.restored}
-        print('[snapshot] health at HMI-ready (%s): console + guest timer %s (guest sleep 1 took %.2f s host), host pipes/chardevs %s' % (
-            'restored' if self.snap.restored else 'cold', 'ok' if self.typ_wait else 'FAILED', dt, 'connected' if chardevs else 'NOT connected'), flush=True)
+        (console.say if self.typ_wait and chardevs else console.warn)('[snapshot] health at HMI-ready (%s): console + guest timer %s (guest sleep 1 took %.2f s host), host pipes/chardevs %s' % (
+            'restored' if self.snap.restored else 'cold', 'ok' if self.typ_wait else 'FAILED', dt, 'connected' if chardevs else 'NOT connected'))
 
     def stop(self):
         if self.ready_mark is not None and self.snap.mode != 'off' and self.q.poll() is None:
             t = bytes(self.out_buf[self.ready_mark:]).decode('latin1')
             self.snap_after = {'heartbeats_answered': t.count('Processed Heartbeat Response Message'), 'watchdog_failures': t.count('Watchdog failure '),
                                'ioc_resets': t.count('CIC-IOC-RESET')}
-            print('[snapshot] after HMI-ready (%s run, %.0f s): %s' % ('restored' if self.snap.restored else 'cold', time.time() - self.t_start, self.snap_after), flush=True)
+            console.say('[snapshot] after HMI-ready (%s run, %.0f s): %s' % ('restored' if self.snap.restored else 'cold', time.time() - self.t_start, self.snap_after))
         super().stop()
 
     def _cold_boot(self, start: int = 0) -> bool:
@@ -310,15 +310,15 @@ class Guest(Qemu):
         self.type('ksh /etc/cic.sh')
         factory = bool(u and not u.meta['factory_done'])
         if factory:
-            print('[cic] FACTORY boot of unit %s: formatting the HDD partitions + seed (one time per profile, ~15-20 min)' % u.name, flush=True)
+            console.say('[cic] FACTORY boot of unit %s: formatting the HDD partitions + seed (one time per profile, ~15-20 min)' % u.name)
         end = time.time() + 400 + (1800 if factory else 0)
         while ok and time.time() < end and not self.has('M4-HMI-LAUNCHED', mark):
             if u and any(self.has(t, mark) for t in ('UNIT-FACTORY-FAILED', 'UNIT-HDD-MOUNT-FAILED', 'UNIT-ABORT', 'CIC-ABORT')):
                 text = bytes(self.out_buf[mark:]).decode('latin1')
                 bad = [l.strip() for l in text.splitlines() if 'FAILED' in l or 'ABORT' in l]
-                print('[cic] UNIT BRING-UP FAILED (unit %s, state %s): %s\n  The HDD/flash of this unit is not usable. A QEMU older than patch 0034 '
+                console.bad('[cic] UNIT BRING-UP FAILED (unit %s, state %s): %s\n  The HDD/flash of this unit is not usable. A QEMU older than patch 0034 '
                       '(emulator/qemu/patches/README.md) corrupts HDD writes: rebuild it with `cic qemu build`, then start the unit again with --fresh.'
-                      % (u.name, u.dir, ' | '.join(bad[:4])), flush=True)
+                      % (u.name, u.dir, ' | '.join(bad[:4])))
                 ok = False
                 break
             if self.q.poll() is not None:

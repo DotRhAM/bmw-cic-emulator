@@ -1,13 +1,14 @@
 #!/bin/ksh
 # install.sh -- ONE-TIME installer of the app platform (car/platform): its shim plugin (G2) + the HDD supervisor + sshd at boot.
-#   car/installer/README.md.  Apps are added afterwards over ssh (stage.py install-app NAME: HDD only, no flash write).
+#   car/installer/README.md.  Apps are added afterwards over ssh (`cic car install NAME`: HDD only, no flash write).
 #   ksh /mnt/hbuser/cicapps-stage/install.sh [--dry-run] [-y] [--no-g2] [--no-sshd] [--replace-authorized-keys]
-# Run by the USER, as root, from a telnet or ssh shell on the unit, after stage.py uploaded the stage directory over FTP.
+# Run by the USER with `cic car install`, which uploads the stage directory over FTP, starts this in a telnet session and passes the
+# user's answers on.  By hand it runs in any root shell on the unit.
 # --dry-run prints every action (the read-only preflight still runs: it changes nothing).  -y pre-answers the two confirmations.
 #
 # WHAT THIS DOES TO THE UNIT, classified per CLAUDE.md section 2 (every line below is in the code, nothing else is done):
 #   READ-ONLY   ls/cmp/cat of files; pidin; netstat; statvfs (cicprobe); the Plugins tree hashed (cicprobe fnv) against the Mac's
-#               backup (stage.py backup, plugins-backup.txt); cp FROM /dev/eeprom/Coding/Cod_Master/HMI into /tmp
+#               backup (`cic car`, plugins-backup.txt); cp FROM /dev/eeprom/Coding/Cod_Master/HMI into /tmp
 #               (a device read, CLAUDE.md 2 "cp from a device to a file"); P1: read of three 1 MiB windows of the running
 #               HmiMain's text through /proc/PID/as opened O_RDONLY (cicprobe asfnv, the method of docs/research/CICROOT-LIVE.md), hashed and compared.
 #   EPHEMERAL   /tmp/cicinst-cod-HMI.<pid> (the coding copy in /dev/shmem, deleted right after decoding).
@@ -22,7 +23,7 @@
 #   NOT TOUCHED /dev/fs0* (any), /mnt/HBpersistence, /mnt/equalizing, starter.cfg, inetd.conf, any START_* flag, NO_HMI_WATCHDOG,
 #               HmiMain/CicHighEceUsaRoot/procnto (no slay, no kill of a system process), no reboot.
 # The user reboots afterwards (CLAUDE.md H8: never part of a script).
-. /mnt/hbuser/cicapps-stage/lib.sh || { echo "lib.sh missing: run stage.py first"; exit 1; }
+. /mnt/hbuser/cicapps-stage/lib.sh || { echo "lib.sh missing: run  cic car install  on the Mac"; exit 1; }
 NO_G2=0; NO_SSHD=0; REPL_AK=0
 for a in "$@"; do case "$a" in
     --dry-run) DRY=1;; -y) YES=1;; --no-g2) NO_G2=1;; --no-sshd) NO_SSHD=1;; --replace-authorized-keys) REPL_AK=1;;
@@ -46,16 +47,16 @@ while read sz rel; do
     case "$sz" in ''|\#*) continue;; esac
     # the staged private host key is deleted by a previous run once it is installed: not a stage error then
     [ "$rel" = keys/ssh_host_ed25519_key ] && [ ! -f $STAGE/$rel ] && [ -f $SSHD_DIR/etc/ssh_host_ed25519_key ] && continue
-    got=$(fsize $STAGE/$rel); [ "$got" = "$sz" ] || die "stage file $rel: size $got, expected $sz (re-run stage.py)"
+    got=$(fsize $STAGE/$rel); [ "$got" = "$sz" ] || die "stage file $rel: size $got, expected $sz (run  cic car install  again)"
     n=$((n + 1))
 done < $STAGE/MANIFEST
 say "stage: $n files, sizes match MANIFEST"
 # 1b. P1 (identity of the running HMI, CLAUDE.md 1a): three 1 MiB windows of the RUNNING HmiMain's text segment, read through
 #     /proc/PID/as opened read-only (cicprobe asfnv; the method of docs/research/CICROOT-LIVE.md), must hash like the same windows
-#     of the analysed binary (firmware/local/f13-us/HmiMain.elf, carved from fs0p2; stage.py writes p1/HmiMain.text = "VADDR LEN FNV").
+#     of the analysed binary (firmware/local/f13-us/HmiMain.elf, carved from fs0p2; the stage's p1/HmiMain.text = "VADDR LEN FNV").
 #     /usr/Hmi/bin/HmiMain itself is not readable at runtime (car: CICDUMP _LOG, `cp -R /usr/Hmi` got only data/ and otf/).
 REF=$STAGE/p1/HmiMain.text
-[ -f $REF ] || die "no $REF (stage.py --p1-ref)"
+[ -f $REF ] || die "no $REF"
 hpid=$($PIDIN -F "%a %N" 2>/dev/null | $GREP 'Hmi/bin/HmiMain' | { read p rest; echo $p; })
 [ -n "$hpid" ] || die "HmiMain is not running"
 n=0
@@ -99,13 +100,13 @@ if [ $NO_SSHD = 0 ]; then
     for f in sbin/sshd libexec/sshd-session libexec/sshd-auth bin/entropy-pool; do
         [ -f $SSHD_DIR/$f ] || [ -f $STAGE/openssh/$f ] || die "sshd: $f neither on the unit nor in the stage"; done
     [ -f $SSHD_DIR/etc/ssh_host_ed25519_key ] || [ -f $STAGE/keys/ssh_host_ed25519_key ] || die "sshd: no host key on the unit and none staged"
-    [ -f $SSHD_DIR/etc/authorized_keys ] || [ -f $STAGE/keys/authorized_keys ] || die "sshd: no authorized_keys on the unit and none staged (stage.py --pubkey)"
-    set -- $STAGE/entropy/pool.*; [ -f "$1" ] || [ -n "$($LS $APPS/entropy 2>/dev/null)" ] || die "no entropy pool files staged (stage.py --pools N)"
+    [ -f $SSHD_DIR/etc/authorized_keys ] || [ -f $STAGE/keys/authorized_keys ] || die "sshd: no authorized_keys on the unit and none staged"
+    set -- $STAGE/entropy/pool.*; [ -f "$1" ] || [ -n "$($LS $APPS/entropy 2>/dev/null)" ] || die "no entropy pool files staged"
 fi
 # 1f. the whole Plugins tree is backed up to the Mac (CLAUDE.md G2 "Before"; checked again right before the window)
-if [ $G2_NEEDED = 1 ]; then backup_check || die "no verified backup of $PLUGINS on the Mac: nothing was changed (on the Mac: stage.py backup)"; fi
-[ -f $STAGE/VERSION ] || die "no $STAGE/VERSION (stage.py)"
-say "installer: $($GREP -E '^(installer|installer_id|apps)=' $STAGE/VERSION | while read l; do printf '%s ' $l; done)"
+if [ $G2_NEEDED = 1 ]; then backup_check || die "no verified backup of $PLUGINS on the Mac: nothing was changed (on the Mac: cic car install takes a new one)"; fi
+[ -f $STAGE/VERSION ] || die "no $STAGE/VERSION"
+say "installer:" $($GREP -E '^(installer|installer_id|apps)=' $STAGE/VERSION)       # unquoted: one line (the unit has no printf)
 # 1g. the user's go-ahead
 confirm "G2 prerequisites P1, P2 and P4 (this installer id passed its emulator rehearsal) are logged PROVEN-HW in docs/research/LEDGER.md, the user is present and gave the go-ahead for THIS install" "G2"
 [ $G2_NEEDED = 0 ] || confirm "Stable power: engine running or a charger on the battery, for the whole flash step" "POWER"
@@ -128,7 +129,7 @@ inst $STAGE/cicapps/boot.sh $APPS/boot.sh 644
 if [ -f $APPS/etc/cicsup.conf ]; then say "kept     $APPS/etc/cicsup.conf (exists; the staged one is $STAGE/cicapps/etc/cicsup.conf)"
 else inst $STAGE/cicapps/etc/cicsup.conf $APPS/etc/cicsup.conf 644; fi
 inst $STAGE/VERSION $APPS/etc/version 644
-# the first install's apps (stage.py --apps; default: the status app only).  A new app: its files, app.conf last (the supervisor declares
+# the first install's apps (the status app only).  A new app: its files, app.conf last (the supervisor declares
 # an app by its app.conf); an installed one that differs: app.sh install (stops it through its own kill switch, keeps its keep= files).
 for d in $STAGE/apps/*; do
     [ -f "$d/app.conf" ] || continue
@@ -206,10 +207,9 @@ cat <<EOF | while read l; do say "$l"; done
 ## <YYYY-MM-DD HH:MM> - cicapps platform installer: plugin dir $PDIR (G2) + HDD supervisor/sshd
 - Target:      $TARGET (fs0p3, new dir + CicApps.manifest/.xml/.so); $APPS, $SSHD_DIR (HDD)
 - Class:       PERSISTENT+ (G2) / PERSISTENT (HDD)
-- Action:      ksh $STAGE/install.sh  (log: $LOG)
-- Backup:      on the Mac: $($GREP '^# mac ' $RECEIPT | { read h m p rest; echo $p; }) (stage.py backup: FTP GET of the whole Plugins tree; every live file's size + FNV-1a 64 equal to it right before the window)
-- Rollback:    ksh $STAGE/uninstall.sh  (G2 window: mount -uw; rm the 3 files + the dir; sync; mount -ur) or, from a serial/telnet shell
-               if the HMI does not come up: touch $APPS/DISABLE first; if the shim itself is the problem, the same G2 removal by hand
+- Action:      cic car install: ksh $STAGE/install.sh  (log: $LOG)
+- Backup:      on the Mac: $($GREP '^# mac ' $RECEIPT | { read h m p rest; echo $p; }) (FTP GET of the whole Plugins tree; every live file's size + FNV-1a 64 equal to it right before the window)
+- Rollback:    cic car uninstall  (G2 window: mount -uw; rm the 3 files + the dir; sync; mount -ur); if the HMI does not come up: cic car rescue
 - Verified:    ksh $STAGE/verify.sh (static now; --runtime after the reboot: HMI up, cicsup up, sshd listening)
 EOF
 fi

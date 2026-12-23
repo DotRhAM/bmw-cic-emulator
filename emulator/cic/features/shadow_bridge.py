@@ -20,6 +20,8 @@ emulator is write-only from this side and the guest end (mirror-rx) never transm
 import json, os, re, socket, subprocess, sys, threading, time, collections
 
 import paths
+
+from .. import console
 ROOT = paths.ROOT
 HOSTPIPE_ADDR = 0x06400000          # cic-hostpipe of the mirror (the shadow image has no unit stack; AA, with the unit stack, uses 0x04A00000 / 0x04B00000)
 DEFAULT_PORT = 15302
@@ -429,7 +431,7 @@ class Bridge:
     def info(s, txt):
         with s.lk:
             s.infos.append((s._t(), txt)); s._recw('%.3f I %s' % (s._t(), txt))
-        if s.echo: print('[mirror] ' + txt, flush=True)
+        if s.echo: console.say('[mirror] ' + txt)
     def _emit(s, outs):
         for kind, x in outs:
             if kind == 'state':
@@ -571,7 +573,7 @@ class Session:
 def selftest():
     ok = True
     def C(n, c, x=''):
-        nonlocal ok; ok &= bool(c); print('%s %s %s' % ('PASS' if c else 'FAIL', n, x))
+        nonlocal ok; ok &= bool(c); (console.good if c else console.bad)('%s %s %s' % ('PASS' if c else 'FAIL', n, x))
     m = Most.parse('[05:00=>HMI 0:57:26.327] 0x220 0xC - (0008) 00 00 01 01 00 00 01 00 ........')
     C('parse 7331 line', m and m.src == (5, 0) and m.fkt == 0x220 and m.pl == bytes([0, 0, 1, 1, 0, 0, 1, 0]))
     m = Most.parse('[HMI=>24:0b 1:20:08.287] 0x120 0x0 - (0004) 01 10 01 01 ....')
@@ -585,11 +587,11 @@ def selftest():
     C('knob back two detents', [x[1] for x in o] == ['rot -2'], str(o))
     C('remote command is fixed and guarded', guard_check(car_remote_cmd(300, True))[0] is True, car_remote_cmd(300, True))
     C('guard refuses a halt trigger', guard_check('slay HmiMain')[0] is False)
-    print('selftest %s' % ('OK' if ok else 'FAILED')); return 0 if ok else 1
+    (console.good if ok else console.bad)('selftest %s' % ('OK' if ok else 'FAILED')); return 0 if ok else 1
 
 def report_session(session, json_out=''):
     """`cic shadow report SESSION`: decode a recorded session (state, ch2, ch4, the fake values it would replace)"""
     br = Bridge(); rp = Replay(['session:' + session], br, speed=1e9); rp.start(); rp.done.wait()
-    rr = br.report(); rr['session'] = session; print(report_text(rr))
+    rr = br.report(); rr['session'] = session; console.say(report_text(rr))
     if json_out: json.dump(rr, open(json_out, 'w'), indent=1)
     return 0

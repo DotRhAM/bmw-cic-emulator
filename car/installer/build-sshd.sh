@@ -2,7 +2,7 @@
 # car/installer/build-sshd.sh -- rebuilds the installer's sshd bundle (OpenSSH 10.6p1 for QNX 6.3.2 SH-4) from sources, in the SDK container.
 # Output: $SSHD_BUNDLE (default var/sshd-bundle; override with CIC_SSHD_BUNDLE):
 #   sbin/sshd  libexec/sshd-session  libexec/sshd-auth  bin/entropy-pool  etc/sshd_config  MANIFEST.txt
-# Host keys, authorized_keys and entropy pools are NOT part of it (stage.py / the installer generate them per unit).
+# Host keys, authorized_keys and entropy pools are NOT part of it (`cic car install` / `cic car ssh` make them per unit).
 # Inputs: third_party/qnx632-openssh (patches/qnx632.patch, src/entropy-pool.c), the QNX 6.3.2 SDK (third_party/downloads/qnx632-sdk),
 # the OpenSSH 10.6p1 tarball (downloaded once into var/build/sshd/downloads, SHA-256 checked), car/installer/sshd_config.
 # Build recipe = third_party/qnx632-openssh/build.sh with the prefix /mnt/hbuser/openssh and --with-privsep-user=nobody

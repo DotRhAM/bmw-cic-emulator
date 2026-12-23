@@ -12,6 +12,7 @@ import time
 
 import paths
 
+from .. import console
 from ..features import shadow as feature
 from ..screen import nonblack, pdiff, sel_row
 from .harness import Test
@@ -102,7 +103,7 @@ def run(t: Test) -> int:
         report = os.path.join(e.out, 'shadow-report.txt')
     if os.path.exists(report):
         with open(report) as f:
-            print(f.read())
+            console.say(f.read())
     return t.finish()
 
 
@@ -116,12 +117,12 @@ def run_offline(t: Test) -> int:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = feature.module().selftest()
-    print(buf.getvalue(), end='')
+    console.say(buf.getvalue().rstrip('\n'))
     for line in buf.getvalue().splitlines():
         if line.startswith(('PASS ', 'FAIL ')):
             t.C('selftest: ' + line[5:], line.startswith('PASS'))
     t.C('selftest OK', rc == 0)
     r = subprocess.run([sys.executable, '-m', 'unittest', 'tests.test_shadow', '-v'], cwd=paths.ROOT, capture_output=True, text=True)
-    print(r.stderr[-3000:], flush=True)
+    console.say(r.stderr[-3000:])
     t.C('tests/test_shadow.py: the car-facing transports are receive-only (%s)' % (r.stderr.strip().splitlines() or ['?'])[-1], r.returncode == 0)
     return t.finish()

@@ -23,6 +23,8 @@ import time
 
 import paths
 
+from . import console
+
 def parts(u):
     """[(window, mount, start, end)] byte ranges of the car partitions inside each NV window file"""
     fl = u.p['flash']; r = []
@@ -138,10 +140,10 @@ def report(u, console_text, monitor=None):
     gd = os.path.join(u.dir, 'guard'); os.makedirs(gd, exist_ok=True)
     p = os.path.join(gd, 'guard-%s.json' % time.strftime('%Y%m%dT%H%M%S')); json.dump(rep, open(p, 'w'), indent=1)
     rep['_path'] = p
-    if not seen: print('[guard] WARNING: no UNIT-TRIP EFSRO-BASE line in the console (%d B): the guest tripwire was blind; counted as 1 FORBIDDEN' % len(console_text), flush=True)
-    print('[guard] unit %s: flash units changed %d (allowed %d, forbidden %d, devf noise %d), EFS_RO windows %d %s, coding-store writes %d -> FORBIDDEN total %d   (%s)'
+    if not seen: console.warn('[guard] WARNING: no UNIT-TRIP EFSRO-BASE line in the console (%d B): the guest tripwire was blind; counted as 1 FORBIDDEN' % len(console_text))
+    console.say('[guard] unit %s: flash units changed %d (allowed %d, forbidden %d, devf noise %d), EFS_RO windows %d %s, coding-store writes %d -> FORBIDDEN total %d   (%s)'
           % (u.name, len(rows), verdicts['ALLOWED'], verdicts['FORBIDDEN'], verdicts['NOISE'], len(wrows),
-             ['%s %s ms' % (w['verdict'], w['duration_ms']) for w in wrows], len(eep), forb, p), flush=True)
+             ['%s %s ms' % (w['verdict'], w['duration_ms']) for w in wrows], len(eep), forb, p))
     return rep
 
 def last_report(d):

@@ -2,18 +2,22 @@
 """Installer rehearsal on an emulated car unit, exactly as on the car (car/installer/README.md, docs/research/INSTALLER-WORKLOG.md).
 EMULATOR ONLY: every connection goes to 127.0.0.1 forwards of the unit; the car is never on 127.0.0.1.
 
-  rehearse.py full [--tag R1] [--out DIR]    three emulator sessions of one fresh unit, each with its own guard report:
-     1. base install: `cic run --headless rehearse-R1 --fresh` -> stage.py upload over FTP (CIC_TARGET; first the Plugins tree to the
-        Mac, verified) -> fault runs: no backup receipt / a receipt that does not match the live tree: install.sh refuses before any
-        window -> a telnet session dropped inside the G2 window -> install over telnet (the one G2 window; the platform + the status app
-        only) -> reboot (`cic ctl reset`) -> sshd -> the status app declared, its settings published -> ssh from the Mac -> verify.sh -> QUIT
-     2. apps (no flash): start the same unit again -> ssh -> `stage.py install-app aa` over ssh -> the app is declared, Opens from the
-        HMI (iDrive keys), its settings page changes naa.conf -> kill -9 naad -> the supervisor runs its restore hooks (capture state
-        as before) -> `stage.py uninstall-app aa` -> QUIT; guard report: no flash window at all
-     3. base uninstall over ssh: refused while the Mac's backup is the one from before the install (fault run), then `stage.py backup`
-        -> uninstall -> reboot -> Plugins tree = never installed, no platform process, telnet -> QUIT
+  rehearse.py full [--tag R1] [--out DIR]    three emulator sessions of one fresh unit, each with its own guard report.  Everything the user
+     does on the car is done with the user's own commands, `cic car ... --target emu:<unit>`:
+     1. base install: `cic run --headless rehearse-R1 --fresh` -> `cic car install --dry-run` writes nothing -> `cic car install aa` is refused
+        (no platform) -> `cic car install`, G2 not confirmed: nothing changed -> fault runs of install.sh in a telnet shell: no backup receipt / a
+        receipt that does not match the live tree: refused before any window -> a telnet session dropped inside the G2 window ->
+        `cic car install`, G2 and POWER typed (the one G2 window; the platform + the status app only) -> again: nothing to do -> reboot
+        (`cic ctl reset`) -> sshd -> the status app declared, its settings published -> ssh from the Mac -> verify.sh -> QUIT
+     2. no flash: start the same unit again -> ssh -> changed platform files on the hard disk are put back by `cic car install` -> an app built
+        for another shared-memory layout is refused -> `cic car install aa` -> the app is declared, Opens from the HMI (iDrive keys), its settings
+        page changes naa.conf -> kill -9 naad -> the supervisor runs its restore hooks (capture state as before) -> `cic car uninstall aa` ->
+        QUIT; guard report: no flash window at all
+     3. base uninstall: uninstall.sh refuses while the Mac's backup is one from before the install (fault run), then `cic car uninstall` (a fresh
+        backup first) -> reboot -> Plugins tree = never installed, no platform process, telnet -> QUIT
 Drives the emulator only through its public interfaces: the `cic run` process, the control socket (cic.control.Client), the forwarded
-ftp/telnet/ssh ports from the unit's target.env, stage.py with CIC_TARGET=emu:<unit>.  The unit is deleted at the end.
+ftp/telnet/ssh ports from the unit's target.env, `cic car`.  The unit is deleted at the end.  <tag>.json carries the installer id: `cic car
+install` on the car asks for a passed rehearsal of the same id (P4).
 Results: <out>/<tag>.json + <tag>-*.txt (default out: var/runs/installer).
 """
 import os, re, sys, time, json, socket, subprocess, argparse, signal
@@ -29,13 +33,12 @@ import apppkg
 from cic import control, unit as cicunit
 from cic.qemu import wait_for_slot
 PY = sys.executable
-SSH_BUNDLE = paths.SSHD_BUNDLE
 STAGE = '/mnt/hbuser/cicapps-stage'
 
 class Rehearsal:
     def __init__(s, a):
         s.a = a; s.tag = a.tag; s.unit = 'rehearse-' + a.tag; s.chk = []; s.out = os.path.abspath(a.out) if a.out else os.path.join(paths.RUNS, 'installer'); os.makedirs(s.out, exist_ok=True)
-        s.p = None; s.log = open(os.path.join(s.out, '%s-log.txt' % s.tag), 'a'); s.udir = os.path.join(cicunit.UNITS, s.unit)
+        s.p = None; s.iid = None; s.log = open(os.path.join(s.out, '%s-log.txt' % s.tag), 'a'); s.udir = os.path.join(cicunit.UNITS, s.unit)
         os.environ['CIC_TARGET'] = 'emu:' + s.unit
     def P(s, *x):
         m = ' '.join(str(v) for v in x); print(m, flush=True); s.log.write(m + '\n'); s.log.flush()
@@ -141,7 +144,11 @@ class Rehearsal:
     def ssh(s, cmd, timeout=180):
         """ssh as the user would, with the key and pinned host key the unit's target.env names"""
         kh = s.cfg['CIC_KNOWN_HOSTS']
-        open(kh, 'w').write('[127.0.0.1]:%s %s\n' % (s.cfg['CIC_SSH_PORT'], ' '.join(open(os.path.join(s.keys, 'host', 'cic_host_ed25519.pub')).read().split()[:2])))
+        if not os.path.exists(kh):   # the host key the installer made, read on the unit's console
+            pub = re.search(r'ssh-ed25519 \S+', s.sh('/bin/cat /mnt/hbuser/openssh/etc/ssh_host_ed25519_key.pub'))
+            if pub:
+                os.makedirs(os.path.dirname(kh), exist_ok=True)
+                with open(kh, 'w') as f: f.write('[127.0.0.1]:%s %s\n' % (s.cfg['CIC_SSH_PORT'], pub.group(0)))
         for n in range(1, 4):        # a user retries a connect that times out (TCG under load: sshd's first kex can exceed 20 s)
             r = subprocess.run(['ssh', '-p', s.cfg['CIC_SSH_PORT'], '-i', s.cfg['CIC_SSH_KEY'], '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
                                 '-o', 'UserKnownHostsFile=' + kh, '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=60', 'root@127.0.0.1', cmd],
@@ -149,32 +156,17 @@ class Rehearsal:
             if r.returncode != 255 or 'timed out' not in r.stderr: break
             s.P('ssh attempt %d timed out: %s' % (n, r.stderr.strip()[-120:])); time.sleep(10)
         return r.returncode, r.stdout + r.stderr
-    def stage(s):
-        s.keys = os.path.dirname(s.cfg['CIC_SSH_KEY']); os.makedirs(s.keys, exist_ok=True)
-        if not os.path.exists(s.cfg['CIC_SSH_KEY']):
-            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'emu-client', '-f', s.cfg['CIC_SSH_KEY']], check=True)
-        cmd = [sys.executable, os.path.join(HERE, 'stage.py'), 'upload', '--out', os.path.join(s.out, 'stage-' + s.tag),
-               '--pubkey', s.cfg['CIC_SSH_KEY'] + '.pub', '--gen-host-key', os.path.join(s.keys, 'host'), '--sshd-bundle', SSH_BUNDLE,
-               '--pools', '20', '--pool-size', '65536']
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800); s.save('stage', r.stdout + r.stderr)
-        s.P(r.stdout.strip().splitlines()[-3:] if r.stdout else r.stderr[-400:])
-        m = re.search(r'installer id ([0-9a-f]{12})', r.stdout); s.iid = m.group(1) if m else None
-        s.stage_out = r.stdout + r.stderr
-        return r.returncode == 0
-    def stage_app(s, cmd, name):
-        """stage.py install-app / uninstall-app NAME (ssh, the unit's pinned host key)"""
-        r = subprocess.run([sys.executable, os.path.join(HERE, 'stage.py'), cmd, name], capture_output=True, text=True, timeout=1800)
-        s.save('%s-%s' % (cmd, name), r.stdout + r.stderr); return r.returncode, r.stdout + r.stderr
+    def car(s, name, *args, answers=None, code=None):
+        """`cic car ARGS --target emu:<unit>` as the user types it, ANSWERS typed at its questions; CODE: Python run before it (a changed Mac side)"""
+        cmd = [PY, '-c', code + '; import sys; from cic.cli import app; sys.argv[0] = "cic"; app()'] if code else [PY, '-m', 'cic']
+        r = subprocess.run([*cmd, 'car', *args, '--target', 'emu:' + s.unit], input=answers or '', capture_output=True, text=True, timeout=1800)
+        s.save(name, r.stdout + r.stderr); return r.returncode, r.stdout + r.stderr
     def idrive(s, seq):
         """iDrive input as the user gives it: key names, rot+N, wN (wait N s)"""
         for k in seq.split():
             if k.startswith('rot'): s.ctl('rot %d' % int(k[3:]), 30); time.sleep(2)
             elif k[0] == 'w' and k[1:].isdigit(): time.sleep(int(k[1:]))
             else: s.ctl('key ' + k, 30); time.sleep(2)
-    def backup(s):
-        """stage.py backup: the Plugins tree to the Mac (FTP GET), its receipt into the stage"""
-        r = subprocess.run([sys.executable, os.path.join(HERE, 'stage.py'), 'backup'], capture_output=True, text=True, timeout=900)
-        s.save('backup', r.stdout + r.stderr); return r.returncode == 0, r.stdout + r.stderr
     def plugins(s): return s.sh('/mnt/EFS_RO/bin/ls -lR /mnt/EFS_RO/Hmi/data/ro/Plugins')
     def sup_log(s): return s.sh('/bin/cat /mnt/hbuser/cicapps/log/cicsup.log')
     def wait_sup(s, needle, secs=400):
@@ -187,7 +179,7 @@ class Rehearsal:
         g = os.path.join(s.udir, 'guard'); f = sorted(os.listdir(g))[-1]; return json.load(open(os.path.join(g, f))), os.path.join(g, f)
     def finish(s):
         n = len(s.chk); ok = sum(1 for _, o, _ in s.chk if o)
-        json.dump({'tag': s.tag, 'unit': s.unit, 'pass': ok, 'total': n, 'checks': s.chk}, open(os.path.join(s.out, '%s.json' % s.tag), 'w'), indent=1)
+        json.dump({'tag': s.tag, 'unit': s.unit, 'installer_id': s.iid, 'pass': ok, 'total': n, 'checks': s.chk}, open(os.path.join(s.out, '%s.json' % s.tag), 'w'), indent=1)
         s.P('%s full: %d/%d' % (s.tag, ok, n)); return 0 if ok == n else 1
 
 def run_full(a):
@@ -203,13 +195,20 @@ def run_full(a):
         r.C('telnet (inetd, late as on the car) answers on the forwarded port', r.wait_telnet())
         t = r.telnet(['/bin/echo TELNET_$((6*7))'])[0]
         r.C('telnet login from the Mac (emulator-only account from target.env)', 'TELNET_42' in t, t.strip()[-60:])
-        r.C('stage.py upload with CIC_TARGET=emu:%s (active FTP, MKD/STOR/SITE CHMOD/LIST)' % r.unit, r.stage())
-        bm = re.search(r'backup: (\d+) files, (\d+) B of \S+ -> (\S+)', r.stage_out)
-        nb = sum(len(f) for _, _, f in os.walk(os.path.join(paths.ROOT, bm.group(3), 'Plugins'))) if bm else -1
-        r.C('upload began with the Plugins tree to the Mac (FTP GET), read back and verified: file count = the unit\'s listing', bm and nb == int(bm.group(1)) > 0,
-            '%s files on the Mac (%s)' % (nb, bm.group(3) if bm else 'no backup line'))
-        r.C('the stage holds the status app only (the first install) and an installer id (P4: the id of this rehearsed installer)',
-            'apps: status' in r.stage_out and r.iid, 'installer id %s' % r.iid)
+        NEW = '/mnt/EFS_RO/bin/ls /mnt/EFS_RO/Hmi/data/ro/Plugins/APP /mnt/hbuser/cicapps %s 2>&1' % STAGE      # nothing of these: 3 x No such file
+        rc, o = r.car('install-plan', 'install', '--dry-run'); m = re.search(r'here +installer id ([0-9a-f]{12})', o); r.iid = m.group(1) if m else None
+        ls = r.sh(NEW)
+        r.C('cic car install --dry-run: checks and plan with an installer id (P4: the id of this rehearsed installer), nothing written to the unit',
+            rc == 0 and r.iid and 'Dry run: nothing was written' in o and ls.count('No such file') == 3, 'rc %d, installer id %s, %s' % (rc, r.iid, ' '.join(ls.split())[:120]))
+        rc, o = r.car('install-app-early', 'install', 'aa')
+        r.C('cic car install aa without a platform: refused, nothing written', rc == 1 and ('not installed yet' in o or 'cannot be installed' in o) and r.sh(NEW).count('No such file') == 3, o.strip()[-120:])
+        rc, o = r.car('install-refused', 'install', answers='no\n'); ls = r.sh(NEW)
+        r.C('cic car install, G2 not confirmed: install.sh stops, no plugin directory and no platform on the hard disk (only the uploaded stage)',
+            rc == 1 and 'ABORT: not confirmed' in o and 'window opens' not in o and ls.count('No such file') == 2, 'rc %d, %s' % (rc, ' '.join(ls.split())[:120]))
+        bm = re.search(r'Snapshot on the Mac: (\S+)\n +Plugins +(\d+) ', o)
+        nb = sum(len(f) for _, _, f in os.walk(os.path.join(paths.ROOT, bm.group(1), 'Plugins'))) if bm else -1
+        r.C('before the upload the Plugins tree went to the Mac (FTP GET), read back and verified: file count = the unit\'s listing; a report lies next to it', bm and nb == int(bm.group(2)) > 0
+            and os.path.isfile(os.path.join(paths.ROOT, bm.group(1), 'report.txt')) and os.path.isfile(os.path.join(paths.ROOT, bm.group(1), 'unit.json')), '%s files on the Mac (%s)' % (nb, bm.group(1) if bm else 'no snapshot line'))
         # ---- fault runs: no verified backup on the Mac -> install.sh refuses before any change (no EFS_RO window) ----
         R = STAGE + '/plugins-backup.txt'
         o = r.telnet(['/bin/mv %s %s.away' % (R, R), 'ksh %s/install.sh -y' % STAGE, '/bin/mv %s.away %s' % (R, R),
@@ -236,15 +235,19 @@ def run_full(a):
         r.C('session dropped inside the G2 window (telnet closed while the window was held open): EFS_RO read-only again, this run\'s plugin '
             'directory removed, the trap logged it', seen and ro.endswith('1') and 'No such file' in left and 'EFS_RO is read-only again' in tl,
             'held %s, ro=%s, dir: %s, trap: %s' % (seen, ro[-1:], left.strip()[:60], tl.strip().replace('\n', ' | ')[:200]))
-        o = r.telnet(['ksh %s/install.sh --dry-run -y' % STAGE, 'ksh %s/install.sh -y' % STAGE]); r.save('install-dryrun', o[0]); r.save('install', o[1])
-        r.C('install --dry-run: preflight passes, changes nothing', 'DRY-RUN' in o[0] and 'preflight OK' in o[0] and 'ABORT' not in o[0], '%d DRY-RUN lines' % o[0].count('DRY-RUN'))
+        rc, o = r.car('install', 'install', answers='G2\nPOWER\n')
+        r.C('cic car install, G2 and POWER typed: preflight, HDD part, G2 window, verify, all shown on the Mac', rc == 0 and 'G2 verified' in o and 'ABORT' not in o and 'Restart the CIC yourself' in o,
+            'rc %d, ' % rc + ' | '.join(l.strip() for l in o.splitlines() if 'window' in l or 'P1:' in l or 'REMOTE_HMI' in l)[:400])
         r.C('install: the Mac\'s backup matched the live tree right before the window; the status app installed with the platform',
-            o[1].count('Plugins backup on the Mac matches the live tree') == 2 and 'INFO  app status' in o[1] and 'ABORT' not in o[1],
-            ' | '.join(l.strip() for l in o[1].splitlines() if 'backup on the Mac' in l or 'app      ' in l)[:300])
-        r.C('install over telnet: preflight, HDD part, G2 window, verify', 'G2 verified' in o[1] and 'ABORT' not in o[1],
-            ' | '.join(l.strip() for l in o[1].splitlines() if 'window' in l or 'P1:' in l or 'REMOTE_HMI' in l)[:400])
-        o2 = r.telnet(['ksh %s/install.sh -y' % STAGE])[0]; r.save('install-again', o2)
-        r.C('install twice: idempotent (no flash write the second time)', 'no flash write needed' in o2 and 'ABORT' not in o2)
+            o.count('Plugins backup on the Mac matches the live tree') == 2 and 'INFO  app status' in o, ' | '.join(l.strip() for l in o.splitlines() if 'backup on the Mac' in l or 'app      ' in l)[:300])
+        rep = re.search(r'Report: (\S+)', o); rep = open(os.path.join(paths.ROOT, rep.group(1))).read() if rep else ''
+        r.C('the report holds the entry for CIC-CHANGES.md, dated', re.search(r'==== entry for CIC-CHANGES.md ====\n## \d{4}-\d\d-\d\d \d\d:\d\d - ', rep) and '- Rollback:' in rep, rep[-160:].replace('\n', ' | '))
+        rc, o = r.car('install-again', 'install', '--yes')
+        o2 = r.telnet(['ksh %s/install.sh -y' % STAGE])[0]; r.save('install-twice', o2)
+        r.C('install twice: `cic car install` finds nothing to do; install.sh itself writes no flash the second time',
+            rc == 0 and 'nothing to do' in o and 'no flash write needed' in o2 and 'ABORT' not in o2, 'rc %d' % rc)
+        rc, o = r.car('install-app-unbooted', 'install', 'status', 'example')
+        r.C('an app before the restart: refused (no sshd yet), nothing written', rc == 1 and ('no sshd answers' in o or 'cannot be installed' in o), o.strip()[-160:])
         r.C('reboot (cic ctl reset = IOC reset): HMI menu back', r.ctl('reset', 900).strip() == 'ok')
         r.C('supervisor started by the shim boot hook, sshd started', r.wait_sup('sshd: started', 500))
         r.wait_sup('app status: settings', 120)
@@ -264,12 +267,21 @@ def run_full(a):
         r.C('second session: sshd up again (installed state persisted on the unit\'s flash + HDD)', r.wait_sup('sshd: started', 500))
         rc, so = r.ssh('/mnt/EFS_RO/opt/bin/uname -a; /usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -E "sshd|HmiMain|cicsup"'); r.save('ssh-2', so)
         r.C('second session: ssh from the Mac, uname -a + pidin', rc == 0 and 'QNX' in so and 'sshd' in so and 'HmiMain' in so, so.strip().replace('\n', ' | ')[:200])
-        why = apppkg.why_left_out('aa', 'unit')          # no AA app: nothing to install over ssh (the same rule as stage.py)
-        if why: r.P('SKIP install-app aa, Open, settings, kill -9, uninstall-app aa: skipped: app aa left out (%s)' % why)
+        # ---- another version of the platform's files on the hard disk: put back without a flash write (also the program that runs) ----
+        r.sh('echo "# changed" >> /mnt/hbuser/cicapps/boot.sh; echo x >> /mnt/hbuser/cicapps/bin/cicsup')
+        rc, o = r.car('update', 'install', '--yes'); rc2, o2 = r.car('update-again', 'install', '--yes')
+        r.C('changed boot.sh and cicsup on the hard disk: `cic car install` puts them back without a flash write; then nothing to do; the supervisor still runs',
+            rc == 0 and rc2 == 0 and re.search(r'differs +/mnt/hbuser/cicapps/bin/cicsup', o) and 'window opens' not in o and 'nothing to do' in o2
+            and re.search(r' sup=[1-9]', r.ssh('/mnt/hbuser/cicapps/bin/cicprobe apps')[1]), 'rc %d %d, %s' % (rc, rc2, ' | '.join(l.strip() for l in o.splitlines() if l.startswith('RUN'))[:300]))
+        rc, o = r.car('layout', 'install', 'example', code='from cic import car; car.layout_version = lambda: 99')
+        r.C('an app built for another shared-memory layout: refused, not uploaded', rc == 1 and ('built for layout 99' in o or 'cannot be installed' in o)
+            and 'No such file' in r.sh('/mnt/EFS_RO/bin/ls /mnt/hbuser/cicapps/apps/example 2>&1'), next((l.strip() for l in o.splitlines() if 'layout' in l), o.strip()[-120:])[:200])
+        why = apppkg.why_left_out('aa', 'unit')          # no AA app: nothing to install over ssh (the same rule as `cic car install`)
+        if why: r.P('SKIP cic car install aa, Open, settings, kill -9, cic car uninstall aa: skipped: app aa left out (%s)' % why)
         else:
             D = '/mnt/hbuser/cicapps/apps/aa'; PROBE = '/mnt/hbuser/cicapps/bin/cicprobe apps'
-            rc, io = r.stage_app('install-app', 'aa')
-            r.C('stage.py install-app aa over ssh: tar upload, app.sh install, declared by the supervisor (no mount, no flash)',
+            rc, io = r.car('install-app-aa', 'install', 'aa')
+            r.C('cic car install aa over ssh: tar upload, app.sh install, declared by the supervisor (no mount, no flash)',
                 rc == 0 and re.search(r'declared aa: slot \d', io) and 'mount' not in io.replace('no mount', ''), ' | '.join(l for l in io.splitlines() if l.startswith(('app aa', 'declared', 'ABORT', '==')))[:300])
             r.wait_sup('apps: scan complete: 2 declared', 60)          # aa declared and the status app's rows published again
             _, pr = r.ssh(PROBE); r.save('apps-1', pr)
@@ -313,23 +325,24 @@ def run_full(a):
                 pid and 'app aa: DIED' in sl and '2/2 restore hooks ok' in sl and route1 == route0 and ' state=3 ' in pr,
                 ' | '.join(l for l in sl.splitlines() if 'app aa' in l)[-300:])
             r.C('HmiMain alive after the app\'s death', 'HmiMain' in r.sh('/usr/bin/pidin -p HmiMain'))
-            rc, uo = r.stage_app('uninstall-app', 'aa')
+            rc, uo = r.car('uninstall-app-aa', 'uninstall', 'aa')
             _, pr = r.ssh(PROBE); _, ls = r.ssh('/mnt/EFS_RO/bin/ls -a /mnt/hbuser/cicapps/apps /mnt/hbuser/cicapps-stage/apps')
-            r.C('stage.py uninstall-app aa over ssh: apps/aa removed, slot freed, upload dir empty', rc == 0 and 'name="aa"' not in pr and not re.search(r'\baa\b', ls),
+            r.C('cic car uninstall aa over ssh: apps/aa removed, slot freed, upload dir empty', rc == 0 and 'name="aa"' not in pr and not re.search(r'\baa\b', ls),
                 ls.strip().replace('\n', ' ')[:160])
         r.power_off(); g2, gp = r.guard()
         r.C('guard report, apps session: no FORBIDDEN write and NO EFS_RO window (app install/uninstall never touches the flash)',
             g2['FORBIDDEN_TOTAL'] == 0 and not g2['efs_ro_windows'], '%s windows %s' % (gp, g2['efs_ro_windows']))
         # ---- session 3: base uninstall over ssh, reboot, clean ----
         r.C('third session: cic run %s again, sshd up' % r.unit, r.power_on() and r.wait_sup('sshd: started', 500))
-        rc, uo = r.ssh('ksh %s/uninstall.sh -y' % STAGE, timeout=600); r.save('uninstall-oldbackup', uo)
+        R = STAGE + '/plugins-backup.txt'          # the receipt as it was before the install: without the APP lines
+        rc, uo = r.ssh('/mnt/EFS_RO/opt/bin/grep -v " APP/" %s > %s.old; /bin/mv %s.old %s; ksh %s/uninstall.sh -y' % (R, R, R, R, STAGE), timeout=600); r.save('uninstall-oldbackup', uo)
         r.C('fault run: uninstall with the Mac\'s backup from before the install (the live tree now holds APP) -> refused before any change',
             'ABORT: no verified backup' in uo and 'window opens' not in uo and 'kill switch' not in uo,
             ' | '.join(l.strip() for l in uo.splitlines() if 'backup check' in l or 'ABORT' in l)[:200])
-        ok, bo = r.backup()
-        r.C('stage.py backup: the Plugins tree (now with APP) to the Mac, verified, receipt in the stage', ok and 'receipt ' in bo, bo.strip().splitlines()[-1][:160] if bo.strip() else '')
-        rc, uo = r.ssh('ksh %s/uninstall.sh -y' % STAGE, timeout=600); r.save('uninstall', uo)
-        r.C('uninstall over ssh: G2 removal of APP, HDD tree removed', 'G2: /mnt/EFS_RO/Hmi/data/ro/Plugins/APP removed' in uo and 'ABORT' not in uo, uo.strip().splitlines()[-1][:120] if uo.strip() else '')
+        rc, uo = r.car('uninstall-plan', 'uninstall', '--dry-run')
+        r.C('cic car uninstall --dry-run: the plan, nothing removed', rc == 0 and 'Dry run: nothing was written' in uo and 'CicApps.so' in r.sh('/mnt/EFS_RO/bin/ls %s' % T), 'rc %d' % rc)
+        rc, uo = r.car('uninstall', 'uninstall', answers='G2\nPOWER\n')
+        r.C('cic car uninstall, G2 and POWER typed: a fresh backup, G2 removal of APP, HDD tree removed', rc == 0 and 'G2: /mnt/EFS_RO/Hmi/data/ro/Plugins/APP removed' in uo and 'ABORT' not in uo, 'rc %d, %s' % (rc, uo.strip()[-120:]))
         r.C('reboot after uninstall: HMI menu back', r.ctl('reset', 900).strip() == 'ok')
         ul = r.plugins(); r.save('uninstalled-plugins', ul)
         norm = lambda t: [l.split()[0] + ' ' + l.split()[-1] for l in t.splitlines() if l.strip() and not l.startswith('total')]

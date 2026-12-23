@@ -26,7 +26,7 @@ import time
 
 import paths
 
-from . import guard, snapshot
+from . import console, guard, snapshot
 
 ROOT, UNITS = paths.ROOT, paths.UNITS
 PROFILE_CACHE = paths.PROFILE_CACHE     # per profile: hdd-factory.img (formatted + seeded HDD, cloned into new units)
@@ -38,7 +38,7 @@ PORT_BASE, SLOTS = 52000, 8          # slot k: 52000+100k + {21 ftp, 22 ssh, 23 
 def profile(name):
     d = paths.profile_dir(name)
     if not os.path.isfile(os.path.join(d, 'profile.json')):
-        raise SystemExit('no profile %s: `cic firmware list` shows the profiles; make one with `cic firmware import` or `cic usb import`' % name)
+        raise SystemExit('no profile %s: `cic firmware list` shows the profiles; make one with `cic car dump` and `cic firmware import`, or `cic usb import`' % name)
     p = json.load(open(os.path.join(d, 'profile.json'))); p['_dir'] = d; return p
 
 def emu_creds(quiet: bool = False) -> tuple[str, str]:
@@ -50,7 +50,7 @@ def emu_creds(quiet: bool = False) -> tuple[str, str]:
             f.write("# Emulator-only credentials (the unit image's /etc/shadow holds this password). Not the car's.\n"
                     'CIC_USER=root\nCIC_PASS=%s\n' % secrets.token_urlsafe(9))
         if not quiet:
-            print('[unit] created %s (emulator-only account): rebuild the unit image with `cic image build`' % EMU_ENV, flush=True)
+            console.say('[unit] created %s (emulator-only account): rebuild the unit image with `cic image build`' % EMU_ENV)
     with open(EMU_ENV) as f:
         env = dict(l.strip().split('=', 1) for l in f if '=' in l and not l.startswith('#'))
     return env['CIC_USER'], env['CIC_PASS']
@@ -244,14 +244,14 @@ class Unit:
         try:
             s.monitor.stop(); rep = guard.report(s, console_text, s.monitor)
         except Exception as e:
-            print('[unit] guard report failed: %s' % e, flush=True)
+            console.warn('[unit] guard report failed: %s' % e)
         s.meta['pid'] = None; s.save()
         try: os.remove(s.target_env)
         except OSError: pass
         if s.ephemeral:
             if rep and rep.get('_path'):          # the unit goes, its guard report stays (next to the ephemeral units)
                 keep = os.path.join(os.path.dirname(s.dir), 'guard-%s-%s' % (os.path.basename(s.dir), os.path.basename(rep['_path'])))
-                shutil.move(rep['_path'], keep); rep['_path'] = keep; print('[guard] ephemeral unit: report kept at %s' % keep, flush=True)
+                shutil.move(rep['_path'], keep); rep['_path'] = keep; console.say('[guard] ephemeral unit: report kept at %s' % keep)
             shutil.rmtree(s.dir, ignore_errors=True)
         return rep
     def banner(s):

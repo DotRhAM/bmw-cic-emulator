@@ -1,4 +1,4 @@
-"""`cic usb`: the USB dump stick, the FALLBACK dump path (the main one is `cic firmware import` over ssh).  car/usb/dump.sh is the readable
+"""`cic usb`: the USB dump stick, the FALLBACK dump path (the main one is `cic car dump` over ssh).  car/usb/dump.sh is the readable
 source; the car's USB update mechanism runs an ENCODED script called copie_scr.sh from the stick, so `prepare` encodes dump.sh
 (car/usb/encode.py, the CIC's own XOR scheme) onto the stick.  The script only reads the car and writes to the stick, but the car's mechanism
 stores the decoded script in /mnt/HBpersistence (flash fs0p5) and runs it from there (car/usb/README.md): `prepare` and `zip` say so and need
@@ -12,7 +12,7 @@ import zipfile
 
 import paths
 
-from . import firmware
+from . import console, firmware
 
 sys.path.insert(0, paths.CAR_USB)
 import encode as encoder                     # noqa: E402  (car/usb/encode.py)
@@ -20,7 +20,7 @@ import encode as encoder                     # noqa: E402  (car/usb/encode.py)
 README = """CIC dump stick (cic usb prepare)
 ================================
 
-This stick is the FALLBACK way to dump the car.  Use `cic firmware import` over ssh when you can.
+This stick is the FALLBACK way to dump the car.  Use `cic car dump` over ssh when you can.
 
 What this stick does in the car: the head unit runs copie_scr.sh from it.  That script (car/usb/dump.sh, readable source in the
 repository) only reads the car and writes to THIS stick: it copies the flash partitions (cp from /dev/fs0pN to a file), /mnt/EFS_RO and
@@ -47,12 +47,12 @@ SHA256SUMS lists the files that cic usb prepare wrote.
 
 WARNING = ('WARNING (USB fallback): the car\'s own USB update mechanism stores the decoded stick script as /mnt/HBpersistence/copie_scr.sh\n'
            'on its flash (fs0p5, which also holds the FSC certificates and coding) and runs it from there: a small flash write on every\n'
-           'stick run, and the file stays (seen on the author\'s car).  Prefer `cic firmware import` over ssh.  Stable power is required.')
+           'stick run, and the file stays (seen on the author\'s car).  Prefer `cic car dump` over ssh.  Stable power is required.')
 
 
 def require_ack(accept: bool):
     """print the fs0p5 warning; refuse unless the user passed --accept-fs0p5-write"""
-    print(WARNING, flush=True)
+    console.warn(WARNING)
     if not accept:
         raise SystemExit('refusing: pass --accept-fs0p5-write to confirm you understand the flash write above')
 
@@ -79,7 +79,7 @@ def looks_removable(d: str) -> tuple[bool, str]:
     return True, ''
 
 
-def prepare(stick: str, force_dir: bool = False, log=print) -> list[str]:
+def prepare(stick: str, force_dir: bool = False, log=console.say) -> list[str]:
     """write copie_scr.sh, README.txt, SHA256SUMS onto the stick and verify them; returns the file names"""
     ok, why = looks_removable(stick)
     if not ok and not force_dir:
@@ -116,7 +116,7 @@ def steps() -> str:
             'stick ends with "CICDUMP complete" (a few minutes), remove it.  Then: cic usb import <stick> --name <name>')
 
 
-def zip_to(out: str, log=print) -> str:
+def zip_to(out: str, log=console.say) -> str:
     """the release stick zip: the stick's files, fixed timestamps, so the same sources give the same bytes"""
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with zipfile.ZipFile(out + '.tmp', 'w', zipfile.ZIP_DEFLATED) as z:
@@ -130,7 +130,7 @@ def zip_to(out: str, log=print) -> str:
     return out
 
 
-def import_stick(stick: str, name: str, template: str = firmware.TEMPLATE, force: bool = False, log=print) -> str:
+def import_stick(stick: str, name: str, template: str = firmware.TEMPLATE, force: bool = False, log=console.say) -> str:
     dump = firmware.find_dump(stick)
     done = os.path.join(dump, '_DONE.txt')
     if not os.path.exists(done) or 'CICDUMP complete' not in open(done, errors='replace').read():

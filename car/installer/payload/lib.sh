@@ -8,7 +8,7 @@ CHMOD=/mnt/EFS_RO/opt/bin/chmod; CMP=/mnt/EFS_RO/opt/bin/cmp; GREP=/mnt/EFS_RO/o
 NETSTAT=/usr/bin/netstat; [ -x $NETSTAT ] || NETSTAT=/mnt/EFS_RO/opt/bin/netstat
 
 # ---- fixed locations (never derived from input) ----
-STAGE=/mnt/hbuser/cicapps-stage          # what stage.py uploaded over FTP (HDD)
+STAGE=/mnt/hbuser/cicapps-stage          # what `cic car` uploaded over FTP (HDD)
 APPS=/mnt/hbuser/cicapps                 # the platform on the HDD: supervisor, boot.sh, app.sh, config, logs, entropy pools, apps/
 SSHD_DIR=/mnt/hbuser/openssh             # the car-proven sshd layout (compiled-in prefix; car/tools/SSH-HANDOFF.md)
 EFS=/mnt/EFS_RO
@@ -39,7 +39,7 @@ confirm() {   # confirm "question" "EXPECTED-ANSWER"
     echo "CONFIRM  $1 -> $ans" >> $LOG
 }
 efs_ro() { [ "$($PROBE ro $EFS 2>/dev/null)" = 1 ]; }
-# The Mac holds a copy of exactly the live Plugins tree (CLAUDE.md G2 "Before"): stage.py backup fetched every file over FTP, read it
+# The Mac holds a copy of exactly the live Plugins tree (CLAUDE.md G2 "Before"): `cic car` fetched every file over FTP, read it
 # back from the Mac's disk and wrote RECEIPT ("FNV SIZE RELPATH" per file).  READ-ONLY here: every live file has the size and the FNV-1a 64
 # of the Mac's copy (cicprobe fnv), and the live tree holds no other file.  Run before every EFS_RO window; 1 = refuse the window.
 RECEIPT=$STAGE/plugins-backup.txt
@@ -53,7 +53,7 @@ nfiles() {   # nfiles DIR : regular files below DIR (depth <= 4)
 }
 backup_check() {
     typeset fnv sz rel n=0 live mac
-    [ -f $RECEIPT ] || { say "no $RECEIPT: the Plugins tree is not backed up to the Mac (on the Mac: stage.py backup)"; return 1; }
+    [ -f $RECEIPT ] || { say "no $RECEIPT: the Plugins tree is not backed up to the Mac (on the Mac: cic car install / uninstall takes it)"; return 1; }
     while read fnv sz rel; do
         case "$fnv" in ''|\#*) continue;; esac
         case "/$rel/" in */../*|//*) say "backup check: bad path $rel in $RECEIPT"; return 1;; esac

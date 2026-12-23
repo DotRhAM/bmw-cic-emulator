@@ -436,3 +436,8 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - PROVEN-EMU with one phone: wheel's voice button -> key 84 -> the assistant opens and pauses the music -> the phone opens the car's microphone (channel 7) -> 0x2E granted -> 307 and 319 sound blocks sent in about 10 s, all acknowledged, the recorded question in them at a normal level -> the phone's tones on channel 5 -> 0x58 granted -> 22528 bytes played to FABNavi, no errors -> both connections given back. No restart of the HMI.
 - NOT SHOWN: an answer of the assistant. It listened and gave up both times. First recording: over its listening tone. Second: a fast synthetic voice in digital silence (INFERRED as the reason). Runs after that do not count: the Mac was in Low Power Mode and the emulated unit far too slow (14 blocks in 7 s).
 - 0x58 was granted 1.7 to 2.3 s after the phone began to speak: the shim looks once a second. The app holds the sound until then.
+
+### 2026-12-23, emulator and a real phone: the assistant answers through the car's microphone and voice output (branch aa-integration)
+
+- PROVEN-EMU, one phone, normal speed: voice button -> microphone granted -> a recorded question with some background noise, 1.8 s after the grant -> the phone closes the microphone by itself 5.1 s after opening it -> 3.5 s of speech -> all of it on FABNavi under 0x58 (135168 bytes, no errors) -> both connections given back, music goes on. The two earlier silences came from the recordings (over the tone; synthetic in digital silence).
+- 0x58 granted 2.0 s after the phone's first tone and just before the answer began; nothing of the sound was lost.

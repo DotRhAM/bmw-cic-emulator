@@ -5,6 +5,8 @@
  *   4. settings (appset.h): declare them, keep cur/live current, take a choice (want_seq != ack_seq), store it in the app's own file
  *   5. screen + keys: while focus == 1 the app owns the screen and iDrive; keys arrive in the slot's ring (widx/ridx)
  *   6. SIGTERM: exit(0) (a clean exit: the app restored whatever it changed itself)
+ *      SIGUSR1: ask to come on screen without a button press (open_req++); only with can_open_itself=yes in app.conf, and never while
+ *      the rear-view camera or another app is on screen.  Nothing comes back: the focus arrives or it does not
  *   7. settings without running (app.conf settings=example): `example --settings` declares and publishes them from example.conf and
  *      exits; `example --set greeting=VALUE` (a value name or its index) stores one choice and publishes; the supervisor runs both
  *      The screen is drawn the way the status app and Doom draw theirs (car/apps/doom lmgr.c, qnx_backend.c: layermanager displayable
@@ -30,8 +32,8 @@
 #define CONF "example.conf"                     /* in the app directory (the supervisor starts the app there) */
 static const char *const VAL[] = { "hello", "hi", "hey" }, *const TXT[] = { "Hello", "Hi", "Hey" };
 static volatile int g_stop;
-static void on_sig(int s) { (void)s; g_stop = 1; }
 static CicApp *S;
+static void on_sig(int s) { if (s == SIGUSR1) S->open_req++; else g_stop = 1; }
 
 static int conf_read(void)                      /* "greeting = hello|hi|hey"; anything else: hello */
 {
@@ -127,6 +129,7 @@ int main(int argc, char **argv)
     g->cur = g->live = (unsigned)conf_read(); g->now_mask = 7; g->ack_seq = g->want_seq; st->err = 0; st->note[0] = 0;
     st->n = 1; __asm__ __volatile__("" ::: "memory"); st->version = APPSET_VERSION;
     if (mode) { st->err = err; printf("EXAMPLE SETTINGS published: greeting=%s\n", VAL[g->cur]); return 0; }
+    signal(SIGUSR1, on_sig);
     printf("EXAMPLE UP pid=%d slot=%d greeting=%s\n", getpid(), slot, VAL[g->cur]);
     status("ready");
     while (!g_stop) {

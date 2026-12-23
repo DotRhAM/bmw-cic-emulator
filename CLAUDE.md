@@ -12,6 +12,8 @@
 
 **Revised 2026-12-22, at the user's instruction:** §6 item 3 also allows them to be installed on the user's own CIC, in the AA app's directory, exactly as in the emulator.
 
+**Revised 2026-12-22, at the user's instruction:** G2b condition 6: "open" means taking the screen or the controls; an app may run in the background from boot when its `app.conf` says so and it is On.
+
 ---
 
 ## 0. Prime directive
@@ -85,7 +87,7 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
   3. a single attempt per HmiMain process (no retry loop in HmiMain); the child has fds 0–2 closed, no zombie, its own session and a priority below the HMI's;
   4. nothing on the HMI thread touches the HDD; every shim handler is bounded and only uses the RAM shared memory and the plugin framework;
   5. kill switch: `/mnt/hbuser/cicapps/DISABLE` makes the launcher and the supervisor do nothing; it can be created over ssh, telnet, FTP or from the status app;
-  6. the supervisor never writes outside `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh` and `/dev/shmem`, never touches `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/EFS_RO`, starter/inetd configuration or a system process; apps start only when the user opens them, at a priority ≤ 10 (HmiMain: 11); after an app's non-clean death it runs that app's restore hooks and gives the screen back to the HMI; each app has its own kill switch;
+  6. the supervisor never writes outside `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh` and `/dev/shmem`, never touches `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/EFS_RO`, starter/inetd configuration or a system process; apps run at a priority ≤ 10 (HmiMain: 11); an app may run in the background from boot only if its `app.conf` says so (`start=boot`; default: it starts when the user opens it) and it is On in the status app; taking the screen or the controls needs the user to open the app, or an app whose `app.conf` allows it to open itself (`can_open_itself=yes`), never while the rear-view camera uses the video input; an app that keeps dying in the background is restarted with growing pauses and then left off until the next boot; after an app's non-clean death it runs that app's restore hooks and gives the screen back to the HMI; each app has its own kill switch;
   7. sshd runs only with a fresh one-use entropy pool; no pool = no sshd, telnet/FTP unchanged.
 - **Rollback, in order:** (a) the kill switch (no flash write); (b) `uninstall.sh` (the G2 removal of `Plugins/APP`); (c) if the HMI does not come up: serial login (P2), then the G2 removal by hand.
 - **Still halt-and-ask:** any change to the shim binary (a new G2 install), any other boot hook, any supervisor feature that writes outside the paths in condition 6, any app that writes outside its own directory without its own review.

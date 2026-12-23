@@ -95,8 +95,8 @@ class Server:
             p = g.shot(arg or 'shot')
             return p[:-4] + '.png' if p else 'ERR screendump failed'
         if cmd == 'wait-quiet':
-            ref = g.shot('ctl-ref')
-            p = screen.settle(g.shot, 'ctl-quiet', ref, quiet=float(arg or 4), cap=120)
+            # no reference picture: the screen may have finished changing before this command came, then no change would ever follow
+            p = screen.settle(g.shot, 'ctl-quiet', None, quiet=float(arg or 4), cap=120)
             return p[:-4] + '.png' if p else 'ERR'
         if cmd == 'sh':
             with self.lock:

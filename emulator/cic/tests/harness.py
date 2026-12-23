@@ -147,7 +147,9 @@ class Emu:
         self.ctl.key('MENU')
         self.ctl.wait_quiet(4)
         n0 = len(self.shim_lines())
-        self.nav('enter w20', tag)
+        ref = self.shot('%s-main' % tag)
+        self.ctl.key('enter')
+        self.settle('%s-cd' % tag, ref, 4, 20)
         new = self.shim_lines()[n0:]
         rend = [l for l in new if l.startswith('SHIM render')]
         if not rend:

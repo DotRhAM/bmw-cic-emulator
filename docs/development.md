@@ -46,6 +46,7 @@ cic test aa --phone           # the phone test (needs an Android phone with the 
 | `shadow`, `shadow-offline` | replay of recorded car data (shadow mode); the bridge's selftest and the receive-only unit tests (no emulator) |
 | `aa-route`, `aa-conf`, `aa-ui` | the route module, naa.conf handling, the settings page (also before the first Open) |
 | `apps` | every app installed: settings before Open, uninstall/install, list, open, setting, kill, uninstall |
+| `apps-start` | `start=boot` (background start, Off/On, restarts, giving up) and `can_open_itself` (refusals, opening from HMI pages), bad app.conf lines |
 | `doom` | Doom from Apps: it renders, takes keys, MENU and kill give the HMI back |
 | `usb` | the encoder reproduces the stick script the car ran; `cic usb prepare/zip/import`; the dump script's read-only shape; needs.txt and carfs.map agree; an import's inputs and image equal the reference profile's (no emulator) |
 | `firmware-import` | `cic firmware import` over ssh against an emulated unit: pulled flash equals the unit's, the emulator's device names, the guard still refuses writes |

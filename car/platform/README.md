@@ -24,6 +24,7 @@ HmiMain (car binary)
 | `shim.cpp`, `CicApps.xml`, `CicApps.manifest` | the plugin (`Plugins/APP`, 3 files). Builds: `CicApps.so` (car), `CicApps-emu.so` (+ RAM log `/dev/shmem/cicapps-shim.log`, emulator only), `CicAppsCrash*.so` (fault injection, emulator only) |
 | `cicsup.c`, `cicsup.conf`, `boot.sh` | the supervisor, its config, the launcher's script (kill switch `DISABLE`, then `exec cicsup`) |
 | `VERSION` | the platform and installer versions: the one source (below) |
+| `capstate.h` | who uses the video capture (rear-view camera check, read only); used by the supervisor and Android Auto |
 | `cicapps.h`, `appset.h` | the shared-memory layout (platform header + 4 app slots; per-slot settings block) |
 | `cicprobe.c` | read-only helper (`apps` prints the shared memory; `ms`, `size`, `free`, `ro`, `stamp`, `asfnv`, `remote_hmi` for the installer) |
 | `app.sh` | `install NAME SRCDIR` / `uninstall NAME` / `list` on the unit (HDD only) |
@@ -35,8 +36,8 @@ HmiMain (car binary)
 ## The shim (inside HmiMain)
 
 Same constraints as the proven installer shim: no work in `create()` beyond registrations (the boot hook is posted from `start()`),
-every handler O(slots + settings) and non-blocking, no file I/O, no allocation after `create()`, RAM-only shared memory, one spawn per
-HmiMain process. It interprets no app-specific value: it shows the title the supervisor declared and the status text and settings
+every handler O(slots + settings) and non-blocking, no file I/O, no allocation after `create()` but the posted closures, RAM-only shared
+memory, one spawn per HmiMain process. From the boot hook on, one closure a second compares one word per slot (`can_open_itself`, below). It interprets no app-specific value: it shows the title the supervisor declared and the status text and settings
 the app published, and hands Open, focus and keys back through counters, focus words and the slot's key ring.
 
 How several apps are presented (evidence, emulator):
@@ -63,7 +64,7 @@ How several apps are presented (evidence, emulator):
 `/mnt/hbuser/cicapps/DISABLE` (checked every second). Services: entropy-pool + sshd (`ssh=off` disables both), `svc=` daemons. Apps:
 
 - every `apps/NAME/app.conf` is declared in the lowest free slot (rescan every 2 s: install, update and uninstall need no restart);
-- an Open counted by the shim starts the app (`exec=` in the app directory, `CICAPP_SLOT/NAME/DIR/SHM` environment, `priority` <= 10,
+- an Open counted by the shim starts the app, `start=boot` starts it without one (`exec=` in the app directory, `CICAPP_SLOT/NAME/DIR/SHM` environment, `priority` <= 10,
   output to `log/NAME.log`, or `console=` in cicsup.conf);
 - heartbeat watch (`hang_ms`, SIGKILL on a hang); after a death other than `exit(0)`: each `on_death=` hook (10 s cap) in the app
   directory with the app's environment, then the HMI's displayable is shown again if the app had taken the screen (`screen_owned`; a hook
@@ -85,19 +86,38 @@ supervisor stops every app (restore hooks run) and sshd/entropy-pool and exits. 
 Removing it does not restart anything: the shim's boot hook runs once per HmiMain process, so the platform comes back at the next boot.
 telnet and FTP (inetd) are not affected. The status app can set it but not clear it (it is stopped with everything else, and the shim
 greys the setting rows without a supervisor): clear it over telnet or FTP (`rm /mnt/hbuser/cicapps/DISABLE`).
+
 ### app.conf
 
-```
-title=Android Auto          shown on the HMI (<= 23 characters)
-exec=naad                   program, relative to the app directory (or absolute)
-args=...                    optional
-priority=10                 <= 10 (HmiMain runs at 11)
-hang_ms=3000                heartbeat timeout; 0 = not watched
-settings=naad               optional: settings program; `naad --settings` / `naad --set KEY=VALUE` (below)
-refresh=apps                optional: run the settings program again after app-list changes (the status app)
-on_death=naaroute restore   restore hook, repeatable, run after a non-clean death
-keep=naa.conf               file kept across an update by app.sh (repeatable)
-```
+An app inherits every property below and names only those it changes, one `name=value` per line. The table in `cicsup.c` (`PROPS`) is
+the one place for names, defaults and allowed values. An unknown name is logged and ignored; a bad value is logged and the default used.
+
+| name | default | values | meaning |
+|---|---|---|---|
+| `title` | the app's name | text, up to 23 characters | shown on the HMI |
+| `exec` | none (the app cannot start) | path | the program, relative to the app directory or absolute |
+| `args` | none | text | its arguments |
+| `priority` | 10 | 1..10 | HmiMain runs at 11 |
+| `hang_ms` | 3000 | 0..3600000 | heartbeat timeout; 0 = not watched |
+| `start` | `open` | `open`, `boot` | `open`: started when the user opens it. `boot`: started in the background after the supervisor's first scan |
+| `can_open_itself` | `no` | `no`, `yes` | `yes`: the running app may ask to come on screen without a button press |
+| `settings` | none | path | the program of the settings protocol: `--settings`, `--set KEY=INDEX` |
+| `refresh` | `no` | `no`, `apps` | `apps`: run `--settings` again after app-list changes (the status app) |
+| `on_death` | none | command, up to 4 lines | restore hook, run after a death other than `exit(0)` |
+| `keep` | none | file name, repeatable | kept across an update (read by `app.sh`) |
+
+**`start=boot`**: the app has no screen and gets no keys until it is opened. Off always wins; switched On (or installed) while the unit runs,
+it starts at once. After a death or a hang its hooks run and it starts again after 2, 4 and 8 s; the 4th failure gives it up until the
+next boot. An Open still starts it, and the count starts again. A clean `exit(0)` is not restarted.
+
+**`can_open_itself=yes`**: the running app counts up `open_req` in its slot. The supervisor refuses (and logs why) when the property is
+`no`, when an app is already on screen, when the HMI uses the video capture (rear-view camera, `capstate.h`) or when the capture state
+cannot be read; it withdraws a permission the shim has not used yet when the camera comes on. Otherwise the shim,
+which looks once a second, puts the app on screen in the state of a user's Open (`n_opens`, `active`, page 210, focus). The app sees the focus arrive, or nothing. The shim opens the
+page with an RHMI `focusEvent`, the event the car's own `TerminalUIApp.xml` declares for its page. Emulator: it opened the app from the
+main menu, Radio, Navigation, Telephone, CD, the option menu and another app's page. HmiMain refuses an `actionEvent` (the Open button's
+event) that comes from the main menu, BACK out of the app included; after the first self-open the shim uses the focusEvents for every page.
+HmiMain itself refuses the event while its parking view is open (read from its code, not tested). On a car: untested.
 
 ### files.txt
 
@@ -169,12 +189,12 @@ through its own kill switch first (the supervisor runs its restore hooks) and ke
 
 `car/apps/example/example.c` is the whole contract in ~200 lines: find the slot (`CICAPP_SLOT`, `CICAPPS_SHM`), beat at least once a
 second, publish a status text, declare settings (`appset.h`) and take the user's choices, own the screen and keys while `focus == 1` (the example draws its own screen: title, greeting, key count, last key; the status app's and Doom's display path),
-exit 0 on SIGTERM; `--settings` / `--set` for the settings protocol. Restore whatever the app changes outside its own directory in an `on_death=` hook.
+exit 0 on SIGTERM; on SIGUSR1 it asks to come on screen (`open_req`, only with `can_open_itself=yes`); `--settings` / `--set` for the settings protocol. Restore whatever the app changes outside its own directory in an `on_death=` hook.
 
 ## Tests (emulator)
 
 `cic test boot-apps` (boot hook once, supervisor, every app declared, settings published before any Open, sshd), `status` (the status app:
 its page, per-app off/on before and after Open, its screen, uninstall of an app from the page, the master kill switch and the next boot), `aa-route`, `aa-conf`,
 `aa-ui` (native AA as the platform's app), `apps` (all apps: settings before Open, uninstall/install, list, page, Open, setting, kill,
-uninstall), `doom`, `installer` (backup to the Mac -> fault runs without a matching backup -> base install with the status app -> ssh ->
+uninstall), `apps-start` (`start=boot`, `can_open_itself`), `doom`, `installer` (backup to the Mac -> fault runs without a matching backup -> base install with the status app -> ssh ->
 `install-app aa` -> Open -> settings -> kill -> `uninstall-app` -> base uninstall; guard reports per session), `aa --phone`.

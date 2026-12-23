@@ -27,7 +27,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <devctl.h>
-#include "capstate.h"
+#include "caprec.h"
 
 #ifndef NAA_DIR
 #define NAA_DIR "/mnt/hbuser/cicapps/apps/aa"

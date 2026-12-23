@@ -68,7 +68,7 @@ V=/w/build/live/src
 U="-m4 -ml -std=gnu99 -D_QNX_SOURCE -Os -I/w/include -I$V/libcicaa -I$V/common"
 $CC $U -o cicaalive $V/cicaalive/cicaalive.c ./libdspipc.so -lgcc -lc
 $CC $U -o dspload $V/dspload/dspload.c -lgcc -lc
-$X-gcc -m4 -O2 -Wall -o naaroute ../naaroute.c
+$X-gcc -m4 -O2 -Wall -I/plat -o naaroute ../naaroute.c
 for b in naaroute; do          # audit inputs (car/apps/aa/audit_route.py), from the unstripped binaries
   $X-nm -D -u $b | awk "{print \$NF}" > $b.imports
   $X-objdump -d $b > $b.dis

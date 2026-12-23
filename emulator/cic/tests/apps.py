@@ -3,7 +3,8 @@ declared -> the example's setting shown and changed before any Open (the supervi
 example (as `stage.py uninstall-app` runs it over ssh) -> app.sh install example -> the supervisor declares it and publishes its
 settings -> the one shim entry is a list -> the example's page -> Open (the supervisor starts it, screen + keys to the app) -> its
 setting changed on the page -> kill -9 -> the supervisor reports the death, the page shows it not running -> uninstall example, doom
-and status -> one app left: the entry is aa's page.  HmiMain alive and no reset throughout."""
+and status -> one app left: the entry is aa's page.  HmiMain alive and no reset throughout.
+`apps-start` (run_start) is its own test on its own unit: app.conf's start=boot and can_open_itself."""
 import re
 import time
 
@@ -13,6 +14,171 @@ from ..screen import nonblack, pdiff
 B = '/mnt/hbuser/cicapps'
 SHIMLOG = '/dev/shmem/cicapps-shim.log'
 SRC = '/mnt/hbuser/tmp/example-src'
+
+
+def properties(t: Test, e, run_, probe):
+    """app.conf of the example changed on the unit: start=boot, can_open_itself, an unknown key, a bad value"""
+    c, conf = e.ctl, B + '/apps/example/app.conf'
+
+    def slot():
+        return next((l for l in probe().replace('\r', '').splitlines() if 'name="example"' in l), '')
+
+    def num(sl, key):
+        m = re.search(r' %s=(\d+)' % key, sl)
+        return int(m.group(1)) if m else -1
+
+    def sup(mk):
+        return c.lines('app example:', mk, ('echo', 'kill'))
+
+    def signal(sig):
+        pid = num(slot(), 'pid')
+        if pid <= 0:                                              # kill 0 would end the console's own shell
+            raise RuntimeError('the example is not running: %s' % slot())
+        run_('kill -%s %d' % (sig, pid))
+
+    def app_page(name, title):
+        """the app's page, confirmed by the shim's log.  The main menu keeps its last focus (Radio, after the RADIO key): to the top first"""
+        menu()
+        n = len(e.shim_lines())
+        e.nav('rot-3 rot-3 rot-3')
+        e.to_app(name, 'page-' + name)
+        return any(l.startswith('SHIM Open %s ' % title) for l in e.shim_lines()[n:])
+
+    def ask(until, secs=20):
+        """the running example asks to come on screen (SIGUSR1: open_req++) -> the supervisor's answer, once it holds UNTIL (the whole
+        reason: a console line can be read before it is complete)"""
+        mk = c.console_mark()
+        signal('USR1')
+        return c.wait_line(until, secs, mk), mk
+
+    def menu():
+        c.key('MENU')
+        c.wait_quiet(4)
+
+    # ---- start=boot, seen from a fresh start of the supervisor ----
+    menu()
+    run_("echo 'colour=red' >> %s; echo 'priority=99' >> %s; echo 'start=boot' >> %s" % (conf, conf, conf))
+    c.wait_line('start=boot: start in the background', 30, 0)       # already now: it became start=boot
+    mk = c.console_mark()
+    run_('kill $(/bin/cat /dev/shmem/cicsup.pid)')
+    c.wait_line('EXIT (SIGTERM)', 40, mk)
+    mk = c.console_mark()
+    c.sh_nowait('ksh %s/boot.sh > /dev/null 2>&1 &' % B)
+    up = c.wait_line('EXAMPLE UP pid=', 90, mk)
+    text = c.console_since(mk)
+    a, b = text.find('apps: scan complete'), text.find('app example: start=boot: start in the background')
+    t.C('start=boot: a new supervisor starts the example in the background, after its first scan, without an Open; no other app is started',
+        up and 0 <= a < b and not re.search(r'app (?!example)\w+: started pid', text), str(up))
+    L = sup(mk)
+    t.C('an unknown key and a bad value are logged; the default is used (priority 10)', any("unknown key 'colour' ignored" in l for l in L)
+        and any("bad value 'priority=99': the default is used: 10" in l for l in L) and any('started pid' in l and 'priority 10)' in l for l in L), ' | '.join(L[:4]))
+    c.rot(2)
+    c.rot(-2)
+    c.wait_quiet(4)
+    sl = slot()
+    t.C('in the background it has no screen and gets no keys', num(sl, 'state') == 1 and num(sl, 'focus') == 0 and num(sl, 'screen_owned') == 0
+        and not c.lines('EXAMPLE key', mk) and not c.lines('EXAMPLE focus 1', mk) and not c.lines('EXAMPLE SCREEN', mk), sl)
+    # ---- can_open_itself ----
+    r, _ = ask('asked to open itself: refused: can_open_itself=no')
+    t.C('can_open_itself=no (default): the request is refused and logged', r and num(slot(), 'focus') == 0, str(r))
+    mk = c.console_mark()
+    run_("echo 'can_open_itself=yes' >> %s" % conf)
+    c.wait_line('app example: declared in slot', 30, mk)
+    run_('/usr/bin/vctl 1 src 0 cap 1')
+    r, _ = ask('asked to open itself: refused: the HMI uses the video capture')
+    run_('/usr/bin/vctl 1 src 1 cap 0')
+    t.C('can_open_itself=yes while the rear-view camera uses the capture: refused', r and num(slot(), 'focus') == 0, str(r))
+    for name, keys in (('main menu', 'MENU w4'), ('radio', 'RADIO w8'), ('the page of another app', None)):
+        there = True
+        if keys:
+            e.nav(keys)
+        else:
+            there = app_page('status', 'Status')
+        c.wait_quiet(4)
+        n = num(slot(), 'opens')
+        r, mk = ask('opened itself')
+        scr = c.wait_line('EXAMPLE SCREEN', 30, mk)
+        e.shot('apps-self-' + name.split()[-1])
+        c.key('right')
+        k = c.wait_line('EXAMPLE key ', 20, mk)
+        sl = slot()
+        t.C('can_open_itself=yes from %s: page 210, focus, screen, keys and n_opens as after an Open' % name, there and r and scr and k and num(sl, 'focus') == 1
+            and num(sl, 'screen_owned') == 1 and re.search(r' opens=%d/%d ' % (n + 1, n + 1), sl), '%s | %s | %s' % (r, k, sl[:120]))
+        if name == 'main menu':                                    # HmiMain refuses our actionEvents here: BACK and Open by focusEvent
+            mk = c.console_mark()
+            c.key('BACK')
+            gone = c.wait_line('EXAMPLE screen given back', 30, mk)
+            c.wait_quiet(4)
+            mk = c.console_mark()
+            e.nav('rot-4 w1 enter')                                # the app's page: focus to "Open Example", press
+            t.C('  BACK leaves to the app\'s page, Open there opens it again', gone and c.wait_line('EXAMPLE SCREEN', 30, mk), str(gone))
+        mk = c.console_mark()
+        c.key('MENU')
+        t.C('  MENU gives the screen back', c.wait_line('EXAMPLE screen given back', 30, mk))
+    # ---- another app on screen ----
+    app_page('status', 'Status')
+    mk = c.console_mark()
+    e.nav('rot-4 w1 enter')
+    busy = c.wait_line('STATUS focus 1', 40, mk)
+    r, _ = ask('asked to open itself: refused: another app is on screen')
+    t.C('while another app is on screen: refused', busy and r, '%s | %s' % (busy, r))
+    menu()
+    # ---- Off / On ----
+    mk = c.console_mark()
+    run_('/usr/bin/touch %s/apps/example/DISABLE' % B)
+    off = c.wait_line('EXAMPLE EXIT clean', 30, mk)
+    mk2 = c.console_mark()
+    run_('/mnt/EFS_RO/bin/sleep 5')
+    quiet = not c.lines('EXAMPLE UP', mk2)
+    run_('/usr/bin/rm %s/apps/example/DISABLE' % B)
+    t.C('Off: stopped and not started, whatever start says; On: started without an Open', off and quiet and c.wait_line('EXAMPLE UP pid=', 30, mk2))
+    # ---- deaths: restarted after 2, 4, 8 s, then given up; an Open starts it and the count again ----
+    mk0 = c.console_mark()
+    for i in range(4):
+        mk = c.console_mark()
+        signal('STOP' if i == 1 else '9')                         # the second time: a hang
+        if i < 3:
+            c.wait_line('EXAMPLE UP pid=', 60, mk)
+        else:
+            c.wait_line('given up until the next boot', 60, mk)
+    mk = c.console_mark()
+    run_('/mnt/EFS_RO/bin/sleep 10')
+    L = sup(mk0)
+    t.C('start=boot: a death or a hang -> again in 2, 4, 8 s; the 4th time given up',
+        [w for l in L for w in re.findall(r'again in (\d+) s', l)] == ['2', '4', '8'] and any('HUNG' in l for l in L)
+        and any('given up until the next boot' in l for l in L) and not c.lines('EXAMPLE UP', mk), ' | '.join(l for l in L if 'start=boot' in l))
+    app_page('example', 'Example')
+    mk = c.console_mark()
+    e.nav('rot-4 w1 enter')
+    scr = c.wait_line('EXAMPLE SCREEN', 60, mk)
+    menu()
+    mk = c.console_mark()
+    signal('9')
+    t.C('an Open still starts it, and the count starts again', scr and c.wait_line('again in 2 s (failure 1)', 30, mk) and c.wait_line('EXAMPLE UP pid=', 30, mk), str(scr))
+    # ---- a clean exit ----
+    mk = c.console_mark()
+    signal('TERM')
+    run_('/mnt/EFS_RO/bin/sleep 5')
+    t.C('a clean exit (0) is not restarted', any('exited clean' in l for l in sup(mk)) and not c.lines('EXAMPLE UP', mk), ' | '.join(sup(mk)))
+
+
+def run_start(t: Test) -> int:
+    log = []
+    with t.emu(enable_apps=True) as e:
+        c = e.ctl
+
+        def run_(cmd, secs=120):
+            out = c.sh(cmd, secs)
+            log.append('$ ' + cmd + '\n' + out)
+            return out
+
+        c.wait_line('apps: scan complete', 300, 0)
+        properties(t, e, run_, lambda: run_(B + '/bin/cicprobe apps'))
+        tt = run_('/usr/bin/pidin -p HmiMain')
+        st = c.status()
+        t.C('HmiMain alive throughout, no reset', 'HmiMain' in tt and st['resets'] == 0, 'resets %d' % st['resets'])
+        t.save('apps-start.txt', '\n'.join(log) + '\n----\n' + '\n'.join(c.lines('CICSUP') + c.lines('EXAMPLE')))
+    return t.finish()
 
 
 def run(t: Test) -> int:

@@ -33,7 +33,7 @@
  *                                   every 500 ms for the first REASSERT_MS only (HmiMain re-shows its own set while it opens a page,
  *                                   emu/app-notes run X3/X4); after that the HMI wins.
  *   rear-view camera               : it uses the same capture and the same displayable, and always wins.  naad looks at the capture's
- *                                   state (capstate.h, read only) before every layermanager call and makes none while the HMI uses the
+ *                                   state (caprec.h, read only) before every layermanager call and makes none while the HMI uses the
  *                                   capture; the picture is then switched off, no key goes to the phone, and the picture comes
  *                                   back when the capture has been free for a second and the page still has the focus.
  *   status                         : a short text in its slot ("waiting for phone", "connected", ...): the page's "Status:" line.
@@ -66,7 +66,7 @@
 extern char **environ;
 #include "cicapps.h"
 #include "aa_ring.h"        /* upstream interface header (ring layout), PolyForm Noncommercial */
-#include "capstate.h"       /* who uses the video capture (shared with naaroute) */
+#include "caprec.h"         /* who uses the video capture (shared with naaroute) */
 #include "aap_paths.h"      /* upstream paths / geometry / CICAA_IN_* (PolyForm Noncommercial) */
 
 extern int lmgrComponentConnect(void);
@@ -482,7 +482,7 @@ static int run_wait(const char *path, const char *a1, const char *a2)     /* one
     LOG("%s %s -> %d (%ld ms)", !strcmp(n, "naaroute") ? "route" : n, a1, st, ms() - t);
     return st;
 }
-/* whose is the video capture (capstate.h CAP_*)?  Any thread; two small reads once dev-videoctrl is found and checked */
+/* whose is the video capture (caprec.h CAP_*)?  Any thread; two small reads once dev-videoctrl is found and checked */
 static int cap_state(void)
 {
     static pthread_mutex_t mx = PTHREAD_MUTEX_INITIALIZER; static int fd = -1, pid; static const Sig *sg; static long next;

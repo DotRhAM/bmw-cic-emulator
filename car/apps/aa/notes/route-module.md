@@ -101,7 +101,7 @@ against the "HMI only as trigger and handoff" decision; speaking Root's service 
 ## 2. The module (`car/apps/aa/naaroute.c`)
 
 `naaroute check | set | restore | status`. A separate short-lived binary, not part of naad or the supervisor, because: (1) the smallest audit surface
-(30 imports, every write path enumerable, `audit_route.py`; the read-only part, `capstate.h`, is shared with naad); (2) the platform supervisor can run `restore` (an `on_death=` hook) after naad died, without naad's code; (3) a
+(30 imports, every write path enumerable, `audit_route.py`; the read-only part, `car/platform/capstate.h`, is shared with naad and the platform supervisor); (2) the platform supervisor can run `restore` (an `on_death=` hook) after naad died, without naad's code; (3) a
 crash of the module cannot take naad (or HmiMain) with it, and its record survives in `/dev/shmem/naaroute.state`. Cost: one spawn
 (130–150 ms guest time per `set`, emulator NR1), taken off the first picture's path (naad runs `set` at focus gain while the phone
 produces the requested IDR).

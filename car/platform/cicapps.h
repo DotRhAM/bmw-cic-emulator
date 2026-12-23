@@ -14,7 +14,7 @@
 #include "appset.h"
 #define CICAPPS_SHM     "/cicapps"
 #define CICAPPS_MAGIC   0x53504143u     /* "CAPS" */
-#define CICAPPS_VERSION 1
+#define CICAPPS_VERSION 2
 #define CICAPPS_MAX     4               /* app slots = rows of the shim's app list (CicApps.xml: the Open button + rows 41-43) */
 #define CICAPPS_NEV     64              /* key ring per app */
 #define CICAPPS_NAME    16              /* app name = its directory name: [a-z0-9_-], 1..15 characters */
@@ -46,18 +46,23 @@ typedef struct {
     volatile unsigned app_state;            /* APP_* */
     volatile unsigned app_pid;
     volatile unsigned opens_seen;           /* last n_opens it acted on */
+    volatile unsigned open_until;           /* the app may open itself: new value = one permission for the shim, valid until this
+                                               time (CLOCK_MONOTONIC ms) */
     /* shim */
     volatile unsigned n_opens;              /* ++ on "Open": the supervisor starts the app if it is not running */
     volatile unsigned focus;                /* 1 while the app's terminalUI page owns the HMI focus (= the app owns screen + iDrive) */
     volatile unsigned focus_seq;            /* ++ on every focus change */
     volatile unsigned widx;                 /* key ring write index (free running) */
     volatile unsigned n_keys, n_leaves;
+    volatile unsigned open_seen;            /* last open_until it acted on */
     /* app */
     volatile unsigned ridx;                 /* key ring read index */
     volatile unsigned app_beat;             /* ++ at least every second: the supervisor's hang detector */
     volatile unsigned app_want;             /* WANT_* */
     volatile unsigned screen_owned;         /* 1 while the app replaced the visible layermanager set: the supervisor shows the
                                                HMI's displayable again if the app dies */
+    volatile unsigned open_req;             /* ++ asks to come on screen without a button press; honoured only with
+                                               can_open_itself=yes in app.conf, dropped while the rear-view camera is up */
     volatile unsigned status_seq;           /* ++ after status changed */
     char status[CICAPPS_STATUS];
     CicEv ev[CICAPPS_NEV];

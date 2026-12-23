@@ -98,6 +98,9 @@
       <actionEvent id="202" action="203" />
       <actionEvent id="206" action="3" />
       <actionEvent id="207" action="4" />
+      <focusEvent id="204" target="10" />
+      <focusEvent id="205" target="30" />
+      <focusEvent id="208" target="210" />
     </events>
   </pluginApp>
 </pluginApps>

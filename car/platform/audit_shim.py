@@ -9,8 +9,8 @@ HmiMain) against its rules (car/platform/README.md, CLAUDE.md G2 and G2b):
        create() reaches only the framework constructor, handler registrations, memset/memcpy and the vtable copy (no shm, no spawn,
        no post, no file); hook_start only copies memory; start_then_post posts (once, guarded);
        spawn() only from boot_hook; shm_open/ftruncate/mmap only from shm(); kill only from pid_alive (kill(pid, 0));
-       PluginApp::post and newRunnable (the one allocation after create) only from post(), post() only from start_then_post /
-       boot_hook; operator new only from create()
+       PluginApp::post and newRunnable (the one allocation after create) only from post(), post() only from start_then_post (the boot
+       hook, once), boot_hook and tick (the tick, TICK_MS >= 1000); operator new only from create()
   4. strings: no flash / persistence / boot-configuration word; no /dev path at all; /mnt only in the fixed launcher and PATH
   5. source: the car build has no RAM log (no open/write); every loop in a handler is bounded by a constant (CICAPPS_MAX,
      APPSET_MAX, NCMP, 16) or a size argument; no while/goto outside the emulator-only RAM log; the fault-injection writes only
@@ -147,7 +147,7 @@ for sym, allowed in (('spawn', {'boot_hook'}), ('shm_open', {'shm'}), ('ftruncat
     C('%s referenced only from %s' % (short(sym) if not sym.startswith('_ZN3bmw') else sym.split('9PluginApp')[-1][:12] if 'PluginApp4post' in sym else 'newRunnable', '/'.join(sorted(allowed))),
       w and set(w) <= allowed, str(w))
 callers_post = sorted(f for f, v in F.items() if 'post' in v['loc'])
-C('post() (the closure) only from start_then_post (the one boot-hook post)', callers_post and set(callers_post) <= {'start_then_post'}, str(callers_post))
+C('post() (the closure) only from start_then_post (the boot hook) and boot_hook / tick (the tick)', callers_post and set(callers_post) <= {'start_then_post', 'boot_hook', 'tick'}, str(callers_post))
 seen, ri = reach('shim_create')
 CREATE_OK = {'_ZN3bmw9PluginAppC1ERNS_11IDispatcherENS_11BasicStringIcEERKNS_6BundleES7_', '_ZN3bmw11BasicStringIcEC1EPKc', '_ZN3bmw11BasicStringIcED1Ev',
              '_ZN3bmw9PluginApp10addHandlerEjRKNS_8DelegateIbRKNS_6ParcelEvvvEE', '_ZN3bmw9PluginApp17addHandlerWithMapEjRKNS_8DelegateIbRKNS_3MapIjNS_7VariantEEEvvvEE',
@@ -160,7 +160,10 @@ C('hook_start: copies memory only (the vtable copy)', r2 <= {'memcpy', '__movstr
 C('start_then_post: posts the boot hook (through post())', 'post' in F.get('start_then_post', {}).get('loc', set()) and not F['start_then_post']['imp'] - {'__movstrSI12_i4'},
   str(F.get('start_then_post')))
 s3, r3 = reach('boot_hook')
-C('boot_hook: spawn (+ shm, memset), posts nothing', 'spawn' in r3 and 'post' not in s3 and r3 <= {'spawn', 'shm_open', 'ftruncate', 'mmap', 'close', 'memset', 'memcpy', '__movstrSI12_i4'}, 'imports %s' % sorted(short(i) for i in r3))
+C('boot_hook: spawn (+ shm, memset, the tick\'s post)', 'spawn' in r3 and r3 <= {'spawn', 'shm_open', 'ftruncate', 'mmap', 'close', 'memset', 'memcpy', '__movstrSI12_i4', POST, NEWR}, 'imports %s' % sorted(short(i) for i in r3))
+s4, r4 = reach('tick')
+C('tick: shared memory, clock, kill(pid, 0), triggerEvent and its own post; no spawn', 'tick' in F and r4 <= {'shm_open', 'ftruncate', 'mmap', 'close', 'memset', 'memcpy', '__movstrSI12_i4',
+  'clock_gettime', 'kill', '_ZN3bmw9PluginApp12triggerEventEj', POST, NEWR}, 'imports %s' % sorted(short(i) for i in r4))
 
 # ---- 4. strings ----
 strs = rd('strings')
@@ -183,6 +186,8 @@ C('car build source: no while / do / goto (outside the emulator-only RAM log)', 
 fors = re.findall(r'for \(([^;]*);([^;]*);', car)
 badf = [c for _, c in fors if not re.search(r'CICAPPS_MAX|APPSET_MAX|NCMP|< 16|< max|< n\b', c)]
 C('every for loop is bounded by a constant or a size argument', fors and not badf, '%d loops%s' % (len(fors), ', unbounded: %s' % badf if badf else ''))
+tk = re.search(r'#define TICK_MS (\d+)', code)
+C('the tick runs at most once a second', tk and int(tk.group(1)) >= 1000 and len(re.findall(r'&tick, TICK_MS', car)) == len(re.findall(r'&tick\b', car)) == 2)
 C('fault-injection writes only under SHIM_CRASH / SHIM_CRASH_HOOK', len(re.findall(r'\*\(volatile int\*\)0 = 1', code)) == 2 and '*(volatile int*)0' not in car)
 C('no property is ever set on an Open button (the first component, where the HMI puts the focus)', not re.search(r'props?\(app, *(p|P10|P30)\.cmp_open', car))
 C('no open()/write() in the car build source (the RAM log is emulator-only)', not re.search(r'\b(open|write)\s*\(', car))
@@ -193,7 +198,8 @@ pa = x.find('pluginApp')
 acts = {int(a.get('id')): a for a in pa.find('actions')}
 models = {int(m.get('id')) for m in pa.find('models')}
 states = {int(s.get('id')): s for s in pa.find('hmiStates')}
-ev = {int(e.get('id')): int(e.get('action')) for e in pa.find('events')}
+ev = {int(e.get('id')): int(e.get('action')) for e in pa.find('events').findall('actionEvent')}
+fev = {int(e.get('id')): int(e.get('target')) for e in pa.find('events').findall('focusEvent')}
 ids = {k: int(v) for k, v in re.findall(r'\b([A-Z_0-9]+) = (\d+)', code)}
 p10 = [int(v) for v in re.search(r'P10 = \{ PAGE_MAIN, ([\d, ]+) \}', code).group(1).split(',')]
 p30 = [int(v) for v in re.search(r'P30 = \{ PAGE_APP, ([\d, ]+) \}', code).group(1).split(',')]
@@ -211,7 +217,7 @@ ok &= all(states[k].get('text') == 'Apps' and states[k].get('textModel') is None
 tui = states[ids['PAGE_TUI']]
 ok &= tui.tag == 'terminalUI' and int(tui.get('action')) == ids['ACT_KEYS'] in acts
 tgt = lambda e: int(acts[ev[e]].get('target'))
-ok &= tgt(ids['EV_OPEN']) == ids['PAGE_TUI'] and tgt(ids['EV_MAIN']) == ids['PAGE_MAIN'] and tgt(ids['EV_APP']) == ids['PAGE_APP']
+ok &= tgt(ids['EV_OPEN']) == ids['PAGE_TUI'] and tgt(ids['EV_MAIN']) == ids['PAGE_MAIN'] and tgt(ids['EV_APP']) == ids['PAGE_APP'] and fev == {ids['EV_FOPEN']: ids['PAGE_TUI'], ids['EV_FMAIN']: ids['PAGE_MAIN'], ids['EV_FAPP']: ids['PAGE_APP']}
 allids = [int(el.get('id')) for el in pa.iter() if el.get('id') is not None and el.tag != 'property']
 dup = sorted({i for i in allids if allids.count(i) > 1})
 C('CicApps.xml: every id unique across states, components, actions, models, events (a component id equal to a state id is never drawn, emulator-proven)',

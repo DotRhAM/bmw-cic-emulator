@@ -9,7 +9,11 @@
  *   boot hook  BOOT_DELAY_MS after the framework started the app, on the HMI's dispatcher thread, once per HmiMain process: spawns
  *              /bin/ksh (boot IFS = RAM) with a fixed launcher that, in its own process, waits for the HDD and runs
  *              /mnt/hbuser/cicapps/boot.sh (kill switch, then the supervisor).  Child: fds 0-2 closed, no zombie, own session,
- *              priority below the HMI's.  Nothing else is ever posted.
+ *              priority below the HMI's.  It then posts the tick.
+ *   tick       every TICK_MS: compares one word per slot (open_until) in the shared memory and posts itself again.  A new value is
+ *              the supervisor's permission for an app to come on screen by itself: the state of a user's Open, then the RHMI
+ *              focusEvent 208: HmiMain refuses an actionEvent that comes from the main menu.  It then still counts the main menu
+ *              as the opener and refuses our other actionEvents too, so from there on every page jump uses the focusEvents.
  *   entry      CD/Multimedia -> "Apps" (fixed XML text: the list entry and the page titles do not take a runtime string, see
  *              car/platform/README.md).  Page 10: one app installed -> that app's page; several -> a list of their titles leading to
  *              page 30 (the chosen app's page).  An app page: "Open <title>", Status (the app's own status text), the app's settings
@@ -70,7 +74,8 @@ typedef void (bmw::PluginApp::*Pmf)();
 /* ids = CicApps.xml (audit_shim.py checks both agree) */
 enum { PAGE_MAIN = 10, PAGE_APP = 30, PAGE_TUI = 210, ACT_KEYS = 211,
        CMP_ROW1 = 41, ACT_ROW1 = 151, MODEL_ROW1 = 171,               /* page 10 list: rows 2-4 (row 1 = the Open button) */
-       EV_OPEN = 202, EV_MAIN = 206, EV_APP = 207 };                  /* -> page 210, page 10, page 30 */
+       EV_OPEN = 202, EV_MAIN = 206, EV_APP = 207,        /* actionEvents -> page 210, 10, 30 */
+       EV_FOPEN = 208, EV_FMAIN = 204, EV_FAPP = 205 };               /* focusEvents -> the same pages, from any HMI page */
 /* the two app pages: Open button, status label, APPSET_MAX setting buttons, hint label */
 struct PageIds { unsigned page, cmp_open, act_open, model_open, cmp_status, model_status, cmp_slot0, act_slot0, model_slot0, cmp_hint, model_hint; };
 static const PageIds P10 = { PAGE_MAIN, 11, 181, 183, 13, 182, 21, 221, 231, 29, 239 };
@@ -84,6 +89,7 @@ enum { PROP_ENABLED = 1, PROP_VISIBLE = 3, NCMP = 80 };
 #define BOOT_PRIO 9                      /* HmiMain runs at 11 */
 #endif
 #define BACK_LEAVE_MS 1000
+#define TICK_MS 1000
 /* the launcher: runs in its own ksh process; waits up to 120 s for the HDD file, then hands over to boot.sh (kill switch there) */
 static const char LAUNCH[] =
     "B=/mnt/hbuser/cicapps;i=0;"
@@ -95,6 +101,7 @@ static bmw::PluginApp* g_app = 0;
 static unsigned g_seq = 0, g_keys_since_open = 0, g_sel = 0, g_from = PAGE_MAIN;
 static long g_back_t = -1;               /* time of the BACK press (ms), -1 = none */
 static int g_boot_done = 0;
+static int g_self = 0;                   /* 1 once an app opened itself: page jumps by the focusEvents */
 static signed char g_vis[NCMP], g_en[NCMP];   /* last property sent per component (0/1), -1 = never sent */
 
 #ifdef CICAPPS_RAMLOG
@@ -242,6 +249,7 @@ static void post(bmw::PluginApp* app, void (*fn)(bmw::PluginApp*), unsigned ms) 
     bmw::Runnable* rn = bmw::newRunnable<bmw::PluginApp>(*app, pmf_of(fn));
     if (rn) app->post(rn, ms);
 }
+static void tick(bmw::PluginApp* app);
 static void boot_hook(bmw::PluginApp* app) {
     if (g_boot_done) return;
     g_boot_done = 1;
@@ -262,6 +270,7 @@ static void boot_hook(bmw::PluginApp* app) {
     pid_t p = spawn("/bin/ksh", 3, map, &inh, argv, envp);
     if (s) { s->boot_pid = p > 0 ? (unsigned)p : 0; s->n_boot = 1; }
     slog("boot hook: launcher pid", p > 0 ? (unsigned)p : 0);
+    post(app, &tick, TICK_MS);
 }
 /* the post is made right after the framework's start() returns, through a copy of THIS object's vtable whose start slot calls the
  * original start first.  Primary vtable of bmw::PluginApp (_ZTVN3bmw9PluginAppE 0x1059c): offset-to-top, typeinfo, then 26 slots
@@ -286,18 +295,41 @@ static void hook_start(bmw::PluginApp* app) {
 }
 
 /* ---- handlers ---- */
+static void jump(bmw::PluginApp* app, unsigned page) {
+    app->triggerEvent(page == PAGE_TUI ? (g_self ? EV_FOPEN : EV_OPEN) : page == PAGE_APP ? (g_self ? EV_FAPP : EV_APP) : (g_self ? EV_FMAIN : EV_MAIN));
+}
 static void leave(bmw::PluginApp* app, const char* why) {
-    slog(why); g_back_t = -1; app->triggerEvent(g_from == PAGE_APP ? EV_APP : EV_MAIN);   /* the page's own focus event (0) then takes screen + iDrive back */
+    slog(why); g_back_t = -1; jump(app, g_from);   /* the page's own focus event (0) then takes screen + iDrive back */
+}
+/* slot k gets page 210, which the caller opens by its event; from = the page to return to */
+static void open_slot(CicAppsShm* s, unsigned k, unsigned from) {
+    CicApp* a = &s->app[k];
+    g_keys_since_open = 0; g_back_t = -1; g_from = from;
+    s->active = k;
+    a->n_opens++; slog("open", k, "alive", app_alive(a));   /* the supervisor starts the app (if it is not running) */
 }
 static void open_app(bmw::PluginApp* app, const PageIds& p) {
     CicAppsShm* s = shm(); unsigned k = page_app(p.page); CicApp* a = slot(s, k); char b[64];
     if (!s) { app->updateModel(p.model_status, "no shared memory"); return; }
     if (!a) { app->updateModel(p.model_hint, "Not installed"); return; }
-    g_keys_since_open = 0; g_back_t = -1; g_from = p.page;
-    s->active = k;
-    a->n_opens++; slog("open", k, "alive", app_alive(a));   /* the supervisor starts the app (if it is not running) */
+    open_slot(s, k, p.page);
     status_text(s, a, b, sizeof b); app->updateModel(p.model_status, b);
-    app->triggerEvent(EV_OPEN);                             /* HMI opens page 210; its focus event (field 4 = 1) hands screen + iDrive over */
+    jump(app, PAGE_TUI);                                    /* HMI opens page 210; its focus event (field 4 = 1) hands screen + iDrive over */
+}
+/* the supervisor's permission for an app to open itself (cicapps.h open_until), still valid, no app on screen */
+static void tick(bmw::PluginApp* app) {
+    CicAppsShm* s = shm(); unsigned only = 0, busy = 0;
+    for (unsigned i = 0; i < CICAPPS_MAX; ++i) { CicApp* a = slot(s, i); if (a && a->focus) busy = 1; }
+    for (unsigned i = 0; i < CICAPPS_MAX; ++i) {
+        CicApp* a = slot(s, i); unsigned until = a ? a->open_until : 0;
+        if (!a || until == a->open_seen) continue;
+        a->open_seen = until;
+        if (busy || !app_alive(a) || (long)(until - (unsigned)now_ms()) <= 0) continue;
+        busy = 1; g_sel = i; slog("opens itself", i);
+        open_slot(s, i, count(s, &only) == 1 ? PAGE_MAIN : PAGE_APP);
+        g_self = 1; jump(app, PAGE_TUI);
+    }
+    post(app, &tick, TICK_MS);
 }
 /* list row r chosen: page 30 shows that app */
 static void choose(bmw::PluginApp* app, unsigned r) {
@@ -305,7 +337,7 @@ static void choose(bmw::PluginApp* app, unsigned r) {
     if (k == CICAPPS_NONE) return;
     g_sel = k; slog("row", r, "slot", k);
     render_sel(app, "render app page");
-    app->triggerEvent(EV_APP);
+    jump(app, PAGE_APP);
 }
 static bool onOpenMain(void* obj, const bmw::Parcel&) {
     bmw::PluginApp* app = static_cast<bmw::PluginApp*>(obj); unsigned only = 0;
@@ -360,7 +392,7 @@ static bool onKeys(void* obj, const KeyMap& map) {
     if (a) a->n_keys++;
     slog("key", key, "down", down);
     /* leave only on a release edge (rotary events are releases): the release of a press must not reach the page we return to */
-    if (!app_alive(a)) {
+    if (!app_alive(a) || !a->focus) {                       /* no focus word: it died here and was started again in the background */
         if (!(app_starting(s, a) && g_keys_since_open < 16) && !down) leave(app, "key with the app not running -> leave page");
         return false;
     }

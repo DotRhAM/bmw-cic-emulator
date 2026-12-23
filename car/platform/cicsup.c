@@ -14,6 +14,10 @@
  *      (on_death= lines, run in the app directory, 10 s each) run, then the HMI's displayable is shown again if the app had replaced
  *      the visible set (screen_owned; a hook that settled the screen itself clears it).  An app's own kill switch:
  *      BASE/apps/NAME/DISABLE (stopped, not started).
+ *      start=boot in app.conf: started in the background after the first scan (or when installed or switched On); after a death or a
+ *      hang again after 2, 4, 8 s, then given up until the next boot; an Open starts the count again.
+ *      can_open_itself=yes: a request of the running app to come on screen (open_req) is passed to the shim, unless an app is on
+ *      screen or the HMI uses the video capture (rear-view camera; capstate.h).  Every refusal is logged.
  *      Settings (settings=PROGRAM in app.conf): when the app is declared and not running, `PROGRAM --settings` publishes its settings
  *      (declarations + current values from its own file) into the slot and exits, so the page shows them before the first Open; a
  *      choice made on the page while the app is not running is stored by `PROGRAM --set KEY=INDEX` (the app validates and writes its
@@ -39,6 +43,7 @@
 #include <dlfcn.h>
 #include <spawn.h>
 #include <sched.h>
+#include <stddef.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <sys/mman.h>
@@ -46,18 +51,24 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include "cicapps.h"
+#include "capstate.h"
 extern char **environ;
 
 #define MAXSVC 8
 #define MAXHOOK 4
 #define LOOP_MS 200
 #define HOOK_MS 10000
+#define BOOT_TRIES 4                    /* start=boot: starts in a row that may fail before it is given up until the next boot */
+#define OPEN_MS 3000                    /* can_open_itself: how long the shim may act on a permission */
 typedef struct {
     char name[24]; char cmd[384];
     pid_t pid; int fails; long started, next_try; int kind;   /* kind: 0 svc, 1 sshd, 2 egd */
 } Svc;
 typedef struct {                       /* an installed app (supervisor-private part of a slot) */
-    int used, disabled, nhooks, prio, refresh; long hang_ms;
+    int used, disabled, nhooks;
+    long prio, refresh, hang_ms, start, can_open_itself;      /* app.conf (PROPS); words: 0 = the default */
+    int keep_up, fails; long next_try;                        /* start=boot: 1 = to be running; failed starts; not before */
+    unsigned open_req; long asked;                            /* can_open_itself: last request seen; when permission was given (0 = none) */
     char name[CICAPPS_NAME], dir[256], title[CICAPPS_TITLE], exec[256], args[256], hooks[MAXHOOK][256], settings[256];
     time_t mtime; off_t size;
     pid_t pid; long started, beat_t; unsigned beat; int beating;
@@ -220,26 +231,52 @@ static int valid_name(const char *n) {
     for (i = 0; n[i]; i++) if (!((n[i] >= 'a' && n[i] <= 'z') || (n[i] >= '0' && n[i] <= '9') || n[i] == '-' || n[i] == '_')) return 0;
     return 1;
 }
-/* app.conf: key=value lines, '#' comments.  title, exec (relative to the app dir or absolute), args, priority (1..10), hang_ms
-   (0 = no hang check), on_death (repeatable), settings (the program of the settings protocol, relative or absolute), refresh=apps
-   (--settings again after app-list changes).  Unknown keys are ignored (keep= is read by app.sh). */
+/* app.conf: key=value lines, '#' comments.  Every property an app inherits, its default and its allowed values: this table is the one
+   place.  An unknown key is logged and ignored; a bad value is logged and the default used. */
+enum { TEXT, NUMBER, WORD, HOOK, NOTOURS };
+#define F(m) offsetof(App, m), sizeof(((App *)0)->m)
+static const struct { const char *key; int kind; const char *def; size_t off, size; long lo, hi; const char *word[2]; } PROPS[] = {
+    { "title", TEXT, 0, F(title) },                       /* default: the app's name */
+    { "exec", TEXT, "", F(exec) },                        /* relative to the app directory, or absolute */
+    { "args", TEXT, "", F(args) },
+    { "priority", NUMBER, "10", F(prio), 1, 10 },         /* HmiMain runs at 11 */
+    { "hang_ms", NUMBER, "3000", F(hang_ms), 0, 3600000 },    /* 0 = no hang check */
+    { "start", WORD, "open", F(start), 0, 0, { "open", "boot" } },
+    { "can_open_itself", WORD, "no", F(can_open_itself), 0, 0, { "no", "yes" } },
+    { "settings", TEXT, "", F(settings) },                /* the program of the settings protocol */
+    { "refresh", WORD, "no", F(refresh), 0, 0, { "no", "apps" } },   /* apps: --settings again after app-list changes */
+    { "on_death", HOOK, 0, F(hooks) },                    /* repeatable, up to MAXHOOK */
+    { "keep", NOTOURS, 0, 0, 0 },                         /* read by app.sh */
+};
+#define NPROPS ((int)(sizeof PROPS / sizeof PROPS[0]))
+static int set_prop(App *a, int k, const char *v) {       /* 0 = stored, -1 = not an allowed value */
+    void *d = (char *)a + PROPS[k].off; char *e; long n;
+    switch (PROPS[k].kind) {
+    case TEXT: snprintf(d, PROPS[k].size, "%s", v); return 0;
+    case NUMBER: n = strtol(v, &e, 10); if (e == v || *e || n < PROPS[k].lo || n > PROPS[k].hi) return -1; *(long *)d = n; return 0;
+    case WORD: for (n = 0; n < 2; n++) if (!strcmp(v, PROPS[k].word[n])) { *(long *)d = n; return 0; } return -1;
+    case HOOK: if (a->nhooks == MAXHOOK) return -1; snprintf(a->hooks[a->nhooks++], sizeof a->hooks[0], "%s", v); return 0;
+    }
+    return 0;
+}
+static void default_prop(App *a, int k) { if (PROPS[k].off && PROPS[k].kind != HOOK) set_prop(a, k, PROPS[k].def ? PROPS[k].def : a->name); }
 static void parse_app(App *a) {
-    char p[300], l[512]; FILE *f;
-    snprintf(a->title, sizeof a->title, "%s", a->name); a->exec[0] = a->args[0] = a->settings[0] = 0; a->prio = 10; a->hang_ms = 3000; a->nhooks = 0; a->refresh = 0;
+    char p[300], l[512]; FILE *f; int k, n;
+    a->nhooks = 0;
+    for (k = 0; k < NPROPS; k++) default_prop(a, k);
     snprintf(p, sizeof p, "%s/app.conf", a->dir);
     if (!(f = fopen(p, "r"))) return;
     while (fgets(l, sizeof l, f)) {
-        char *v = strchr(l, '='), *e;
+        char *v = strchr(l, '=');
         if (l[0] == '#' || !v) continue;
-        *v++ = 0; if ((e = strchr(v, '\n'))) *e = 0;
-        if (!strcmp(l, "title")) snprintf(a->title, sizeof a->title, "%s", v);
-        else if (!strcmp(l, "exec")) snprintf(a->exec, sizeof a->exec, "%s", v);
-        else if (!strcmp(l, "args")) snprintf(a->args, sizeof a->args, "%s", v);
-        else if (!strcmp(l, "priority")) { a->prio = atoi(v); if (a->prio < 1) a->prio = 1; if (a->prio > 10) a->prio = 10; }
-        else if (!strcmp(l, "hang_ms")) a->hang_ms = atol(v);
-        else if (!strcmp(l, "settings")) snprintf(a->settings, sizeof a->settings, "%s", v);
-        else if (!strcmp(l, "refresh")) a->refresh = !strcmp(v, "apps");
-        else if (!strcmp(l, "on_death") && a->nhooks < MAXHOOK) snprintf(a->hooks[a->nhooks++], sizeof a->hooks[0], "%s", v);
+        *v++ = 0;
+        for (n = strlen(v); n && strchr(" \t\r\n", v[n - 1]); ) v[--n] = 0;
+        for (k = 0; k < NPROPS && strcmp(l, PROPS[k].key); k++) ;
+        if (k == NPROPS) logf_("app %s: app.conf: unknown key '%s' ignored", a->name, l);
+        else if (set_prop(a, k, v)) {
+            logf_("app %s: app.conf: bad value '%s=%s': %s%s", a->name, l, v, PROPS[k].def ? "the default is used: " : "ignored", PROPS[k].def ? PROPS[k].def : "");
+            default_prop(a, k);
+        }
     }
     fclose(f);
 }
@@ -326,12 +363,19 @@ static int run_hook(int n, const char *hook) {
     return st;
 }
 /* the app's process is gone (status st from waitpid): clean exit, or restore hooks + the HMI's screen */
+static void boot_failed(App *a) {             /* a start=boot app died, hung or did not start: again after 2, 4, 8 s, then no more */
+    if (!a->keep_up || a->disabled) return;
+    if (++a->fails >= BOOT_TRIES) { a->keep_up = 0; logf_("app %s: start=boot: given up until the next boot (failed %d times); Open starts it", a->name, a->fails); return; }
+    a->next_try = now_ms() + (1000L << a->fails);
+    logf_("app %s: start=boot: again in %d s (failure %d)", a->name, 1 << a->fails, a->fails);
+}
 static void app_ended(int i, int st) {
     App *a = &apps[i]; CicApp *c = shm ? &shm->app[i] : 0; int k, ok = 0, r = 1;
     long ran = (now_ms() - a->started) / 1000;
     a->pid = 0;
     if (WIFEXITED(st) && WEXITSTATUS(st) == 0) {
         if (c) { c->app_state = APP_EXITED; c->app_pid = 0; }
+        a->keep_up = 0;
         logf_("app %s: exited clean after %ld s", a->name, ran);
         return;
     }
@@ -341,6 +385,7 @@ static void app_ended(int i, int st) {
     if (c) { c->app_state = APP_DIED; c->app_pid = 0; c->focus = 0; }
     logf_("app %s: DIED status=0x%x after %ld s -> HMI restored (%d/%d restore hooks ok, %s)", a->name, st, ran, ok, a->nhooks,
           r == 1 ? "the screen is the HMI's" : r == 0 ? "HMI displayable shown again" : "HMI displayable NOT shown again");
+    boot_failed(a);
 }
 static void app_stop(int i, const char *why) {
     App *a = &apps[i]; int st = 0, k;
@@ -367,15 +412,15 @@ static void app_start(int i) {
     chdir(a->dir); p = spawn(exe, 3, fds, &inh, av, envp); chdir("/");
     for (k = 0; k < 2; k++) if (fds[k] >= 0) close(fds[k]);
     if (p <= 0) { c->app_state = APP_UNAVAILABLE; logf_("app %s: spawn failed errno %d", a->name, errno); return; }
-    a->pid = p; a->started = now_ms(); a->beating = 0; a->beat = c->app_beat; a->beat_t = a->started;
+    a->pid = p; a->started = now_ms(); a->beating = 0; a->beat = c->app_beat; a->beat_t = a->started; a->open_req = c->open_req; a->asked = 0;
     c->app_pid = p; c->app_state = APP_RUNNING;
-    logf_("app %s: started pid %d (slot %d, priority %d): %s %s", a->name, p, i, a->prio, exe, a->args);
+    logf_("app %s: started pid %d (slot %d, priority %ld): %s %s", a->name, p, i, a->prio, exe, a->args);
 }
 /* BASE/apps/NAME/app.conf -> slots: new apps take the lowest free slot, known ones keep theirs, removed ones free it */
 static void scan_apps(void) {
     DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, ran[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
     while (d && (e = readdir(d))) {
-        char dir[256], conf[300], dis[300]; struct stat st; int f = -1, dz;
+        char dir[256], conf[300], dis[300]; struct stat st; int f = -1, dz, was;
         if (!valid_name(e->d_name)) continue;
         snprintf(dir, sizeof dir, "%s/%s", APPSDIR, e->d_name); snprintf(conf, sizeof conf, "%s/app.conf", dir);
         if (stat(conf, &st)) continue;
@@ -387,8 +432,11 @@ static void scan_apps(void) {
         if (apps[f].used && apps[f].mtime == st.st_mtime && apps[f].size == st.st_size && apps[f].disabled == dz) continue;
         if (!apps[f].used) { memset(&apps[f], 0, sizeof apps[f]); apps[f].used = 1; snprintf(apps[f].name, sizeof apps[f].name, "%s", e->d_name); }
         snprintf(apps[f].dir, sizeof apps[f].dir, "%s", dir);
+        was = apps[f].start && !apps[f].disabled;
         apps[f].mtime = st.st_mtime; apps[f].size = st.st_size; apps[f].disabled = dz;
         parse_app(&apps[f]);
+        if (!apps[f].start || dz) apps[f].keep_up = 0;
+        else if (!was) { apps[f].keep_up = 1; apps[f].fails = 0; apps[f].next_try = 0; }   /* new, switched On, or now start=boot */
         if (dz && apps[f].pid > 0) app_stop(f, "its DISABLE file appeared");
         declare(f); changed = 1;
         logf_("app %s: declared in slot %d: title '%s', exec %s%s", apps[f].name, f, apps[f].title, apps[f].exec, dz ? " (DISABLE present: not started)" : "");
@@ -408,6 +456,34 @@ static void scan_apps(void) {
     for (i = 0; i < CICAPPS_MAX; i++) n += apps[i].used;
     if (changed) logf_("apps: scan complete: %d declared", n);
 }
+/* why the video capture does not allow an app to come up by itself, 0 = it does */
+static const char *camera(void) {
+    static char why[120]; const Sig *sg; int pid, fd = find_checked(&sg, &pid, why, sizeof why), r; int32_t v[V_N];
+    if (fd < 0) return why;
+    r = read_state(fd, sg, v); close(fd);
+    return r ? "the video capture state cannot be read" : cap_camera(v) ? "the HMI uses the video capture (rear-view camera)" : 0;
+}
+/* the running app asked to come on screen (open_req): one permission for the shim, or a logged refusal */
+static void self_open(int i) {
+    App *a = &apps[i]; CicApp *c = &shm->app[i]; const char *why = 0; int k; long t = now_ms();
+    if (a->asked) {                               /* permitted: did the HMI open the page? */
+        if (c->focus) logf_("app %s: opened itself", a->name);
+        else if (t - a->asked < OPEN_MS && c->open_until != c->open_seen && (why = camera())) {   /* the shim has not acted yet: withdrawn */
+            c->open_until = 0; logf_("app %s: asked to open itself: refused: %s", a->name, why);
+        }
+        else if (t - a->asked < 2 * OPEN_MS) return;
+        else logf_("app %s: asked to open itself: the HMI did not open the page", a->name);
+        a->asked = 0; a->open_req = c->open_req;
+        return;
+    }
+    if (c->open_req == a->open_req) return;
+    a->open_req = c->open_req;
+    if (!a->can_open_itself) why = "can_open_itself=no";
+    for (k = 0; k < CICAPPS_MAX && !why; k++) if (apps[k].used && shm->app[k].focus) why = k == i ? "it is on screen" : "another app is on screen";
+    if (!why) why = camera();
+    if (why) { logf_("app %s: asked to open itself: refused: %s", a->name, why); return; }
+    a->asked = t; c->open_until = (unsigned)(t + OPEN_MS);
+}
 static void apps_tick(void) {
     int i; long t = now_ms();
     for (i = 0; i < CICAPPS_MAX; i++) {
@@ -417,9 +493,15 @@ static void apps_tick(void) {
             unsigned n = c->n_opens;
             if (a->pid > 0) logf_("open %s: already runs (pid %d)", a->name, a->pid);
             else if (a->disabled) { c->app_state = APP_UNAVAILABLE; logf_("open %s: DISABLE present: not started", a->name); }
-            else app_start(i);
+            else { a->fails = 0; a->keep_up = a->start; app_start(i); }
             c->opens_seen = n;
         }
+        if (a->used && a->keep_up && a->pid <= 0 && now_ms() >= a->next_try) {
+            logf_("app %s: start=boot: start in the background", a->name);
+            app_start(i);
+            if (a->pid <= 0) boot_failed(a);
+        }
+        if (a->pid > 0) self_open(i);
         if (a->pid > 0 && a->hang_ms > 0) {           /* hang: the heartbeat stopped after it had started */
             if (c->app_beat != a->beat) { a->beat = c->app_beat; a->beat_t = t; a->beating = 1; }
             else if (a->beating && t - a->beat_t >= a->hang_ms) {

@@ -172,7 +172,7 @@ level at which "Video Decode Error=" is reported (so that cicaalive sees it with
 The camera is VP1 of dev-videoctrl with another source than the DSP and the capture on, shown through the same displayable 28. A re-show
 from outside takes the screen back from it (proven on the car, LEDGER A25). So:
 
-- naad reads VP1's state (`capstate.h`, shared with naaroute: the process check, then 60 bytes of `/proc/<pid>/as`, O_RDONLY) right
+- naad reads VP1's state (`car/platform/capstate.h`, shared with naaroute and the platform supervisor: the process check, then 60 bytes of `/proc/<pid>/as`, O_RDONLY) right
   before **every** layermanager call that shows, resizes or moves something. It makes the call only if the capture is unused or
   still exactly as naaroute set it. State unreadable, or an update under way: no call.
 - The re-show every 500 ms ends 3 s after the picture is switched on. Emulator, 8 openings (first Open, reopen, after a screen change, after

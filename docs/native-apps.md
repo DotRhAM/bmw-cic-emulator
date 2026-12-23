@@ -35,11 +35,16 @@ exec=naad                   program, relative to the app directory
 args=...                    optional
 priority=10                 at most 10 (HmiMain runs at 11)
 hang_ms=3000                heartbeat timeout; 0 = not watched
+start=open                  open (default): starts when opened; boot: starts in the background after boot
+can_open_itself=no          no (default); yes: the running app may ask to come on screen by itself
 settings=naad              optional: the program of the settings protocol (--settings / --set KEY=VALUE)
 refresh=apps                optional: --settings again after the app list changed (the status app)
 on_death=naaroute restore   restore hook, repeatable, run after a death other than exit(0)
 keep=naa.conf               file kept across an update (repeatable)
 ```
+
+Every property has a default; an app names only what it changes. All of them, with defaults and allowed values:
+`car/platform/README.md` "app.conf". An unknown name or a bad value is logged in `log/cicsup.log`.
 
 ## Installing and removing apps
 
@@ -62,8 +67,16 @@ In the emulator `cic run --enable-apps` installs every app of `car/apps` (files.
 `car/apps/example/` is the whole contract in about 200 lines of C: find the slot from `CICAPP_SLOT` and `CICAPPS_SHM`, beat the heartbeat at
 least once a second, publish a status text, declare settings and take the user's choices, own the screen and keys while `focus == 1` (the example draws a small screen of its own: title, greeting, key count, last key), exit 0 on
 SIGTERM, and (with `settings=example`) publish or store its settings with `--settings` / `--set` and exit. Anything the app changes outside
-its own directory is put back by an `on_death=` hook. `cic test apps` exercises the settings before Open, uninstall and install, list,
-page, Open, a setting, kill and uninstall on the emulator.
+its own directory is put back by an `on_death=` hook.
+
+An app that should be ready before the user opens it sets `start=boot`. It then runs in the background: draw and read keys only while
+`focus == 1`, and expect to run without ever being opened. If it dies it is started again three times, then left until the next boot
+or the next Open. An app that may come on screen by itself sets `can_open_itself=yes` and counts up `open_req` in its slot; the platform
+drops the request while the rear-view camera or another app is on screen, so wait for `focus` and do not count on it (the example asks on
+SIGUSR1). Both work only while the app is On.
+
+`cic test apps` exercises the settings before Open, uninstall and install, list,
+page, Open, a setting, kill and uninstall on the emulator, `cic test apps-start` the two properties above.
 
 ## Native Android Auto (`aa`)
 

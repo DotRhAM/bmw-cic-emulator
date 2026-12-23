@@ -329,3 +329,8 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - User, on the display: like gamma at its highest, and like Doom once, which was mostly red. The display reads 32-bit words as RGBA (PROVEN-HW, Doom), and the HD picture had the alpha bit first (ARGB1555). Read as RGBA5551, every colour moves by one bit and red is always at least half: a simulation of the captured picture is bright and red (INFERRED that the 16-bit window is read that way; not yet confirmed on the display).
 - Blending is not the cause: the layermanager switches it off for a window registered without flag 2 at full opacity (PROVEN, disassembly 0x8052520).
 - Changed: the decoder writes RGBA5551 (1600 test pictures on the Mac: fast code equals the definition, error at most 11 of 255). UNTESTED on the car.
+
+### 2026-12-23, later: HD colours confirmed
+
+- With the RGBA5551 decoder installed, the user reports perfect colours and HD quality on the car's display (PROVEN-HW, seen by the user). So the display reads a 16-bit window as R 15..11, G 10..6, B 5..1, A 0, the same order as its 32-bit words, whatever the graphics library calls the format (0x1710 / 0x1510).
+- Still open in HD mode: the rear-view camera's priority (UNTESTED).

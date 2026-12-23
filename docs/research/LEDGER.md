@@ -293,3 +293,18 @@ never delete a row; close it with a pointer to its evidence.
 - A loose cable: the phone came back as a plain phone (04e8:6860) after it had been asked once, and libcicaa waited 30 s for nothing (PROVEN-HW, log). Fixed by `usb-reconnect.patch`; in the emulator a new session starts 5 to 8 s after the cable is back.
 - Back from MENU: picture after about 1 s, then a pause of 3.8 s in cicaalive ("fresh start", its drain ran into the time limit) (PROVEN-HW, log). Fixed: cicaalive goes on in the background for up to 2 minutes, and the pause is at most 1 s.
 - Speech over USB (a read-out message) is silent (owner). Pinned.
+
+## 2026-12-23, 00:17 and 00:19, car: which picture formats the graphics chip copies into our window (`archive/bench/yuvprobe.c`)
+
+Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 ms alone).
+
+| Source | Result (PROVEN-HW, one run) |
+|---|---|
+| 32-bit RGB in graphics memory (zone 2) | **17.4 ms, 57 per second** |
+| 32-bit RGB in main memory (Doom's way) | 87 to 97 ms, 10 to 11 per second |
+| 16-bit 565 / 1555 in graphics memory | 1.46 / 1.57 s: converted in software, unusable into our 32-bit window |
+| UYVY (0x1002110), `gf_surface_create` with flags 0x15 | refused, rc 7 (no 2D functions for it, as upstream notes) |
+
+- Surfaces in graphics memory need `gf_dev_select_zone(dev, 2)` first; without it 32-bit RGB is refused (rc 2).
+- For the c64avc decoder this leaves: 32-bit RGB (2.46 MB per picture; at the 35 MB/s upstream gives for the DSP about 14 full pictures per second, INFERRED), or a 16-bit window, if the layermanager can make one (UNTESTED).
+- The TI C6000 7.4.24 compiler works here and builds the decoder for image 2363004 (`var/ti-cgt`, not in the repo). The decoder has not run anywhere yet.

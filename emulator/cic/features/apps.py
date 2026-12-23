@@ -66,7 +66,7 @@ def ensure_keys():
 
 class Payload:
     """the payload tar of one run; .id names its program part, .path is the disk QEMU gets"""
-    def __init__(self, path: str, aa_lines: list[str] | None = None):
+    def __init__(self, path: str, aa_lines: list[str] | None = None, engine: bool = False):
         self.path, self.files, self.dirs = path, [], ['cicapps', 'cicapps/log']    # cicapps/log: the supervisor's and boot.sh's logs
         self.ssh = os.path.isfile(os.path.join(paths.SSHD_BUNDLE, 'sbin', 'sshd'))
         pkg = apppkg()
@@ -101,6 +101,11 @@ class Payload:
                     self._file('%s/apps/%s/%s' % (top, name, dest), src, mode)
         if aa_lines is not None:                              # --aa-conf: naa.conf = the default + these lines (this boot)
             self._data('cicapps/apps/aa/naa.conf', aa.conf_text(aa_lines).encode(), 0o644)
+        if engine:                                             # --shadow: the way of the diagnosis service to the Mac (features/engine.py)
+            relay = os.path.join(paths.GUEST_FAKES, 'moip', 'build', 'moip-relay')
+            if not os.path.isfile(relay):
+                raise SystemExit('%s missing: sh emulator/guest/fakes/moip/build.sh' % relay)
+            self._file('emu/moip-relay', relay, 0o755)
         if self.ssh:
             ensure_keys()
             for b in SSHD_BINS:

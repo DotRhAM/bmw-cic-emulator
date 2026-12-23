@@ -26,7 +26,7 @@ tools use the same key. A unit's first boot (its factory boot) runs without `--e
 | `--profile NAME` | profile of a new unit |
 | `--headless` | no window; control with `cic ctl` |
 | `--enable-apps` | the app platform, every app and sshd (above); `--aa-conf FILE` applies naa.conf lines to the `aa` app at this boot |
-| `--shadow car\|SRC[,SRC..]` | shadow mode: the live read-only tap on the car, or recorded sources |
+| `--shadow car\|SRC[,SRC..]` | shadow mode: your car live (read only), or recorded sources; with `--enable-apps` also the engine, for the apps |
 | `--fresh` | wipe the unit first |
 | `--snapshot auto\|off\|refresh` | use, ignore, or re-create the boot snapshot |
 | `--watchdog car\|off` | the HMI watchdog model (below) |
@@ -110,7 +110,9 @@ Replaced, because the hardware or the other control units are absent:
   replays recordings (session files, `:7331` trace logs, ch4 dumps; comma-separated), `cic run --shadow car` runs the read-only tap
   `p_mirror` on a car over ssh (for a session with you present). The emulated menu's own requests (song title, call list names) get
   the reply the car gave to the same request. `prime:FILE` in the list adds the last state of an earlier session, for what the car sends
-  only once (`--shadow prime:FILE,car`). Both record the session and print a report at the end;
+  only once (`--shadow prime:FILE,car`). With `--enable-apps` the apps' diagnosis service is the car's own: only read
+  requests go through, at the engine's own pace, recorded beside the session (`NAME.engine.jsonl`, never the VIN) and played with it (UNTESTED on
+  a car). Both record the session and print a report at the end;
   `cic shadow report SESSION` decodes a recorded session again. Notes: `car/tools/mirror/notes/`.
 
 ## Tests

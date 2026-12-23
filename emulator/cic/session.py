@@ -58,6 +58,9 @@ class Session:
                     console.say('Shadow mode: car state + controller events from %s now drive the HMI.' % sp.shadow_source)
                 else:
                     console.warn('Shadow mode: waiting for the control command `shadow live`.')
+            if g.shadow and g.shadow.engine:
+                self.server.type('/mnt/hbuser/emu/moip-relay %s %d > /dev/shmem/moip.log 2>&1 &' % (units.HOST_IP, g.shadow.engine.port))
+                console.say('Shadow mode: the apps read the engine of %s.' % g.shadow.engine.source)
             if sp.apps:
                 console.say(APPS_HELP)
 
@@ -128,8 +131,6 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
     """start a unit and serve it until it is quit; returns the exit status"""
     if aa_conf and not enable_apps:
         raise SystemExit('--aa-conf needs --enable-apps')
-    if shadow and enable_apps:
-        raise SystemExit('--shadow and --enable-apps: one at a time')
     if aa_conf:
         if not os.path.isfile(aa_conf):
             raise SystemExit('--aa-conf %s: no such file' % aa_conf)
@@ -160,7 +161,7 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
     try:
         if unit:
             if enable_apps:
-                spec.payload = apps_feature.Payload(os.path.join(unit.dir, 'apps-payload.tar'), aa_feature.lines_for(aa_conf))
+                spec.payload = apps_feature.Payload(os.path.join(unit.dir, 'apps-payload.tar'), aa_feature.lines_for(aa_conf), engine=bool(shadow))
                 unit.ssh_key = apps_feature.CLIENT_KEY if spec.payload.ssh else None
             ports = unit.start()
             if not ephemeral:
@@ -183,7 +184,7 @@ def run(name: str = 'car', profile: str = paths.DEFAULT_PROFILE, headless: bool 
             aa = aa_feature.AaHost(out, cfg.aa.phone_port)
             spec.qextra += aa.qemu_args()
         if shadow:
-            spec.shadow = shadow_feature.session(shadow, os.path.join(out, 'shadow.mirror'))
+            spec.shadow = shadow_feature.session(shadow, os.path.join(out, 'shadow.mirror'), apps=enable_apps)
             spec.qextra += spec.shadow.qemu_args()
         sess = Session(name, spec, aa, console_port, headless)
         sess.start_guest()

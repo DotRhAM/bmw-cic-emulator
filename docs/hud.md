@@ -266,7 +266,7 @@ The 16:36 restart left the same traces as test 3, down to the waiting threads in
 - Does `name_open` alone restart the CIC (tests 5 and 6, not run)?
 - How did the gauge look: flicker, size, readable while driving?
 - How fast can the terminal take commands?
-- What do the other colour numbers look like? Does `°` display?
+- What do the other colour numbers look like? A shape can say "warning", "red" or "green" (`hudfeed.h`); until this is known `hudlink` sends 4 for all. Does `°` display?
 - Does unticking "Navigation" in the HUD settings hide our drawing?
 - Do frames 2 and 3 (areas 11 to 20, one of them a bar) offer better places?
 - What does the HMI do when MODE is held?

@@ -118,7 +118,7 @@ index 0000000..8725cdd
 --- /dev/null
 +++ b/src/libcicaa/aa_nav.h
 @@ -0,0 +1,245 @@
-+/* Navigation status service (channel 8): the phone's next maneuver, for the head-up display.
++/* Navigation status service (channel 9; 8 is the telephone): the phone's next maneuver, for the head-up display.
 + * Included by aa_core.c. Announced only with the switch of CarPlay's arrows on the CIC (AAP_HUD_ON), and not with
 + * AAP_HUD_OFF. What the phone says goes to shared memory (aa_nav_shm.h); nothing is drawn here.
 + *
@@ -131,7 +131,7 @@ index 0000000..8725cdd
 + * Street names are never logged. */
 +#include "aa_nav_shm.h"
 +
-+enum { CH_NAV = 8 };
++enum { CH_NAV = 9 };
 +enum { NAV_STATUS = 0x8003, NAV_TURN = 0x8004, NAV_TURN_DISTANCE = 0x8005, NAV_STATE = 0x8006, NAV_POSITION = 0x8007 };
 +
 +static struct {

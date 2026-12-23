@@ -61,7 +61,7 @@ def run(
     headless: Annotated[bool, typer.Option('--headless', help='no window (drive it with `cic ctl`)')] = False,
     enable_apps: Annotated[bool, typer.Option('--enable-apps', help='the app platform, every app of car/apps and sshd (default: the stock car)')] = False,
     aa_conf: Annotated[Optional[str], typer.Option(metavar='FILE', help='a file of naa.conf lines for the aa app at this boot, appended to its naa.conf (with --enable-apps); e.g. one line "screen = native"')] = None,
-    shadow: Annotated[str, typer.Option(help='shadow mode: "car" (read-only live tap) or recorded source(s), comma-separated; prime:FILE adds the last state of an earlier session')] = '',
+    shadow: Annotated[str, typer.Option(help='shadow mode: "car" (your car live, read only: its state, the controller, and with --enable-apps the engine for the apps) or recorded source(s), comma-separated; prime:FILE adds the last state of an earlier session')] = '',
     fresh: Annotated[bool, typer.Option('--fresh', help='wipe the unit first (factory state)')] = False,
     snapshot: Annotated[SnapMode, typer.Option(help='boot snapshot: auto, off or refresh')] = SnapMode.auto,
     watchdog: Annotated[Watchdog, typer.Option(help='HMI watchdog model: car (a dead or hung HmiMain resets the unit) or off (never resets; the car\'s own NO_HMI_WATCHDOG flag is modelled by creating /dev/shmem/NO_HMI_WATCHDOG in the guest)')] = Watchdog.car,

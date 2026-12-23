@@ -167,10 +167,14 @@ static int text(unsigned a, const unsigned short *t)
 }
 static int polygons(const HudScene *s)                                    /* into the hidden arrow area, then the switch */
 {
-    static const unsigned char colour = 4; unsigned char d[4 + 4 * HUD_POINTS], to[2]; unsigned i, k, a = area[ARROW_A + !front];
+    /* the display's colour numbers.  4 is the only one seen on the car (BMW's own on a head-up display): the others stay 4 until they are
+     * looked at in the car (docs/hud.md) */
+    static const unsigned char NUMBER[HUD_COLOURS] = { 4, 4, 4, 4 };
+    unsigned char colour = NUMBER[HUD_PLAIN], d[4 + 4 * HUD_POINTS], to[2]; unsigned i, k, a = area[ARROW_A + !front];
     if (!cmd(0x220, a, d, 0) || !cmd(0x21b, a, &colour, 1)) return 0;
     for (i = 0; i < s->npoly; i++) {
         const HudPoly *p = &s->poly[i];
+        if (NUMBER[p->colour] != colour) { colour = NUMBER[p->colour]; if (!cmd(0x21b, a, &colour, 1)) return 0; }
         d[0] = 0; d[1] = i + 1; d[2] = 3; d[3] = p->n;
         for (k = 0; k < 2u * p->n; k++) { d[4 + 2 * k] = 0; d[5 + 2 * k] = p->xy[k]; }
         if (!cmd(0x21d, a, d, 4 + 4 * p->n)) return 0;

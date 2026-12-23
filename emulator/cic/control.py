@@ -102,8 +102,7 @@ class Server:
             with self.lock:
                 return g.gsh(arg, 300)
         if cmd == 'sh-nowait':
-            with self.lock:
-                g.type(arg)
+            self.type(arg)
             return 'ok'
         if cmd == 'logs':
             return self._logs(arg)
@@ -166,6 +165,11 @@ class Server:
                 break
             time.sleep(0.3)
         return 'ERR no console line with %r within %s s' % (pat, secs)
+
+    def type(self, cmd: str):
+        """a guest console command, not waited for"""
+        with self.lock:
+            self.s.guest.type(cmd)
 
     def _shadow(self, arg: str) -> str:
         ms = self.s.guest.shadow

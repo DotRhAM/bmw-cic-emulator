@@ -1,0 +1,7 @@
+/* revband.h -- the engine speed for the head-up display as a bent band that fills, like the M cars draw it.  Tested on the Mac: tests/test_car.py */
+#ifndef REVBAND_H
+#define REVBAND_H
+#include "hudfeed.h"
+/* the drawing only, at most 11 shapes: the edge, the zones before and after MAX, the band up to RPM, marks every 2000.  From MAX on all red */
+void revband(HudScene *s, double rpm, double max, double top);
+#endif

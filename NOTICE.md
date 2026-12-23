@@ -21,6 +21,7 @@ any project named here. Product names and trademarks belong to their owners and 
 | `emulator/guest/startup/vendor-qnx650/` | QNX Software Systems | Apache-2.0, notices in the files ([text](LICENSES/Apache-2.0.txt)) | any change to them: Apache-2.0 |
 | `car/apps/aa/hd/c64avc-argb1555.patch` (a change to the c64avc video decoder, which `hd/build-decoder.sh` takes from the bmw-cic-androidauto submodule) | wdijahah (bmw-cic-mmi) and josemalm32 | GPL-3.0 ([text](LICENSES/GPL-3.0.txt)) | the patch: GPL-3.0 |
 | `third_party/qnx632-openssh` (submodule, not copied here) | chundla; OpenSSH: the OpenBSD project and others | BSD-2-Clause; OpenSSH's own licenses | the build recipe `car/installer/build-sshd.sh` |
+| `car/apps/car/font.h` (letters drawn from the font Barlow) | The Barlow Project Authors | SIL Open Font License 1.1 ([text](car/apps/car/font/OFL.txt)) | the conversion `font/make.swift` |
 
 ## Parts with a noncommercial license
 
@@ -28,6 +29,7 @@ any project named here. Product names and trademarks belong to their owners and 
 |---|---|---|---|
 | `third_party/bmw-cic-androidauto` (submodule, not copied here): libcicaa, cicaalive, dspload; its own submodule Mbed TLS is Apache-2.0 or GPL-2.0-or-later | josemalm32 | PolyForm Noncommercial 1.0.0. Required Notice: Copyright (c) 2026 josemalm32 (https://github.com/josemalm32) | the programs around it in `car/apps/aa/`, which use its interface headers and settings |
 | `car/apps/aa/nav-guidance.patch` (a change to libcicaa: the phone's navigation in shared memory), from [bmw-cic-hud-carplay](https://github.com/Pedro98XX/bmw-cic-hud-carplay) V1.2 | Pedro98XX; what Google Maps and Waze send was found by seriyodessit | the same license and notice as libcicaa | nothing: unchanged |
+| `car/apps/car/komplett-1.6.2.patch` (a change to [cic-bmw-diagnostics](https://github.com/josemalm32/cic-bmw-diagnostics) v0.3.3, which the build takes from `third_party/`, not copied here; the patch is the difference to the copy in a CIC-KOMPLETT 1.6.2 test stick) | josemalm32 and the maker of that stick | cic-bmw-diagnostics: the same license and notice; the stick's changes: ask before passing on | nothing: unchanged. `prepare.sh`, which makes it read only, is ours |
 | `car/usb/encode.py` (the update script encoding, transcribed from that repository's `tools/encdec_sh.py`) | josemalm32 | the same license and notice | our rewrite of it, under the same license |
 
 The head-unit certificate in that repository is not ours, is not in this repository and is not licensed by us.

@@ -1,0 +1,1044 @@
+BMW Diagnostics 0.3.3.7: the changes of the CIC-KOMPLETT v1.6.2 stick to josemalm32's cic-bmw-diagnostics v0.3.3, src/ only, unchanged.
+PolyForm Noncommercial 1.0.0.  Required Notice: Copyright (c) 2026 josemalm32 (https://github.com/josemalm32)
+
+diff --git a/src/app.c b/src/app.c
+index c60e8b2..c114849 100644
+--- a/src/app.c
++++ b/src/app.c
+@@ -6,19 +6,18 @@
+ 
+ enum { P_MAIN, P_ECU, P_FAULT, P_CONFIRM };
+ enum { A_NONE, A_SCAN, A_CLEARALL, A_ECU, A_BACK, A_READ, A_CLEARECU, A_FAULT,
+-       A_NEXT, A_PREV, A_CONFIRM, A_CANCEL, A_FILTER };
++       A_NEXT, A_PREV, A_CONFIRM, A_CANCEL };
+ enum { J_NONE, J_SCAN, J_READ, J_CLEAR, J_DETAIL };
+ enum { D_NONE, D_LOADING, D_OK, D_NA, D_ERR };
+ 
+ struct BdApp {
+     BdConfig cfg;
+     BdCatalog cat;
+-    int cat_ok, quit, started, spanish;
++    int cat_ok, quit, started, lang;
+     pthread_mutex_t mu;
+     pthread_cond_t cv;
+     pthread_t th;
+     int page, ecu_sel, fault_sel, offset, confirm_ecu; /* confirm_ecu -1 = all */
+-    int only_faults;                /* unit list shows only units with faults */
+     int job, job_arg, busy;
+     char progress[64], msg[96];
+     unsigned n;
+@@ -27,10 +26,79 @@ struct BdApp {
+     int arg[BD_ROWS_MAX];
+     int dstate;                     /* extended data of the open fault */
+     unsigned dn;
+-    char dl[BD_DETAIL_UW + 4][BD_ROW_MAX];
++    char dl[BD_DETAIL_UW + 5][BD_ROW_MAX];
++    int tx_ecu, tx_lang;            /* the texts of this unit's faults, in this language; tx_ecu -1: none */
++    char tx[BD_MAX_DTC][BD_ROW_MAX];
+ };
+ 
+-#define T(a, es, en) ((a)->spanish ? (es) : (en))
++/* German by the English text; a text without a row stays English. Same conversions in the same order (test_app.c). */
++static const char *const kDe[][2] = {
++    {"\xe2\x80\xb9 Previous", "\xe2\x80\xb9 Zur\xc3\xbc" "ckbl\xc3\xa4ttern"},
++    {"Present now", "Momentan vorhanden"},
++    {"Pending, not confirmed yet", "Vorl\xc3\xa4ufig, noch nicht best\xc3\xa4tigt"},
++    {"Stored, not present now", "Gespeichert, momentan nicht vorhanden"},
++    {"Warning lamp on", "Warnleuchte an"},
++    {"Read fault memory", "Fehlerspeicher lesen"},
++    {"%u%s faults  \xc2\xb7  %u units", "%u%s Fehler  \xc2\xb7  %u Steuerger\xc3\xa4te"},
++    {"%u units not readable, there may be faults", "%u nicht lesbar, dort sind Fehler m\xc3\xb6glich"},
++    {"Not readable: %s", "Nicht lesbar: %s"},
++    {"Without faults (%u):", "Ohne Fehler (%u):"},
++    {"Unit %02X", "Steuerger\xc3\xa4t %02X"},
++    {"Vehicle stopped, ignition on, engine off", "Auto steht, Z\xc3\xbcndung an, Motor aus"},
++    {"The engine does not answer. Is the ignition fully on?", "Motor antwortet nicht. Ist die Z\xc3\xbcndung ganz an?"},
++    {"Next \xe2\x80\xba", "Weiterbl\xc3\xa4ttern \xe2\x80\xba"},
++    {"Clear all faults", "Alle Fehler l\xc3\xb6schen"},
++    {"\xe2\x80\xb9 Back", "\xe2\x80\xb9 Zur\xc3\xbc" "ck"},
++    {"Not read", "Nicht gelesen"},
++    {"Read not available", "Lesen nicht m\xc3\xb6glich"},
++    {"No faults", "Kein Fehler gespeichert"},
++    {"%s (%02X)  \xc2\xb7  %u%s faults", "%s (%02X)  \xc2\xb7  %u%s Fehler"},
++    {"(list truncated)", "(Liste gek\xc3\xbcrzt)"},
++    {"Read again", "Neu lesen"},
++    {"Read faults", "Fehler lesen"},
++    {"Clear faults of this unit", "Fehler dieses Steuerger\xc3\xa4ts l\xc3\xb6schen"},
++    {"(no description)", "(keine Beschreibung)"},
++    {"Fault %s  \xc2\xb7  Status %02X", "Fehler %s  \xc2\xb7  Status %02X"},
++    {"Reading extended data...", "Zusatzdaten werden gelesen..."},
++    {"UDS extended data: pending", "UDS-Zusatzdaten: noch nicht m\xc3\xb6glich"},
++    {"Extended data: format not verified", "Zusatzdaten: Format nicht gepr\xc3\xbc" "ft"},
++    {"Extended data not available", "Zusatzdaten nicht verf\xc3\xbcgbar"},
++    {"Cancel", "Abbrechen"},
++    {"Yes, clear the faults of %u units", "Ja, Fehler von %u Steuerger\xc3\xa4ten l\xc3\xb6schen"},
++    {"Yes, clear the faults", "Ja, Fehler l\xc3\xb6schen"},
++    {"Vehicle stopped, ignition on", "Auto steht, Z\xc3\xbcndung an"},
++    {"The previous report is saved first", "Vorher wird ein Bericht gespeichert"},
++    {"Catalog not found", "Fehlertabellen nicht gefunden"},
++    {"Run a diagnosis first", "Erst eine Diagnose starten"},
++    {"Diagnosis service unavailable (E%d)", "Diagnose nicht erreichbar (E%d)"},
++    {"Identifying vehicle", "Auto wird erkannt"},
++    {"Transport error", "\xc3\x9c" "bertragungsfehler"},
++    {"Diagnosis %u/%u (%u units)", "Diagnose %u/%u (%u Steuerger\xc3\xa4te)"},
++    {"No unit answered", "Kein Steuerger\xc3\xa4t antwortet"},
++    {"Clearing %u/%u", "L\xc3\xb6schen %u/%u"},
++    {"Cleared: %u ok, %u rejected, %u left", "Gel\xc3\xb6scht: %u ok, %u abgelehnt, %u \xc3\xbc" "brig"},
++    {"Frequency: %u times", "H\xc3\xa4ufigkeit: %u-mal"},
++    {"Mileage: %lu km", "Kilometerstand: %lu km"},
++    {"First time: %lu km", "Zuerst bei: %lu km"},
++    {"Last time: %lu km", "Zuletzt bei: %lu km"},
++    {"LZ counter: %u", "LZ-Z\xc3\xa4hler: %u"},
++    {"Unknown index %04X: texts of a similar unit", "Stand %04X unbekannt: Texte vom \xc3\xa4hnlichsten Ger\xc3\xa4t"},
++};
++
++static const char *german(const char *en)
++{
++    unsigned i;
++    for (i = 0; i < sizeof kDe / sizeof kDe[0]; ++i)
++        if (!strcmp(kDe[i][0], en)) return kDe[i][1];
++    return en;
++}
++
++static const char *text_in(int lang, const char *es, const char *en)
++{
++    return lang == BD_ES ? es : lang == BD_DE ? german(en) : en;
++}
++
++#define T(a, es, en) text_in((a)->lang, es, en)
+ 
+ /* ---- text helpers ------------------------------------------------------- */
+ 
+@@ -64,22 +132,17 @@ static void page_window(BdApp *a, Out *o, int total, int *first, int *last)
+     per = avail - 2;
+     if (a->offset >= total) a->offset = 0;
+     a->offset -= a->offset % per;
+-    if (a->offset) put(o, A_PREV, a->offset > per ? a->offset - per : 0, T(a, "\xe2\x97\x82 Anteriores", "\xe2\x97\x82 Previous"));
++    if (a->offset) put(o, A_PREV, a->offset > per ? a->offset - per : 0, T(a, "\xe2\x80\xb9 Anteriores", "\xe2\x80\xb9 Previous"));
+     *first = a->offset;
+     *last = a->offset + per < total ? a->offset + per : total;
+ }
+ 
+-static const char *ecu_name(const BdEcu *e)
++static const char *ecu_name(const BdApp *a, const BdEcu *e)
+ {
+-    return e->def ? e->def->name : "";
++    return !e->def ? "" : a->lang == BD_DE ? e->def->de : e->def->en;
+ }
+ 
+-static const char *ecu_short(const BdEcu *e, char *buf)
+-{
+-    if (e->def) return e->def->sgbd;
+-    sprintf(buf, "ECU %02X", e->addr);
+-    return buf;
+-}
++static int has_faults(const BdEcu *e) { return e->total || e->cut; }
+ 
+ static unsigned total_dtc(const BdApp *a)
+ {
+@@ -104,39 +167,70 @@ static int dtc_lamp(char proto, unsigned st) { return proto == 'U' ? (int)BD_UDS
+ 
+ static const char *state_word(BdApp *a, char proto, unsigned st)
+ {
+-    if (dtc_present(proto, st)) return T(a, "Presente", "Present");
+-    if (proto == 'U' && !BD_UDS_CONFIRMED(st)) return T(a, "Pendiente", "Pending");
+-    return T(a, "Almacenada", "Stored");
++    if (dtc_present(proto, st)) return T(a, "Presente ahora", "Present now");
++    if (proto == 'U' && !BD_UDS_CONFIRMED(st)) return T(a, "Pendiente, sin confirmar", "Pending, not confirmed yet");
++    return T(a, "Almacenada, ahora no presente", "Stored, not present now");
++}
++
++static void code_text(char proto, unsigned long code, char *out) { sprintf(out, proto == 'U' ? "%06lX" : "%04lX", code & 0xffffffUL); }
++
++/* The name, or the address of a unit that is not in the catalog. */
++static const char *unit_name(BdApp *a, const BdEcu *e, char buf[32])
++{
++    const char *n = ecu_name(a, e);
++    if (*n) return n;
++    snprintf(buf, 32, T(a, "Unidad %02X", "Unit %02X"), e->addr);
++    return buf;
+ }
+ 
+-static void fault_label(BdApp *a, const BdEcu *e, const BdDtc *d, char *out, unsigned cap)
++/* All of a unit's fault texts at once when its page opens: the files are on the hard disk. */
++static void load_texts(BdApp *a, int ecu)
+ {
+-    snprintf(out, cap, e->proto == 'U' ? "%06lX  %s%s" : "%04lX  %s%s", d->code,
+-             state_word(a, e->proto, d->status), dtc_lamp(e->proto, d->status) ? "  MIL" : "");
++    unsigned long code[BD_MAX_DTC];
++    const BdEcu *e = &a->ecu[ecu];
++    unsigned i;
++    if (a->tx_ecu == ecu && a->tx_lang == a->lang) return;
++    for (i = 0; i < e->count; i++) { code[i] = e->dtc[i].code; a->tx[i][0] = 0; }
++    if (e->def) bd_catalog_texts(&a->cat, e->def->sgbd, code, e->count, a->lang == BD_DE, a->tx[0], BD_ROW_MAX);
++    a->tx_ecu = ecu; a->tx_lang = a->lang;
+ }
+ 
+ /* Units with faults first (most faults on top), then unreadable, then clean; stable. */
+ static int rank(const BdEcu *e) { return e->state == 2 ? 1 : (e->total || e->cut ? 2 : 0); }
+ 
++/* Laid out like the fault pages of the installer's menu: "2 x name", then what could not be read, then the rest. */
+ static void rows_main(BdApp *a, Out *o)
+ {
+-    unsigned i, j, idx[BD_MAX_ECU], shown = 0;
++    enum { HEAD = BD_MAX_ECU };
++    unsigned i, j, idx[BD_MAX_ECU + 1], shown = 0, clean = 0, unread = 0;
+     int first, last;
++    char b[BD_ROW_MAX * 2], nb[32];
+     if (a->busy) put(o, A_NONE, 0, a->progress);
+-    else put(o, A_SCAN, 0, T(a, "Diagnosis autom\xc3\xa1tica", "Automatic diagnosis"));
++    else put(o, A_SCAN, 0, a->n ? T(a, "Leer de nuevo", "Read again") : T(a, "Leer memoria de aver\xc3\xad" "as", "Read fault memory"));
++    for (i = 0; i < a->n; i++) { if (a->ecu[i].state == 2) unread++; else if (!rank(&a->ecu[i])) clean++; }
+     if (a->n) {
+-        char b[64];
+-        snprintf(b, sizeof b, T(a, "%u unidades  \xc2\xb7  %u%s aver\xc3\xad" "as", "%u units  \xc2\xb7  %u%s faults"),
+-                 a->n, total_dtc(a), any_cut(a) ? "+" : "");
++        snprintf(b, sizeof b, T(a, "%u%s aver\xc3\xad" "as  \xc2\xb7  %u unidades", "%u%s faults  \xc2\xb7  %u units"),
++                 total_dtc(a), any_cut(a) ? "+" : "", a->n);
+         put(o, A_NONE, 0, b);
++        if (unread && !a->busy) {
++            snprintf(b, sizeof b, T(a, "%u sin leer, puede haber aver\xc3\xad" "as", "%u units not readable, there may be faults"), unread);
++            put(o, A_NONE, 0, b);
++        }
++    }
++    /* Seen in an E60 (23 Dec 2026): with the radio on only, everything but engine, gearbox and brakes answers. */
++    if (a->n && !a->busy) {
++        for (i = 0; i < a->n && a->ecu[i].addr != 0x12; i++) {}
++        if (i == a->n) put(o, A_NONE, 0, T(a, "El motor no responde. \xc2\xbf" "Contacto dado?", "The engine does not answer. Is the ignition fully on?"));
+     }
+     if (a->msg[0]) put(o, A_NONE, 0, a->msg);
+-    if (!a->n) return;
+-    put(o, A_FILTER, 0, a->only_faults ? T(a, "Mostrar: unidades con aver\xc3\xad" "as", "Show: units with faults")
+-                                       : T(a, "Mostrar: todas las unidades", "Show: all units"));
++    if (!a->n) {
++        if (!a->busy) {
++            put(o, A_NONE, 0, T(a, "Veh\xc3\xad" "culo parado, contacto dado, motor apagado", "Vehicle stopped, ignition on, engine off"));
++        }
++        return;
++    }
+     for (i = 0; i < a->n; i++) {
+         const BdEcu *e = &a->ecu[i];
+-        if (a->only_faults && !rank(e)) continue;
+         for (j = shown; j > 0; j--) {          /* insertion: rank, then fault count */
+             const BdEcu *p = &a->ecu[idx[j - 1]];
+             if (rank(p) > rank(e) || (rank(p) == rank(e) && p->total >= e->total)) break;
+@@ -145,19 +239,29 @@ static void rows_main(BdApp *a, Out *o)
+         idx[j] = i;
+         shown++;
+     }
+-    if (!shown) put(o, A_NONE, 0, T(a, "Ninguna unidad con aver\xc3\xad" "as", "No unit with faults"));
++    if (clean) {                                /* the clean ones are at the end: a heading before them */
++        for (j = shown; j > shown - clean; j--) idx[j] = idx[j - 1];
++        idx[j] = HEAD;
++        shown++;
++    }
+     o->max--;                                   /* room for Clear all at the end */
+     page_window(a, o, (int)shown, &first, &last);
+     for (i = (unsigned)first; i < (unsigned)last; i++) {
+-        const BdEcu *e = &a->ecu[idx[i]];
+-        char b[BD_ROW_MAX * 2], sb[16];
+-        if (e->state == 2) snprintf(b, sizeof b, "(?) %s %s", ecu_short(e, sb), ecu_name(e));
+-        else snprintf(b, sizeof b, "(%u%s) %s %s", e->total, e->cut ? "+" : "", ecu_short(e, sb), ecu_name(e));
++        const BdEcu *e;
++        if (idx[i] == HEAD) {
++            snprintf(b, sizeof b, T(a, "Sin aver\xc3\xad" "as (%u):", "Without faults (%u):"), clean);
++            put(o, A_NONE, 0, b);
++            continue;
++        }
++        e = &a->ecu[idx[i]];
++        if (e->state == 2) snprintf(b, sizeof b, T(a, "Sin leer: %s", "Not readable: %s"), unit_name(a, e, nb));
++        else if (rank(e)) snprintf(b, sizeof b, "%u%s \xc3\x97  %s", e->total, e->cut ? "+" : "", unit_name(a, e, nb));
++        else snprintf(b, sizeof b, "%s", unit_name(a, e, nb));
+         put(o, A_ECU, (int)idx[i], b);
+     }
+-    if (last < (int)shown) put(o, A_NEXT, last, T(a, "Siguientes \xe2\x96\xb8", "Next \xe2\x96\xb8"));
++    if (last < (int)shown) put(o, A_NEXT, last, T(a, "Siguientes \xe2\x80\xba", "Next \xe2\x80\xba"));
+     o->max++;
+-    put(o, A_CLEARALL, 0, T(a, "Borrar todas las aver\xc3\xad" "as", "Clear all faults"));
++    if (total_dtc(a) || any_cut(a)) put(o, A_CLEARALL, 0, T(a, "Borrar todas las aver\xc3\xad" "as", "Clear all faults"));
+ }
+ 
+ static void rows_ecu(BdApp *a, Out *o)
+@@ -165,45 +269,50 @@ static void rows_ecu(BdApp *a, Out *o)
+     const BdEcu *e = &a->ecu[a->ecu_sel];
+     unsigned i;
+     int first, last;
+-    char b[BD_ROW_MAX * 2], sb[16];
++    char b[BD_ROW_MAX * 2], nb[32], cb[8];
+     put(o, A_BACK, 0, T(a, "\xe2\x80\xb9 Atr\xc3\xa1s", "\xe2\x80\xb9 Back"));
+-    snprintf(b, sizeof b, "%s %s", ecu_short(e, sb), ecu_name(e));
++    put(o, A_NONE, 0, unit_name(a, e, nb));
++    snprintf(b, sizeof b, T(a, "%s (%02X)  \xc2\xb7  %u%s aver\xc3\xad" "as", "%s (%02X)  \xc2\xb7  %u%s faults"),
++             e->def ? e->def->sgbd : e->proto == 'U' ? "UDS" : "KWP", e->addr, e->total, e->cut ? "+" : "");
+     put(o, A_NONE, 0, b);
++    if (e->similar) {
++        snprintf(b, sizeof b, T(a, "\xc3\x8dndice %04X desconocido: textos de una unidad similar",
++                                "Unknown index %04X: texts of a similar unit"), e->diag);
++        put(o, A_NONE, 0, b);
++    }
+     if (a->busy) put(o, A_NONE, 0, a->progress);
+     else if (e->state == 0) put(o, A_NONE, 0, T(a, "Sin leer", "Not read"));
+     else if (e->state == 2) put(o, A_NONE, 0, T(a, "Lectura no disponible", "Read not available"));
+     else if (!e->total && !e->cut) put(o, A_NONE, 0, T(a, "Sin aver\xc3\xad" "as", "No faults"));
+-    else {
+-        snprintf(b, sizeof b, T(a, "%u%s aver\xc3\xad" "as  \xc2\xb7  %s %02X", "%u%s faults  \xc2\xb7  %s %02X"),
+-                 e->total, e->cut ? "+" : "", e->proto == 'U' ? "UDS" : "KWP", e->addr);
+-        put(o, A_NONE, 0, b);
+-    }
++    if (a->msg[0]) put(o, A_NONE, 0, a->msg);
++    load_texts(a, a->ecu_sel);
+     o->max -= 2;                                /* room for the two actions at the end */
+     page_window(a, o, (int)e->count, &first, &last);
+     for (i = (unsigned)first; i < (unsigned)last; i++) {
+-        fault_label(a, e, &e->dtc[i], b, sizeof b);
++        code_text(e->proto, e->dtc[i].code, cb);
++        snprintf(b, sizeof b, "%s  %s", cb, a->tx[i][0] ? a->tx[i] : T(a, "(sin descripci\xc3\xb3n)", "(no description)"));
+         put(o, A_FAULT, (int)i, b);
+     }
+-    if (last < (int)e->count) put(o, A_NEXT, last, T(a, "Siguientes \xe2\x96\xb8", "Next \xe2\x96\xb8"));
++    if (last < (int)e->count) put(o, A_NEXT, last, T(a, "Siguientes \xe2\x80\xba", "Next \xe2\x80\xba"));
+     if ((e->total > e->count || e->cut) && last >= (int)e->count)
+         put(o, A_NONE, 0, T(a, "(lista recortada)", "(list truncated)"));
+     o->max += 2;
+     put(o, A_READ, 0, e->state == 1 ? T(a, "Leer de nuevo", "Read again") : T(a, "Leer aver\xc3\xad" "as", "Read faults"));
+-    put(o, A_CLEARECU, 0, T(a, "Borrar aver\xc3\xad" "as de esta unidad", "Clear faults of this unit"));
++    if (e->state != 1 || e->total || e->cut) put(o, A_CLEARECU, 0, T(a, "Borrar aver\xc3\xad" "as de esta unidad", "Clear faults of this unit"));
+ }
+ 
+ static void rows_fault(BdApp *a, Out *o)
+ {
+     const BdEcu *e = &a->ecu[a->ecu_sel];
+     const BdDtc *d = &e->dtc[a->fault_sel];
+-    char text[200] = "", b[120];
++    char text[260] = "", b[120], cb[8];
+     unsigned len, cut, i;
+     int first, last;
+     put(o, A_BACK, 0, T(a, "\xe2\x80\xb9 Atr\xc3\xa1s", "\xe2\x80\xb9 Back"));
+-    snprintf(b, sizeof b, e->proto == 'U' ? "%06lX  %s%s" : "%04lX  %s%s", d->code,
+-             state_word(a, e->proto, d->status), dtc_lamp(e->proto, d->status) ? "  MIL" : "");
++    code_text(e->proto, d->code, cb);
++    snprintf(b, sizeof b, T(a, "Aver\xc3\xad" "a %s  \xc2\xb7  Estado %02X", "Fault %s  \xc2\xb7  Status %02X"), cb, d->status);
+     put(o, A_NONE, 0, b);
+-    if (!e->def || bd_catalog_text(&a->cat, e->def->sgbd, d->code, text, sizeof text))
++    if (!e->def || bd_catalog_text(&a->cat, e->def->sgbd, d->code, a->lang == BD_DE, text, sizeof text))
+         cpy(text, sizeof text, T(a, "(sin descripci\xc3\xb3n)", "(no description)"));
+     len = (unsigned)strlen(text);
+     for (cut = 0; cut < len && o->n < 5; ) {
+@@ -213,6 +322,7 @@ static void rows_fault(BdApp *a, Out *o)
+             unsigned k = take;
+             while (k > 30u && text[cut + k] != ' ') k--;
+             if (text[cut + k] == ' ') take = k;
++            else while (((unsigned char)text[cut + take] & 0xc0u) == 0x80u) take--;   /* UTF-8 boundary */
+         }
+         memcpy(part, text + cut, take);
+         part[take] = 0;
+@@ -220,10 +330,8 @@ static void rows_fault(BdApp *a, Out *o)
+         cut += take;
+         while (text[cut] == ' ') cut++;
+     }
+-    snprintf(b, sizeof b, T(a, "Estado: %02X (%s)", "Status: %02X (%s)"), d->status,
+-             e->proto == 'U' ? (BD_UDS_CONFIRMED(d->status) ? T(a, "confirmada", "confirmed") : T(a, "no confirmada", "unconfirmed"))
+-                             : ((d->status >> 5) & 1u ? T(a, "guardada", "saved") : T(a, "no guardada", "not saved")));
+-    put(o, A_NONE, 0, b);
++    put(o, A_NONE, 0, state_word(a, e->proto, d->status));
++    if (dtc_lamp(e->proto, d->status)) put(o, A_NONE, 0, T(a, "Testigo encendido", "Warning lamp on"));
+     if (a->dstate == D_LOADING) put(o, A_NONE, 0, T(a, "Leyendo datos ampliados...", "Reading extended data..."));
+     else if (a->dstate == D_NA) put(o, A_NONE, 0, e->proto == 'U' ? T(a, "Datos ampliados UDS: pendiente", "UDS extended data: pending")
+                                                                   : T(a, "Datos ampliados: formato sin verificar", "Extended data: format not verified"));
+@@ -233,19 +341,22 @@ static void rows_fault(BdApp *a, Out *o)
+         page_window(a, o, (int)a->dn, &first, &last);
+         (void)room;
+         for (i = (unsigned)first; i < (unsigned)last; i++) put(o, A_NONE, 0, a->dl[i]);
+-        if (last < (int)a->dn) put(o, A_NEXT, last, T(a, "Siguientes \xe2\x96\xb8", "Next \xe2\x96\xb8"));
++        if (last < (int)a->dn) put(o, A_NEXT, last, T(a, "Siguientes \xe2\x80\xba", "Next \xe2\x80\xba"));
+     }
+ }
+ 
+ static void rows_confirm(BdApp *a, Out *o)
+ {
+-    char b[BD_ROW_MAX * 2], sb[16];
++    char b[BD_ROW_MAX * 2], nb[32];
++    unsigned i, n = 0;
++    for (i = 0; i < a->n; i++) if (has_faults(&a->ecu[i])) n++;
+     put(o, A_CANCEL, 0, T(a, "Cancelar", "Cancel"));
+     if (a->confirm_ecu < 0)
+-        snprintf(b, sizeof b, T(a, "Confirmar: borrar aver\xc3\xad" "as de %u unidades", "Confirm: clear faults of %u units"), a->n);
++        snprintf(b, sizeof b, T(a, "Confirmar: borrar aver\xc3\xad" "as de %u unidades", "Yes, clear the faults of %u units"), n);
+     else
+-        snprintf(b, sizeof b, T(a, "Confirmar: borrar %s", "Confirm: clear %s"), ecu_short(&a->ecu[a->confirm_ecu], sb));
++        cpy(b, sizeof b, T(a, "Confirmar: borrar aver\xc3\xad" "as", "Yes, clear the faults"));
+     put(o, A_CONFIRM, 0, b);
++    if (a->confirm_ecu >= 0) put(o, A_NONE, 0, unit_name(a, &a->ecu[a->confirm_ecu], nb));
+     put(o, A_NONE, 0, T(a, "Veh\xc3\xad" "culo parado y contacto dado", "Vehicle stopped, ignition on"));
+     put(o, A_NONE, 0, T(a, "Se guarda el informe anterior", "The previous report is saved first"));
+ }
+@@ -308,7 +419,6 @@ int bd_select(BdApp *a, int row)
+         break;
+     case A_CANCEL: a->page = a->confirm_ecu < 0 ? P_MAIN : P_ECU; break;
+     case A_SCAN: if (!a->busy) start_job(a, J_SCAN, 0); break;
+-    case A_FILTER: a->only_faults = !a->only_faults; a->offset = 0; break;
+     case A_READ: if (!a->busy) start_job(a, J_READ, a->ecu_sel); break;
+     case A_CLEARALL:
+         if (a->busy) break;
+@@ -357,15 +467,19 @@ static void read_dtc(BdApp *a, unsigned idx)
+     BdDtc tmp[BD_MAX_DTC];
+     char proto;
+     unsigned addr;
+-    int r, n = -1;
++    int r, n = -1, tries;
+     pthread_mutex_lock(&a->mu);
+     proto = a->ecu[idx].proto; addr = a->ecu[idx].addr;
+     pthread_mutex_unlock(&a->mu);
+-    r = proto == 'U' ? bd_query(a, addr, BD_REQ_UDS_DTC, 3, resp, &rn, &nrc, 3000u)
+-                     : bd_query(a, addr, BD_REQ_KWP_DTC, 4, resp, &rn, &nrc, 3000u);
+-    if (r == 0) n = proto == 'U' ? bd_dtc_uds(resp, rn, tmp, BD_MAX_DTC, &total)
+-                                 : bd_dtc_kwp(resp, rn, tmp, BD_MAX_DTC, &total);
++    for (tries = 0; tries < 2 && n < 0; tries++) {           /* no answer or a broken one: once more */
++        r = proto == 'U' ? bd_query(a, addr, BD_REQ_UDS_DTC, 3, resp, &rn, &nrc, 3000u)
++                         : bd_query(a, addr, BD_REQ_KWP_DTC, 4, resp, &rn, &nrc, 3000u);
++        if (r == 0) n = proto == 'U' ? bd_dtc_uds(resp, rn, tmp, BD_MAX_DTC, &total)
++                                     : bd_dtc_kwp(resp, rn, tmp, BD_MAX_DTC, &total);
++        else if (r != 2) break;
++    }
+     pthread_mutex_lock(&a->mu);
++    if (a->tx_ecu == (int)idx) a->tx_ecu = -1;
+     if (n < 0) { a->ecu[idx].state = 2; a->ecu[idx].count = a->ecu[idx].total = 0; a->ecu[idx].cut = 0; }
+     else {
+         a->ecu[idx].state = 1; a->ecu[idx].count = (unsigned)n; a->ecu[idx].total = total;
+@@ -387,7 +501,7 @@ static void save_report(BdApp *a, const char *name)
+     pthread_mutex_lock(&a->mu);
+     for (i = 0; i < a->n; i++) {
+         const BdEcu *e = &a->ecu[i];
+-        fprintf(f, "ECU\t%02X\t%c\t%s\t%u\n", e->addr, e->proto, e->def ? e->def->sgbd : "-", e->total);
++        fprintf(f, "ECU\t%02X\t%c\t%s%s\t%u\t%04X\n", e->addr, e->proto, e->similar ? "~" : "", e->def ? e->def->sgbd : "-", e->total, e->diag);
+         for (k = 0; k < e->count; k++) fprintf(f, "DTC\t%06lX\t%02X\n", e->dtc[k].code, e->dtc[k].status);
+     }
+     pthread_mutex_unlock(&a->mu);
+@@ -471,7 +585,7 @@ static void do_scan(BdApp *a)
+     char pb[64];
+     int quit = 0, rc;
+     static const char kinds[2] = {'K', 'U'};
+-    pthread_mutex_lock(&a->mu); a->n = 0; a->offset = 0; pthread_mutex_unlock(&a->mu);
++    pthread_mutex_lock(&a->mu); a->n = 0; a->offset = 0; a->tx_ecu = -1; pthread_mutex_unlock(&a->mu);
+     if ((rc = open_transport(a, 0)) != 0) {
+         pthread_mutex_lock(&a->mu);
+         snprintf(a->msg, sizeof a->msg, T(a, "Sin acceso al servicio de diagn\xc3\xb3stico (E%d)",
+@@ -497,11 +611,18 @@ static void do_scan(BdApp *a)
+         }
+         if (fast <= 0)
+             for (p = 0; p < 2; p++) na[p] = bd_catalog_addresses(&a->cat, kinds[p], NULL, addrs[p], 160u);
+-        pthread_mutex_lock(&a->mu);
+-        snprintf(a->msg, sizeof a->msg, "%s%s%s", series, series[0] ? " - " : "",
+-                 fast > 0 ? T(a, "Unidades detectadas", "Detected units")
+-                          : T(a, "Barrido completo", "Full scan"));
+-        pthread_mutex_unlock(&a->mu);
++        /* Not every unit answers the question to all (E60, 2026-12-23: the display with two faults was missing):
++         * the others of this series are asked one by one after them. */
++        if (fast > 0 && series[0]) {
++            char list[6] = {0};
++            unsigned rest[160], n, k;
++            memcpy(list, series, 3);
++            n = bd_catalog_addresses(&a->cat, 'K', list, rest, 160u);
++            for (i = 0; i < n && na[0] < 160u; i++) {
++                for (k = 0; k < na[0] && addrs[0][k] != rest[i]; k++) {}
++                if (k == na[0] && rest[i] != 0xdf && rest[i] != 0xef) addrs[0][na[0]++] = rest[i];
++            }
++        }
+     }
+     steps = na[0] + na[1];
+     for (p = 0; p < 2 && !quit; p++) {
+@@ -536,8 +657,10 @@ static void do_scan(BdApp *a)
+             for (k = 0; k < a->n; k++) if (a->ecu[k].addr == addrs[p][i]) dup = 1;
+             if (dup || a->n >= BD_MAX_ECU) continue;
+             def = bd_catalog_find(&a->cat, kinds[p], addrs[p][i], diag, p == 0 ? var : NULL, NULL);
++            r = !def && (def = bd_catalog_near(&a->cat, kinds[p], addrs[p][i], diag, p == 0 ? var : NULL)) != NULL;
+             pthread_mutex_lock(&a->mu);
+             memset(&a->ecu[a->n], 0, sizeof a->ecu[0]);
++            a->ecu[a->n].similar = r; a->ecu[a->n].diag = diag;
+             a->ecu[a->n].def = def; a->ecu[a->n].addr = addrs[p][i]; a->ecu[a->n].proto = kinds[p];
+             k = a->n++;
+             pthread_mutex_unlock(&a->mu);
+@@ -572,14 +695,15 @@ static void do_detail(BdApp *a, int idx)
+     char proto, sgbd[20] = "";
+     BdDetail d;
+     BdDetailOut out;
+-    int spanish, r, state = D_NA;
+-    char lines[BD_DETAIL_UW + 4][BD_ROW_MAX];
++    int lang, r, state = D_NA;
++    char lines[BD_DETAIL_UW + 5][BD_ROW_MAX];
+     pthread_mutex_lock(&a->mu);
+     proto = a->ecu[idx].proto; addr = a->ecu[idx].addr; fault = (unsigned)a->fault_sel;
+-    code = a->ecu[idx].dtc[fault].code; spanish = a->spanish;
+-    if (a->ecu[idx].def) cpy(sgbd, sizeof sgbd, a->ecu[idx].def->sgbd);
++    code = a->ecu[idx].dtc[fault].code; lang = a->lang;
++    if (a->ecu[idx].def && !a->ecu[idx].similar) cpy(sgbd, sizeof sgbd, a->ecu[idx].def->sgbd);
+     pthread_mutex_unlock(&a->mu);
+     if (proto == 'K' && sgbd[0] && bd_catalog_detail(&a->cat, sgbd, code, &d) == 0) {
++        if (lang != BD_DE) bd_catalog_detail_english(&a->cat, &d);
+         q[1] = (unsigned char)(code >> 8); q[2] = (unsigned char)code;
+         state = D_ERR;
+         if (!open_transport(a, 0)) {
+@@ -588,13 +712,28 @@ static void do_detail(BdApp *a, int idx)
+             if (r == 0 && resp[0] == 0x57 && rn >= 5 && ((unsigned)resp[2] << 8 | resp[3]) == (code & 0xffffu) &&
+                 bd_detail_decode(resp, rn, &d, &out) == 0) {
+                 char b[100];
+-                if (out.has_hfk) { snprintf(b, sizeof b, spanish ? "Frecuencia: %u veces" : "Frequency: %u times", out.hfk); cpy(lines[n++], BD_ROW_MAX, b); }
+-                if (out.has_km) { snprintf(b, sizeof b, spanish ? "Kilometraje: %lu km" : "Mileage: %lu km", out.km); cpy(lines[n++], BD_ROW_MAX, b); }
+-                if (out.has_lz) { snprintf(b, sizeof b, spanish ? "Contador LZ: %u" : "LZ counter: %u", out.lz); cpy(lines[n++], BD_ROW_MAX, b); }
+-                for (i = 0; i < out.n && n < BD_DETAIL_UW + 4; i++) {
++                if (out.has_hfk) { snprintf(b, sizeof b, text_in(lang, "Frecuencia: %u veces", "Frequency: %u times"), out.hfk); cpy(lines[n++], BD_ROW_MAX, b); }
++                if (out.has_km && out.km_first != out.km) {
++                    snprintf(b, sizeof b, text_in(lang, "Primera vez: %lu km", "First time: %lu km"), out.km_first); cpy(lines[n++], BD_ROW_MAX, b);
++                    snprintf(b, sizeof b, text_in(lang, "\xc3\x9altima vez: %lu km", "Last time: %lu km"), out.km); cpy(lines[n++], BD_ROW_MAX, b);
++                } else if (out.has_km) { snprintf(b, sizeof b, text_in(lang, "Kilometraje: %lu km", "Mileage: %lu km"), out.km); cpy(lines[n++], BD_ROW_MAX, b); }
++                if (out.has_lz) { snprintf(b, sizeof b, text_in(lang, "Contador LZ: %u", "LZ counter: %u"), out.lz); cpy(lines[n++], BD_ROW_MAX, b); }
++                for (i = 0; i < out.n && n < BD_DETAIL_UW + 5; i++) {
+                     const char *unit = d.u[i].unit;
++                    if (d.u[i].kind == 3) continue;
+                     if (!strcmp(unit, "-") || !strcmp(unit, "hex")) unit = "";
+-                    snprintf(b, sizeof b, d.u[i].kind == 2 ? "%.36s: 0x%s %s" : "%.36s: %s %s", d.u[i].name, out.text[i], unit);
++                    if (!strcmp(unit, "degC")) unit = "\xc2\xb0" "C";
++                    if (!strcmp(unit, "deg")) unit = "\xc2\xb0";
++                    if (lang == BD_DE) {
++                        char *dot = d.u[i].kind == 2 ? NULL : strchr(out.text[i], '.');
++                        if (dot) *dot = ',';
++                        if (!strcmp(unit, "rpm")) unit = "1/min";
++                        if (!strcmp(unit, "mg/hub")) unit = "mg/Hub";
++                    }
++                    char name[sizeof d.u[0].name];
++                    unsigned rest = (unsigned)(strlen(out.text[i]) + strlen(unit)) + 5u;     /* the value must stay visible */
++                    cpy(name, rest > 22u ? 37u : 59u - rest < sizeof name ? 59u - rest : (unsigned)sizeof name, d.u[i].name);
++                    snprintf(b, sizeof b, d.u[i].kind == 2 ? "%s: 0x%s %s" : "%s: %s %s", name, out.text[i], unit);
+                     cpy(lines[n++], BD_ROW_MAX, b);
+                 }
+                 state = D_OK;
+@@ -629,13 +768,19 @@ static void do_clear(BdApp *a, int which)
+         unsigned char resp[512u];
+         unsigned rn = 0, nrc = 0, addr;
+         char proto;
+-        int r;
+-        pthread_mutex_lock(&a->mu); addr = a->ecu[i].addr; proto = a->ecu[i].proto; pthread_mutex_unlock(&a->mu);
++        int r, any;
++        pthread_mutex_lock(&a->mu); addr = a->ecu[i].addr; proto = a->ecu[i].proto; any = has_faults(&a->ecu[i]); pthread_mutex_unlock(&a->mu);
++        if (which < 0 && !any) continue;                  /* all: only the units with faults */
+         snprintf(b, sizeof b, T(a, "Borrando %u/%u", "Clearing %u/%u"), i - from + 1u, to - from);
+         set_progress(a, b);
+         r = proto == 'U' ? bd_query(a, addr, BD_REQ_UDS_CLEAR, 4, resp, &rn, &nrc, 5000u)
+                          : bd_query(a, addr, BD_REQ_KWP_CLEAR, 3, resp, &rn, &nrc, 5000u);
+         if (r == 0) cleared++; else failed++;
++        if (a->cfg.log) {
++            char line[64];
++            snprintf(line, sizeof line, "clear unit %02X proto=%c rc=%d nrc=%02X", addr, proto, r, nrc);
++            a->cfg.log(a->cfg.ctx, line);
++        }
+         read_dtc(a, i);                                  /* verify */
+     }
+     a->cfg.transport.close(a->cfg.transport.ctx);
+@@ -679,7 +824,7 @@ BdApp *bd_create(const BdConfig *cfg)
+     BdApp *a = (BdApp *)calloc(1, sizeof *a);
+     if (!a) return NULL;
+     a->cfg = *cfg;
+-    a->confirm_ecu = -1;
++    a->confirm_ecu = a->tx_ecu = -1;
+     pthread_mutex_init(&a->mu, NULL);
+     pthread_cond_init(&a->cv, NULL);
+     a->cat_ok = cfg->catalog_dir && bd_catalog_load(&a->cat, cfg->catalog_dir) == 0;
+@@ -704,9 +849,9 @@ void bd_destroy(BdApp *a)
+     free(a);
+ }
+ 
+-void bd_language(BdApp *a, int spanish)
++void bd_language(BdApp *a, int lang)
+ {
+-    pthread_mutex_lock(&a->mu); a->spanish = spanish ? 1 : 0; pthread_mutex_unlock(&a->mu);
++    pthread_mutex_lock(&a->mu); a->lang = lang; pthread_mutex_unlock(&a->mu);
+ }
+ 
+ int bd_idle(BdApp *a)
+diff --git a/src/app.h b/src/app.h
+index d32b292..00e5700 100644
+--- a/src/app.h
++++ b/src/app.h
+@@ -27,6 +27,8 @@ typedef struct BdTransport {
+ typedef struct {
+     const BdEcuDef *def;       /* NULL = answered but not in the catalog */
+     unsigned addr; char proto;
++    int similar;                 /* def is only the closest relative: texts may differ, no extended data */
++    unsigned diag;             /* index the unit reported */
+     int state;                 /* 0 not read, 1 read, 2 read failed */
+     unsigned count, total;     /* stored / reported */
+     int cut;                   /* the reply did not fit: there may be more than total */
+@@ -46,7 +48,8 @@ typedef struct {
+ 
+ BdApp *bd_create(const BdConfig *cfg);   /* starts the worker */
+ void bd_destroy(BdApp *a);               /* joins the worker */
+-void bd_language(BdApp *a, int spanish);
++enum { BD_EN, BD_ES, BD_DE };
++void bd_language(BdApp *a, int lang);
+ int bd_rows(BdApp *a, char rows[][BD_ROW_MAX], int max);
+ /* Returns 1 when the module should leave (never now: BACK handled by CFW). */
+ int bd_has_back(BdApp *a);
+diff --git a/src/catalog.c b/src/catalog.c
+index 5df943b..506dd32 100644
+--- a/src/catalog.c
++++ b/src/catalog.c
+@@ -11,6 +11,35 @@ static int field(char **p, char **out)
+     return 0;
+ }
+ 
++/* names.tsv is read once and stays in memory; the rows point into it. */
++static void load_names(BdCatalog *c)
++{
++    char path[400], *p, *end;
++    unsigned i;
++    long n;
++    FILE *f;
++    for (i = 0; i < c->count; i++) c->row[i].de = c->row[i].en = c->row[i].name;
++    sprintf(path, "%s/catalog/names.tsv", c->dir);
++    f = fopen(path, "rb");
++    if (!f) return;
++    if (!fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && n < 262144L && !fseek(f, 0, SEEK_SET) &&
++        (c->names = (char *)malloc((size_t)n + 1u)) != NULL) {
++        n = (long)fread(c->names, 1, (size_t)n, f);
++        c->names[n] = 0;
++        for (p = c->names; *p; p = end) {
++            char *key, *de, *en;
++            end = strchr(p, '\n');
++            if (end) *end++ = 0; else end = p + strlen(p);
++            if (field(&p, &key) || field(&p, &de)) continue;
++            en = p;
++            if (*en && en[strlen(en) - 1u] == '\r') en[strlen(en) - 1u] = 0;
++            for (i = 0; i < c->count; i++)
++                if (!strncmp(c->row[i].name, key, sizeof c->row[i].name - 1u)) { c->row[i].de = de; c->row[i].en = en; }
++        }
++    }
++    fclose(f);
++}
++
+ int bd_catalog_load(BdCatalog *c, const char *dir)
+ {
+     char path[400], line[256];
+@@ -43,17 +72,18 @@ int bd_catalog_load(BdCatalog *c, const char *dir)
+         strcpy(d->sgbd, sgbd); strcpy(d->group, group);
+         strncpy(d->name, name, sizeof d->name - 1u);
+         d->addr = (unsigned)strtoul(addr, NULL, 16);
+-        d->diag = (unsigned)strtoul(diag, NULL, 16);
++        d->diag = diag[0] == '-' ? BD_ANY_INDEX : (unsigned)strtoul(diag, NULL, 16);
+     }
+     fclose(f);
+     if (!c->count) { bd_catalog_free(c); return -1; }
++    load_names(c);
+     return 0;
+ }
+ 
+ void bd_catalog_free(BdCatalog *c)
+ {
+-    free(c->row);
+-    c->row = NULL; c->count = 0;
++    free(c->row); free(c->names);
++    c->row = NULL; c->names = NULL; c->count = 0;
+ }
+ 
+ int bd_series_has(const char *list, const char *series)
+@@ -71,7 +101,7 @@ const BdEcuDef *bd_catalog_find(const BdCatalog *c, char proto, unsigned addr,
+     const BdEcuDef *fallback = NULL;
+     for (i = 0; i < c->count; i++) {
+         const BdEcuDef *d = &c->row[i];
+-        if (d->proto != proto || d->addr != addr || d->diag != diag || !bd_series_has(allowed, d->series))
++        if (d->proto != proto || d->addr != addr || (d->diag != diag && d->diag != BD_ANY_INDEX) || !bd_series_has(allowed, d->series))
+             continue;
+         if (proto == 'K' && strcmp(d->var, "*")) {
+             if (!var || strcmp(d->var, var)) continue;
+@@ -82,6 +112,22 @@ const BdEcuDef *bd_catalog_find(const BdCatalog *c, char proto, unsigned addr,
+     return fallback;
+ }
+ 
++const BdEcuDef *bd_catalog_near(const BdCatalog *c, char proto, unsigned addr, unsigned diag, const char *var)
++{
++    const BdEcuDef *best = NULL;
++    unsigned i, dist = 0;
++    int same = 0;
++    for (i = 0; i < c->count; i++) {
++        const BdEcuDef *d = &c->row[i];
++        unsigned x = d->diag > diag ? d->diag - diag : diag - d->diag;
++        int hw = proto == 'K' && var && strcmp(d->var, "*") && !strcmp(d->var, var);
++        if (d->proto != proto || d->addr != addr || d->diag == BD_ANY_INDEX) continue;
++        if (!hw && (addr == 0x12 || (d->diag ^ diag) > 0xfu || strcmp(d->var, "*"))) continue;
++        if (!best || hw > same || (hw == same && x < dist)) { best = d; dist = x; same = hw; }
++    }
++    return best;
++}
++
+ unsigned bd_catalog_addresses(const BdCatalog *c, char proto, const char *allowed, unsigned *out, unsigned max)
+ {
+     unsigned i, j, n = 0;
+@@ -96,29 +142,74 @@ unsigned bd_catalog_addresses(const BdCatalog *c, char proto, const char *allowe
+     return n;
+ }
+ 
+-int bd_catalog_text(const BdCatalog *c, const char *sgbd, unsigned long code, char *out, unsigned cap)
++/* At most cap - 1 bytes, never half a UTF-8 character. */
++static void copy(char *out, unsigned cap, const char *in)
++{
++    size_t n = strlen(in);
++    if (n >= cap) for (n = cap - 1u; n && ((unsigned char)in[n] & 0xc0u) == 0x80u; n--) {}
++    memcpy(out, in, n);
++    out[n] = 0;
++}
++
++static int text_from(const BdCatalog *c, const char *table, const char *sgbd, unsigned long code, char *out, unsigned cap)
+ {
+-    char path[420], line[200], key[8];
++    char path[420], line[320], key[8];
+     FILE *f;
+-    int rc = -1;
+-    if (!sgbd || !*sgbd || !cap || strlen(c->dir) + strlen(sgbd) + 24u >= sizeof path) return -1;
+-    sprintf(path, "%s/catalog/dtc/%s.txt", c->dir, sgbd);
++    int rc = -1, start = 1;
++    sprintf(path, "%s/catalog/%s/%s.txt", c->dir, table, sgbd);
+     f = fopen(path, "r");
+     if (!f) return -1;
+     sprintf(key, "%06lX", code & 0xffffffUL);
+     while (fgets(line, sizeof line, f)) {
+-        if (!strncmp(line, key, 6) && line[6] == '\t') {
+-            size_t n = strlen(line + 7);
+-            while (n && (line[6 + n] == '\n' || line[6 + n] == '\r')) line[6 + n--] = 0;
+-            strncpy(out, line + 7, cap - 1u); out[cap - 1u] = 0;
++        size_t n = strlen(line);
++        int whole = n && line[n - 1u] == '\n';
++        if (start && !strncmp(line, key, 6) && line[6] == '\t') {
++            while (n && (line[n - 1u] == '\n' || line[n - 1u] == '\r')) line[--n] = 0;
++            copy(out, cap, line + 7);
+             rc = 0;
+             break;
+         }
++        start = whole;
+     }
+     fclose(f);
+     return rc;
+ }
+ 
++int bd_catalog_text(const BdCatalog *c, const char *sgbd, unsigned long code, int german, char *out, unsigned cap)
++{
++    if (!sgbd || !*sgbd || !cap || strlen(c->dir) + strlen(sgbd) + 27u >= 420u) return -1;
++    if (german && !text_from(c, "dtc_de", sgbd, code, out, cap)) return 0;
++    return text_from(c, "dtc", sgbd, code, out, cap);
++}
++
++void bd_catalog_texts(const BdCatalog *c, const char *sgbd, const unsigned long *code, unsigned n, int german, char *out, unsigned cap)
++{
++    char path[420], line[320];
++    unsigned t, i, left = n;
++    for (i = 0; i < n; i++) out[i * cap] = 0;
++    if (!sgbd || !*sgbd || strlen(c->dir) + strlen(sgbd) + 27u >= sizeof path) return;
++    for (t = german ? 0u : 1u; t < 2u && left; t++) {
++        FILE *f;
++        int start = 1;
++        sprintf(path, "%s/catalog/%s/%s.txt", c->dir, t ? "dtc" : "dtc_de", sgbd);
++        f = fopen(path, "r");
++        if (!f) continue;
++        while (left && fgets(line, sizeof line, f)) {
++            size_t k = strlen(line);
++            int whole = k && line[k - 1u] == '\n';
++            char *end;
++            unsigned long v = strtoul(line, &end, 16);
++            if (start && end == line + 6 && *end == '\t') {
++                while (k && (line[k - 1u] == '\n' || line[k - 1u] == '\r')) line[--k] = 0;
++                for (i = 0; i < n; i++)
++                    if ((code[i] & 0xffffffUL) == v && !out[i * cap] && line[7]) { copy(out + i * cap, cap, line + 7); left--; }
++            }
++            start = whole;
++        }
++        fclose(f);
++    }
++}
++
+ static unsigned split(char *line, char **f, unsigned max)
+ {
+     unsigned n = 0;
+@@ -151,11 +242,12 @@ int bd_catalog_detail(const BdCatalog *c, const char *sgbd, unsigned long code,
+             size_t n = strlen(line);
+             while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
+             nf = split(line, f, 10);
+-            if (pass == 0 && f[0][0] == 'P' && nf >= 5) {
++            if (pass == 0 && f[0][0] == 'V') d->each = 1;
++            else if (pass == 0 && f[0][0] == 'P' && nf >= 5) {
+                 d->hfk = atoi(f[1]); d->lz = atoi(f[2]); d->km = atoi(f[3]); d->uw = atoi(f[4]);
+                 have_p = 1;
+             } else if (pass == 0 && f[0][0] == 'M' && nf >= 3 && (!strcmp(f[1], key) || (!have_m && !strcmp(f[1], "default")))) {
+-                char *p = f[2];
++                char *p = *f[2] == '-' ? f[2] + strlen(f[2]) : f[2];      /* "-": no values for this fault */
+                 nids = 0;
+                 while (*p && nids < BD_DETAIL_UW) {
+                     ids[nids++] = strtoul(p, &p, 16);
+@@ -170,15 +262,15 @@ int bd_catalog_detail(const BdCatalog *c, const char *sgbd, unsigned long code,
+                     u = &d->u[i];
+                     u->width = (unsigned)atoi(f[2]); u->kind = atoi(f[3]);
+                     u->mul = atof(f[4]); u->div = atof(f[5]); u->add = atof(f[6]);
+-                    strncpy(u->unit, f[7], sizeof u->unit - 1u);
+-                    strncpy(u->name, f[8], sizeof u->name - 1u);
++                    copy(u->unit, sizeof u->unit, f[7]);
++                    copy(u->name, sizeof u->name, f[8]);
+                     got++;
+                 }
+             }
+         }
+         fclose(fp);
+         if (pass == 0 && (!have_p || !have_m)) {          /* no list for this fault: header only */
+-            if (!have_p) return -1;
++            if (!have_p || d->each) return -1;             /* not among the checked ones */
+             d->n = 0;
+             return 0;
+         }
+@@ -188,3 +280,26 @@ int bd_catalog_detail(const BdCatalog *c, const char *sgbd, unsigned long code,
+     for (i = 0; i < nids; i++) if (!d->u[i].width || !d->u[i].div) return -1;
+     return 0;
+ }
++
++void bd_catalog_detail_english(const BdCatalog *c, BdDetail *d)
++{
++    char path[420], line[400], key[sizeof d->u[0].name];
++    unsigned char done[BD_DETAIL_UW] = {0};
++    unsigned i, left = d->n;
++    FILE *f;
++    sprintf(path, "%s/catalog/uw_en.tsv", c->dir);
++    f = fopen(path, "r");
++    if (!f) return;
++    while (left && fgets(line, sizeof line, f)) {
++        char *en = strchr(line, '\t');
++        size_t n;
++        if (!en) continue;
++        *en++ = 0;
++        n = strlen(en);
++        while (n && (en[n - 1u] == '\n' || en[n - 1u] == '\r')) en[--n] = 0;
++        copy(key, sizeof key, line);                      /* names in d are cut the same way */
++        for (i = 0; i < d->n; i++)
++            if (!done[i] && !strcmp(d->u[i].name, key)) { copy(d->u[i].name, sizeof d->u[i].name, en); done[i] = 1; left--; }
++    }
++    fclose(f);
++}
+diff --git a/src/catalog.h b/src/catalog.h
+index 8ec4be3..a7f1757 100644
+--- a/src/catalog.h
++++ b/src/catalog.h
+@@ -1,14 +1,19 @@
+ /* Compact ECU/fault catalog written by tools/bmw_catalog.py (E and F series).
+  *   <dir>/catalog/ecus.tsv      series proto addr var diag sgbd group name
+- *   <dir>/catalog/dtc/<SGBD>.txt  CODE6HEX<TAB>text (German for now) */
++ *   <dir>/catalog/dtc/<SGBD>.txt     CODE6HEX<TAB>text, English
++ *   <dir>/catalog/dtc_de/<SGBD>.txt  the same in German, only where it differs
++ *   <dir>/catalog/uw_en.tsv          name of a measured value in German<TAB>English (optional)
++ *   <dir>/catalog/names.tsv          name in ecus.tsv<TAB>German<TAB>English (optional) */
+ #ifndef BD_CATALOG_H
+ #define BD_CATALOG_H
+ #include "detail.h"
+ typedef struct {
+     char series[6], proto, var[5], sgbd[16], group[12], name[56];
+-    unsigned addr, diag;       /* diag: KWP 16-bit index, UDS 24-bit index */
++    unsigned addr, diag;       /* diag: KWP 16-bit index, UDS 24-bit index, BD_ANY_INDEX */
++    const char *de, *en;       /* name by language, never NULL */
+ } BdEcuDef;
+-typedef struct { BdEcuDef *row; unsigned count; char dir[320]; } BdCatalog;
++#define BD_ANY_INDEX 0xffffffffu
++typedef struct { BdEcuDef *row; unsigned count; char dir[320], *names; } BdCatalog;
+ 
+ int bd_catalog_load(BdCatalog *c, const char *dir);   /* 0 ok, -1 missing/empty */
+ void bd_catalog_free(BdCatalog *c);
+@@ -17,15 +22,22 @@ void bd_catalog_free(BdCatalog *c);
+  * the NUL-separated list `allowed` (NULL = all). */
+ const BdEcuDef *bd_catalog_find(const BdCatalog *c, char proto, unsigned addr,
+                                 unsigned diag, const char *var, const char *allowed);
++/* Closest relative of a unit bd_catalog_find does not know: a newer or older index of the same
++ * hardware (KWP variant), else of the same family (index differs in its last digit). NULL if none. */
++const BdEcuDef *bd_catalog_near(const BdCatalog *c, char proto, unsigned addr, unsigned diag, const char *var);
+ /* Unique probe addresses for a protocol, ascending, restricted to `allowed`
+  * series (NULL = all). Returns count written (<= max). */
+ unsigned bd_catalog_addresses(const BdCatalog *c, char proto, const char *allowed,
+                               unsigned *out, unsigned max);
+-/* Fault text for sgbd/code; 0 found, -1 unknown. */
+-int bd_catalog_text(const BdCatalog *c, const char *sgbd, unsigned long code, char *out, unsigned cap);
++/* Fault text for sgbd/code; 0 found, -1 unknown. german: dtc_de first, then dtc. */
++int bd_catalog_text(const BdCatalog *c, const char *sgbd, unsigned long code, int german, char *out, unsigned cap);
++/* The texts of n codes in one pass per table; a code without one gets "". */
++void bd_catalog_texts(const BdCatalog *c, const char *sgbd, const unsigned long *code, unsigned n, int german, char *out, unsigned cap);
+ /* Extended-data layout and environment list for one fault (KWP). 0 found,
+  * -1 when the SGBD has no verified detail file or the fault has no entry. */
+ int bd_catalog_detail(const BdCatalog *c, const char *sgbd, unsigned long code, BdDetail *d);
++/* Names of the measured values in English; a name without a row stays German. */
++void bd_catalog_detail_english(const BdCatalog *c, BdDetail *d);
+ /* Series list helpers: `list` is "E90\0E91\0\0". */
+ int bd_series_has(const char *list, const char *series);
+ #endif
+diff --git a/src/detail.h b/src/detail.h
+index e2f2825..d719cec 100644
+--- a/src/detail.h
++++ b/src/detail.h
+@@ -7,12 +7,13 @@
+ 
+ typedef struct {
+     unsigned width;           /* bytes */
+-    int kind;                 /* 0 unsigned, 1 signed, 2 hex */
++    int kind;                 /* 0 unsigned, 1 signed, 2 hex, 3 there but without a meaning: not shown */
+     double mul, div, add;
+-    char unit[12], name[48];
++    char unit[12], name[128];
+ } BdUw;
+ 
+ typedef struct {
++    int each;                 /* the file lists every fault that was checked, and several occurrences were checked, too */
+     int hfk, lz, km, uw;      /* body offsets (body[0] follows the status byte), -1 none */
+     unsigned n;
+     BdUw u[BD_DETAIL_UW];
+@@ -21,11 +22,13 @@ typedef struct {
+ typedef struct {
+     int has_hfk, has_lz, has_km;
+     unsigned hfk, lz;
+-    unsigned long km;
++    unsigned sets;                 /* a unit can keep several occurrences, each with mileage and values */
++    unsigned long km, km_first;    /* of the latest one (its values are in text) and of the earliest one */
+     unsigned n;
+     char text[BD_DETAIL_UW][48];   /* formatted value per environment entry */
+ } BdDetailOut;
+ 
+-/* r = 57 01 code16 status body... Returns 0, or -1 (wrong shape / length). */
++/* r = 57 01 code16 status body... Returns 0, or -1 (wrong shape / length). body = counters, then one or more
++ * times mileage and values (checked with BMW's own decoder, CID_90 of an E60: three times). */
+ int bd_detail_decode(const unsigned char *r, unsigned n, const BdDetail *d, BdDetailOut *out);
+ #endif
+diff --git a/src/module.c b/src/module.c
+index 376e095..2b8142d 100644
+--- a/src/module.c
++++ b/src/module.c
+@@ -6,12 +6,14 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <stddef.h>
++#include <fcntl.h>
++#include <unistd.h>
+ 
+ static BdApp *g_app;
+ static const CicFwHostV1 *g_host;
+ static char g_data[400], g_dir[400];
+ 
+-/* RHMI model 238: two-byte type + big-endian UInt32; value 4 = Spanish. */
++/* RHMI model 238: two-byte type + big-endian UInt32; value 1 = German, 4 = Spanish. */
+ static unsigned cic_language(const unsigned char *b, int n)
+ {
+     unsigned v = 0;
+@@ -43,6 +45,37 @@ static void on_log(void *ctx, const char *line)
+ 
+ static void on_sleep(unsigned ms) { (void)ms; }
+ 
++/* CarPlay's boost gauge (CPLSET/boost.on) asks the engine as the same tester over the same service. It is quiet
++ * while /tmp/fehler_lesen is there, the file of the stick's fault reader: this app leaves one of its own there. */
++#define QUIET_FILE "/tmp/fehler_lesen"
++static BdTransport g_real;
++static int g_quiet;
++
++static void quiet_end(void)
++{
++    if (g_quiet) { unlink(QUIET_FILE); g_quiet = 0; }
++}
++
++static int quiet_open(void *ctx, int allow_clear)
++{
++    int rc, fd;
++    if (!g_quiet && access("/mnt/hbdebug/cpl/boost.on", F_OK) == 0 &&
++        (fd = open(QUIET_FILE, O_WRONLY | O_CREAT | O_EXCL, 0644)) >= 0) {
++        close(fd);
++        g_quiet = 1;
++        usleep(900000);                              /* its request under way comes to an end */
++    }
++    rc = g_real.open(ctx, allow_clear);
++    if (rc) quiet_end();
++    return rc;
++}
++
++static void quiet_close(void *ctx)
++{
++    g_real.close(ctx);
++    quiet_end();
++}
++
+ static int mod_init(const CicFwHostV1 *host, void **self)
+ {
+     BdConfig cfg;
+@@ -53,6 +86,8 @@ static int mod_init(const CicFwHostV1 *host, void **self)
+     snprintf(g_data, sizeof g_data, "%s", host->struct_size >= offsetof(CicFwHostV1, data_dir) + sizeof host->data_dir &&
+              host->data_dir ? host->data_dir : g_dir);
+     bd_moip_transport(&cfg.transport);
++    g_real = cfg.transport;
++    cfg.transport.open = quiet_open; cfg.transport.close = quiet_close;
+     cfg.log = on_log; cfg.refresh = on_refresh; cfg.sleep_ms = on_sleep; cfg.ctx = (void *)host;
+     cfg.data_dir = g_data; cfg.catalog_dir = g_dir;
+     g_app = bd_create(&cfg);
+@@ -91,7 +126,7 @@ static int32_t mod_event(void *self, uint32_t kind, uint32_t id, const void *par
+         unsigned char b[16];
+         int n = g_host->parcel_bytes(g_host->ctx, parcel, b, sizeof b);
+         unsigned lang = cic_language(b, n);
+-        if (lang) bd_language(g_app, lang == 4u);
++        if (lang) bd_language(g_app, lang == 4u ? BD_ES : lang == 1u ? BD_DE : BD_EN);
+         return 1;
+     }
+     return 0;
+diff --git a/src/proto.c b/src/proto.c
+index f7a8af7..2bd51ba 100644
+--- a/src/proto.c
++++ b/src/proto.c
+@@ -5,7 +5,8 @@
+ 
+ const unsigned char BD_REQ_KWP_IDENT[2] = {0x1a, 0x80};
+ const unsigned char BD_REQ_KWP_DTC[4] = {0x18, 0x02, 0xff, 0xff};
+-const unsigned char BD_REQ_KWP_CLEAR[3] = {0x14, 0xff, 0x00};
++/* 14 FF FF is what BMW's own files send (242 of 242 KWP units looked at); most units of an E60 refuse 14 FF 00. */
++const unsigned char BD_REQ_KWP_CLEAR[3] = {0x14, 0xff, 0xff};
+ const unsigned char BD_REQ_UDS_IDENT[3] = {0x22, 0xf1, 0x50};
+ const unsigned char BD_REQ_UDS_DTC[3] = {0x19, 0x02, 0x0c};   /* pending or confirmed */
+ const unsigned char BD_REQ_UDS_CLEAR[4] = {0x14, 0xff, 0xff, 0xff};
+@@ -64,27 +65,40 @@ int bd_dtc_uds(const unsigned char *r, unsigned n, BdDtc *out, unsigned max, uns
+ int bd_detail_decode(const unsigned char *r, unsigned n, const BdDetail *d, BdDetailOut *out)
+ {
+     const unsigned char *b;
+-    unsigned body, i, p, need;
++    unsigned body, i, p, need, set, s, last = 0;
+     memset(out, 0, sizeof *out);
+     if (!r || n < 6u || r[0] != 0x57 || r[1] != 0x01 || !d) return -1;
+     b = r + 5; body = n - 5u;
+     need = (unsigned)d->uw;
+     for (i = 0; i < d->n; i++) need += d->u[i].width;
+-    if (d->uw < 0 || body != need) return -1;
++    if (d->uw < 0) return -1;
++    set = need - (unsigned)(d->km >= 0 ? d->km : d->uw);
++    if (body < need || !set || (body != need && (!d->each || d->km < 0 || (body - need) % set))) return -1;
++    out->sets = 1u + (body - need) / set;
+     if (d->hfk >= 0) { out->has_hfk = 1; out->hfk = b[d->hfk]; }
++    if (out->has_hfk && d->n && out->hfk && out->hfk < out->sets) out->sets = out->hfk;       /* the rest is old: BMW's decoder leaves it out, too */
+     if (d->lz >= 0) { out->has_lz = 1; out->lz = b[d->lz]; }
+-    if (d->km >= 0) { out->has_km = 1; out->km = ((unsigned long)b[d->km] << 8 | b[d->km + 1]) * 8UL; }
+-    p = (unsigned)d->uw;
++    if (d->km >= 0) {
++        out->has_km = 1;
++        for (s = 0; s < out->sets; s++) {
++            const unsigned char *k = b + d->km + s * set;
++            unsigned long km = ((unsigned long)k[0] << 8 | k[1]) * 8UL;
++            if (!s || km < out->km_first) out->km_first = km;
++            if (!s || km >= out->km) { out->km = km; last = s; }
++        }
++    }
++    p = (unsigned)d->uw + last * set;
+     for (i = 0; i < d->n; i++) {
+         const BdUw *u = &d->u[i];
+         unsigned long raw = 0;
+         unsigned k;
+         for (k = 0; k < u->width; k++) raw = raw << 8 | b[p + k];
+-        if (u->kind == 2) {
++        if (u->kind == 3) out->text[i][0] = 0;
++        else if (u->kind == 2) {
+             char *t = out->text[i];
+             for (k = 0; k < u->width; k++) t += sprintf(t, "%02X", b[p + k]);
+         } else {
+-            double v = u->kind == 1 ? (u->width == 1 ? (double)(signed char)raw : u->width == 2 ? (double)(short)raw : (double)(long)raw)
++            double v = u->kind == 1 ? (u->width == 1 ? (double)(signed char)raw : u->width == 2 ? (double)(short)raw : (double)(int)raw)
+                                     : (double)raw;
+             v = v * u->mul / u->div + u->add;
+             if (v > 99999.0 || v < -99999.0) sprintf(out->text[i], "%.0f", v);

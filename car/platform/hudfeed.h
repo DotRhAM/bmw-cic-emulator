@@ -22,7 +22,8 @@
 #define HUD_POLYS   20
 #define HUD_POINTS  8
 #define HUD_STALE_MS 3000
-typedef struct { unsigned char n, xy[2 * HUD_POINTS]; } HudPoly;          /* 3 to 8 points, convex, 0..125, y down.  Each costs 0.12 s to draw */
+enum { HUD_PLAIN, HUD_WARN, HUD_RED, HUD_GREEN, HUD_COLOURS };             /* what a shape means; the hud app knows this display's colours */
+typedef struct { unsigned char n, colour, xy[2 * HUD_POINTS]; } HudPoly;          /* 3 to 8 points, convex, 0..125, y down.  Each costs 0.12 s to draw */
 typedef struct {
     unsigned visible;
     unsigned short street[24], dist[12], unit[6];                         /* the three texts: top line, value, its unit (UTF-16, 0 at the end) */
@@ -67,7 +68,7 @@ static __inline__ int hud_scene_ok(const HudScene *s)
     unsigned i, k;
     if (s->npoly > HUD_POLYS || s->street[23] || s->dist[11] || s->unit[5]) return 0;
     for (i = 0; i < s->npoly; i++) {
-        if (s->poly[i].n < 3 || s->poly[i].n > HUD_POINTS) return 0;
+        if (s->poly[i].n < 3 || s->poly[i].n > HUD_POINTS || s->poly[i].colour >= HUD_COLOURS) return 0;
         for (k = 0; k < 2u * s->poly[i].n; k++) if (s->poly[i].xy[k] > 125) return 0;
     }
     return 1;

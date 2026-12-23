@@ -83,8 +83,8 @@ def convex(p) -> bool:
 
 
 class Guidance(unittest.TestCase):
-    def test_announced_as_channel_8_with_maneuver_numbers(self):
-        self.assertEqual(run('P'), ['0a09' + '0808' + '4205' + '08f403' + '1002'])
+    def test_announced_as_channel_9_with_maneuver_numbers(self):
+        self.assertEqual(run('P'), ['0a09' + '0809' + '4205' + '08f403' + '1002'])
 
     def test_turn_and_distance(self):
         p = pic(ACTIVE, turn(), dist())
@@ -162,11 +162,11 @@ def run_many(typ, a) -> str:
     return _cache[typ, a]
 
 
-def feed(title, street, beat=1, npoly=0, visible=1, version=1, first=(3, 31, 31, 95, 31, 95, 95)) -> bytes:
+def feed(title, street, beat=1, npoly=0, visible=1, version=1, colour=0, first=(3, 31, 31, 95, 31, 95, 95)) -> bytes:
     """a HudFeed (car/platform/hudfeed.h)"""
     u = lambda t, n: t.encode('utf-16-le').ljust(2 * n, b'\0')
-    scene = struct.pack('<I', visible) + u(street, 24) + u('1', 12) + u('u', 6) + struct.pack('<I', npoly) + bytes(first).ljust(17, b'\0') + bytes(17 * 19)
-    return struct.pack('<5I24s', 0x46445548, version, 476, 2, beat, title.encode()) + scene
+    scene = struct.pack('<I', visible) + u(street, 24) + u('1', 12) + u('u', 6) + struct.pack('<I', npoly) + bytes(first[:1] + (colour,) + tuple(first[1:])).ljust(18, b'\0') + bytes(18 * 19)
+    return struct.pack('<5I24s', 0x46445548, version, 496, 2, beat, title.encode()) + scene
 
 
 class SourceList(unittest.TestCase):
@@ -199,7 +199,7 @@ class SourceList(unittest.TestCase):
             f.write(b)
 
     def test_layout(self):
-        self.assertEqual(len(feed('A', 'a')), 476)
+        self.assertEqual(len(feed('A', 'a')), 496)
 
     def test_apps_appear_in_order_and_give_way(self):
         self.assertEqual(self.ask('s', 'r 1000', 'c'), '-: !test')
@@ -238,7 +238,7 @@ class SourceList(unittest.TestCase):
         os.mkdir(os.path.join(self.apps, 'short'))
         self.put('bad', 'Bad', 'x', 1)
         self.assertEqual(self.ask('s', 'r 1000', 'c'), '-: bad !test')
-        for n, kw in enumerate(({'npoly': 21}, {'npoly': 1, 'first': (9,)}, {'npoly': 1, 'first': (3, 126, 0, 5, 5, 9, 9)}, {'npoly': 1, 'first': (2, 1, 1, 5, 5)})):
+        for n, kw in enumerate(({'npoly': 21}, {'npoly': 1, 'first': (9,)}, {'npoly': 1, 'first': (3, 126, 0, 5, 5, 9, 9)}, {'npoly': 1, 'first': (2, 1, 1, 5, 5)}, {'npoly': 1, 'colour': 4})):
             self.put('bad', 'Bad', 'x', 2 + n, **kw)
             self.assertEqual(self.ask('r 1100', 'c'), '-: bad !test', kw)
         self.put('bad', 'Bad', 'x', 9, npoly=1)

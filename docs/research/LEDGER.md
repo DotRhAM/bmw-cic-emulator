@@ -388,3 +388,13 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - `cic test hud` 35 of 35 (PROVEN-EMU; the gateway is a stand-in, the car's display is not covered): sources appear by themselves, one is shown at a time, BMW's guidance wins, killing, switching off and the kill switch leave the connection up, "Disconnect" restarts the CIC, the camera has priority.
 - `naad` died of a SIGBUS when it touched `/cicaa_nav` between its creation and its sizing by libcicaa; now it checks the size first (PROVEN-EMU, the same moment with the old and the new program).
 - UNTESTED: a real phone asked for its directions, and everything on the car.
+
+### 2026-12-23, car (user present, engine running) and emulator: the engine read over the OBD cable; the Car app (`car/apps/car`, `docs/car-data.md`)
+
+- The CIC's diagnosis service (`*.10200`) answers the Mac on the OBD Ethernet: hello after 10 ms, registry with 06/FA but not 06/F7; requests as tester FA are answered, F7 is silent (PROVEN-HW).
+- Engine 12: `22 F1 50` = index 0F1090. The temporary list (`2C 03` / `2C 01` F303, F302) works: 12 rounds of eight values a second, about 40 ms per answer (PROVEN-HW).
+- Idle: 745 to 754 rpm, manifold about 310 hPa. Battery: 460A always 0; 586A (battery sensor) 14.0 V, 460C 13.8, 5815 13.8, 58A6 14.3, 583C 13.9, 4A10 13.1 (PROVEN-HW).
+- `cic run --shadow car --enable-apps`: the app in the emulator read the real engine for eight minutes, 34653 values, 639 to 4307 rpm, no write service asked for (PROVEN-HW for the reading; the app itself ran in the emulator). The first call was not answered for 8 s, the next one was; why is unknown.
+- Android Auto's directions with a real phone, emulator: arrow and text on the stand-in display; gone when navigation is cancelled and 0.1 s after unplugging; the first source in the user's order gets the display (PROVEN-EMU).
+- The rev band: a new picture takes about 1.6 s with the pause of 0.12 s between commands (PROVEN-EMU). Colours other than number 4 are UNTESTED: hudlink sends 4 for all.
+- UNTESTED: the Car app and the hud app on the CIC itself, the fault reading on the car, the tab and start-up fixes of the app against the car.

@@ -23,7 +23,7 @@ import paths
 
 from .. import console
 ROOT = paths.ROOT
-HOSTPIPE_ADDR = 0x06400000          # cic-hostpipe of the mirror (the shadow image has no unit stack; AA, with the unit stack, uses 0x04A00000 / 0x04B00000)
+HOSTPIPE_ADDR = 0x06400000          # cic-hostpipe of the mirror, with or without the app platform (its AA uses 0x04B00000)
 DEFAULT_PORT = 15302
 CAR_HOST = '169.254.199.99'
 TRACE_PORT = 7331
@@ -542,7 +542,7 @@ GUEST_CMD = 'CH4OPTS="-I /dev/shmem/ch4inj"; /usr/bin/mirror-rx -a %x &' % HOSTP
 class Session:
     """what cic run --shadow uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources; prime:FILE with either"""
     def __init__(s, spec, port=DEFAULT_PORT, out=None, knob='most', speed=1.0, seconds=600, trace='car', echo=True, car_cmd=''):
-        s.spec = spec; s.port = port; s.rp = None; s.cp = None; s.started = False
+        s.spec = spec; s.port = port; s.rp = None; s.cp = None; s.started = False; s.engine = None      # features/engine.py, with the app platform
         if not out: out = os.path.join(paths.RUNS, 'shadow-sessions', time.strftime('%Y%m%dT%H%M%S') + '.mirror')
         os.makedirs(os.path.dirname(out), exist_ok=True)
         s.br = Bridge(out=out, port=port, knob_src=knob, echo=echo)
@@ -567,6 +567,7 @@ class Session:
         s.br.go_live()
         if s.rp and not s.started: s.started = True; s.rp.start()
     def stop(s, mtp_log_text=None):
+        if s.engine: s.engine.stop()
         s.br.stop(); return s.br.report(mtp_log_text)
 
 # ------------------------------------------------------------------------------------------------------------------------------

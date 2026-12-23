@@ -1,0 +1,163 @@
+"""tests/test_car.py -- the Car app (car/apps/car) on the Mac, against a stand-in for the car (car_sim.py): faults, live values, recording, and nothing
+but read requests and the engine's temporary lists.  Needs third_party/cic-bmw-diagnostics and port 10200 free.   python3 -m unittest tests.test_car -v"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tests'))
+import car_sim  # noqa: E402
+
+with open(os.path.join(ROOT, 'car/apps/car/values.h')) as _f:
+    KEYS = re.findall(r'^    \{ "(\w+)"', _f.read(), re.M)
+SRC, CAT = (os.path.join(ROOT, 'third_party', x) for x in ('cic-bmw-diagnostics', 'cic-komplett'))
+
+
+@unittest.skipUnless(os.path.isdir(SRC), 'no third_party/cic-bmw-diagnostics')
+class CarApp(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tempfile.mkdtemp(prefix='car')
+        subprocess.run(['sh', os.path.join(ROOT, 'car/apps/car/prepare.sh'), SRC, cls.d], check=True)
+        s, c = os.path.join(cls.d, 'src/src'), os.path.join(cls.d, 'src/third_party/cfw-diag')
+        cls.exe = os.path.join(cls.d, 't')
+        subprocess.run(['cc', '-g', '-w', '-DLINGER_MS=1500', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-I', s, '-I', c, '-o', cls.exe, os.path.join(ROOT, 'tests/car_test.c'), '-I', os.path.join(ROOT, 'car/apps/car'), os.path.join(ROOT, 'car/apps/car/live.c')]
+                       + [os.path.join(s, f) for f in ('app.c', 'catalog.c', 'proto.c', 'transport_moip.c')] + [os.path.join(c, 'moip.c'), '-lpthread', '-lm'], check=True)
+
+    def allowed(self, *asks) -> list[bool]:
+        r = subprocess.run([self.exe, 'allow'], input=''.join('%x %s\n' % (t, q.hex()) for t, q in asks), capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(len(r), len(asks))
+        return [x == '1' for x in r]
+
+    def test_only_read_requests_pass(self):
+        """every service byte with every length and several fillings, to the engine and to another unit: only the five read services"""
+        asks = [(t, bytes([b]) + f * (n - 1)) for t in (0x12, 0x40) for b in range(256) for n in range(1, 129) for f in (b'\0', b'\1', b'\2', b'\x10', b'\xff')]
+        ok = self.allowed(*asks)
+        self.assertEqual({q[0] for (_, q), y in zip(asks, ok) if y}, set(car_sim.READS))
+
+    def test_only_the_engines_two_lists(self):
+        fill, clear = bytes.fromhex('2c01f30342020102'), bytes.fromhex('2c03f303')
+        good = [(0x12, clear), (0x12, b'\x2c\x03\xf3\x02'), (0x12, fill), (0x12, fill + bytes.fromhex('44020102') * 7)]
+        self.assertEqual(self.allowed(*good), [True] * 4)
+        bad = [(0x40, clear), (0x40, fill), (0x12, b'\x2c\x03\xf3\x01'), (0x12, b'\x2c\x03\xf2\x03'), (0x12, b'\x2c\x03'), (0x12, clear + b'\0'), (0x12, b'\x2c\x02' + fill[2:]),
+               (0x12, fill[:-1]), (0x12, fill + b'\x44'), (0x12, fill + bytes.fromhex('44020102') * 8), (0x12, bytes.fromhex('2c01f30342020002')),
+               (0x12, bytes.fromhex('2c01f30342020105')), (0x12, bytes.fromhex('2c01f303f1900111')), (0x12, bytes.fromhex('2c01f30310100102')), (0x12, bytes.fromhex('2c100091'))]
+        self.assertEqual(self.allowed(*bad), [False] * len(bad))
+
+    def live(self, sim, script):
+        """[the state at each g]"""
+        d = tempfile.mkdtemp(prefix='carlive')
+        self.addCleanup(sim.close)
+        r = subprocess.run([self.exe, 'live'], input='\n'.join(script) + '\n', capture_output=True, text=True, cwd=d, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        for t, q in sim.sent:
+            self.assertTrue(q[0] in car_sim.READS or (q[0] == 0x2C and t == 0x12), (t, q.hex()))
+        return [json.loads(l) for l in r.stdout.splitlines() if l.startswith('{')], d, r.stdout
+
+    def test_live_values(self):
+        sim = car_sim.Car(10200)
+        (a, b, c, d), where, out = self.live(sim, ['t 300', 'g', 'n ff 0 1', 't 6500', 'g', 'n 1ff 0 1', 't 1500', 'g', 'n 0 0 0', 't 2200', 'g'])
+        self.assertEqual((a['state'], a['v']), (0, {}))                    # nobody looks: not connected
+        v = b['v']
+        for k, x in (('boost', (0x49F6 - 0x2CC1) * 0.08291752636 / 1000), ('oil', 104.3), ('coolant', 96), ('battery', 14.1), ('rpm', 2140), ('intake', 30.75), ('load', 46.1), ('fuel', 38)):
+            self.assertAlmostEqual(v[k], x, delta=0.05 if x < 200 else 1, msg=k)
+        self.assertEqual((b['state'], b['grouped']), (5, 1))
+        self.assertGreater(b['rate'], 5)
+        self.assertNotIn('speed', c['v'])                                  # this engine has no 4AB1: the others go on
+        self.assertEqual(c['v']['rpm'], 2140)
+        self.assertEqual((d['state'], d['v']), (0, {}))
+        self.assertIn('the engine has no 4AB1', out)
+        print('\nlive: %.1f rounds a second with lists' % b['rate'], file=sys.stderr)
+
+    def test_a_short_absence_keeps_the_line(self):
+        sim = car_sim.Car(10200)
+        (a, b), _, _ = self.live(sim, ['n ff 0 1', 't 5000', 'g', 'n 0 0 0', 't 700', 'n ff 0 1', 't 300', 'g'])
+        self.assertEqual((a['state'], b['state'], b['v']['rpm']), (5, 5, 2140))
+        self.assertEqual(sim.most, 1)
+        calls = sim.sessions
+        self.assertLessEqual(calls, 1)                                     # the gateway that answers is found with the first call, and kept
+
+    def test_signed_and_single(self):
+        sim = car_sim.Car(10200)
+        sim.allow_lists = False                                            # an engine without lists: one by one
+        bits = 1 << KEYS.index('torque') | 1 << KEYS.index('charge1')
+        (a,), _, _ = self.live(sim, ['n %x 0 1' % bits, 't 6500', 'g'])
+        self.assertEqual((a['v'], a['grouped']), ({'torque': -40.0, 'charge1': -5.0}, 0))
+
+    def test_rev_band(self):
+        exe = os.path.join(self.d, 'band')
+        src = '#include <stdio.h>\n#include <string.h>\n#include "revband.h"\nint main(void) { int m, r; for (m = 4000; m <= 9000; m += 100) for (r = -50; r < 10500; r += 50) {' \
+              ' HudScene s; int top = (m / 1000 + 1) * 1000; unsigned i, red = 0; memset(&s, 0, sizeof s); revband(&s, r, m, top); for (i = 0; i < s.npoly; i++) red += s.poly[i].colour == HUD_RED;' \
+              ' for (i = 0; i < s.npoly; i++) { HudPoly *p = &s.poly[i]; int k, plus = 0, minus = 0; for (k = 0; k < p->n; k++) {' \
+              ' unsigned char *a = p->xy + 2 * k, *b = p->xy + 2 * ((k + 1) % p->n), *c = p->xy + 2 * ((k + 2) % p->n); int z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); plus += z > 0; minus += z < 0; }' \
+              ' if (plus && minus) { printf("%d %d: shape %u is not convex\\n", m, r, i); return 1; } }' \
+              ' if (!hud_scene_ok(&s) || s.npoly > 11 || s.npoly < 4 || (r >= m) != (red > 1)) { printf("%d %d: %u shapes, %u red\\n", m, r, s.npoly, red); return 1; } } return 0; }'
+        car, plat = os.path.join(ROOT, 'car/apps/car'), os.path.join(ROOT, 'car/platform')
+        subprocess.run(['cc', '-Wall', '-I', car, '-I', plat, '-x', 'c', '-', os.path.join(car, 'revband.c'), '-lm', '-o', exe], input=src, text=True, check=True)
+        p = subprocess.run([exe], capture_output=True, text=True)
+        self.assertEqual((p.returncode, p.stdout), (0, ''))                 # every speed and Max rpm: within the display's rules; the band red from Max rpm on
+
+    def test_power(self):
+        sim = car_sim.Car(10200)
+        (a,), _, _ = self.live(sim, ['n %x 0 1' % (1 << KEYS.index('power')), 't 3500', 'g'])
+        self.assertAlmostEqual(a['v']['power'], -40 * 2140 / 7023.5, delta=0.01)        # torque x engine speed, neither of them ticked
+
+    def test_another_engine_is_left_alone(self):
+        sim = car_sim.Car(10200, {0x12: (0x0F13F0, ())})
+        (a,), _, _ = self.live(sim, ['n ff 0 1', 't 4500', 'g'])
+        self.assertEqual((a['state'], a['engine'], a['v']), (4, 0x0F13F0, {}))
+        self.assertEqual({q for t, q in sim.sent if q[0] == 0x2C or q[1] != 0xF1 and q != b'\x1a\x80'}, set())
+
+    def test_makes_way_and_records(self):
+        sim = car_sim.Car(10200)
+        (a, b, c), d, _ = self.live(sim, ['n 3 1 1', 't 3500', 'r 3', 't 2000', 'n 3 0 0', 't 500', 'g', 'y 1', 'g', 'y 0', 't 4000', 'g', 'r 0', 't 300'])
+        self.assertEqual((a['rec'], a['state']), (1, 5))                   # it records without anybody looking
+        self.assertEqual(sim.most, 1)                                      # never two connections
+        self.assertEqual(c['v']['oil'], 104.3)
+        with open(os.path.join(d, 'rec-01.csv')) as f:
+            rows = f.read().splitlines()
+        self.assertTrue(rows[0].startswith('seconds,Boost [bar],Oil [degC],started 20'), rows[0])
+        self.assertGreater(len(rows), 20)
+        self.assertTrue(all(len(r.split(',')) == 3 and float(r.split(',')[2]) == 104.3 for r in rows[1:]), rows[1:4])
+
+    def test_whole_diagnosis(self):
+        car = car_sim.Car(10200)
+        self.addCleanup(car.close)
+        cat = CAT if os.path.isdir(CAT) else SRC
+        p = subprocess.Popen([self.exe, cat, self.d], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+
+        def do(*cmd):
+            p.stdin.write('\n'.join(cmd) + '\np\n')
+            out = []
+            while True:
+                l = p.stdout.readline().rstrip('\n')
+                if l in ('--', ''):
+                    return out
+                out.append(l)
+        first = do()
+        self.assertEqual(first[0], 'Read fault memory')
+        self.assertEqual(car.sent, [])                                      # nothing before the user asks
+        rows = do('s 0', 'w')
+        self.assertIn('3 faults', rows[1])
+        self.assertIn('5 units', rows[1])
+        engine = next(i for i, r in enumerate(rows) if r.startswith('2 '))
+        page = do('s %d' % engine)
+        self.assertIn('MSD85L6 (12)', page[2])
+        self.assertTrue(any(r.startswith('021201  ') and 'nergy' in r for r in page), page)
+        fault = do('s %d' % next(i for i, r in enumerate(page) if r.startswith('021201')), 'w')
+        self.assertTrue(fault[1].startswith('Fault 021201'), fault)
+        everything = first + rows + page + fault + do('s 0') + do('s 0')
+        self.assertFalse([r for r in everything if 'lear' in r and 'fault' in r.lower()], 'a page offers to clear')
+        p.stdin.close()
+        self.assertEqual(p.wait(20), 0)
+        p.stdout.close()
+        self.assertEqual({q[0] for _, q in car.sent} - set(car_sim.READS), set())
+        print('\n%d requests, services %s\n%s' % (len(car.sent), sorted('%02X' % x for x in {q[0] for _, q in car.sent}), '\n'.join('  ' + r for r in rows + ['..'] + page)), file=sys.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

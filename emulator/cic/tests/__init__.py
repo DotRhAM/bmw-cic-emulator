@@ -20,6 +20,7 @@ REGISTRY = {
     'status': ('status', 'run', 'test'),
     'doom': ('doom', 'run', 'test'),
     'hud': ('hud', 'run', 'test'),
+    'car': ('car', 'run', 'test'),
     'rescue-crash': ('rescue', 'run_crash', 'test'),
     'rescue-freeze': ('rescue', 'run_freeze', 'test'),
     'nav': ('nav', 'run', 'test'),

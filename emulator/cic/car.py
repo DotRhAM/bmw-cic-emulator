@@ -250,27 +250,28 @@ def report(command: str):
     finally:
         text, console.record, s = ''.join(console.record), None, r['snap']
         if s and s.keep:
-            entry = re.search(r'^---- append to CIC-CHANGES\.md.*?\n(.*?^- Verified:[^\n]*)', text, re.M | re.S)
+            entry = re.findall(r'^---- append to CIC-CHANGES\.md.*?\n(.*?^- Verified:[^\n]*)', text, re.M | re.S)      # an update: two
             p = os.path.join(s.dir, 'report.txt')
             with open(p, 'w') as f:
                 f.write('%s  %s\n\n%s' % (time.strftime('%Y-%m-%d %H:%M'), command, text))
                 if entry:
-                    f.write('\n==== entry for CIC-CHANGES.md ====\n%s\n' % entry.group(1).replace('<YYYY-MM-DD HH:MM>', time.strftime('%Y-%m-%d %H:%M')))
+                    f.write('\n==== entry for CIC-CHANGES.md ====\n%s\n' % '\n\n'.join(entry).replace('<YYYY-MM-DD HH:MM>', time.strftime('%Y-%m-%d %H:%M')))
             say('Report: %s%s' % (_rel(p), '  (its last part is the entry for CIC-CHANGES.md: copy it there)' if entry else ''))
         if s:
             s.close()
 
 
 # ---------------------------------------------------------------- install.sh / uninstall.sh on the unit
-def run_script(u: Unit, script: str, yes: bool) -> bool:
+def run_script(u: Unit, script: str, yes: bool, args: str = '', agreed: bool = False) -> bool:
     """`ksh STAGE/install.sh` or uninstall.sh over telnet, its output shown line by line; its questions go to the user.  Fixed text, not
-    through the guard: the guard refuses these two from tools, this is the user's own run of them."""
+    through the guard: the guard refuses these two from tools, this is the user's own run of them.
+    AGREED: the user has answered its questions here already (an update asks once for both scripts)."""
     assert script in ('install.sh', 'uninstall.sh')
     u.user_only(yes)
     s = u.telnet()
     head('%s on %s' % (script, u.name))
     rest, last = '', time.time()
-    s.send('ksh %s/%s%s; echo CICCAR_""END_$?\r' % (u.stage.STAGE, script, ' -y' if yes else ''))
+    s.send('ksh %s/%s%s; echo CICCAR_""END_$?\r' % (u.stage.STAGE, script, args + (' -y' if yes or agreed else '')))
     try:
         while True:
             if s._pump(1.0):
@@ -405,20 +406,27 @@ def _install_platform(u: Unit, snap: Snapshot, work: str, dry: bool, yes: bool) 
         ['on the unit', ('none' + (' (an unfinished install or an uninstall left files in %s)' % st.APPS if snap.files else '')) if first
          else 'platform %s, installer id %s, apps: %s' % (v.get('platform', '?'), v.get('installer_id', '?'), ', '.join(snap.apps) or 'none')]])
     if not first:
-        if plug:
-            warn('\nThe plugin on the flash is another version (%s).  It is only replaced by removing it and installing again: `cic car uninstall`, '
-                 'your restart of the CIC, `cic car install`.  %s' % (', '.join(plug), UNCHANGED))
-            return 1
-        if not hdd:
+        if not plug and not hdd:
             good('\nThe platform is installed and is this version: nothing to do.')
             return _choose_apps(u, snap, dry, yes)
-        table('Replaced on the hard disk (the plugin on the flash is this version: no flash write; settings stay)', ['now', 'file'],
+        if plug:
+            table('Replaced on the flash (two short moments: our old directory is removed, the new one is written; no other file is touched)', ['size', 'file'],
+                  [['%d B' % os.path.getsize(os.path.join(look, 'plugin', n)), '%s/APP/%s' % (st.PLUGINS, n)] for n in st.PLUGIN_FILES])
+        table('Replaced on the hard disk (%s; settings stay)' % ('with the plugin' if plug else 'the plugin on the flash is this version: no flash write'), ['now', 'file'],
               [['differs' if r in snap.files else 'missing', '%s/%s' % (st.APPS, r)] for r in hdd])
     else:
         _show_first(st, look, missing + [st.HOST_KEY] * need_host + [st.AUTHORIZED] * need_auth, pools)
     rows = [(True, 'the Plugins tree and our files are read and verified on the Mac'), (True, 'the audits of the shim and the binaries pass'),
             (bool(u.answers('CIC_TELNET_PORT')), 'telnet answers (install.sh runs in a telnet session)')]
-    if first:                                              # the only case with a flash write
+    flash = first or bool(plug)
+    kept, old = _apps_along(u, snap) if flash else ([], [])
+    if kept:
+        table('Apps brought to this version with it (settings and switches stay)', ['app'], [[n] for n in kept])
+    rows += [(None, 'app %s stays as it is: %s.  It may not start with the new version' % (n, why)) for n, why in old]
+    foreign = sorted(set(snap.plugin) - set(st.PLUGIN_FILES))
+    if plug and not first:
+        rows.append((not foreign, 'the plugin directory holds %s' % ('files that are not ours: ' + ', '.join(foreign) if foreign else 'only our files')))
+    if flash:
         rows += [_p4(iid, not u.emu), remote_hmi(snap.coding)]
     if missing:
         rows.append(_sshd_built(missing))
@@ -430,27 +438,104 @@ def _install_platform(u: Unit, snap: Snapshot, work: str, dry: bool, yes: bool) 
         return _refused()
     if dry:
         return _dry(u)
-    u.confirm('This uploads to %s (hard disk only) and starts install.sh there, which asks you again before the flash.' % st.STAGE)
+    if flash and not first:
+        _agree(u, yes, 'This updates the platform: it removes our old plugin directory from the flash and writes the new one, then updates the hard disk.  '
+               'Your apps, their settings and their switches stay.  You are at the car and want this now.')
+    else:
+        u.confirm('This uploads to %s (hard disk only) and starts install.sh there, which asks you again before the flash.' % st.STAGE)
     if need_auth:
         make_key(u.key())
     host = os.path.join(work, 'host')
     os.makedirs(host, mode=0o700)
     d = os.path.join(work, 'stage')
     st.build(d, u.column, sshd=missing, host_key=st.new_host_key(host) if need_host else None, pubkey=u.key() + '.pub' if need_auth else None, pools=pools, receipt=snap.receipt)
+    for app in kept:                                        # install.sh updates every app it finds there (app.sh: its settings stay)
+        for dest, mode, src in st.apppkg.files(app, u.column):
+            p = os.path.join(d, 'apps', app, dest)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'wb') as h:
+                h.write(_read(src) if src else b'')
+            os.chmod(p, mode)
     total = sum(os.path.getsize(os.path.join(r, n)) for r, _, fs in os.walk(d) for n in fs)
     with u.ftp() as f, console.progress('upload', total) as step:
         n = st.upload(f, d, step)
     say('Uploaded %d files, %d B to %s: all sizes verified' % (n, total, st.STAGE))
-    if not run_script(u, 'install.sh', yes):
-        console.error('install.sh did not finish: see its last lines.  Do not restart the CIC before `cic car install --dry-run` shows what is there.')
+    agreed = flash and not first
+    if agreed:
+        if not run_script(u, 'uninstall.sh', yes, ' --keep-hdd', agreed):
+            console.error('The old plugin was not removed: see the last lines.  Do not restart the CIC before `cic car install --dry-run` shows what is there.')
+            return 1
+        with u.ftp() as f:                                 # the Mac's copy of what is there now: the same verified files without our own
+            st.put_files(f, [('%s/%s' % (st.STAGE, st.RECEIPT), ''.join(l for l in snap.receipt.splitlines(True) if l.startswith('#') or not l.split(' ', 2)[2].startswith('APP/')).encode(), 0o644)])
+    if flash and not (agreed and 'DISABLE' in snap.files):
+        # uninstall.sh stopped the platform with the kill switch (also one of an update that stopped half way): off again before install.sh,
+        # whose sync puts it on the disk.  Deleted after it, a restart within seconds brought it back (emulator, 2026-12-23)
+        with u.ftp() as f:
+            if any(n == 'DISABLE' for _, _, n in st.ls(f, st.APPS)):
+                f.delete(st.APPS + '/DISABLE')
+    done = run_script(u, 'install.sh', yes, agreed=agreed)
+    if kept:
+        _tidy(u, kept)
+    if not done:
+        console.error('install.sh did not finish: see its last lines.  Do not restart the CIC before `cic car install --dry-run` shows what is there.'
+                      + ('  The old plugin is removed already: run `cic car install` again to finish the update.' if agreed else ''))
         return 1
     with u.ftp() as f:
         got = dict(st.ls_tree(f, st.PLUGINS + '/APP'))
     if got != {n: os.path.getsize(os.path.join(d, 'plugin', n)) for n in st.PLUGIN_FILES}:
         console.error('The plugin directory is not as expected (%s): run  cic car uninstall  before you restart the CIC.' % got)
         return 1
+    if agreed:
+        good('\nUpdated.  Restart the CIC yourself, once.  Your apps and their settings are as before.')
+        if 'DISABLE' in snap.files:
+            warn('The kill switch for everything was on before and still is: nothing of the platform starts until you switch it off.')
+        return 0
     good('\nInstalled.  Restart the CIC yourself.  Then CD/Multimedia -> Apps shows the platform\'s state, and `cic car install` offers the other apps.')
     return 0
+
+
+def _apps_along(u: Unit, snap: Snapshot) -> tuple[list[str], list[tuple[str, str]]]:
+    """(installed apps that come with a new platform, [(installed app that stays as it is, why)]); the status app is part of the platform"""
+    pkg, kept, old = u.stage.apppkg, [], []
+    for n in snap.apps:
+        if n in pkg.REQUIRED:
+            continue
+        why = 'it is not one of this project' if n not in pkg.all_apps() else pkg.why_left_out(n, u.column)
+        if why:
+            old.append((n, why))
+        elif _app_state(u, snap, n)[0] == 'update':
+            kept.append(n)
+    return kept, old
+
+
+def _agree(u: Unit, yes: bool, what: str):
+    """the two questions of a flash write, asked once for the whole update"""
+    u.user_only(yes)
+    say('\n' + what)
+    for word, text in (('UPDATE', ''), ('POWER', 'Stable power: engine running or a charger on the battery, until this is done.')):
+        if text:
+            say(text)
+        if not yes and console.ask('Type %s to continue, anything else stops: ' % word) != word:
+            raise SystemExit('Not confirmed.  ' + UNCHANGED)
+
+
+def _tidy(u: Unit, kept: list[str]):
+    """after install.sh: the uploaded copies of the apps go (Android Auto's hold a key), and everything is on the disk before the restart"""
+    st = u.stage
+    with u.ftp() as f:
+        for app in kept:
+            base = '%s/apps/%s' % (st.STAGE, app)
+            for rel, _ in st.ls_tree(f, base):
+                f.delete('%s/%s' % (base, rel))
+            for sub in sorted({os.path.dirname(d) for d, _, _ in st.apppkg.files(app, u.column) if '/' in d}, reverse=True):
+                f.rmd('%s/%s' % (base, sub))
+            f.rmd(base)
+    s = u.telnet()
+    try:
+        s.send('/bin/sync; echo CICCAR_""END\r')
+        s.expect('CICCAR_END', 60)
+    finally:
+        s.close()
 
 
 def _sshd_built(files: list[str]) -> tuple[bool, str]:

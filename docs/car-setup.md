@@ -142,7 +142,9 @@ Only after this install has survived a full boot: other apps. `cic car install` 
 ([native-apps.md](native-apps.md)). An app built for another version of the platform's shared memory is refused.
 
 **Another version of the platform.** `cic car install` compares the unit with what is built here. Changed files on the hard disk are replaced
-without a flash write. A changed plugin is only replaced by `cic car uninstall`, your restart, and `cic car install`; it says so and changes nothing.
+without a flash write. With a changed plugin it updates everything in one go: you type `UPDATE` and `POWER` once; our old plugin directory is removed
+from the flash and the new one written (two short windows), then the platform and every installed app are brought to this version. The apps' settings and
+switches stay. Then restart the CIC once. If it stops between the two, the HMI starts as without the platform: run `cic car install` again.
 
 Each boot consumes one entropy pool (the unit has no random source). `cic car ssh` shows how many are left and brings new ones when they are low.
 

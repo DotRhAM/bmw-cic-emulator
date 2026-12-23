@@ -368,3 +368,8 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 ### 2026-12-23, 02:46, emulator: the short installer test
 
 - `cic test installer` cut to what a flash write can break, two units at the same time: 28 of 28 in 233 s (before: 48 checks, 830 s) for installer id 699484467a14 (platform 1.1.0), recorded in `car/installer/tested.txt` (PROVEN-EMU).
+
+### 2026-12-23, 03:20, emulator: `cic car install` updates the platform in one go
+
+- From the version the car has (716b4f9, shared memory layout 2) with Android Auto and Example to 1.1.0: UPDATE and POWER typed once, two flash windows (257 and about 330 ms, both ALLOWED by the guard), about 100 s, one restart. After it: the supervisor runs, slots kept in etc/slots, Android Auto's changed setting and its "Starts at boot" kept, Android Auto started in the background (PROVEN-EMU, second run).
+- First run: the kill switch, deleted over FTP after the last sync, was back after a restart within seconds, and nothing started. Now deleted before install.sh, whose sync writes it; the clean-up of the uploaded apps is followed by a sync of its own.

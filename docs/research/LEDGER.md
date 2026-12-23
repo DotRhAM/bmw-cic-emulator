@@ -357,3 +357,10 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 ### 2026-12-23, later: the stuck video chip recovered
 
 - With the chip still stuck and no restart of the CIC, the new version was installed over ssh and Android Auto opened: the picture came back by itself (PROVEN-HW, seen by the user, one time).
+
+### 2026-12-23, 02:35, emulator with the car's coding: the platform 1.1.0 (branch platform-16-apps)
+
+- RHMI property 22 on a plugin page's button makes it storable on a favourite button (PROVEN-EMU: held on "Example", the bar shows "3 Example", a press from the main menu opens the app; two apps change places by their favourites; a press on the open Apps list acts as a normal press).
+- WANT_LEAVE without a key press leaves the page within about a second (PROVEN-EMU).
+- Favourites are gone after the emulator's reset, the HMI's own ("Telephone") as well: whether ours survives a restart is UNTESTED until the car.
+- Two builds of the shim are byte-identical (PROVEN, same Mac, same container).

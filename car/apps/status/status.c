@@ -302,7 +302,7 @@ static void build(void) {
     line(C_TXT, "%s", "");
     line(C_HEAD, "Supervisor log (log/cicsup.log)");
     log_tail(NLINES - NT - 4 > 8 ? 8 : NLINES - NT - 4);
-    line(C_HEAD, "Remove the platform (a flash write, gate G2; not from here), from the Mac:");
+    line(C_HEAD, "Remove the platform (it writes to the flash; not from here), from the Mac:");
     line(C_TXT, "  cic car uninstall --dry-run       (shows what it would do)");
     line(C_TXT, "  cic car uninstall                 (type REMOVE, POWER); you reboot after");
 }

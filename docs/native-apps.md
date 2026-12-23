@@ -20,7 +20,7 @@ and keys back through shared memory. With one app installed, Apps opens that app
 shown and changeable before the first Open: the supervisor has the app publish them without starting it (below).
 
 The **supervisor** `cicsup` declares each `apps/<name>/app.conf` (rescanned every 2 s, so install and update need no restart), starts an app
-when the HMI opens it, watches its heartbeat, runs its restore hooks after a death, and supervises sshd. Stock limits: four app slots, one
+when the HMI opens it, watches its heartbeat, runs its restore hooks after a death, and supervises sshd. Stock limits: 16 app slots, one
 of them taken by the status app (`car/apps/status`, installed with the platform: the platform's state and switches in the HMI,
 `car/platform/README.md` "The status app"), so three for other apps.
 For an app with `settings=`, it runs `PROGRAM --settings` when it declares the app (the page then shows the settings from the app's

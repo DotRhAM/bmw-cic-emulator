@@ -25,7 +25,7 @@ HmiMain (car binary)
 | `cicsup.c`, `cicsup.conf`, `boot.sh` | the supervisor, its config, the launcher's script (kill switch `DISABLE`, then `exec cicsup`) |
 | `VERSION` | the platform and installer versions: the one source (below) |
 | `capstate.h`, `caplook.h` | who uses the video capture (read only), and the rear-view camera check before a call that changes what is visible; used by Android Auto, and through `caplook.h` by the supervisor and the apps' screen code |
-| `cicapps.h`, `appset.h` | the shared-memory layout (platform header + 4 app slots; per-slot settings block) |
+| `cicapps.h`, `appset.h` | the shared-memory layout (platform header + 16 app slots; per-slot settings block) |
 | `cicprobe.c` | read-only helper (`apps` prints the shared memory; `ms`, `size`, `free`, `ro`, `stamp`, `asfnv`, `remote_hmi` for the installer) |
 | `app.sh` | `install NAME SRCDIR` / `uninstall NAME` / `list` on the unit (HDD only) |
 | `apppkg.py` | an app's files per target from `car/apps/NAME/files.txt` (image / unit / car), tar stream for `cic car install NAME` |
@@ -48,7 +48,8 @@ How several apps are presented (evidence, emulator):
   `textIdModel`s (fixed text ids, `PIM.xml`), not runtime strings.
 - Therefore ONE entry with the fixed text **"Apps"**. Its page (state 10): with one app installed, that app's page directly
   ("Open Android Auto", Status, settings, hint), so native AA is CD/Multimedia -> Apps -> Open Android Auto; with two or more, a list
-  (the Open button shows the first app's title, buttons 41-43 the next ones) leading to state 30, the chosen app's page.
+  (the Open button shows the first app's title, buttons 301-315 the apps of slots 1-15) leading to state 30, the chosen app's page.  Each of these
+  buttons can be stored on one of the car's favourite buttons 1-8 (property 22); pressed there, from any other page, it opens the app directly.
 - The Open button is the page's first component, where the HMI puts the focus: the shim never sets a property on it (it is never
   hidden or greyed); its text is its model ("Open <title>" or a list title).
 - Leaving the app's screen: MENU (or any hard key: the page loses focus), the app's `WANT_LEAVE`, or a key while the app is not
@@ -63,7 +64,7 @@ How several apps are presented (evidence, emulator):
 `cicsup /mnt/hbuser/cicapps`, started once per boot by the shim's boot hook (`/bin/ksh` launcher, priority 9, fds closed). Kill switch
 `/mnt/hbuser/cicapps/DISABLE` (checked every second). Services: entropy-pool + sshd (`ssh=off` disables both), `svc=` daemons. Apps:
 
-- every `apps/NAME/app.conf` is declared in the lowest free slot (rescan every 2 s: install, update and uninstall need no restart);
+- every `apps/NAME/app.conf` is declared in its slot, which it keeps over restarts, updates and a new install (`etc/slots`; rescan every 2 s: install, update and uninstall need no restart);
 - an Open counted by the shim starts the app, `start=boot` lets the user have it started at boot (`exec=` in the app directory, `CICAPP_SLOT/NAME/DIR/SHM` environment, `priority` <= 10,
   output to `log/NAME.log`, or `console=` in cicsup.conf);
 - heartbeat watch (`hang_ms`, SIGKILL on a hang); after a death other than `exit(0)`: each `on_death=` hook (10 s cap) in the app
@@ -99,6 +100,7 @@ the one place for names, defaults and allowed values. An unknown name is logged 
 | `args` | none | text | its arguments |
 | `priority` | 10 | 1..10 | HmiMain runs at 11 |
 | `hang_ms` | 3000 | 0..3600000 | heartbeat timeout; 0 = not watched |
+| `page` | `yes` | `yes`, `no` | `no`: an app without a page (never in the Apps list, never opened); it only runs from boot, when the user switches it on in the status app |
 | `start` | `open` | `open`, `boot` | `open`: started when the user opens it. `boot`: the user may also have it started in the background at boot (off after an install) |
 | `can_open_itself` | `no` | `no`, `yes` | `yes`: the running app may ask to come on screen without a button press |
 | `settings` | none | path | the program of the settings protocol: `--settings`, `--set KEY=INDEX` |

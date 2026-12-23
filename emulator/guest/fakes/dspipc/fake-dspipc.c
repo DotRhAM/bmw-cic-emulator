@@ -163,7 +163,7 @@ static struct {
     uint64_t clk_us; unsigned long packets, frames, abytes;
     unsigned es; uint32_t ring;                 /* ES bytes waiting for a complete NAL; position in the 1 MiB video ring */
     struct { uint32_t pts; } show[256]; unsigned sr, sw; uint32_t shown;
-    int hd; volatile uint32_t *mbx; uint32_t mbus, seen, done, skip; int buf;     /* hd: the image decodes with c64avc */
+    int hd; volatile uint32_t *mbx; uint32_t mbus, seen, done, skip; int buf, pic;     /* hd: the image decodes with c64avc */
 } D;
 static unsigned char es[ES_MAX];
 
@@ -220,6 +220,22 @@ static void picture(void)
     if (D.done == 1) say("first picture in buffer %d", D.buf);
     D.buf = (D.buf + 1) % 3;
 }
+static uint32_t shown(uint32_t el)               /* time stamp (45 kHz) of the picture on the screen el us after the clock started */
+{
+    while (D.sr != D.sw && D.show[D.sr % 256].pts <= el) D.shown = D.show[D.sr++ % 256].pts;
+    return (uint32_t)((uint64_t)D.shown * 45u / 1000u);
+}
+/* c64avc's clock block, mailbox +0xa0, every 20 ms: the host limits its time stamps to this clock and counts the pictures shown */
+static void clock_block(void)
+{
+    volatile uint32_t *k; uint64_t now = now_us(); static uint64_t last; uint32_t el, s;
+    if (!D.mbx || D.mbx[0x80 / 4] != 0x48435043u || !D.mbx[0x80 / 4 + 3] || now - last < 20000u) return;
+    last = now; k = D.mbx + 0xa0 / 4; el = (uint32_t)(now - D.clk_us); s = k[1] | 1u;
+    k[1] = s;                                   /* odd while it is written */
+    k[2] = (uint32_t)now; k[5] = D.clock ? (uint32_t)((uint64_t)el * 45u / 1000u) : 0xffffffffu; k[6] = 0; k[13] = 0;
+    k[11] = D.clock ? shown(el) : 0xffffffffu; k[14] = D.mbx[11]; k[0] = 0x44435043u;
+    k[1] = s + 1;
+}
 static int params(const unsigned char *c, unsigned n)           /* avcC -> SPS/PPS as Annex-B */
 {
     static const unsigned char SC[4] = { 0, 0, 0, 1 }; unsigned p = 6, k, i, l;
@@ -237,7 +253,7 @@ static int params(const unsigned char *c, unsigned n)           /* avcC -> SPS/P
 }
 static void nals(void)                          /* send the complete NAL units waiting in es[] */
 {
-    static const unsigned char AUD[6] = { 0, 0, 0, 1, 9, 0xf0 }, SC[4] = { 0, 0, 0, 1 }; unsigned o = 0, sent = 0;
+    static const unsigned char AUD[6] = { 0, 0, 0, 1, 9, 0xf0 }, SC[4] = { 0, 0, 0, 1 }; unsigned o = 0;
     while (o + 4 <= D.es) {
         uint32_t l = (uint32_t)es[o] << 24 | es[o + 1] << 16 | es[o + 2] << 8 | es[o + 3];
         if (!l || l > ES_MAX - 4) { fail("bad NAL length in the video stream"); D.es = 0; return; }
@@ -246,12 +262,14 @@ static void nals(void)                          /* send the complete NAL units w
             if ((D.ring & 0xfffff) + 4 + l > 0x100000) say("note: a NAL unit crosses the 1 MiB video ring (decoded wrongly on the car)");
             if (D.hd) mailbox(es + o + 4, l);
             if (host_send(SC, 4) || host_send(es + o + 4, l)) { fail("picture output lost"); D.es = 0; return; }
-            sent = 1;
+            D.pic = 1;
         }
         D.ring += 4 + l; o += 4 + l;
     }
     memmove(es, es + o, D.es -= o);
-    if (sent && !D.es) {                        /* a whole picture: the decoder shows it at its time stamp */
+    if (D.pic && (!D.es || (D.es > 4 && (es[4] & 31) == 12))) {     /* a whole picture (the filler after it may come in more packets):
+                                                   the decoder shows it at its time stamp */
+        D.pic = 0;
         host_send(AUD, 6);
         D.show[D.sw++ % 256].pts = D.vpts;
         if (!D.frames++) say("first picture %ux%u", D.w, D.h);
@@ -336,8 +354,7 @@ static void *ticker(void *u)                    /* the DSP's time reports: time 
         if (D.started && hp && HR(HP_GEN) != D.gen) { D.gen = HR(HP_GEN); if (D.frames && !D.refused) fail("host decoder restarted"); }
         if (D.clock) {
             uint32_t el = (uint32_t)(now_us() - D.clk_us), b[2] = { 0, 0 };
-            while (D.sr != D.sw && D.show[D.sr % 256].pts <= el) D.shown = D.show[D.sr++ % 256].pts;
-            b[1] = (uint32_t)((uint64_t)D.shown * 45u / 1000u);
+            b[1] = shown(el);
             if (b[1]) message(0xe7, 1, b, 8);
         }
         if (D.showing && ql) QO(QO_KICK) = 1;
@@ -347,7 +364,7 @@ static void *ticker(void *u)                    /* the DSP's time reports: time 
     return 0;
 }
 
-static void *painter(void *u) { (void)u; for (;;) { struct timespec t = { 0, 10000000 }; nanosleep(&t, 0); pthread_mutex_lock(&mu); if (D.hd && D.started) picture(); pthread_mutex_unlock(&mu); } return 0; }
+static void *painter(void *u) { (void)u; for (;;) { struct timespec t = { 0, 10000000 }; nanosleep(&t, 0); pthread_mutex_lock(&mu); if (D.hd && D.started) { picture(); clock_block(); } pthread_mutex_unlock(&mu); } return 0; }
 
 /* ---------------- /dev/pci ----------------
  * The car's players ask the PCI server where the graphics memory is, and nothing else: the Carmine (10cf:202b), base address 2.  Answered

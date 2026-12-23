@@ -430,3 +430,9 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - **The wheel's phone button answers a ringing call (0x255) and ends a call (0x251), also while the shim holds BMW's call pages back (PROVEN-EMU).** When there is no call it opens the lists in the cluster (user, car).
 - Android Auto (naad) asks for 0x2E while the phone listens and 0x58 while it speaks, from libcicaa's own state; UNTESTED with a phone so far. The emulator has sound devices for it: `fakes/asound` (a microphone that speaks a recorded question while 0x2E is held, a speaker recorded while 0x58 is held).
 - UNTESTED on the car: whether the microphone reaches FACBMIC under 0x2E, whether FABNavi is heard under 0x58 (issue #144 is a Korean unit).
+
+### 2026-12-23, emulator and a real phone: Android Auto's microphone and voice over the car's connections (branch aa-integration)
+
+- PROVEN-EMU with one phone: wheel's voice button -> key 84 -> the assistant opens and pauses the music -> the phone opens the car's microphone (channel 7) -> 0x2E granted -> 307 and 319 sound blocks sent in about 10 s, all acknowledged, the recorded question in them at a normal level -> the phone's tones on channel 5 -> 0x58 granted -> 22528 bytes played to FABNavi, no errors -> both connections given back. No restart of the HMI.
+- NOT SHOWN: an answer of the assistant. It listened and gave up both times. First recording: over its listening tone. Second: a fast synthetic voice in digital silence (INFERRED as the reason). Runs after that do not count: the Mac was in Low Power Mode and the emulated unit far too slow (14 blocks in 7 s).
+- 0x58 was granted 1.7 to 2.3 s after the phone began to speak: the shim looks once a second. The app holds the sound until then.

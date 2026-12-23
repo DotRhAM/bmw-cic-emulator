@@ -157,11 +157,7 @@ static int blit_(void *u, int c, int sid, int x, int y, int w, int h)
     int i = idx_of(q, sid), rc;
     if (i < 0 || c < 0 || c >= CF_LMGR_MAX_CANVAS || !q->canvas[c]) return -1;
     if (gf_draw_begin(q->contexts[i]) != 0) return -1;
-    if (q->nparts) {                                        /* the whole picture, its columns in another order */
-        int k;
-        for (k = 0, rc = 0; k < q->nparts && rc == 0; k++)
-            rc = gf_draw_blit2(q->contexts[i], q->canvas[c], 0, q->part[k].from, y, q->part[k].from + q->part[k].w - 1, y + h - 1, q->part[k].to, y);
-    } else rc = gf_draw_blit2(q->contexts[i], q->canvas[c], 0, x, y, x + w - 1, y + h - 1, x, y);
+    rc = gf_draw_blit2(q->contexts[i], q->canvas[c], 0, x, y, x + w - 1, y + h - 1, x, y);
     if (rc == 0) rc = gf_draw_flush(q->contexts[i]);
     if (rc == 0) rc = gf_draw_finish(q->contexts[i]);   /* complete before the flip */
     gf_draw_end(q->contexts[i]);

@@ -414,3 +414,10 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - **A first version answered every question about pages during a call and HmiMain died (watchdog reset, emulator).** Another answered every check of the popup's id and kept a part of the HMI in a loop. Now only the two places that open something get the other answer; both have a path for "no".
 - UNTESTED: the car; that the wheel's telephone button and the cluster behave as before; a call on a second phone that is not the Android Auto phone (its screens are held back too while AA is on screen).
 - fake-mtp dropped queue lines over 1024 characters (one message, the FM station list 40.01 0xC02): fixed.
+
+### 2026-12-23, emulator with the car's coding: both wheel buttons and calls in one test (`cic test wheel`)
+
+- 9 of 9 (PROVEN-EMU): the voice button goes to the app on screen; the phone button (`15:02 0x400`) still reaches the HMI's own `onTelephoneButtonPressed`; calls in states 1 to 6 take the screen from the app in none; without an app BMW's popup opens.
+- Correction: the wheel's phone button does not start or, as far as known, answer a call: on the car it opens the contacts or the last calls in the instrument cluster, and the call starts from there with the wheel's knob (user). What it does while a call rings is UNTESTED on the car.
+- Not provable here: answering with BMW's own controls. With no app on screen the HMI sends no accept (0x255) either, neither from the phone button nor from the popup's Accept: the emulated phone module is only its call state.
+- The microphone and voice connections do not have to be asked for at the start of the HMI. The handler of the voice button already runs our code on the HMI's own thread at the press (INFERRED to be the right thread for the request; to be tried in the emulator).

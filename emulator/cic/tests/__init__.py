@@ -18,6 +18,7 @@ REGISTRY = {
     'apps': ('apps', 'run', 'test'),
     'apps-start': ('apps', 'run_start', 'test'),
     'status': ('status', 'run', 'test'),
+    'wheel': ('wheel', 'run', 'test'),
     'doom': ('doom', 'run', 'test'),
     'rescue-crash': ('rescue', 'run_crash', 'test'),
     'rescue-freeze': ('rescue', 'run_freeze', 'test'),

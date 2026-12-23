@@ -27,6 +27,7 @@ any project named here. Product names and trademarks belong to their owners and 
 | Part | Owner | License | What is ours |
 |---|---|---|---|
 | `third_party/bmw-cic-androidauto` (submodule, not copied here): libcicaa, cicaalive, dspload; its own submodule Mbed TLS is Apache-2.0 or GPL-2.0-or-later | josemalm32 | PolyForm Noncommercial 1.0.0. Required Notice: Copyright (c) 2026 josemalm32 (https://github.com/josemalm32) | the programs around it in `car/apps/aa/`, which use its interface headers and settings |
+| `car/apps/aa/nav-guidance.patch` (a change to libcicaa: the phone's navigation in shared memory), from [bmw-cic-hud-carplay](https://github.com/Pedro98XX/bmw-cic-hud-carplay) V1.2 | Pedro98XX; what Google Maps and Waze send was found by seriyodessit | the same license and notice as libcicaa | nothing: unchanged |
 | `car/usb/encode.py` (the update script encoding, transcribed from that repository's `tools/encdec_sh.py`) | josemalm32 | the same license and notice | our rewrite of it, under the same license |
 
 The head-unit certificate in that repository is not ours, is not in this repository and is not licensed by us.

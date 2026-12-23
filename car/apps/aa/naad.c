@@ -74,6 +74,7 @@ extern char **environ;
 #include "cicapps.h"
 #include "aa_ring.h"        /* upstream interface header (ring layout), PolyForm Noncommercial */
 #include "hdview.h"
+#include "hudnav.h"         /* the directions for the head-up display */
 #include "caprec.h"         /* who uses the video capture (shared with naaroute) */
 #include "aap_paths.h"      /* upstream paths / geometry / CICAA_IN_* (PolyForm Noncommercial) */
 
@@ -940,6 +941,7 @@ int main(int argc, char **argv)
         } else if (g_video == V_TAKEN && foc) S->screen_owned = 0;          /* the screen is the HMI's already */
         else if (S->screen_owned || (lm_moved && now - t_re >= 200)) { t_re = now; lm_give_back(); }
         status_update();
+        hudnav_tick();
         was = foc;
         nap_ms(foc ? 5 : 20);
     }

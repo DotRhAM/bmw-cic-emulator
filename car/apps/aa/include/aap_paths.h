@@ -7,6 +7,11 @@
 #include_next "aap_paths.h"
 #undef AAP_DIR
 #define AAP_DIR "/mnt/hbuser/cicapps/apps/aa"
+/* nav-guidance.patch: the phone is asked for its navigation while the hud app is installed and On */
+#undef AAP_HUD_ON
+#undef AAP_HUD_OFF
+#define AAP_HUD_ON  "/mnt/hbuser/cicapps/apps/hud/app.conf"
+#define AAP_HUD_OFF "/mnt/hbuser/cicapps/apps/hud/DISABLE"
 /* the screen modes of naa.conf, which later upstream versions no longer have: crop of the phone's picture, place on the 1280x480 display */
 #ifndef AAP_GEOM_CENTRED
 #define AAP_GEOM_CENTRED    {0, 0, 720, 360, 160, 0,  960, 480}

@@ -2,7 +2,7 @@ libcicaa: the phone's telephone calls (PhoneStatusService, channel 8), only with
 cicaa_call() gives the state of the first call that is not ended, 0 = none.  Numbers and names are never read or logged.
 --- a/src/libcicaa/aa_core.c
 +++ b/src/libcicaa/aa_core.c
-@@ -353,6 +353,26 @@
+@@ -354,6 +354,26 @@
      g_voice_gate = 1; if (on && !g_voice_conn) g_voice_conn_ms = mic_ms(); g_voice_conn = on != 0;
      if (g_mic_lg) g_mic_lg("voice: connection 0x58 %s", on ? "granted" : "released");
  }
@@ -29,10 +29,10 @@ cicaa_call() gives the state of the first call that is not ended, 0 = none.  Num
  static void pb_s32(pb_t *p, int f, int v)          /* int32 varint, negative = 10 bytes */
  {
      unsigned long lo = (unsigned long)v; int i;
-@@ -473,6 +493,10 @@
-     /* v57b: no touchscreen_config -> AA uses rotary (non-touch) UI. */
+@@ -475,6 +495,10 @@
      pb_u(&ch, 1, CH_INPUT); pb_msg(&ch, 4, &sub); pb_msg(&sd, 1, &ch);
      audio_discovery(&sd);
+     nav_discovery(a, &sd);
 +    if (access(AAP_DIR "/phonestatus.on", F_OK) == 0) {
 +        memset(&ch, 0, sizeof ch); memset(&sub, 0, sizeof sub);
 +        pb_u(&ch, 1, CH_PHONE); pb_msg(&ch, 10, &sub); pb_msg(&sd, 1, &ch);
@@ -40,18 +40,18 @@ cicaa_call() gives the state of the first call that is not ended, 0 = none.  Num
      pb_str(&sd, 2, "CIC");            /* head_unit_name */
      pb_str(&sd, 3, "BMW CIC");        /* car_model */
      pb_str(&sd, 4, "2010");           /* car_year */
-@@ -816,6 +840,7 @@
-     }
+@@ -820,6 +844,7 @@
      if (ch >= 4 && ch <= 6) return audio_dispatch(a,ch,id,b,n);
      if (ch == 7) return microphone_dispatch(a,id,b,n);
+     if (ch == CH_NAV) { nav_dispatch(a, id, b, n); return 0; }
 +    if (ch == CH_PHONE) { if (id == 0x8001) phone_status(a, b, n); return 0; }     /* (never to the hex dump below) */
      if (ch == CH_SENSOR && id == SENSOR_START_REQ) {
          pb_u(&r, 1, 0);
          send_msg(a, CH_SENSOR, 0, SENSOR_START_RESP, r.b, r.n);
-@@ -1056,7 +1081,7 @@
-         for (ch = 0; ch < 256; ch++) free(a->frag[ch].data);
+@@ -1061,7 +1086,7 @@
      }
      if (aa_audio[0].active) music_report(a, mono_us());
+     nav_end();
 -    mic_session_end();
 +    mic_session_end(); g_call = 0;
      audio_close();

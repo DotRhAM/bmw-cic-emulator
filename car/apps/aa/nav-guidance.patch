@@ -1,0 +1,435 @@
+libcicaa: the phone's navigation (status, next turn, street, distance) -> shared memory /cicaa_nav, for the head-up display app.
+By Pedro98XX (https://github.com/Pedro98XX/bmw-cic-hud-carplay, V1.2, androidauto/patches 0001 and 0002; here on channel 9, not 8, which is the telephone's), a change to
+josemalm32's libcicaa and under its license, PolyForm Noncommercial 1.0.0.  What Google Maps and Waze send: found by seriyodessit.
+The service is announced to the phone only while the hud app is installed and On (include/aap_paths.h: AAP_HUD_ON, AAP_HUD_OFF).
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pedro98XX <372350114+Pedro98XX@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 17:50:48 +0100
+Subject: [PATCH] Guidance of the phone for the head-up display (channel 8 ->
+ /cicaa_nav)
+
+---
+ src/common/aa_nav_shm.h |  22 ++++
+ src/common/aap_paths.h  |   2 +
+ src/libcicaa/aa_core.c  |   7 +-
+ src/libcicaa/aa_nav.h   | 245 ++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 275 insertions(+), 1 deletion(-)
+ create mode 100644 src/common/aa_nav_shm.h
+ create mode 100644 src/libcicaa/aa_nav.h
+
+diff --git a/src/common/aa_nav_shm.h b/src/common/aa_nav_shm.h
+new file mode 100644
+index 0000000..350b9b7
+--- /dev/null
++++ b/src/common/aa_nav_shm.h
+@@ -0,0 +1,22 @@
++/* The phone's guidance, for the head-up display: libcicaa.so (the only writer) -> whoever draws it (libcicplay.so).
++ * A small shared-memory object, so that neither library has to load or call the other. It stays until the CIC restarts.
++ * The reader takes a copy: seq must be even and the same before and after it. alive_ms is renewed about every second
++ * while a session runs, whether the phone says something new or not (phones are silent for up to a minute on a long
++ * straight road); 0: no session. Times: CLOCK_MONOTONIC in ms, low 32 bits. */
++#ifndef AA_NAV_SHM_H
++#define AA_NAV_SHM_H
++#define AA_NAV_NAME   "/cicaa_nav"
++#define AA_NAV_MAGIC  0x31564e41u                 /* 'ANV1' */
++struct aa_nav_shm {
++    unsigned magic, size;
++    unsigned seq;
++    unsigned alive_ms, news_ms;                   /* session alive; last guidance message (0: none in this session) */
++    int status;                                   /* 0 nothing said yet, 1 active, 2 inactive, 3 rerouting */
++    int type;                                     /* maneuver, androidx.car.app.navigation.model.Maneuver TYPE_*; 0 unknown */
++    int exit_number, has_angle, angle;            /* roundabout; angle as the phone says it */
++    int meters;                                   /* to the maneuver, -1 not known */
++    int unit;                                     /* of distance[]: 1 m, 2 or 3 km, 4 or 5 mi, 6 ft, 7 yd */
++    char distance[16];                            /* as the phone shows it, without the unit; may be empty */
++    char road[96];                                /* UTF-8, may be empty */
++};
++#endif
+diff --git a/src/common/aap_paths.h b/src/common/aap_paths.h
+index 281329e..068a2c0 100644
+--- a/src/common/aap_paths.h
++++ b/src/common/aap_paths.h
+@@ -6,6 +6,8 @@
+ #define AAP_PATHS_H
+ #define AAP_VERSION   "1.1.3"
+ #define AAP_DIR       "/mnt/hbdebug/aap"            /* HDD: binaries + certificate (installer) */
++#define AAP_HUD_ON    "/mnt/hbdebug/cpl/arrows.on"    /* CarPlay's switch for the arrows: the phone is asked for its guidance too */
++#define AAP_HUD_OFF   "/mnt/hbdebug/cpl/aaarrows.off" /* ... but not from Android Auto */
+ #define AAP_HD_ON   AAP_DIR "/hd.on" /* installed after a verified C1A or C13 HD patch */
+ #define AAP_SD_ONLY "/dev/shmem/aap.sd-only" /* retry SD on next connection until reboot */
+ #define AAP_LOADED  "/dev/shmem/aap.loaded"  /* plugin created in this boot (RAM): installer's connector check */
+diff --git a/src/libcicaa/aa_core.c b/src/libcicaa/aa_core.c
+index b3dd7a1..d7b0636 100644
+--- a/src/libcicaa/aa_core.c
++++ b/src/libcicaa/aa_core.c
+@@ -167,6 +167,7 @@ static int send_msg(aa_t *a, int ch, int ctrl, int msgid, const unsigned char *b
+ 
+ static unsigned long long mono_us(void);
+ #include "aa_audio.h"
++#include "aa_nav.h"
+ 
+ /* 1 complete message, 0 timeout, <0 error. Short live polls can also
+  * return 2 at a video fragment boundary to service input and ACKs. */
+@@ -473,6 +474,7 @@ static int send_sd_response(aa_t *a)
+     /* v57b: no touchscreen_config -> AA uses rotary (non-touch) UI. */
+     pb_u(&ch, 1, CH_INPUT); pb_msg(&ch, 4, &sub); pb_msg(&sd, 1, &ch);
+     audio_discovery(&sd);
++    nav_discovery(a, &sd);
+     pb_str(&sd, 2, "CIC");            /* head_unit_name */
+     pb_str(&sd, 3, "BMW CIC");        /* car_model */
+     pb_str(&sd, 4, "2010");           /* car_year */
+@@ -734,6 +736,7 @@ static void input_drain(aa_t *a)
+     input_events(a);
+     mic_poll(a);
+     vack_poll(a);
++    nav_alive();
+     {   /* IDR request of a (re)attached cicaalive: answered here, every <= 100 ms. 1.0 only
+            checked it in on_video(), i.e. when the phone sent a frame - which it does not do
+            while the screen is static, so the picture stayed black after a display restart. */
+@@ -763,7 +766,7 @@ static int dispatch(aa_t *a, int *stage, char *summary, size_t sn)
+     if (aa_audio[0].active && ch == CH_VIDEO && (id == AV_MEDIA || id == AV_MEDIA_TS))
+         music.video += n;
+     if (!((ch == CH_VIDEO || (ch >= 4 && ch <= 6)) &&
+-          (id == AV_MEDIA || id == AV_MEDIA_TS)))
++          (id == AV_MEDIA || id == AV_MEDIA_TS)) && !(ch == CH_NAV && !(a->msg_flags & F_CONTROL)))
+         a->lg("AA rx ch=%d flags=0x%02x msg=0x%04x %s len=%u", ch, a->msg_flags, id,
+               ch == CH_CONTROL || (a->msg_flags & F_CONTROL) ? ctlname(id) : "service", (unsigned)n);
+     if ((a->msg_flags & F_CONTROL) && id == M_CH_OPEN_REQ) {     /* channel open on service channel */
+@@ -816,6 +819,7 @@ static int dispatch(aa_t *a, int *stage, char *summary, size_t sn)
+     }
+     if (ch >= 4 && ch <= 6) return audio_dispatch(a,ch,id,b,n);
+     if (ch == 7) return microphone_dispatch(a,id,b,n);
++    if (ch == CH_NAV) { nav_dispatch(a, id, b, n); return 0; }
+     if (ch == CH_SENSOR && id == SENSOR_START_REQ) {
+         pb_u(&r, 1, 0);
+         send_msg(a, CH_SENSOR, 0, SENSOR_START_RESP, r.b, r.n);
+@@ -1041,6 +1045,7 @@ out:
+         for (ch = 0; ch < 256; ch++) free(a->frag[ch].data);
+     }
+     if (aa_audio[0].active) music_report(a, mono_us());
++    nav_end();
+     mic_session_end();
+     audio_close();
+     av_close();
+diff --git a/src/libcicaa/aa_nav.h b/src/libcicaa/aa_nav.h
+new file mode 100644
+index 0000000..8725cdd
+--- /dev/null
++++ b/src/libcicaa/aa_nav.h
+@@ -0,0 +1,245 @@
++/* Navigation status service (channel 9; 8 is the telephone): the phone's next maneuver, for the head-up display.
++ * Included by aa_core.c. Announced only with the switch of CarPlay's arrows on the CIC (AAP_HUD_ON), and not with
++ * AAP_HUD_OFF. What the phone says goes to shared memory (aa_nav_shm.h); nothing is drawn here.
++ *
++ * Messages (numbers and fields as other open-source head units use them):
++ *   0x8003 status            {1 status: 1 active, 2 inactive, 3 rerouting}
++ *   0x8006 state             {1 steps[] {1 maneuver {1 type, 2 exit number, 3 exit angle}, 2 road {1 name}}}
++ *   0x8007 position          {1 step distance {1 distance {1 meters, 2 text, 3 unit}}}
++ *   0x8004 next turn         {1 road, 2 side, 3 event, 5 exit number, 6 exit angle}      older phones
++ *   0x8005 distance to it    {1 meters, 3 distance in 1/1000 of the unit, 4 unit}         older phones
++ * Street names are never logged. */
++#include "aa_nav_shm.h"
++
++enum { CH_NAV = 9 };
++enum { NAV_STATUS = 0x8003, NAV_TURN = 0x8004, NAV_TURN_DISTANCE = 0x8005, NAV_STATE = 0x8006, NAV_POSITION = 0x8007 };
++
++static struct {
++    struct aa_nav_shm now;                        /* what goes out */
++    volatile struct aa_nav_shm *out;
++    int on, new_style;
++    unsigned renewed, count;
++} g_nav;
++
++static unsigned nav_ms(void)
++{
++    unsigned ms = (unsigned)(mono_us() / 1000ULL);
++    return ms ? ms : 1;
++}
++
++/* One field of a message: 1 found, 0 not there, -1 the message is broken. The first one of that number is taken.
++ * wire 0: *v; wire 2: *p, *n (inside of b). Numbers over 32 bits (negative ones too) come as 0xffffffff. */
++static int nav_varint(const unsigned char *b, size_t n, size_t *at, unsigned *v)
++{
++    unsigned shift = 0, x = 0; int big = 0;
++    while (*at < n && shift < 70) {
++        unsigned char c = b[(*at)++];
++        unsigned bits = c & 0x7f;
++        if (shift < 28) x |= bits << shift;
++        else if (shift == 28) { x |= (bits & 15) << 28; big = bits > 15; }
++        else if (bits) big = 1;
++        if (!(c & 0x80)) { *v = big ? 0xffffffffu : x; return 0; }
++        shift += 7;
++    }
++    return -1;
++}
++static int nav_field(const unsigned char *b, size_t n, unsigned field, unsigned wire,
++                     unsigned *v, const unsigned char **p, size_t *pn)
++{
++    size_t at = 0;
++    while (at < n) {
++        unsigned tag, x;
++        size_t from, len;
++        if (nav_varint(b, n, &at, &tag)) return -1;
++        from = at;
++        switch (tag & 7) {
++        case 0: if (nav_varint(b, n, &at, &x)) return -1; from = at; len = 0; break;
++        case 1: x = 0; len = 8; break;
++        case 2: if (nav_varint(b, n, &at, &x)) return -1; from = at; len = x; break;
++        case 5: x = 0; len = 4; break;
++        default: return -1;
++        }
++        if (len > n - from) return -1;
++        at = from + len;
++        if (tag >> 3 == field && (tag & 7) == wire) {
++            if (wire == 0) *v = x;
++            else { *p = b + from; *pn = len; }
++            return 1;
++        }
++    }
++    return 0;
++}
++/* A number, or other if it is not there or out of range. */
++static int nav_int(const unsigned char *b, size_t n, unsigned field, unsigned low, unsigned high, int other)
++{
++    unsigned v = 0;
++    return nav_field(b, n, field, 0, &v, 0, 0) == 1 && v >= low && v <= high ? (int)v : other;
++}
++static int nav_sub(const unsigned char *b, size_t n, unsigned field, const unsigned char **p, size_t *pn)
++{
++    return nav_field(b, n, field, 2, 0, p, pn) == 1;
++}
++/* A text: control characters become spaces, cut between two characters. */
++static void nav_text(const unsigned char *b, size_t n, unsigned field, char *to, size_t size)
++{
++    const unsigned char *p; size_t pn, i, k = 0;
++    to[0] = 0;
++    if (!nav_sub(b, n, field, &p, &pn)) return;
++    for (i = 0; i < pn && p[i] && k + 1 < size; ++i) to[k++] = p[i] < 32 || p[i] == 127 ? ' ' : (char)p[i];
++    if (i < pn && p[i]) while (k && ((unsigned char)p[i--] & 0xc0) == 0x80) --k;
++    to[k] = 0;
++}
++
++static void nav_publish(void)
++{
++    volatile struct aa_nav_shm *o = g_nav.out;
++    const unsigned char *from = (const unsigned char *)&g_nav.now;
++    volatile unsigned char *to = (volatile unsigned char *)o;
++    size_t i;
++    unsigned seq;
++    if (!o) return;
++    seq = (o->seq | 1u);
++    o->seq = seq;                                 /* odd: being written */
++    __asm__ __volatile__("" ::: "memory");
++    for (i = offsetof(struct aa_nav_shm, alive_ms); i < sizeof g_nav.now; ++i) to[i] = from[i];
++    __asm__ __volatile__("" ::: "memory");
++    o->seq = seq + 1u;
++}
++static void nav_forget(void)
++{
++    memset(&g_nav.now, 0, sizeof g_nav.now);
++    g_nav.now.meters = -1;
++    g_nav.new_style = 0;
++}
++
++#ifndef CICAA_HOST_TEST
++#include <sys/mman.h>
++static volatile struct aa_nav_shm *nav_map(void)
++{
++    void *m;
++    int fd = shm_open(AA_NAV_NAME, O_RDWR | O_CREAT, 0644);
++    if (fd < 0) return 0;
++    m = ftruncate(fd, 4096) ? MAP_FAILED :               /* a whole page: readers map one */
++        mmap(0, sizeof(struct aa_nav_shm), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++    close(fd);
++    return m == MAP_FAILED ? 0 : (volatile struct aa_nav_shm *)m;
++}
++#else
++static struct aa_nav_shm g_nav_test_shm;
++static volatile struct aa_nav_shm *nav_map(void) { return &g_nav_test_shm; }
++#endif
++
++/* Service discovery: Service{1 channel, 8 navigation status {1 minimum interval ms, 2 type: 2 maneuvers as numbers}}. */
++static void nav_discovery(aa_t *a, pb_t *sd)
++{
++    pb_t ch, sub;
++    nav_forget();
++    g_nav.count = 0;
++    g_nav.on = access(AAP_HUD_ON, F_OK) == 0 && access(AAP_HUD_OFF, F_OK) != 0;
++    if (g_nav.on && !g_nav.out && (g_nav.out = nav_map()) != 0) {
++        g_nav.out->magic = AA_NAV_MAGIC;
++        g_nav.out->size = sizeof(struct aa_nav_shm);
++    }
++    if (!g_nav.out) g_nav.on = 0;
++    a->lg("HUD guidance service %s", g_nav.on ? "announced" : "off");
++    if (!g_nav.on) return;
++    memset(&ch, 0, sizeof ch); memset(&sub, 0, sizeof sub);
++    pb_u(&sub, 1, 500); pb_u(&sub, 2, 2);
++    pb_u(&ch, 1, CH_NAV); pb_msg(&ch, 8, &sub); pb_msg(sd, 1, &ch);
++}
++
++/* Every pass of the session's loop: still alive (about once a second). */
++static void nav_alive(void)
++{
++    unsigned now;
++    if (!g_nav.on) return;
++    now = nav_ms();
++    if (g_nav.now.alive_ms && now - g_nav.renewed < 900u) return;
++    g_nav.renewed = g_nav.now.alive_ms = now;
++    nav_publish();
++}
++static void nav_end(void)
++{
++    if (!g_nav.out) return;
++    nav_forget();
++    nav_publish();
++    g_nav.on = 0;
++}
++
++/* Older phones: event and side -> the newer maneuver numbers. */
++static int nav_old_type(int event, int side)
++{
++    static const unsigned char left[20]  = {0, 1, 2, 5, 7, 9, 11, 15, 23, 25, 27, 45, 46, 34, 36, 0, 37, 38, 0, 39};
++    static const unsigned char right[20] = {0, 1, 2, 6, 8, 10, 12, 16, 24, 26, 28, 45, 46, 34, 36, 0, 37, 38, 0, 39};
++    if (event < 0 || event > 19) return 0;
++    if (side == 1) return left[event];
++    if (side == 2) return right[event];
++    return left[event] == right[event] ? left[event] : event == 10 ? 29 : 0;
++}
++
++static void nav_dispatch(aa_t *a, int id, const unsigned char *b, size_t n)
++{
++    struct aa_nav_shm *g = &g_nav.now;
++    const unsigned char *step, *p; size_t stepn, pn;
++    if (!g_nav.on) return;
++    switch (id) {
++    case NAV_STATUS:
++        g->status = nav_int(b, n, 1, 0, 3, g->status);
++        if (g->status == 2) { int s = g->status; unsigned alive = g->alive_ms; nav_forget(); g->status = s; g->alive_ms = alive; }
++        break;
++    case NAV_STATE:
++        g_nav.new_style = 1;
++        if (!nav_sub(b, n, 1, &step, &stepn)) { g->type = 0; g->road[0] = 0; g->exit_number = g->has_angle = 0; break; }
++        g->type = g->exit_number = g->has_angle = g->angle = 0;
++        if (nav_sub(step, stepn, 1, &p, &pn)) {
++            g->type = nav_int(p, pn, 1, 0, 255, 0);
++            g->exit_number = nav_int(p, pn, 2, 1, 19, 0);
++            g->angle = nav_int(p, pn, 3, 1, 360, 0);
++            g->has_angle = g->angle != 0;
++        }
++        g->road[0] = 0;
++        if (nav_sub(step, stepn, 2, &p, &pn)) nav_text(p, pn, 1, g->road, sizeof g->road);
++        if (!g->status) g->status = 1;
++        break;
++    case NAV_POSITION:
++        g_nav.new_style = 1;
++        if (nav_sub(b, n, 1, &step, &stepn) && nav_sub(step, stepn, 1, &p, &pn)) {
++            g->meters = nav_int(p, pn, 1, 0, 20000000, -1);
++            nav_text(p, pn, 2, g->distance, sizeof g->distance);
++            g->unit = nav_int(p, pn, 3, 1, 7, 0);
++        }
++        break;
++    case NAV_TURN:
++        if (g_nav.new_style) return;              /* the same twice: the newer one counts */
++        g->type = nav_old_type(nav_int(b, n, 3, 0, 255, 0), nav_int(b, n, 2, 0, 255, 0));
++        g->exit_number = nav_int(b, n, 5, 1, 19, 0);
++        g->angle = nav_int(b, n, 6, 1, 360, 0);
++        g->has_angle = g->angle != 0;
++        nav_text(b, n, 1, g->road, sizeof g->road);
++        if (!g->status) g->status = 1;
++        break;
++    case NAV_TURN_DISTANCE: {
++        int e3;
++        if (g_nav.new_style) return;
++        g->meters = nav_int(b, n, 1, 0, 20000000, -1);
++        g->unit = nav_int(b, n, 4, 1, 7, 0);
++        e3 = nav_int(b, n, 3, 0, 2000000000, -1);
++        g->distance[0] = 0;
++        if (e3 >= 0 && g->unit) {
++            if (g->unit >= 2 && g->unit <= 5 && e3 < 100000 && e3 % 1000 >= 50) snprintf(g->distance, sizeof g->distance, "%d.%d", (e3 + 50) / 1000, (e3 + 50) % 1000 / 100);
++            else snprintf(g->distance, sizeof g->distance, "%d", (e3 + 500) / 1000);
++        }
++        break;
++    }
++    default:
++        a->lg("HUD guidance: message 0x%04x not known, %u bytes", id, (unsigned)n);
++        return;
++    }
++    g->news_ms = nav_ms();
++    if (g_nav.count < 400) {
++        ++g_nav.count;
++        a->lg("HUD guidance 0x%04x: status=%d type=%d exit=%d angle=%d dist=%d m \"%s\" unit=%d road=%u characters",
++              id, g->status, g->type, g->exit_number, g->has_angle ? g->angle : -1, g->meters, g->distance, g->unit, (unsigned)strlen(g->road));
++    }
++    nav_publish();
++}
+-- 
+2.43.0
+
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pedro98XX <372350114+Pedro98XX@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 07:45:48 +0100
+Subject: [PATCH] Guidance for the head-up display: what Google Maps and Waze
+ really send (found by seriyodessit in an E61)
+
+---
+ src/libcicaa/aa_nav.h | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/src/libcicaa/aa_nav.h b/src/libcicaa/aa_nav.h
+index 8725cdd..71b7090 100644
+--- a/src/libcicaa/aa_nav.h
++++ b/src/libcicaa/aa_nav.h
+@@ -8,6 +8,9 @@
+  *   0x8007 position          {1 step distance {1 distance {1 meters, 2 text, 3 unit}}}
+  *   0x8004 next turn         {1 road, 2 side, 3 event, 5 exit number, 6 exit angle}      older phones
+  *   0x8005 distance to it    {1 meters, 3 distance in 1/1000 of the unit, 4 unit}         older phones
++ * What the phones really send (Google Maps and Waze, still the older pair): the distance comes up to two seconds after its
++ * turn; at a roundabout the side is the way round it, not the exit's side; a "straight on" can carry an angle that says
++ * otherwise. Found by seriyodessit in an E61 (bmw-cic-androidauto, docs/HUD.md and docs/HUD-0947B.md, 23 Dec 2026).
+  * Street names are never logged. */
+ #include "aa_nav_shm.h"
+ 
+@@ -169,11 +172,12 @@ static void nav_end(void)
+ /* Older phones: event and side -> the newer maneuver numbers. */
+ static int nav_old_type(int event, int side)
+ {
+-    static const unsigned char left[20]  = {0, 1, 2, 5, 7, 9, 11, 15, 23, 25, 27, 45, 46, 34, 36, 0, 37, 38, 0, 39};
++    static const unsigned char left[20]  = {0, 1, 2, 5, 7, 9, 11, 15, 23, 25, 27, 43, 44, 32, 36, 0, 37, 38, 0, 39};   /* round it clockwise */
+     static const unsigned char right[20] = {0, 1, 2, 6, 8, 10, 12, 16, 24, 26, 28, 45, 46, 34, 36, 0, 37, 38, 0, 39};
+     if (event < 0 || event > 19) return 0;
+     if (side == 1) return left[event];
+     if (side == 2) return right[event];
++    if (event >= 11 && event <= 13) return right[event];
+     return left[event] == right[event] ? left[event] : event == 10 ? 29 : 0;
+ }
+ 
+@@ -209,15 +213,23 @@ static void nav_dispatch(aa_t *a, int id, const unsigned char *b, size_t n)
+             g->unit = nav_int(p, pn, 3, 1, 7, 0);
+         }
+         break;
+-    case NAV_TURN:
++    case NAV_TURN: {
++        int type = g->type, exit = g->exit_number, angle = g->angle;
++        char road[sizeof g->road];
+         if (g_nav.new_style) return;              /* the same twice: the newer one counts */
++        memcpy(road, g->road, sizeof road);
+         g->type = nav_old_type(nav_int(b, n, 3, 0, 255, 0), nav_int(b, n, 2, 0, 255, 0));
+         g->exit_number = nav_int(b, n, 5, 1, 19, 0);
+         g->angle = nav_int(b, n, 6, 1, 360, 0);
+         g->has_angle = g->angle != 0;
+         nav_text(b, n, 1, g->road, sizeof g->road);
++        if ((g->type == 2 || g->type == 36) && g->has_angle && g->angle != 180) g->type = 0;      /* contradicts itself: no arrow */
++        if (g->type != type || g->exit_number != exit || g->angle != angle || strcmp(g->road, road)) {
++            g->meters = -1; g->distance[0] = 0;   /* another turn: the old distance is not its */
++        }
+         if (!g->status) g->status = 1;
+         break;
++    }
+     case NAV_TURN_DISTANCE: {
+         int e3;
+         if (g_nav.new_style) return;
+-- 
+2.43.0
+

@@ -493,6 +493,29 @@ static int cap_state(void)
     pthread_mutex_unlock(&mx);
     return st;
 }
+/* The HMI opened its camera / PDC page over AA: the focus is gone and does not come back by itself.  When the capture is in use within
+ * CAM_CAUSE_MS of the loss, the camera was the cause: once it has been free for CAP_FREE_MS naad asks to come on screen again
+ * (open_req, can_open_itself in app.conf), three times at most.  Left with MENU, BACK or a page key: no. */
+#define CAM_CAUSE_MS 4000
+#define CAM_ASK_MS 7000                         /* the supervisor needs up to 6 s to answer one request */
+static void camera_return(int foc, int was, long now)
+{
+    static long lost, look, free_at; static int cause, asked; int st;
+    if (foc) { lost = 0; return; }
+    if (was) { lost = now; cause = asked = 0; free_at = 0; }
+    if (!lost || now - look < 200) return;
+    look = now; st = cap_state();
+    if (st == CAP_HMI) {
+        if (!cause) LOG("camera: it took the screen from AA");
+        cause = 1; asked = 0; free_at = 0;
+    } else if (!cause) { if (now - lost > CAM_CAUSE_MS) lost = 0; }
+    else if (st != CAP_FREE) free_at = 0;
+    else if (!free_at) free_at = now;
+    else if (now - free_at >= CAP_FREE_MS + asked * (long)CAM_ASK_MS) {
+        if (asked == 3) { lost = 0; return; }
+        asked++; S->open_req++; LOG("camera: off again -> AA asks to come back (%d)", asked);
+    }
+}
 static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0); routed = 0; } }
 
 /* ---------------- video: the car's DSP, fed by upstream's cicaalive ---------------- */
@@ -763,6 +786,7 @@ int main(int argc, char **argv)
             if (loaded && AA.proj && AA.project && !AA.proj()) AA.project();
             S->app_want &= ~(unsigned)WANT_LEAVE;
         } else if (!foc && was) LOG("focus lost");
+        camera_return(foc, was, now);
         /* screen mode changed while shown (a re-read), or the video thread switched the picture: place / show / give back */
         if (foc && g_video == V_ON) {
             if (!S->screen_owned || memcmp(at_geo, &g_geo[4], sizeof at_geo)) {

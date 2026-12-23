@@ -52,7 +52,7 @@ cic test aa --phone           # the phone test (needs an Android phone with the 
 | `usb` | the encoder reproduces the stick script the car ran; `cic usb prepare/zip/import`; the dump script's read-only shape; needs.txt and carfs.map agree; an import's inputs and image equal the reference profile's (no emulator) |
 | `firmware-import` | `cic car dump` of an emulated unit over ssh and FTP: pulled flash equals the unit's, the emulator's device names, the guard still refuses writes; then `cic firmware import DIR` offline |
 | `import-boot` | a profile imported from a stick-shaped dump cold-boots to HMI-ready, then restores from its snapshot |
-| `installer` | the full installer rehearsal with the user's own `cic car` commands (dry run, refusals, base install, an update on the hard disk, a session dropped inside the G2 window, apps over ssh, uninstall) with guard reports |
+| `installer` | what a flash write can break, about 4 minutes, two units at the same time, with the user's own `cic car` commands: refusals, a session dropped while the flash is open; install, restart, uninstall. A pass is recorded in `car/installer/tested.txt` |
 | `guard` | every H1-H8 action is refused by `connect.py` (except the accepted numeric `kill <pid>` gap, an expected failure) and tripped in the emulator |
 | `guard-offline` | `car/tools/test_guard.py` (every known guard bypass refused, every command of the project's tools allowed) and `test_connect_ssh.py` (no emulator) |
 | `audits` | the static audits of the built car binaries: no SH-4 helper with a non-standard convention imported (`audit_helpers.py`), the shim (`audit_shim.py`), the route module, the mirror tap (no emulator) |

@@ -364,3 +364,7 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - WANT_LEAVE without a key press leaves the page within about a second (PROVEN-EMU).
 - Favourites are gone after the emulator's reset, the HMI's own ("Telephone") as well: whether ours survives a restart is UNTESTED until the car.
 - Two builds of the shim are byte-identical (PROVEN, same Mac, same container).
+
+### 2026-12-23, 02:46, emulator: the short installer test
+
+- `cic test installer` cut to what a flash write can break, two units at the same time: 28 of 28 in 233 s (before: 48 checks, 830 s) for installer id 699484467a14 (platform 1.1.0), recorded in `car/installer/tested.txt` (PROVEN-EMU).

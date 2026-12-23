@@ -42,7 +42,8 @@ survived a full boot on the car, add other apps with `cic car install NAME` (ssh
 
 `stage.py` also writes the stage's `VERSION` (`car/platform/VERSION` + `installer_id` + `shim_sha256` + `apps`), installed as
 `/mnt/hbuser/cicapps/etc/version`; the status app and `verify.sh` show it. The rehearsal records the installer id it rehearsed; `cic car install`
-refuses on the car when no passed rehearsal of the same id is recorded on the Mac (P4).
+writes to the flash only with an id listed in `tested.txt` (shipped with the project) or rehearsed on the same Mac (P4). An update that only touches the
+hard disk needs none.
 
 ## Files
 

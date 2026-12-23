@@ -381,3 +381,4 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - Removed: the mode Normal and every window that is not the whole screen alone. Centred, Left and Right are drawn inside the full-screen window that Full uses (UNTESTED on the car).
 - For any later attempt: the visible set of the HMI is not ours to replace while its split screen is on; try nothing beside the HMI's windows on the car before it ran in the emulator with the car's coding and the split screen on.
 - Then (user's decision): Android Auto has one picture, the whole screen (what was Full); the Screen setting and the modes Centred, Left and Right are gone.
+- The phone's UI and the window now have the size the display reports (at most the decoder's 1280x480), not fixed numbers (UNTESTED on any screen but 1280x480, and that one not run yet with this version). Installer id d1407ee7d9ad: 28 of 28 in 235 s (PROVEN-EMU).

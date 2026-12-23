@@ -122,6 +122,7 @@ typedef struct {
     unsigned short keymap[16];
 } Conf;
 static Conf C;
+static int g_scr_w = 1280, g_scr_h = 480;       /* the screen (hd_screen) */
 static const short g_geo[8] = AAP_GEOM_FULL;     /* geometry (overlay placement, capture crop) */
 
 static void conf_defaults(Conf *c)
@@ -264,8 +265,8 @@ static void conf_load(void)
     log_apply();
     conf_read(&C); F = C; g_dirty = 0;
     g = g_geo;
-    /* the phone's UI: libcicaa's own for HD, 1280x480 at the top of 1280x720 */
-    unlink(AAP_VIDEO_TXT);
+    /* the phone's UI is exactly as large as the screen, in the top left corner of the 1280x720 it draws */
+    snprintf(t, sizeof t, "%d %d 180 topleft\n", 1280 - g_scr_w, 720 - g_scr_h); put_txt(AAP_VIDEO_TXT, t);
     /* the phone draws 1280x720, 30 pictures a second */
     unlink(AAP_SD_ONLY);
     put_txt(AAP_HD_ON, ""); put_txt(AAP_DIR "/maxfps.txt", "30\n");
@@ -280,8 +281,8 @@ static void conf_load(void)
     route_write();                                  /* route module */
     n = 0; t[0] = 0;
     for (i = 0; i < 16; i++) if (C.keymap[i] && n < (int)sizeof t - 12) n += snprintf(t + n, sizeof t - n, "%s%d:%d", n ? "," : "", i, C.keymap[i]);
-    LOG("CONF geo=%d,%d,%d,%d->%d,%d,%d,%d dsp_patch=%s logging=%s autoconnect=%s audio=bt%s driver=%s gps=phone keymap=%s video_lead_ms=%d "
-        "route=%s deinterlace=%s bcs=%s viewport=%s", g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], ONOFF[C.dsp_patch], ONOFF[C.logging],
+    LOG("CONF screen=%dx%d geo=%d,%d,%d,%d->%d,%d,%d,%d dsp_patch=%s logging=%s autoconnect=%s audio=bt%s driver=%s gps=phone keymap=%s video_lead_ms=%d "
+        "route=%s deinterlace=%s bcs=%s viewport=%s", g_scr_w, g_scr_h, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], ONOFF[C.dsp_patch], ONOFF[C.logging],
         ONOFF[C.autoconnect], C.audio ? "(usb requested)" : "", DRIVER[C.driver], t, C.vlead, ROUTE[C.route], DEINT[C.deint], BCS[C.bcs],
         C.vp[2] ? "fixed" : "auto");
 }
@@ -803,6 +804,7 @@ int main(int argc, char **argv)
     if (P == MAP_FAILED || !CICAPPS_VALID(P)) { printf("NAAD-FAIL shm layout (not platform version %d)\n", CICAPPS_VERSION); return 2; }
     S = &P->app[slot];
     S->ridx = S->widx; S->app_want = WANT_BACK; g_sess = SESS_IDLE; g_frames = 0; S->screen_owned = 0;
+    hd_screen(&g_scr_w, &g_scr_h);
     conf_load();
     settings_declare();
     LOG("UP pid=%d prio=%d slot=%d", getpid(), getprio(0), slot);

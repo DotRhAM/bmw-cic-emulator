@@ -11,8 +11,9 @@
 #include "hdshm.h"
 #include "qnx_backend.h"
 
-#define W 1280
+#define W 1280                                  /* the decoder's picture; a smaller screen shows its top left part, where the phone's UI then is */
 #define H 480
+static int g_w = W, g_h = H;                    /* the screen, at most W x H */
 #define F_1555 0x1710u                          /* the name of the 16-bit format; the display reads it as R 15..11, G 10..6, B 5..1, A 0 */
 #define ZONE 1                                  /* the memory zone with room for 5 such buffers; zone 2 has 2, zone 0 has 1, and the next one
                                                    silently lands in main memory (paddr 0) (car, 2026-12-23) */
@@ -31,6 +32,12 @@ static void *g_dev, *g_s[HD_BUFS];
 static CfQnxGfx G; static CfLmgr L; static int g_open;
 static volatile hd_status *g_st; static unsigned g_seq, g_session;
 
+void hd_screen(int *w, int *h)
+{
+    CfQnxGfx q; int dw, dh;
+    if (cf_qnx_gfx_init(&q, &dw, &dh) == 0) { g_w = dw < W ? dw : W; g_h = dh < H ? dh : H; cf_qnx_gfx_finish(&q); }
+    *w = g_w; *h = g_h;
+}
 int hd_surfaces(void)
 {
     static char dev_info[256]; char t[96]; Info in[HD_BUFS]; int i, k, n, fd, rc;
@@ -63,7 +70,7 @@ static int window_open(void)
     memset(&L, 0, sizeof L);
     if (cf_qnx_gfx_init(&G, &w, &h)) return -1;
     G.window16 = 1;
-    if (w < W || h < H || cf_lmgr_open(&L, &cf_qnx_lmgr_ops, &G, W, H)) { cf_qnx_gfx_finish(&G); return -1; }
+    if (w < g_w || h < g_h || cf_lmgr_open(&L, &cf_qnx_lmgr_ops, &G, g_w, g_h)) { cf_qnx_gfx_finish(&G); return -1; }
     g_open = 1; g_seq = 0;
     return 0;
 }
@@ -94,7 +101,7 @@ int hd_pump(int on)
     }
     if (g_seq && s > g_seq + 1) hd_late += s - g_seq - 1;          /* (smaller: the feeder was started again) */
     if (!G.canvas[1]) { for (i = 0; i < HD_BUFS; i++) G.canvas[1 + i] = g_s[i]; L.ncanvas = 1 + HD_BUFS; }
-    if (cf_lmgr_commit_from(&L, 1 + (int)b, 0, 0, W, H)) return -1;
+    if (cf_lmgr_commit_from(&L, 1 + (int)b, 0, 0, g_w, g_h)) return -1;
     if (!g_seq) printf("HD first picture (buffer %u)\n", b);
     g_seq = s; hd_shown++;
     return 1;

@@ -272,3 +272,10 @@ never delete a row; close it with a pointer to its evidence.
 - **Telnet keeps working while the HMI is frozen (PROVEN-HW, one run):** the logged-in shell answered every half second until the restart.
 - **Login after that restart (PROVEN-HW):** 41.1 s after the unit went away, at running time 35.2 s.
 - P2 (a), (b), (c) are done. The CIC does not answer pings. No `sloginfo` was captured (the command did not run from the tool).
+
+## 2026-12-22, 21:55 to 22:15, car: first install of the app platform (gates G2, G2b)
+
+- **Installed by the owner with `cic car install` (PROVEN-HW):** installer id 2c2b4d6b7aad; P1 and REMOTE_HMI checked on the unit; EFS_RO writable for 358 ms; 3 files byte-identical; VERIFY PASS. Entry in `CIC-CHANGES.md`.
+- **The car boots with the plugin, twice (PROVEN-HW):** HMI up, the supervisor started 53 s after the start of the unit (first boot), the status app opens and draws its screen, no new HMI core file.
+- **The CIC took another address on the first boot (PROVEN-HW):** 169.254.124.89 instead of 169.254.199.99, so sshd waited and our tools found nothing. A loop on the Mac was calling 169.254.199.99 during that boot; the next boot without it got 169.254.199.99 and ssh came up. The car's `nfm-autoip.so` probes its start address and takes another one on a conflict (strings in the binary); that our calls looked like a conflict to it is INFERRED. Calls to the address during a start must be avoided: `rescue.py` makes them too, and its login worked in both measured restarts.
+- The status app fills the system log: each of its show calls (2 per second) logs several lines.

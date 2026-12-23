@@ -838,6 +838,7 @@ int main(int argc, char **argv)
                                                                             (autoconnect=on: also in the background, from boot on when the user set "Starts at boot") */
                 if (!fresh && (conf_changed() || g_dirty)) conf_load();  /* naa.conf edited: takes effect at this session */
                 fresh = 0; g_sess_logging = C.logging;
+                g_frames = 0;                                   /* counted per session: "connected" = pictures of this one */
                 AA.start(); g_sess = SESS_STARTING; t_restart = now + backoff; LOG("session start");
                 busy = AA.busy();                               /* (re-read: the state below must not see the pre-start value) */
             }
@@ -849,7 +850,12 @@ int main(int argc, char **argv)
             if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
             if (foc && g_video != V_TAKEN) input_drain();        /* without the focus the keys are the HMI's, never ours; */
             else S->ridx = S->widx;                              /* while the camera is on nobody sees what they do on the phone */
-            if (AA.proj && g_sess == SESS_VIDEO && !AA.proj() && !(S->app_want & WANT_LEAVE)) { S->app_want |= WANT_LEAVE; LOG("phone went native -> leave at the next key"); }
+            if (AA.proj) {                                       /* the phone's Exit button, once per press, in a running session only */
+                static int shown = 1; int p = AA.proj();
+                if (g_sess != SESS_VIDEO) S->app_want &= ~(unsigned)WANT_LEAVE;
+                else if (!p && shown) { S->app_want |= WANT_LEAVE; LOG("phone went native -> leave at the next key"); }
+                shown = p;
+            }
         }
         if (foc && !was) {
             LOG("focus gained");

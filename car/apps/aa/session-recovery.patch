@@ -1,0 +1,71 @@
+libcicaa: a session never ends silently while the phone is quiet, and a phone left in an old session is reset over USB at once instead
+of being asked in vain (car log 2026-12-23: Exit in Android Auto, 60 s later no session any more, then 27 attempts refused).
+--- a/src/libcicaa/aa_core.c
++++ b/src/libcicaa/aa_core.c
+@@ -1005,7 +1005,22 @@
+             if (elapsed > music.max_read) music.max_read = elapsed;
+         } else r = read_msg(a, wait_ms);
+         if (r == 2) { idle = 0; continue; }
+-        if (r == 0) { idle += wait_ms; continue; }
++        if (r == 0) {
++            /* A quiet phone (its Exit button, a still picture) is asked every 10 s whether it is there: any answer keeps the session.
++               Ended here without a word, the phone goes on believing in the session and refuses the next one (car, 2026-12-23). */
++            if (idle / 10000 != (idle + wait_ms) / 10000) {
++                pb_t p; memset(&p, 0, sizeof p); pb_u(&p, 1, (unsigned long)(mono_us() / 1000ULL));
++                send_msg(a, CH_CONTROL, 0, M_PING_REQ, p.b, p.n);
++            }
++            idle += wait_ms;
++            if (idle >= 60000) {
++                pb_t ev; memset(&ev, 0, sizeof ev); pb_u(&ev, 1, 1);
++                send_msg(a, CH_CONTROL, 0, M_SHUTDOWN_REQ, ev.b, ev.n);
++                lg("AA no word from the phone for 60 s: session ended (SHUTDOWN_REQUEST sent)");
++                usleep(300000);
++            }
++            continue;
++        }
+         if (r < 0) {
+             lg("AA session read rc=%d", r);
+             g_aa_lost = 1;
+--- a/src/libcicaa/aa_usb_qnx.c
++++ b/src/libcicaa/aa_usb_qnx.c
+@@ -350,8 +350,9 @@
+     usbd_connect_parm_t cp;
+     usbd_hcd_info_t hi;
+     usbd_device_instance_t in;
+-    int rc, s, switched = 0, asked_s = 0; unsigned asked_gen = 0;
++    int rc, s, switched = 0, asked_s = 0, was_reset = 0; unsigned asked_gen = 0;
+     LG = lg;
++again:
+     take_bus();   /* the autoconnect watcher's connection is closed here, never reused */
+     if (g_conn && dead_restart() != 0) return -1;
+     memset(&cp, 0, sizeof cp);
+@@ -366,16 +367,19 @@
+     sleep(1);   /* let existing devices be reported (1 s is enough; was 2) */
+     for (s = 0; s < wait_s; ++s) {
+         if (find_inst(1, &in)) {
+-            if (!switched) {
+-                /* Already in accessory mode before we switched it: left over from the previous
+-                   session (Disconnect, or AA stopped on the phone) and the phone's AA is not
+-                   listening any more. Car test (Pixel 4a): AA starts again only after a new AOA
+-                   START and a long pause; attaching right away failed until the cable was
+-                   re-plugged. Once per open. */
+-                lg("V59 accessory already active -> AOA restart, wait 8 s");
+-                rc = aoa_switch(&in);
+-                switched = 1;
+-                if (rc > 0) { sleep(8); continue; }
++            if (!switched && !was_reset) {
++                /* Already an accessory before we asked: left over from a session that ended.  The phone does not listen any more, and a
++                   new AOA START alone does not change that (car: 0 of 28); a reset of its USB does, like unplugging it: it comes back as
++                   a phone and is asked again.  Once per open. */
++                was_reset = 1;
++                lg("USB accessory left over from an old session -> USB reset of the phone");
++                if (usbd_attach(g_conn, &in, 0, &g_acc) == 0) {
++                    aa_usb_reset();
++                    aa_usb_close();
++                    sleep(3);
++                    goto again;
++                }
++                g_acc = 0;
+             }
+             lg("USB accessory present vid=%04x pid=%04x", (unsigned)in.ident.vendor, (unsigned)in.ident.device);
+             st("AA: AOA accessory detected");

@@ -340,3 +340,9 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - Rear-view camera with HD on: it takes the screen and AA comes back after it (PROVEN-HW, user and naad's log, two times). The PDC page without the camera is not a trigger, wanted that way (user).
 - Start of AA (logs): apps ready about 52 s after the CIC's start; first picture 7 s after Open in the one logged cold start with HD, 32 s after an update of the app. In the 32 s the phone was stuck in the old session: 8 s after an AOA restart that changed nothing, 12 s of the old session's frames, then the USB reset, picture 9 s later (PROVEN-HW, cicaa.log).
 - Changed, UNTESTED on the car: the USB reset after 2 s of old frames (`car/apps/aa/stale-session.patch`); `start=boot` in the app's app.conf, so the user can have it started at boot (off after an install, CLAUDE.md G2b condition 6). With autoconnect = on the phone then connects without an Open.
+
+### 2026-12-23, 02:15: "opens AA and any press exits" (car logs)
+
+- After Exit in Android Auto the phone sends nothing; libcicaa ended the session after 60 s of that without telling the phone. The phone then refused 27 of 27 new sessions (no answer to the TLS hello, or none at all, and no frames of the old session, so the USB reset that waits for such frames never ran). The AOA restart with its 8 s wait: 0 of 28; the USB reset: 1 of 1 (PROVEN-HW, cicaa.log).
+- naad counted pictures over all sessions, so the dead one read as "connected", and "the phone wants to leave" was set again at every Open: the next key left the page (PROVEN, log and code).
+- Changed, UNTESTED on the car: a ping every 10 s while the phone is quiet, a goodbye when the session ends for silence, a USB reset at once when the phone is still an accessory at the start (`car/apps/aa/session-recovery.patch`, replaces stale-session.patch); naad counts per session and takes Exit once per press.

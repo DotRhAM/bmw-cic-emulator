@@ -541,6 +541,8 @@ static void cm_status(unsigned fb, unsigned inst)
     for (i = 0; i < g_nconn; i++) { o[n++] = g_conn[i] >> 8; o[n++] = g_conn[i]; o[n++] = 0; }
     send_tel(fb, inst, 0xC03, 0xC, o, n);
     logf_("MTP info rule cm: %02X.%02X 0xC03 status, %u connection(s)\n", fb, inst, g_nconn);
+    {   FILE *f = fopen("/dev/shmem/emu-conn", "w"); unsigned i;     /* for the sound devices (fakes/asound) */
+        if (f) { for (i = 0; i < g_nconn; i++) fprintf(f, "%X\n", g_conn[i]); fclose(f); } }
 }
 static int cm_in(unsigned fb, unsigned inst, unsigned fkt, unsigned op, const unsigned char *pl, unsigned pn)
 {

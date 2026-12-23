@@ -14,7 +14,7 @@
 #include "appset.h"
 #define CICAPPS_SHM     "/cicapps"
 #define CICAPPS_MAGIC   0x53504143u     /* "CAPS" */
-#define CICAPPS_VERSION 4               /* 4: the wheel's voice button and calls (hmi_want, voice_n, calls_n) */
+#define CICAPPS_VERSION 4               /* 4: the wheel's voice button and calls (hmi_want, voice_n, calls_n, conn_*) */
 #define CICAPPS_MAX     16              /* app slots.  An app keeps its slot (cicsup, etc/slots); row k of the shim's app list = slot k */
 #define CICAPPS_NEV     64              /* key ring per app */
 #define CICAPPS_NAME    16              /* app name = its directory name: [a-z0-9_-], 1..15 characters */
@@ -37,7 +37,11 @@ enum { WANT_BACK = 1,           /* the app takes BACK: a short BACK goes to the 
        WANT_LEAVE = 2 };        /* leave the app's page: at the next key or within about a second */
 
 enum { HMI_VOICE_BUTTON = 1,    /* the wheel's voice button: presses go to the app, BMW's voice control does not see them */
-       HMI_CALLS = 2 };         /* a telephone call does not open BMW's call pages over the app; the car still handles the call */
+       HMI_CALLS = 2,           /* a telephone call does not open BMW's call pages over the app; the car still handles the call */
+       HMI_VOICE_MIC = 4 };     /* a press of the voice button asks for the microphone at once (else within a second of conn_want);
+                                   conn_want must follow within 3 s to keep it */
+enum { CONN_MIC = 0x2E,         /* sound connections of the car an app can ask for while it is on screen: the microphone (io-audio FACBMIC), */
+       CONN_VOICE = 0x58 };     /* the voice of the navigation (FABNavi); units for Asia have none */
 
 typedef struct {
     /* supervisor: the declaration from app.conf.  present is cleared before and set after the other fields are written */
@@ -59,6 +63,7 @@ typedef struct {
     volatile unsigned widx;                 /* key ring write index (free running) */
     volatile unsigned n_keys, n_leaves;
     volatile unsigned open_seen;            /* last open_until it acted on */
+    volatile unsigned conn_have;            /* the sound connection the car granted this app (CONN_*), 0 = none */
     volatile unsigned calls_n;              /* ++ per call page of BMW's that was held back (HMI_CALLS) */
     volatile unsigned voice_n;              /* ++ per press of the wheel's voice button that went to this app (HMI_VOICE_BUTTON) */
     /* app */
@@ -66,6 +71,9 @@ typedef struct {
     volatile unsigned app_beat;             /* ++ at least every second: the supervisor's hang detector */
     volatile unsigned app_want;             /* WANT_* */
     volatile unsigned hmi_want;             /* HMI_*: what of the car's own controls the app takes while it is on screen */
+    volatile unsigned conn_want;            /* CONN_*: the sound connection the app needs, 0 = none.  Asked for once the wheel's voice
+                                               button was pressed (then the shim knows the HMI's work queue); given back when the app
+                                               no longer wants it, leaves the screen or dies */
     volatile unsigned screen_owned;         /* 1 while the app replaced the visible layermanager set: the supervisor shows the
                                                HMI's displayable again if the app dies */
     volatile unsigned open_req;             /* ++ asks to come on screen without a button press; honoured only with

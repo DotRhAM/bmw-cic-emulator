@@ -445,7 +445,8 @@ static void settings_poll(int busy)
 
 /* ---------------- libcicaa ---------------- */
 typedef int (*fn_int)(void); typedef const char *(*fn_str)(void); typedef int (*fn_in)(int, int, int); typedef void (*fn_void)(void);
-static struct { fn_int start, busy, proj, call; fn_str status, result; fn_in input; fn_void project; } AA;
+typedef void (*fn_set)(int);
+static struct { fn_int start, busy, proj, call, speech; fn_str status, result; fn_in input; fn_void project; fn_set mic_hold, mic_conn, voice_conn; } AA;
 static int aa_load(void)
 {
     void *h = dlopen(AAP_LIB, RTLD_NOW);
@@ -455,7 +456,10 @@ static int aa_load(void)
     AA.input = (fn_in)dlsym(h, "cicaa_input"); AA.proj = (fn_int)dlsym(h, "cicaa_projection"); AA.project = (fn_void)dlsym(h, "cicaa_project");
     AA.call = (fn_int)dlsym(h, "cicaa_call");
     /* speech is never played, the microphone never opened: both need an audio connection of the CIC that naad cannot ask for */
-    { void (*f)(int); if ((f = (void (*)(int))dlsym(h, "cicaa_voice_connection"))) f(0); if ((f = (void (*)(int))dlsym(h, "cicaa_mic_connection"))) f(0); }
+    AA.speech = (fn_int)dlsym(h, "cicaa_speech_want"); AA.mic_hold = (fn_set)dlsym(h, "cicaa_mic_hold");
+    AA.mic_conn = (fn_set)dlsym(h, "cicaa_mic_connection"); AA.voice_conn = (fn_set)dlsym(h, "cicaa_voice_connection");
+    if (AA.voice_conn) AA.voice_conn(0);
+    if (AA.mic_conn) AA.mic_conn(0);
     if (!AA.start || !AA.busy || !AA.input || !AA.status) { LOG("libcicaa: symbols missing"); return -1; }
     return 0;
 }
@@ -531,6 +535,20 @@ static void camera_return(int foc, int was, long now)
     }
 }
 static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0); routed = 0; } }
+
+/* ---------------- the car's microphone and the voice of the phone ----------------
+ * libcicaa records FACBMIC and plays the phone's speech (assistant, navigation) on FABNavi, both only while AA is on screen, and says what it
+ * needs: 1 the phone listens, 2 it speaks.  The car gives either a sound only with a connection, which the shim asks for (CONN_*). */
+static void speech_sound(int foc)
+{
+    static int held; static unsigned want, have; int hold = foc && g_sess == SESS_VIDEO; unsigned w, h;
+    if (!AA.speech || !AA.mic_hold || !AA.mic_conn || !AA.voice_conn) return;
+    if (hold != held) { held = hold; if (!C.phone_mic) AA.mic_hold(hold); if (!hold) { AA.mic_conn(0); AA.voice_conn(0); } }
+    w = !hold ? 0 : AA.speech() == 1 ? CONN_MIC : AA.speech() == 2 ? CONN_VOICE : 0;
+    if (w != want) { want = w; S->conn_want = w; LOG("sound: %s", w == CONN_MIC ? "the phone listens" : w ? "the phone speaks" : "none"); }
+    h = S->conn_have;
+    if (h != have) { have = h; AA.mic_conn(h == CONN_MIC); AA.voice_conn(h == CONN_VOICE); LOG("sound: connection %x", h); }
+}
 
 /* ---------------- telephone calls ----------------
  * The call itself is the car's: Bluetooth hands-free, its sound, the wheel's telephone button and the HMI's own call page all work as
@@ -890,7 +908,8 @@ int main(int argc, char **argv)
             if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
             {                                                    /* the wheel's voice button, taken by the shim while AA is on screen */
                 static unsigned vn; static int known;
-                S->hmi_want = g_sess != SESS_VIDEO ? 0 : (C.wheel ? HMI_VOICE_BUTTON : 0) | (C.calls ? HMI_CALLS : 0);
+                S->hmi_want = g_sess != SESS_VIDEO ? 0 : (C.wheel ? HMI_VOICE_BUTTON | (C.phone_mic ? 0 : HMI_VOICE_MIC) : 0) | (C.calls ? HMI_CALLS : 0);
+                speech_sound(foc);
                 if (known && S->voice_n != vn && foc && busy) { AA.input(CICAA_IN_KEY, KEY_ASSIST, 1); AA.input(CICAA_IN_KEY, KEY_ASSIST, 0); LOG("voice button -> the phone's assistant"); }
                 vn = S->voice_n; known = 1;
             }

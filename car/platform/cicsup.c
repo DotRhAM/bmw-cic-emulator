@@ -291,7 +291,7 @@ static void declare(int i) {                   /* slot i of the shared memory = 
     c->present = 0; __asm__ __volatile__("" ::: "memory");
     if (a->used) {
         if (strncmp(c->name, a->name, sizeof c->name)) {   /* a new app in this slot: nothing of the previous one is kept */
-            c->app_pid = 0; c->app_want = 0; c->hmi_want = 0; c->screen_owned = 0; c->status[0] = 0; c->set.version = 0; c->set.n = 0; c->focus = 0;
+            c->app_pid = 0; c->app_want = 0; c->hmi_want = 0; c->conn_want = 0; c->screen_owned = 0; c->status[0] = 0; c->set.version = 0; c->set.n = 0; c->focus = 0;
             c->opens_seen = c->n_opens; c->app_state = APP_IDLE;
         }
         snprintf(c->name, sizeof c->name, "%s", a->name); snprintf(c->title, sizeof c->title, "%s", a->title);

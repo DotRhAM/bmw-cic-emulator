@@ -1,12 +1,13 @@
 #!/bin/ksh
 # app.sh -- add, update or remove ONE platform app on the HDD.  Installed by the base installer as /mnt/hbuser/cicapps/bin/app.sh;
-# `stage.py install-app NAME` / `uninstall-app NAME` run it over ssh (car/platform/README.md).
+# `cic car install NAME` / `cic car uninstall NAME` run it over ssh (car/platform/README.md).
 #   ksh app.sh install NAME SRCDIR [--dry-run]   SRCDIR = the app's files as uploaded; copied to apps/NAME (the caller removes SRCDIR)
 #   ksh app.sh uninstall NAME [--dry-run]        stop the app, remove apps/NAME
 #   ksh app.sh list                              the supervisor's view (cicprobe apps) and what is on the disk
 # WHAT THIS DOES TO THE UNIT (CLAUDE.md section 2):
 #   PERSISTENT  only /mnt/hbuser/cicapps/apps/NAME (and its own log line in /mnt/hbuser/cicapps/log/app.log).  An update keeps the
-#               files the app's app.conf names with keep= (its settings).  The running app is stopped first through its own kill
+#               files the app's app.conf names with keep= (its settings) and what the user chose in the status app: Off (DISABLE) and
+#               start at boot (BOOT).  An upload never brings those two files: a new app is On and does not start at boot.  The running app is stopped first through its own kill
 #               switch apps/NAME/DISABLE (the supervisor stops it and runs its restore hooks), never by signalling it from here.
 #   NOT TOUCHED /mnt/EFS_RO (no mount, no flash write: the shim already shows every app the supervisor declares), /dev/fs0*,
 #               /mnt/HBpersistence, starter/inetd configuration, the supervisor and every other app; no reboot.
@@ -59,15 +60,20 @@ case "$cmd" in
 install)
     valid "$name" || die "app name '$name': 1-15 characters a-z 0-9 _ -"
     [ -n "$src" ] && [ -f "$src/app.conf" ] || die "no $src/app.conf: upload the app's files first"
+    for f in BOOT DISABLE; do [ ! -e "$src/$f" ] || die "the upload holds $f: only the user sets it, on the CIC"; done
     say "== app.sh install $name from $src  dry-run=$DRY"
+    chosen=
     if [ -e $A/$name/app.conf ]; then
         # settings the app keeps across an update: keep=FILE lines of the NEW app.conf, copied from the installed app into the upload
         $GREP '^keep=' "$src/app.conf" 2>/dev/null | while IFS== read k f; do
             case "$f" in ''|.*|*/*) say "ignored keep=$f (a plain file name of the app directory only)"; continue;; esac
             [ -f "$A/$name/$f" ] && act "keep $f (the installed app's)" $CP "$A/$name/$f" "$src/$f"
         done
+        for f in BOOT DISABLE; do [ -e "$A/$name/$f" ] && chosen="$chosen $f"; done
         stop_app $name
         act "remove the old version" $RM -r $A/$name </dev/null; gone $A/$name || die "rm $A/$name"
+        [ -z "$chosen" ] || act "mkdir" $MKDIR $A/$name || die "mkdir $A/$name"
+        for f in $chosen; do act "keep the user's choice" $TOUCH $A/$name/$f || die "touch $A/$name/$f"; done
     fi
     copy_tree "$src" "$A/$name" top || die "copy failed: run  ksh $0 uninstall $name  then install again"
     act "sync (on the disk now)" $SYNC
@@ -86,7 +92,7 @@ uninstall)
     say "== done: $name removed (no flash write)";;
 list)
     $PROBE apps
-    for d in $A/*; do [ -f $d/app.conf ] && echo "disk  ${d##*/}$([ -e $d/DISABLE ] && echo '  (DISABLE)')"; done;;
+    for d in $A/*; do [ -f $d/app.conf ] && echo "disk  ${d##*/}$([ -e $d/DISABLE ] && echo '  (DISABLE)')$([ -e $d/BOOT ] && echo '  (BOOT)')"; done;;
 *)  echo "usage: ksh $0 install NAME SRCDIR | uninstall NAME | list  [--dry-run]"; exit 2;;
 esac
 exit 0

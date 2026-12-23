@@ -30,8 +30,10 @@ for o in lmgr qnx_backend pixels; do $X-gcc $F -c /doom/$o.c -o obj/$o.o; done
 # -lgcc before libc: the SH-4 helpers with their own register conventions are linked in, never imported (car/platform/audit_helpers.py)
 $X-gcc -m4 -O2 -o status obj/*.o -lgcc ./libgf.so.1 ./libproject_qnxapp_collect_srvlayermanager_client.so -L$QNX_TARGET/shle/lib -lc
 U=$($X-nm -D -u status | awk "{print \$NF}")
-BAD=$(echo "$U" | grep -E "^(system|popen|exec[lv]p?e?|fork|vfork|posix_spawn.*|spawn[lvp].*|slay|mount|umount|reboot|shutdown|dlopen|devctl|mmap_device_.*)$" || true)
+BAD=$(echo "$U" | grep -E "^(system|popen|exec[lv]p?e?|fork|vfork|posix_spawn.*|spawn[lvp].*|slay|mount|umount|reboot|shutdown|dlopen|mmap_device_.*)$" || true)
 [ -z "$BAD" ] || { echo "status: forbidden imports: $BAD"; exit 1; }
+# devctl: only the read-only look at /proc in capstate.h (qnx_backend.o)
+! $X-nm -u obj/status.o obj/lmgr.o obj/pixels.o | grep -w devctl || { echo "status: devctl outside capstate.h"; exit 1; }
 HLP=$(echo "$U" | grep -E "_i4" || true)
 [ -z "$HLP" ] || { echo "status: SH-4 helpers imported from libc (link libgcc): $HLP"; exit 1; }
 $X-strip status

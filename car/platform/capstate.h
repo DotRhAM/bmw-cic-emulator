@@ -1,5 +1,5 @@
-/* capstate.h -- who uses the CIC's video capture (VP1 of the car's dev-videoctrl)?  Shared by the supervisor (an app may not open
- * itself over the rear-view camera) and Android Auto (car/apps/aa/caprec.h).
+/* capstate.h -- who uses the CIC's video capture (VP1 of the car's dev-videoctrl)?  Shared by Android Auto (car/apps/aa/caprec.h) and,
+ * through caplook.h, by the supervisor and the apps' screen code.
  * Read only: /proc/<pid>/as of dev-videoctrl is opened O_RDONLY; nothing is written or signalled.
  * The running dev-videoctrl must be the analysed build (code hashes) before its state is read (car/apps/aa/notes/route-module.md sections 1 and 2). */
 #ifndef CICAPPS_CAPSTATE_H
@@ -75,4 +75,7 @@ static int read_state(int asfd, const Sig *sg, int32_t *v)
 }
 /* The rear-view camera (any video of the HMI) is VP1 with another source than the DSP and the capture on. */
 static int cap_camera(const int32_t *v) { return v[V_CAP] && v[V_SRC] != SRC_DSP; }
+
+/* Whose is the capture now? */
+enum { CAP_ERR = -1, CAP_FREE, CAP_BUSY, CAP_HMI };     /* unreadable; ours or unused; an update is under way; the HMI's */
 #endif

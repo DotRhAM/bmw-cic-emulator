@@ -41,7 +41,7 @@ the platform's, shared by every app; naa contributes only its processes, files a
 | `libcicaa.so` | in naad | USB transport, AOA, TLS 1.2 (mbedTLS), service discovery, video / input / sensor channels, ring producer (built here with `AAP_DIR=/mnt/hbuser/cicapps/apps/aa`, `car/apps/aa/build.sh`) |
 
 Files on the unit: `/mnt/hbuser/cicapps/apps/aa/` = `app.conf`, `naa.conf`, `naad`, `cicaalive`, `dspload`, `naaroute`, `libcicaa.so`, `hu.crt`,
-`hu.key`, the files naad generates from naa.conf, `logs/` while logging is on. Install: `stage.py install-app aa`.
+`hu.key`, the files naad generates from naa.conf, `logs/` while logging is on. Install: `cic car install aa`.
 
 Sections 2-9 below are the design record of the stand-alone prototype (`NaaShim` + `naasup` in `Plugins/NAA`, `/mnt/hbuser/naa`);
 the behaviour they prove carried over to the platform, the names and paths are the ones above.
@@ -327,7 +327,7 @@ the HMI watchdog; its death cannot reset the unit (emulator: `--hmi-wd car` defa
 | Item | Path | Class | Notes |
 |---|---|---|---|
 | the platform (shim `Plugins/APP/CicApps.*`, supervisor) | `car/installer` (one G2 install for every app) | PERSISTENT+ G2 once / PERSISTENT | not naa's: `car/platform/README.md`, `car/installer/PROPOSED-GATE.md` |
-| `app.conf`, `naad`, `cicaalive`, `dspload`, `naaroute`, `naa.conf` (+ the files naad generates from it, `logs/` while logging is on) | `/mnt/hbuser/cicapps/apps/aa/` | PERSISTENT (HDD, not read at boot) | `stage.py install-app naa` / `uninstall-app naa`; only started on Open |
+| `app.conf`, `naad`, `cicaalive`, `dspload`, `naaroute`, `naa.conf` (+ the files naad generates from it, `logs/` while logging is on) | `/mnt/hbuser/cicapps/apps/aa/` | PERSISTENT (HDD, not read at boot) | `cic car install aa` / `cic car uninstall aa`; only started on Open |
 | `libcicaa.so` | `/mnt/hbuser/cicapps/apps/aa/` (its compiled `AAP_DIR`, `include/aap_paths.h` override) | PERSISTENT | `hu.crt`/`hu.key` are installed with it, copied by path, mode 600 (user decision 2026-12-22: as in the emulator) |
 | patched DSP image | RAM file `/dev/shmem/dvd_dm642_aa.bin` + RAM path link, then a DSP restart | EPHEMERAL (lost on reboot); first DSP restart: user present | `dspload`, from the car's own image, only with `dsp_patch = on` |
 | coding `REMOTE_HMI` | coding | user's own coding action | user-provided prerequisite |

@@ -36,6 +36,7 @@ typedef struct {
     /* Rectangle of canvas idx -> same rectangle of VFB sid; returns when complete. */
     int (*blit)(void *, int idx, int sid, int x, int y, int w, int h);
     int (*update)(void *, int cid);
+    /* Show CID alone; 0 without doing it while the rear-view camera has priority (qnx_backend.c show_). */
     int (*show)(void *, int cid);
 } CfLmgrOps;
 typedef struct {
@@ -62,6 +63,7 @@ unsigned char *cf_lmgr_canvas(CfLmgr *, unsigned *stride);
 int cf_lmgr_commit(CfLmgr *, int x, int y, int w, int h);
 /* Ask the server to show our displayable again (the HMI takes the screen when
  * it handles a hard key). No-op returning 0 before the first commit showed it.
+ * Left out while the rear-view camera is on, so calling it regularly is also what brings our screen back afterwards.
  * Counts calls and failures in reasserts / reassert_fails; returns show's rc.
  * The caller decides how often (lmgrShowDisplayables costs 5-17 ms). */
 int cf_lmgr_reassert(CfLmgr *);

@@ -13,7 +13,8 @@
  *      301; car/apps/status/status.c has the same open/render/close and font): opened when the focus arrives, redrawn on a key or a
  *      setting change, reasserted twice a second, given back (cf_lmgr_close) when the focus goes, on SIGTERM and on exit.
  * This one draws "Example", the greeting, the key count, the last key and "MENU to exit", counts keys and keeps one setting in example.conf.
- * Output lines "EXAMPLE ..." go to the supervisor's log/example.log.  Writes only its own directory (example.conf). */
+ * Output lines "EXAMPLE ..." go to the supervisor's log/example.log.  Writes only its own directory (example.conf); the screen code
+ * notes its pid in RAM (/dev/shmem/cicapps-screen.pid). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -2,7 +2,7 @@
 """apppkg.py -- an app's files for one target, from car/apps/NAME/files.txt (stdlib only).
 
 files.txt lines: DEST MODE IMAGE UNIT CAR -- the source of each file for the three targets: the emulator (`cic run --enable-apps`),
-an emulated car unit (stage.py install-app with CIC_TARGET=emu), the car (relative to the app's directory; '-' = not shipped to that
+an emulated car unit (`cic car install NAME --target emu:UNIT`), the car (relative to the app's directory; '-' = not shipped to that
 target; '@empty' = an empty file; '@AA_CERT/F' = file F of the AA repo's head-unit certificate directory, used by path only, never printed (CLAUDE.md
 section 6 item 3);
 '@DOOM_WAD' = the user's own Doom WAD, CIC_DOOM_WAD or third_party/BMWDoom_0.2/doom2.wad: unit and car ship the app without it when
@@ -17,7 +17,7 @@ than the record); missing inputs are not recorded, they are looked at each time.
   apppkg.py list NAME image|unit|car       DEST MODE SRC per line
   apppkg.py build                          every app's build.sh, the failed ones recorded in LEFT_OUT (emulator/build.sh)
   apppkg.py names                          the apps the emulator image and payload contain
-Used by car/installer/stage.py (install-app: a tar stream over ssh) and emulator/cic/features/apps.py (the --enable-apps payload)."""
+Used by car/installer/stage.py (`cic car install NAME`: a tar stream over ssh) and emulator/cic/features/apps.py (the --enable-apps payload)."""
 import io
 import os
 import re
@@ -34,6 +34,7 @@ import paths  # noqa: E402
 AA_CERT = os.path.join(paths.AA_SOURCES, 'certs')
 DOOM_WAD = os.environ.get('CIC_DOOM_WAD') or os.path.join(paths.THIRD_PARTY, 'BMWDoom_0.2', 'doom2.wad')
 NAME_RE = re.compile(r'^[a-z0-9_-]{1,15}$')
+USER_FILES = ('BOOT', 'DISABLE')                                    # the user's switches on the CIC (status app): never shipped
 REQUIRED = ('status',)                                              # the platform's own app: without it there is no apps build
 LEFT_OUT = os.path.join(paths.IMAGES, 'apps-left-out.txt')          # NAME<tab>reason per app whose build failed
 
@@ -63,6 +64,8 @@ def files(name: str, target: str) -> list[tuple[str, int, str | None]]:
         dest, mode, src = w[0], int(w[1], 8), w[col]
         if src == '-':
             continue
+        if dest in USER_FILES:
+            raise SystemExit('%s/files.txt: %s is the user\'s switch on the CIC: an app never ships it' % (d, dest))
         if '/' in dest or dest.startswith('.'):
             raise SystemExit('%s/files.txt: DEST %r must be a plain file name' % (d, dest))
         if src == '@empty':

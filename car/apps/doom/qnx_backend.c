@@ -19,6 +19,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
+#include "caplook.h"
 
 #define CF_GF_FMT_BGRA8888 0x1420u
 #define CF_GF_SURFACE_FLAGS_CANVAS 8u   /* host, DMA-able: proven fast on the unit */
@@ -83,40 +84,39 @@ extern int lmgrShowDisplayables(int *, int, int);
 
 static int connect_(void *u) { (void)u; return lmgrComponentConnect(); }
 static void disconnect_(void *u) { (void)u; lmgrComponentDisconnect(); }
-static int owner_write(CfQnxGfx *q, int registered, int create)
+/* The layermanager keeps a displayable whose program was killed (PROVEN-EMU: after a kill -9 no app got a screen until the next boot).
+ * So its owner's pid is recorded in RAM, and the next program that wants it first removes what a dead owner left; a living owner (Doom
+ * paused) keeps it. */
+#define OWNER "/dev/shmem/cicapps-screen.pid"
+static void drop_stale(int c)
 {
-    FILE *f;
-    int fd, rc;
-    if (!q->owner_path) return 0;
-    fd = open(q->owner_path, O_WRONLY | (create ? O_CREAT | O_EXCL : O_TRUNC), 0600);
-    if (fd < 0) return -1;
-    f = fdopen(fd, "w");
-    if (!f) { close(fd); return -1; }
-    rc = fprintf(f, "CFW_GFX_OWNER_V1 %ld %d\n", (long)getpid(), registered) < 0 ? -1 : 0;
-    if (fclose(f) != 0) rc = -1;
-    return rc;
+    FILE *f = fopen(OWNER, "r");
+    int pid = 0;
+    if (!f) return;
+    if (fscanf(f, "%d", &pid) == 1 && pid > 1 && kill((pid_t)pid, 0) != 0 && errno == ESRCH) {
+        fprintf(stderr, "SCREEN displayable %d of the dead pid %d removed: %d\n", c, pid, lmgrUnregisterDisplayable(c));
+        unlink(OWNER);
+    }
+    fclose(f);
 }
 static int register_(void *u, int c, int w, int h)
 {
-    CfQnxGfx *q = u;
-    int rc = lmgrRegisterDisplayable(c, w, h, 0);
+    FILE *f;
+    int rc;
+    (void)u;
+    drop_stale(c);
+    rc = lmgrRegisterDisplayable(c, w, h, 0);
     if (rc != 0) return rc;
-    if (owner_write(q, 1, 1) != 0) {
-        lmgrUnregisterDisplayable(c);
-        fprintf(stderr, "could not record displayable ownership\n");
-        return -1;
-    }
+    if (!(f = fopen(OWNER, "w"))) fprintf(stderr, "SCREEN %s not written\n", OWNER);
+    else { fprintf(f, "%d\n", (int)getpid()); fclose(f); }
     return 0;
 }
 static void unregister_(void *u, int c)
 {
-    CfQnxGfx *q = u;
     int rc = lmgrUnregisterDisplayable(c);
-    if (rc != 0) fprintf(stderr, "unregister %d failed: %d; ownership retained for rescue\n", c, rc);
-    else if (q->owner_path) {
-        if (q->restore_failed) owner_write(q, 0, 0);
-        else unlink(q->owner_path);
-    }
+    (void)u;
+    if (rc != 0) fprintf(stderr, "unregister %d failed: %d\n", c, rc);
+    else unlink(OWNER);
 }
 /* Public: the real VFB address for a sid, for diagnostics and readback
    verification (p_bench). Presentation never writes through it. */
@@ -194,12 +194,33 @@ static int canvas_(void *u, int c, int w, int h, CfGfxSurface *s)
     s->capacity = (size_t)info.stride * (unsigned)h;
     return 0;
 }
+/* The rear-view camera (displayable 28, shown by the HMI) always wins: every call that changes what is visible is made right after a
+ * look at the video capture (car/platform/caplook.h).  The app may keep drawing into its own buffers meanwhile.
+ *   ours:  only while the capture is unused; after anything else only once it has been unused for CAP_FREE_MS (the HMI is still
+ *          changing its own set).  State unreadable: not shown, a camera could be covered.  0 = left out, asked again by the next reassert.
+ *   HMI's: not while the camera is on (cap_hmi_may_show). */
+#define CAP_FREE_MS 1000
+static int may_show_ours(void)
+{
+    static int held, last = CAP_FREE; static long since;     /* held: not shown since; since: first look that found it unused, 0 = none */
+    const char *why; int st = cap_look(&why); struct timespec ts; long t;
+    clock_gettime(CLOCK_MONOTONIC, &ts); t = ts.tv_sec * 1000L + ts.tv_nsec / 1000000L;
+    if (st != last && st == CAP_HMI) fprintf(stderr, "SCREEN rear-view camera on: ours is not shown\n");
+    if (st != last && st == CAP_ERR) fprintf(stderr, "SCREEN video capture state unknown (%s): ours is not shown\n", why);
+    last = st;
+    if (st != CAP_FREE) { held = 1; since = 0; return 0; }
+    if (!held) return 1;
+    if (!since) since = t;
+    if (t - since < CAP_FREE_MS) return 0;
+    held = 0;
+    fprintf(stderr, "SCREEN video capture free again: ours is shown\n");
+    return 1;
+}
 static int show_(void *u, int c)
 {
-    CfQnxGfx *q = u;
-    int rc = lmgrShowDisplayables(&c, 1, 0);
-    if (c == 256) q->restore_failed = rc != 0;
-    return rc;
+    (void)u;
+    if (c == CF_GFX_CID ? !may_show_ours() : !cap_hmi_may_show()) return 0;
+    return lmgrShowDisplayables(&c, 1, 0);
 }
 
 static int map_(void *user, int sid, int *w, int *h)
@@ -246,7 +267,12 @@ int cf_qnx_gfx_init(CfQnxGfx *q, int *w, int *h)
 {
     CfGfDeviceInfo dev;
     CfGfDisplayInfo disp;
+    const char *why;
     memset(q, 0, sizeof *q); memset(&dev, 0, sizeof dev); memset(&disp, 0, sizeof disp);
+    if (cap_look(&why) == CAP_ERR) {     /* it would never be shown (may_show_ours): the app is told at once */
+        fprintf(stderr, "SCREEN video capture state unknown (%s): no screen, a rear-view camera could be covered\n", why);
+        return -1;
+    }
     if (gf_dev_attach(&q->dev, (const char *)0, &dev) != 0) return -1;
     if (gf_display_attach(&q->display, q->dev, 0, &disp) != 0) {
         cf_qnx_gfx_finish(q); return -1;
@@ -268,24 +294,4 @@ void cf_qnx_gfx_finish(CfQnxGfx *q)
         if (q->canvas[i]) { gf_surface_free(q->canvas[i]); q->canvas[i] = 0; }
     if (q->display) { gf_display_detach(q->display); q->display = 0; }
     if (q->dev) { gf_dev_detach(q->dev); q->dev = 0; }
-}
-int cf_qnx_gfx_restore(const char *owner_path)
-{
-    int cid = 256, rc, registered;
-    long pid;
-    char magic[32];
-    FILE *f;
-    if (!owner_path || !(f = fopen(owner_path, "r"))) return -1;
-    rc = fscanf(f, "%31s %ld %d", magic, &pid, &registered);
-    fclose(f);
-    if (rc != 3 || strcmp(magic, "CFW_GFX_OWNER_V1") || pid <= 1 ||
-        (registered != 0 && registered != 1)) return -1;
-    /* Never revoke a living renderer's displayable or a different invocation. */
-    if (kill((pid_t)pid, 0) == 0 || errno != ESRCH) return -1;
-    if (lmgrComponentConnect() != 0) return -1;
-    rc = lmgrShowDisplayables(&cid, 1, 0);
-    if (rc == 0 && registered) rc = lmgrUnregisterDisplayable(CF_GFX_CID);
-    lmgrComponentDisconnect();
-    if (rc == 0) unlink(owner_path);
-    return rc;
 }

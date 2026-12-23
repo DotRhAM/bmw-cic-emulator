@@ -4,10 +4,13 @@ pressed before any Open (the supervisor stores it: apps/example/DISABLE, the exa
 the versions, supervisor, sshd, kill switch, apps, log, the uninstall commands -> MENU, back to its page -> Example On (the running app
 stores it) -> uninstall the example from the page (choose it, confirm: app.sh removes apps/example, the slot is freed, the rows follow)
 -> the master kill switch ON: the supervisor stops every app and sshd and exits; the page says so -> DISABLE removed over the shell:
-nothing starts by itself -> reset (the next boot): the platform is back, the example stays removed.  HmiMain alive throughout."""
+nothing starts by itself -> reset (the next boot): the platform is back, the example stays removed -> the status screen against the rear-view
+camera (camera.py).  HmiMain alive throughout."""
 import re
 
+from .. import console
 from ..screen import nonblack, pdiff
+from . import camera
 from .harness import Test
 
 B = '/mnt/hbuser/cicapps'
@@ -97,7 +100,7 @@ def run(t: Test) -> int:
         t.save('status-screen.txt', txt)
         shot = e.settle('status-1-screen', page, quiet=3, cap=30)
         want = ['Versions: this app 1.0.0/1.0.0; installed: platform 1.0.0, installer 1.0.0', 'Supervisor: running, pid', 'sshd: ',
-                'Kill switch (all): off', 'OFF', 'uninstall.sh --dry-run', 'stage.py backup', 'Supervisor log']
+                'Kill switch (all): off', 'OFF', 'cic car uninstall --dry-run', 'type G2, POWER', 'Supervisor log']
         t.C('Open: the status app starts and draws its screen (versions, supervisor, sshd, kill switch, apps, log, uninstall commands)',
             up and end and all(w in txt for w in want) and all(re.search(r'\b%s\b' % n, txt) for n in others + ['status']),
             ' / '.join(w for w in want if w not in txt) or '%d lines' % len(scr))
@@ -146,7 +149,7 @@ def run(t: Test) -> int:
             L = press(n_apps + 1, len(shim()), confirm)
             if confirm + '-> 1' in L:
                 break
-            print('confirm row not pressed: %s' % ' | '.join(l for l in L if l.startswith('SHIM setting')), flush=True)
+            console.warn('confirm row not pressed: %s' % ' | '.join(l for l in L if l.startswith('SHIM setting')))
         started = c.wait_line('STATUS uninstall example: ', 30, mk)
         removed = c.wait_line('app example: removed from slot', 90, mk)
         p = probe()
@@ -200,6 +203,7 @@ def run(t: Test) -> int:
         t.C('the next boot (reset): the shim starts the supervisor again, the status app is declared, the example stays removed',
             r == 'ok' and start and decl and 'name="status"' in p and 'name="example"' not in p and re.search(r'sup=[1-9]', p),
             ' | '.join(l[:60] for l in p.splitlines()[:5]))
+        camera.check(t, e, sh, 'status', ('MENU',))
         st = c.status()
         t.C('HmiMain alive; one reset (the test\'s own)', e.alive() and st['resets'] == 1, 'resets %d' % st['resets'])
         t.save('status.txt', '\n'.join(log) + '\n----\n' + '\n'.join(c.lines('CICSUP') + c.lines('STATUS')))

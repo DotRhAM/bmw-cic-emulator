@@ -13,13 +13,10 @@ typedef struct {
     unsigned char *dvaddr[CF_GFX_MAX_BUFFERS + 1];
     unsigned dstride[CF_GFX_MAX_BUFFERS + 1];
     void *canvas[CF_LMGR_MAX_CANVAS];           /* gf_surface_create(flags=8) each */
-    const char *owner_path;
-    int restore_failed;
 } CfQnxGfx;
 extern const CfLmgrOps cf_qnx_lmgr_ops;
 int cf_qnx_gfx_init(CfQnxGfx *, int *, int *);
 void cf_qnx_gfx_finish(CfQnxGfx *);
-int cf_qnx_gfx_restore(const char *owner_path);
 /* Resolve the REAL framebuffer memory for a VFB sid (diagnostics/readback).
    Fills vaddr/stride/w/h and frees the temporary surface handle; the memory
    stays owned by the display. Returns 0 on success. */

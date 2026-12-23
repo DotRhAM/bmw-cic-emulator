@@ -29,8 +29,7 @@ static int grp_eq(unsigned g, const int32_t *a, const int32_t *b)
     return 0;
 }
 
-/* Whose is the capture now? */
-enum { CAP_ERR = -1, CAP_FREE, CAP_BUSY, CAP_HMI };     /* unreadable; ours or unused; an update is under way; the HMI's */
+/* Whose is the capture now (CAP_* of capstate.h), our own route told apart */
 static int cap_owner(int asfd, const Sig *sg)
 {
     int32_t cur[V_N]; Rec r; unsigned g;

@@ -3,6 +3,7 @@
  *
  *   page (the shim's app page, before any Open; settings protocol of appset.h, refresh=apps in app.conf):
  *     one row per other installed app  "<title>: On|Off"          its kill switch apps/NAME/DISABLE (the supervisor stops / allows it)
+ *       an app with start=boot in app.conf has a third value "Starts at boot": On, and its marker apps/NAME/BOOT (none after an install)
  *     "Uninstall app: -|<name>..."      chooses an app (nothing happens yet; the choice is kept in status.state)
  *     "Remove chosen app?: No|Yes, remove"   Yes runs  ksh bin/app.sh uninstall <chosen>  in its own process (nothing without a choice)
  *       (both rows only while another app is installed; fixed labels: the shim redraws its page only on page events, so a row or a
@@ -17,16 +18,18 @@
  * Real effect of the kill switches (cicsup.c, boot.sh):
  *   apps/NAME/DISABLE  the supervisor's next scan (<= 2 s): a running app is stopped (its restore hooks run), it is not started again;
  *                      removing the file makes it startable again (next scan).  The page shows the new value at once.
+ *   apps/NAME/BOOT     the supervisor starts the app in the background at every boot, from the next one on; On and Off remove it.
  *   DISABLE            the supervisor checks it every second: it stops every app (this one too) and sshd/entropy-pool and exits;
  *                      boot.sh does nothing at every later boot while the file exists.  This app cannot clear it (it is stopped, and the
  *                      page's rows are greyed without a supervisor): remove it over telnet or FTP; the platform then starts at the next
  *                      boot (the shim's boot hook runs once per HmiMain process).  telnet and FTP are not affected by any of this.
  *
  * WRITES (its own review, CLAUDE.md G2b "an app that writes outside its own directory"): only under /mnt/hbuser/cicapps --
- *   status.state in its own directory (the uninstall choice); apps/NAME/DISABLE (create/remove) of another app; DISABLE (create/remove);
+ *   status.state in its own directory (the uninstall choice); apps/NAME/DISABLE and apps/NAME/BOOT (create/remove) of another app; DISABLE (create/remove);
  *   apps/NAME removed by app.sh (the reviewed HDD-only script, started as its own process).  Names are checked ([a-z0-9_-], 1-15,
- *   an existing apps/NAME/app.conf, never this app).  Reads: the shared memory, /dev/shmem/cicsup.state, etc/version, etc/cicsup.conf,
- *   log/cicsup.log, apps/, the plugin file's size.  Never /dev/fs0*, /mnt/EFS_RO (stat only), /mnt/HBpersistence, no mount, no signal.
+ *   an existing apps/NAME/app.conf, never this app).  Reads: the shared memory, /dev/shmem/cicsup.state, etc/version,
+ *   log/cicsup.log, apps/, the plugin file's size.  Never /dev/fs0*, /mnt/EFS_RO (stat only), /mnt/HBpersistence, no mount, no signal.  The screen code
+ *   notes its pid in RAM (/dev/shmem/cicapps-screen.pid, car/apps/doom/qnx_backend.c).
  * Output lines "STATUS ..." go to the supervisor's log/status.log (the console in the emulator). */
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,7 +61,6 @@
 #define KILLF     BASE "/DISABLE"
 #define APPSH     BASE "/bin/app.sh"
 #define VERF      BASE "/etc/version"
-#define CONFF     BASE "/etc/cicsup.conf"
 #define SUPLOG    BASE "/log/cicsup.log"
 #define SUPSTATE  "/dev/shmem/cicsup.state"
 #define PLUGIN    "/mnt/EFS_RO/Hmi/data/ro/Plugins/APP/CicApps.so"
@@ -70,7 +72,7 @@
 #define NLINES    28
 #define NCOLS     80
 
-typedef struct { char name[CICAPPS_NAME], title[CICAPPS_TITLE]; int disabled; } AppI;
+typedef struct { char name[CICAPPS_NAME], title[CICAPPS_TITLE]; int disabled, may_boot, boot; } AppI;
 static AppI L[MAXL]; static int nl;
 static char self[CICAPPS_NAME] = "status", sel[CICAPPS_NAME];
 static int g_kill_decl = -1;                      /* the kill switch value last declared */
@@ -109,7 +111,7 @@ static int kv(const char *path, const char *key, char *out, int n) {
 /* ---- the disk: other apps (sorted by name), their titles and kill switches; the uninstall choice ---- */
 static int cmp_app(const void *a, const void *b) { return strcmp(((const AppI *)a)->name, ((const AppI *)b)->name); }
 static void scan(void) {
-    DIR *d = opendir(APPSD); struct dirent *e; char p[300];
+    DIR *d = opendir(APPSD); struct dirent *e; char p[300], w[16];
     nl = 0; memset(L, 0, sizeof L);
     while (d && (e = readdir(d)) && nl < MAXL) {
         AppI *a = &L[nl];
@@ -117,7 +119,9 @@ static void scan(void) {
         snprintf(a->name, sizeof a->name, "%s", e->d_name);
         snprintf(p, sizeof p, "%s/%s/app.conf", APPSD, a->name);
         if (!kv(p, "title", a->title, sizeof a->title) || !a->title[0]) snprintf(a->title, sizeof a->title, "%s", a->name);
+        a->may_boot = kv(p, "start", w, sizeof w) && !strcmp(w, "boot");
         snprintf(p, sizeof p, "%s/%s/DISABLE", APPSD, a->name); a->disabled = exists(p);
+        snprintf(p, sizeof p, "%s/%s/BOOT", APPSD, a->name); a->boot = a->may_boot && exists(p);
         nl++;
     }
     if (d) closedir(d);
@@ -151,11 +155,11 @@ static void row(AppSettings *st, int k, const char *key, const char *label, cons
     e->cur = e->live = cur; e->now_mask = 0xff; e->ack_seq = e->want_seq;
 }
 static void declare(unsigned err) {
-    static const char *const onoff[] = { "On", "Off" }, *const kill[] = { "Off", "ON: stops all" }, *const yes[] = { "No", "Yes, remove" };
+    static const char *const onoff[] = { "On", "Off", "Starts at boot" }, *const kill[] = { "Off", "ON: stops all" }, *const yes[] = { "No", "Yes, remove" };
     AppSettings *st = &S->set; const char *names[APPSET_NVAL]; int k = 0, i, nr = nl < APPROWS ? nl : APPROWS;
     unsigned cur = 0;
     st->version = 0; __asm__ __volatile__("" ::: "memory");
-    for (i = 0; i < nr; i++, k++) row(st, k, L[i].name, L[i].title, onoff, 2, L[i].disabled ? 1 : 0);
+    for (i = 0; i < nr; i++, k++) row(st, k, L[i].name, L[i].title, onoff, L[i].may_boot ? 3 : 2, L[i].disabled ? 1 : L[i].boot ? 2 : 0);
     names[0] = "-";
     for (i = 0; i < nl && i + 1 < APPSET_NVAL; i++) { names[i + 1] = L[i].name; if (!strcmp(sel, L[i].name)) cur = i + 1; }
     if (!cur) sel[0] = 0;
@@ -181,7 +185,7 @@ static int uninstall(const char *name) {
 }
 /* one choice: KEY = value index; returns 0 or an errno */
 static int choose(const char *key, unsigned v) {
-    char p[300]; int e = 0;
+    char p[300], b[300]; int e = 0, i;
     if (!strcmp(key, "!kill")) {
         e = v == 1 ? touch(KILLF) : rm(KILLF);
         printf("STATUS SET kill switch %s: %s\n", v == 1 ? "ON" : "off", e ? strerror(e) : v == 1
@@ -197,8 +201,13 @@ static int choose(const char *key, unsigned v) {
         if (v == 1) { sel[0] = 0; if (!e) e = sel_save(); }
     } else if (other_app(key)) {
         snprintf(p, sizeof p, "%s/%s/DISABLE", APPSD, key);
-        e = v == 1 ? touch(p) : rm(p);
-        printf("STATUS SET %s %s: %s\n", key, v == 1 ? "off" : "on", e ? strerror(e) : v == 1 ? "DISABLE created (the supervisor stops it within ~2 s)" : "DISABLE removed (startable within ~2 s)");
+        snprintf(b, sizeof b, "%s/%s/BOOT", APPSD, key);
+        for (i = 0; i < nl && strcmp(L[i].name, key); i++) ;
+        if (v > 2 || (v == 2 && (i == nl || !L[i].may_boot))) { printf("STATUS SET %s=%u: not a value of this app: ignored\n", key, v); return EINVAL; }
+        e = v == 2 ? touch(b) : rm(b);
+        if (!e || v == 1) e = v == 1 ? touch(p) : rm(p);
+        printf("STATUS SET %s %s: %s\n", key, v == 1 ? "off" : v == 2 ? "starts at boot" : "on", e ? strerror(e) : v == 1 ? "DISABLE created (the supervisor stops it within ~2 s)"
+               : v == 2 ? "BOOT created (from the next boot on)" : "DISABLE removed (startable within ~2 s)");
     } else { printf("STATUS SET %s=%u: unknown key or not an installed app: ignored\n", key, v); return EINVAL; }
     return e;
 }
@@ -283,17 +292,15 @@ static void build(void) {
         x = slot_of(L[i].name, &k);
         if (x) snprintf(a, sizeof a, "slot %d", k); else snprintf(a, sizeof a, "-");
         line(L[i].disabled || (x && x->app_state == APP_DIED) ? C_WARN : C_TXT, "  %-7s %-15s %-23s %-13s %s", a, L[i].name, L[i].title,
-             x ? state_name(x->app_state) : "no slot", L[i].disabled ? "OFF" : "on");
+             x ? state_name(x->app_state) : "no slot", L[i].disabled ? "OFF" : L[i].boot ? "on, at boot" : "on");
     }
-    if (!nl) line(C_DIM, "  no other app (add one over ssh: stage.py install-app NAME, no flash write)");
+    if (!nl) line(C_DIM, "  no other app (add one from the Mac: cic car install NAME, no flash write)");
     line(C_TXT, "%s", "");
     line(C_HEAD, "Supervisor log (log/cicsup.log)");
     log_tail(NLINES - NT - 4 > 8 ? 8 : NLINES - NT - 4);
-    kv(CONFF, "listen", a, 40); if (!a[0]) snprintf(a, sizeof a, "169.254.199.99");
     line(C_HEAD, "Remove the platform (a flash write, gate G2; not from here), from the Mac:");
-    line(C_TXT, "  python3 car/installer/stage.py backup      (the Plugins tree to the Mac)");
-    line(C_TXT, "  ssh root@%s ksh /mnt/hbuser/cicapps-stage/uninstall.sh --dry-run", a);
-    line(C_TXT, "  then with ssh -t, without --dry-run (type G2, POWER); you reboot after");
+    line(C_TXT, "  cic car uninstall --dry-run       (shows what it would do)");
+    line(C_TXT, "  cic car uninstall                 (type G2, POWER); you reboot after");
 }
 static void text(uint32_t *c, unsigned stride, int x, int y, const char *s, uint32_t fg, int sc) {
     for (; *s; s++, x += 8 * sc) {

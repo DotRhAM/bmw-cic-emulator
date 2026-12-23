@@ -1,11 +1,12 @@
 """Doom as a platform app (car/apps/doom), without the phone (`cic run --enable-apps`): Open from Apps -> the supervisor starts it, it
 takes the screen (its own layermanager displayable) and the frames change (the game renders) -> an iDrive key reaches the game and
 changes the screen -> MENU: the HMI's menu is back, Doom pauses -> Open again: Doom is shown again -> kill -9: the supervisor reports the
-death and shows the HMI's displayable -> the HMI is usable.  HmiMain alive, no watchdog reset.  Needs the user's WAD (without one the
+death and shows the HMI's displayable -> the HMI is usable -> Doom against the rear-view camera (camera.py).  HmiMain alive, no watchdog reset.  Needs the user's WAD (without one the
 emulator apps build leaves Doom out and this test is skipped)."""
 import re
 
 from ..screen import nonblack, pdiff, rdiff, sel_row
+from . import camera
 from .harness import Test
 
 MENU_BOX = (0, 60, 840, 480)                      # the HMI main menu outside the status line
@@ -26,7 +27,6 @@ def run(t: Test) -> int:
         mk = c.console_mark()
         c.key('enter')
         up = c.wait_line('DOOM UP pid=', 90, mk)
-        pid = up.split('pid=')[1].split()[0] if up else None
         run_ = c.wait_line('DOOM running', 300, mk)
         f1 = c.wait_line('DOOM f=350 ', 300, mk)
         sup = c.lines('app doom:', mk, ('echo', 'kill'))
@@ -69,7 +69,7 @@ def run(t: Test) -> int:
         t.C('Open again: the same Doom is shown again (no second start)', bool(shown) and pdiff(pg, again) > 50000
             and not c.lines('DOOM UP pid=', mk), 'vs page %d px' % pdiff(pg, again))
         mk = c.console_mark()
-        c.sh('kill -9 %s' % pid, 60)
+        c.sh('kill -9 %d' % e.app_pid('doom'), 60)
         died = c.wait_line('app doom: DIED', 30, mk)
         t.C('kill -9 doom: the supervisor reports the death and shows the HMI\'s displayable again', bool(died) and 'HMI displayable shown again' in (died or ''),
             (died or '')[-120:])
@@ -79,6 +79,7 @@ def run(t: Test) -> int:
         pr = e.settle('doom-killrot', pk)
         t.C('HMI usable after the kill: MENU + rotate', sel_row(pk) == row0 and sel_row(pr) == (row0 or 0) + 1,
             'row %s -> %s, diff vs menu %d px' % (sel_row(pk), sel_row(pr), rdiff(pm0, pk, MENU_BOX, 0)))
+        camera.check(t, e, lambda cmd, secs=120: c.sh(cmd, secs), 'doom', ('MENU',))
         st = c.status()
         text = c.console_since(st['ready_mark'] or 0)
         tt = c.sh('/usr/bin/pidin -p HmiMain', 60)

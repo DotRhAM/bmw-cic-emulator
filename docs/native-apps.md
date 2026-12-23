@@ -35,7 +35,7 @@ exec=naad                   program, relative to the app directory
 args=...                    optional
 priority=10                 at most 10 (HmiMain runs at 11)
 hang_ms=3000                heartbeat timeout; 0 = not watched
-start=open                  open (default): starts when opened; boot: starts in the background after boot
+start=open                  open (default): starts when opened; boot: the user may also switch on a start at boot
 can_open_itself=no          no (default); yes: the running app may ask to come on screen by itself
 settings=naad              optional: the program of the settings protocol (--settings / --set KEY=VALUE)
 refresh=apps                optional: --settings again after the app list changed (the status app)
@@ -52,15 +52,16 @@ Needs the platform installed and sshd up. Writes only under `/mnt/hbuser`, no fl
 
 ```sh
 sh car/apps/aa/build.sh                       # build it (SDK container)
-python3 car/installer/stage.py install-app aa
-python3 car/installer/stage.py uninstall-app aa
+cic car install aa
+cic car uninstall aa
 ```
 
-`CIC_TARGET=emu:NAME` points these at an emulated unit. An app's files and their sources per target (emulator image, emulated unit, car) are listed in
-`car/apps/<name>/files.txt`. An update first stops the app through its kill switch so the restore hooks run, and keeps its `keep=` files.
+`--target emu:NAME` points these at a running emulated unit, `--dry-run` only shows what would be done. An app's files and their sources per target (emulator image, emulated unit, car) are listed in
+`car/apps/<name>/files.txt`. An update first stops the app through its kill switch so the restore hooks run, and keeps its `keep=` files and what the user
+chose in the status app (Off, Starts at boot).
 
 In the emulator `cic run --enable-apps` installs every app of `car/apps` (files.txt, IMAGE column) together with the platform and sshd;
-`stage.py install-app` / `uninstall-app` with `CIC_TARGET=emu:UNIT` work on such a unit too.
+`cic car install NAME --target emu:UNIT` and `cic car uninstall` work on such a unit too.
 
 ## Writing an app
 
@@ -69,14 +70,20 @@ least once a second, publish a status text, declare settings and take the user's
 SIGTERM, and (with `settings=example`) publish or store its settings with `--settings` / `--set` and exit. Anything the app changes outside
 its own directory is put back by an `on_death=` hook.
 
-An app that should be ready before the user opens it sets `start=boot`. It then runs in the background: draw and read keys only while
+An app that should be ready before the user opens it sets `start=boot`. That only allows it: installing never switches it on. The user
+does, in the status app: the app's row there is then Off / On / Starts at boot, and the choice counts from the next boot of the CIC and
+survives an update of the app. The app then runs in the background: draw and read keys only while
 `focus == 1`, and expect to run without ever being opened. If it dies it is started again three times, then left until the next boot
 or the next Open. An app that may come on screen by itself sets `can_open_itself=yes` and counts up `open_req` in its slot; the platform
 drops the request while the rear-view camera or another app is on screen, so wait for `focus` and do not count on it (the example asks on
 SIGUSR1). Both work only while the app is On.
 
+The rear-view camera always has priority. An app that draws with the shared screen code (`car/apps/doom/lmgr.c`, `qnx_backend.c`) gives way by
+itself: nothing of it is shown while the camera is on, and its screen comes back about a second after, if it still has the focus. When
+the state of the video capture cannot be read, such an app gets no screen at all. Details: `car/platform/README.md` "Writing an app".
+
 `cic test apps` exercises the settings before Open, uninstall and install, list,
-page, Open, a setting, kill and uninstall on the emulator, `cic test apps-start` the two properties above.
+page, Open, a setting, kill and uninstall on the emulator, `cic test apps-start` the two properties above and the camera.
 
 ## Native Android Auto (`aa`)
 

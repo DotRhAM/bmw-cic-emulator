@@ -1,13 +1,15 @@
 """The app platform with every app installed (car/platform/README.md), without the phone (`cic run --enable-apps`): aa, doom and example
 declared -> the example's setting shown and changed before any Open (the supervisor stores it, nothing starts) -> app.sh uninstall
-example (as `stage.py uninstall-app` runs it over ssh) -> app.sh install example -> the supervisor declares it and publishes its
+example (as `cic car uninstall example` runs it over ssh) -> app.sh install example -> the supervisor declares it and publishes its
 settings -> the one shim entry is a list -> the example's page -> Open (the supervisor starts it, screen + keys to the app) -> its
 setting changed on the page -> kill -9 -> the supervisor reports the death, the page shows it not running -> uninstall example, doom
 and status -> one app left: the entry is aa's page.  HmiMain alive and no reset throughout.
-`apps-start` (run_start) is its own test on its own unit: app.conf's start=boot and can_open_itself."""
+`apps-start` (run_start) is its own test on its own unit: app.conf's start=boot with the user's switch for it (the BOOT file),
+can_open_itself, and the example's screen against the rear-view camera (camera.py)."""
 import re
 import time
 
+from . import camera
 from .harness import APPS_ENTRY, Test
 from ..screen import nonblack, pdiff
 
@@ -31,10 +33,7 @@ def properties(t: Test, e, run_, probe):
         return c.lines('app example:', mk, ('echo', 'kill'))
 
     def signal(sig):
-        pid = num(slot(), 'pid')
-        if pid <= 0:                                              # kill 0 would end the console's own shell
-            raise RuntimeError('the example is not running: %s' % slot())
-        run_('kill -%s %d' % (sig, pid))
+        run_('kill -%s %d' % (sig, e.app_pid('example')))
 
     def app_page(name, title):
         """the app's page, confirmed by the shim's log.  The main menu keeps its last focus (Radio, after the RADIO key): to the top first"""
@@ -55,19 +54,39 @@ def properties(t: Test, e, run_, probe):
         c.key('MENU')
         c.wait_quiet(4)
 
-    # ---- start=boot, seen from a fresh start of the supervisor ----
+    def new_supervisor():
+        """a fresh start of the supervisor, as at boot; returns once its first scan is complete, with the console mark before it"""
+        mk = c.console_mark()
+        run_('kill $(/bin/cat /dev/shmem/cicsup.pid)')
+        c.wait_line('EXIT (SIGTERM)', 40, mk)
+        mk = c.console_mark()
+        c.sh_nowait('ksh %s/boot.sh > /dev/null 2>&1 &' % B)
+        c.wait_line('apps: scan complete', 90, mk)
+        return mk
+
+    def not_started(mk):                                          # the supervisor looks several times a second, and scans every 2 s
+        run_('/mnt/EFS_RO/bin/sleep 5')
+        return not c.lines('EXAMPLE UP', mk)
+
+    # ---- start=boot: the app may start at boot; the user's switch (the BOOT file) decides ----
     menu()
     run_("echo 'colour=red' >> %s; echo 'priority=99' >> %s; echo 'start=boot' >> %s" % (conf, conf, conf))
-    c.wait_line('start=boot: start in the background', 30, 0)       # already now: it became start=boot
+    off = c.wait_line('start at boot: off', 30, 0)
+    t.C('start=boot alone starts nothing, not at the next boot either', off and not_started(new_supervisor()), str(off))
+    run_('/bin/mkdir /mnt/hbuser/tmp %s 2>/dev/null; /bin/cp %s %s/apps/example/example %s/; /usr/bin/touch %s/BOOT' % (SRC, conf, B, SRC, SRC))
     mk = c.console_mark()
-    run_('kill $(/bin/cat /dev/shmem/cicsup.pid)')
-    c.wait_line('EXIT (SIGTERM)', 40, mk)
-    mk = c.console_mark()
-    c.sh_nowait('ksh %s/boot.sh > /dev/null 2>&1 &' % B)
+    out = run_('ksh %s/bin/app.sh install example %s; echo RC=$?' % (B, SRC))
+    t.C('an upload that holds a BOOT file is refused, nothing changed', 'RC=1' in out and 'only the user sets it' in out and num(slot(), 'state') == 0, out.strip()[-160:])
+    run_('/usr/bin/rm %s/BOOT; /usr/bin/touch %s/apps/example/BOOT' % (SRC, B))
+    on = c.wait_line('start at boot: on', 30, mk)
+    t.C('switched on: nothing starts now', on and not_started(mk), str(on))
+    out = run_('ksh %s/bin/app.sh install example %s; echo RC=$?; ksh %s/bin/app.sh list' % (B, SRC, B))
+    t.C('an update of the app keeps the choice, and the app On', 'RC=0' in out and re.search(r'disk  example  \(BOOT\)', out), out.strip()[-120:])
+    mk = new_supervisor()
     up = c.wait_line('EXAMPLE UP pid=', 90, mk)
     text = c.console_since(mk)
     a, b = text.find('apps: scan complete'), text.find('app example: start=boot: start in the background')
-    t.C('start=boot: a new supervisor starts the example in the background, after its first scan, without an Open; no other app is started',
+    t.C('switched on: a new supervisor starts the example in the background, after its first scan, without an Open; no other app is started',
         up and 0 <= a < b and not re.search(r'app (?!example)\w+: started pid', text), str(up))
     L = sup(mk)
     t.C('an unknown key and a bad value are logged; the default is used (priority 10)', any("unknown key 'colour' ignored" in l for l in L)
@@ -129,9 +148,10 @@ def properties(t: Test, e, run_, probe):
     off = c.wait_line('EXAMPLE EXIT clean', 30, mk)
     mk2 = c.console_mark()
     run_('/mnt/EFS_RO/bin/sleep 5')
-    quiet = not c.lines('EXAMPLE UP', mk2)
+    quiet = not c.lines('EXAMPLE UP', mk2) and not_started(new_supervisor())
     run_('/usr/bin/rm %s/apps/example/DISABLE' % B)
-    t.C('Off: stopped and not started, whatever start says; On: started without an Open', off and quiet and c.wait_line('EXAMPLE UP pid=', 30, mk2))
+    t.C('Off wins over start at boot: stopped, not started by a new supervisor; On again: from the next boot', off and quiet and not_started(mk2))
+    c.wait_line('EXAMPLE UP pid=', 60, new_supervisor())
     # ---- deaths: restarted after 2, 4, 8 s, then given up; an Open starts it and the count again ----
     mk0 = c.console_mark()
     for i in range(4):
@@ -160,6 +180,10 @@ def properties(t: Test, e, run_, probe):
     signal('TERM')
     run_('/mnt/EFS_RO/bin/sleep 5')
     t.C('a clean exit (0) is not restarted', any('exited clean' in l for l in sup(mk)) and not c.lines('EXAMPLE UP', mk), ' | '.join(sup(mk)))
+    camera.check(t, e, run_, 'example', ('BACK', 'MENU'))
+    # ---- removed and installed again: the choice is gone ----
+    out = run_('ksh %s/bin/app.sh uninstall example; ksh %s/bin/app.sh install example %s; ksh %s/bin/app.sh list' % (B, B, SRC, B))
+    t.C('uninstalled and installed again: start at boot is off', re.search(r'disk  example\r?\n', out + '\n'), out.strip()[-120:])
 
 
 def run_start(t: Test) -> int:
@@ -282,7 +306,6 @@ def run(t: Test) -> int:
         shot2 = e.shot('apps-2c-example-keys')
         ex = c.lines('EXAMPLE', mk)
         sup = c.lines('app example:', mk, ('echo', 'kill'))
-        pid = next((l.split('pid=')[1].split()[0] for l in ex if ' UP pid=' in l), None)
         t.C('Open: supervisor starts the example (own process, its priority), the app gets the focus and the iDrive keys',
             up and any('started pid' in l for l in sup) and any('focus 1' in l for l in ex) and any(l.startswith('EXAMPLE key ') for l in ex),
             ' | '.join(sup[:1] + ex[:4]))
@@ -316,13 +339,13 @@ def run(t: Test) -> int:
         ex = c.lines('EXAMPLE', mk)
         conf = run_('/bin/cat %s/apps/example/example.conf' % B)
         t.C('setting pressed: shim -> want, the app writes example.conf and publishes the value; the page shows "Greeting: Hi"',
-            'SHIM setting 0 -> 1' in L and 'SHIM Greeting: Hi 0' in L and any('SET greeting = hi: example.conf written' in l for l in ex) and 'greeting = hi' in conf,
+            'SHIM setting 0 -> 1' in L and 'SHIM Greeting: Hi 0' in L and 'SET greeting = hi: example.conf written' in c.console_since(mk) and 'greeting = hi' in conf,
             ' | '.join(L[-4:] + ex[-1:]) + ' | ' + conf.strip())
         # ---- kill -9: the supervisor reports and restores ----
         c.key('MENU')
         time.sleep(4)
         mk = c.console_mark()
-        run_('kill -9 %s; /mnt/EFS_RO/bin/sleep 3' % pid)
+        run_('kill -9 %d; /mnt/EFS_RO/bin/sleep 3' % e.app_pid('example'))
         sup = c.lines('app example:', mk, ('echo', 'kill'))
         p = probe()
         t.C('kill -9 example: supervisor reports DIED (no restore hooks declared), slot shows died, HmiMain untouched',

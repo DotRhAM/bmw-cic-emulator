@@ -1,6 +1,6 @@
 # files.txt -- the files of the app in /mnt/hbuser/cicapps/apps/aa, per target (car/platform/apppkg.py):
 #   IMAGE  the emulator (cic run --enable-apps)
-#   UNIT   an emulated car unit (stage.py install-app with CIC_TARGET=emu:...)
+#   UNIT   an emulated car unit (cic car install aa --target emu:NAME)
 #   CAR    the car
 # All three get the same files: the emulator runs exactly what the car gets.
 # Sources are relative to this directory; @AA_CERT/F = the AA repo's head-unit certificate file, read by path only, never printed

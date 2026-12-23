@@ -14,8 +14,9 @@
  *      (on_death= lines, run in the app directory, 10 s each) run, then the HMI's displayable is shown again if the app had replaced
  *      the visible set (screen_owned; a hook that settled the screen itself clears it).  An app's own kill switch:
  *      BASE/apps/NAME/DISABLE (stopped, not started).
- *      start=boot in app.conf: started in the background after the first scan (or when installed or switched On); after a death or a
- *      hang again after 2, 4, 8 s, then given up until the next boot; an Open starts the count again.
+ *      start=boot in app.conf: the app MAY start at boot; it does when the user switched that on in the status app (the marker file
+ *      BASE/apps/NAME/BOOT; absent = off, as after an install).  Started in the background after the first scan; after a death or a
+ *      hang again after 2, 4, 8 s, then given up until the next boot; an Open starts the count again.  Switching it on starts nothing now.
  *      can_open_itself=yes: a request of the running app to come on screen (open_req) is passed to the shim, unless an app is on
  *      screen or the HMI uses the video capture (rear-view camera; capstate.h).  Every refusal is logged.
  *      Settings (settings=PROGRAM in app.conf): when the app is declared and not running, `PROGRAM --settings` publishes its settings
@@ -51,7 +52,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include "cicapps.h"
-#include "capstate.h"
+#include "caplook.h"
 extern char **environ;
 
 #define MAXSVC 8
@@ -65,7 +66,7 @@ typedef struct {
     pid_t pid; int fails; long started, next_try; int kind;   /* kind: 0 svc, 1 sshd, 2 egd */
 } Svc;
 typedef struct {                       /* an installed app (supervisor-private part of a slot) */
-    int used, disabled, nhooks;
+    int used, disabled, boot, nhooks;                         /* boot: its BOOT file exists */
     long prio, refresh, hang_ms, start, can_open_itself;      /* app.conf (PROPS); words: 0 = the default */
     int keep_up, fails; long next_try;                        /* start=boot: 1 = to be running; failed starts; not before */
     unsigned open_req; long asked;                            /* can_open_itself: last request seen; when permission was given (0 = none) */
@@ -80,6 +81,7 @@ static int SSH_ON = 1;
 static Svc svc[MAXSVC]; static int nsvc;
 static Svc *s_egd, *s_sshd;
 static App apps[CICAPPS_MAX];
+static int at_boot(const App *a) { return a->start && a->boot && !a->disabled; }     /* may start at boot, and the user wants it */
 static CicAppsShm *shm;
 static int sshd_ok = -1;        /* -1 not tested (or failed: tested again after the backoff), 1 ok */
 static int sshd_tfail;          /* the last `sshd -t` failed (state file) */
@@ -381,10 +383,10 @@ static void app_ended(int i, int st) {
     }
     for (k = 0; k < a->nhooks; k++) if (run_hook(i, a->hooks[k]) == 0) ok++;
     /* a hook that has settled the screen itself clears screen_owned (naad --restore: the rear-view camera may be up) */
-    if (c && c->screen_owned) { r = show_hmi(); c->screen_owned = 0; }
+    if (c && c->screen_owned) { r = cap_hmi_may_show() ? show_hmi() : 2; c->screen_owned = 0; }
     if (c) { c->app_state = APP_DIED; c->app_pid = 0; c->focus = 0; }
     logf_("app %s: DIED status=0x%x after %ld s -> HMI restored (%d/%d restore hooks ok, %s)", a->name, st, ran, ok, a->nhooks,
-          r == 1 ? "the screen is the HMI's" : r == 0 ? "HMI displayable shown again" : "HMI displayable NOT shown again");
+          r == 1 ? "the screen is the HMI's" : r == 2 ? "rear-view camera on: the screen is the HMI's" : r == 0 ? "HMI displayable shown again" : "HMI displayable NOT shown again");
     boot_failed(a);
 }
 static void app_stop(int i, const char *why) {
@@ -418,9 +420,10 @@ static void app_start(int i) {
 }
 /* BASE/apps/NAME/app.conf -> slots: new apps take the lowest free slot, known ones keep theirs, removed ones free it */
 static void scan_apps(void) {
+    static int scanned;                    /* the first scan is the boot: only then start=boot apps are started */
     DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, ran[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
     while (d && (e = readdir(d))) {
-        char dir[256], conf[300], dis[300]; struct stat st; int f = -1, dz, was;
+        char dir[256], conf[300], dis[300]; struct stat st; int f = -1, dz, bt;
         if (!valid_name(e->d_name)) continue;
         snprintf(dir, sizeof dir, "%s/%s", APPSDIR, e->d_name); snprintf(conf, sizeof conf, "%s/app.conf", dir);
         if (stat(conf, &st)) continue;
@@ -429,20 +432,22 @@ static void scan_apps(void) {
         if (f < 0) { logf_("app %s: no free slot (%d apps max): not shown", e->d_name, CICAPPS_MAX); continue; }
         seen[f] = 1;
         snprintf(dis, sizeof dis, "%s/DISABLE", dir); dz = exists(dis);
-        if (apps[f].used && apps[f].mtime == st.st_mtime && apps[f].size == st.st_size && apps[f].disabled == dz) continue;
+        snprintf(dis, sizeof dis, "%s/BOOT", dir); bt = exists(dis);
+        if (apps[f].used && apps[f].mtime == st.st_mtime && apps[f].size == st.st_size && apps[f].disabled == dz && apps[f].boot == bt) continue;
         if (!apps[f].used) { memset(&apps[f], 0, sizeof apps[f]); apps[f].used = 1; snprintf(apps[f].name, sizeof apps[f].name, "%s", e->d_name); }
         snprintf(apps[f].dir, sizeof apps[f].dir, "%s", dir);
-        was = apps[f].start && !apps[f].disabled;
-        apps[f].mtime = st.st_mtime; apps[f].size = st.st_size; apps[f].disabled = dz;
+        apps[f].mtime = st.st_mtime; apps[f].size = st.st_size; apps[f].disabled = dz; apps[f].boot = bt;
         parse_app(&apps[f]);
-        if (!apps[f].start || dz) apps[f].keep_up = 0;
-        else if (!was) { apps[f].keep_up = 1; apps[f].fails = 0; apps[f].next_try = 0; }   /* new, switched On, or now start=boot */
+        if (!at_boot(&apps[f])) apps[f].keep_up = 0;
+        else if (!scanned) apps[f].keep_up = 1;
         if (dz && apps[f].pid > 0) app_stop(f, "its DISABLE file appeared");
         declare(f); changed = 1;
-        logf_("app %s: declared in slot %d: title '%s', exec %s%s", apps[f].name, f, apps[f].title, apps[f].exec, dz ? " (DISABLE present: not started)" : "");
+        logf_("app %s: declared in slot %d: title '%s', exec %s%s%s", apps[f].name, f, apps[f].title, apps[f].exec, dz ? " (DISABLE present: not started)" : "",
+              !apps[f].start ? "" : bt ? ", start at boot: on" : ", start at boot: off");
         if (shm && apps[f].settings[0] && apps[f].pid <= 0) { run_settings(f, "--settings", 0); ran[f] = 1; }   /* the page shows them before any Open */
     }
     if (d) closedir(d);
+    scanned = 1;
     for (i = 0; i < CICAPPS_MAX; i++) if (apps[i].used && !seen[i]) {
         if (apps[i].pid > 0) app_stop(i, "its directory was removed");
         logf_("app %s: removed from slot %d", apps[i].name, i);
@@ -458,10 +463,8 @@ static void scan_apps(void) {
 }
 /* why the video capture does not allow an app to come up by itself, 0 = it does */
 static const char *camera(void) {
-    static char why[120]; const Sig *sg; int pid, fd = find_checked(&sg, &pid, why, sizeof why), r; int32_t v[V_N];
-    if (fd < 0) return why;
-    r = read_state(fd, sg, v); close(fd);
-    return r ? "the video capture state cannot be read" : cap_camera(v) ? "the HMI uses the video capture (rear-view camera)" : 0;
+    const char *why; int st = cap_look(&why);
+    return st == CAP_ERR ? why : st == CAP_HMI ? "the HMI uses the video capture (rear-view camera)" : 0;
 }
 /* the running app asked to come on screen (open_req): one permission for the shim, or a logged refusal */
 static void self_open(int i) {
@@ -493,7 +496,7 @@ static void apps_tick(void) {
             unsigned n = c->n_opens;
             if (a->pid > 0) logf_("open %s: already runs (pid %d)", a->name, a->pid);
             else if (a->disabled) { c->app_state = APP_UNAVAILABLE; logf_("open %s: DISABLE present: not started", a->name); }
-            else { a->fails = 0; a->keep_up = a->start; app_start(i); }
+            else { a->fails = 0; a->keep_up = at_boot(a); app_start(i); }
             c->opens_seen = n;
         }
         if (a->used && a->keep_up && a->pid <= 0 && now_ms() >= a->next_try) {

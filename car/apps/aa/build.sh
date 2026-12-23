@@ -40,6 +40,12 @@ cp "$B/hd/src/libcicaa/aa_core.c" "$B/lib/src/libcicaa/aa_core.c"
 git -C "$AA" archive $LIVE_REV src/cicaalive src/dspload src/common src/libcicaa/aa_aring.h | tar -x -C "$B/live"
 cp "$B/lib/src/libcicaa/aa_ring.h" "$B/live/src/libcicaa/aa_ring.h"      # the shared memory between the two, one layout
 one() { [ "$(grep -cF "$2" "$1")" = 1 ] || { echo "AA sources: not exactly once in $1: $2"; exit 2; }; }
+# a video chip that does not answer Start within 2 s is stuck (it answers in 0.1 s): exit 3 at once, naad restarts the chip (the idea of
+# upstream's pull request 167, but found at the Start, not after the 10 s time limit of the first picture)
+f=$B/hd/src/cicaalive/cicaalive.c; one $f 'lg("START wait started=%d", d.started);'
+sed 's/lg("START wait started=%d", d.started);/& if (!d.started) return -1;/' $f > $f.n && mv $f.n $f
+f=$B/hd/src/cicaalive/live.inc; one $f 'if (dsp_open() || dsp_start()) { lg("DSP init failed"); dsp_close(); return 1; }'
+sed 's/if (dsp_open() || dsp_start()) { lg("DSP init failed"); dsp_close(); return 1; }/if (dsp_open() || dsp_start()) { int mute = d.start_sent \&\& !d.started; lg("DSP init failed%s", mute ? ": no answer to Start" : ""); dsp_close(); if (mute) d.recovery = -1; return 1; }/' $f > $f.n && mv $f.n $f
 f=$B/lib/src/libcicaa/cicaa.c; one $f "sp.sched_priority = 11;"
 sed "s/sp.sched_priority = 11;/sp.sched_priority = 10;/" $f > $f.n && mv $f.n $f
 patch -s -p1 -d "$B/lib" < "$HERE/usb-reconnect.patch"

@@ -259,3 +259,16 @@ never delete a row; close it with a pointer to its evidence.
 - **`rescue.py` removes the plugin (PROVEN-EMU, `cic test rescue-crash` 7/7, `rescue-freeze` 9/9):** 1.2 to 4.1 s from login to removal, EFS_RO writable for 0.16 to 1.4 s; the HMI is back after a restart.
 - **A crash in the shim's boot hook (20 s after loading) cannot be rescued (PROVEN-EMU, 2 restarts seen):** the unit restarts before telnet is up. On the car the same follows from the boot log (HMI registration 10.8 s, telnet 40.9 s; INFERRED). Accepted by the user.
 - Untested on the car: `rescue.py --check` across a restart and across a G1 freeze (P2 b, c).
+
+## 2026-12-22, about 21:45, car: telnet login across a restart (P2 b)
+
+- **`cic car rescue --check`, one restart by the owner (PROVEN-HW, one run):** login 43.1 s after the unit went away; the unit's own running time at that login was 36.7 s. The login works before the HMI could be asked anything by our plugin or within seconds of it (shim: 20 s after it is loaded, about 31 to 37 s; INFERRED).
+- `cic car install --dry-run` on the car (READ-ONLY): Plugins tree 9 files, nothing of ours on the unit, telnet and FTP answer, the owner's ssh key is accepted. Installer id 2c2b4d6b7aad passed its rehearsal 48/48 (P4 for that id).
+
+## 2026-12-22, 21:47:49, car: HmiMain frozen (gate G1; P2 c, P3)
+
+- Owner present, go-ahead given. `slay -h HmiMain` over telnet; `cic car rescue --check` was logged in meanwhile. Nothing written, nothing else sent.
+- **The CIC restarts by itself after an HMI freeze (PROVEN-HW, one run):** the session went away about 103 s after the freeze (Mac clock and the unit's running time; the emulator's model says 60 to 90 s). The owner confirms the restart.
+- **Telnet keeps working while the HMI is frozen (PROVEN-HW, one run):** the logged-in shell answered every half second until the restart.
+- **Login after that restart (PROVEN-HW):** 41.1 s after the unit went away, at running time 35.2 s.
+- P2 (a), (b), (c) are done. The CIC does not answer pings. No `sloginfo` was captured (the command did not run from the tool).

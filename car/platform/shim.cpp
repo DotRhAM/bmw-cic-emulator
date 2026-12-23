@@ -270,9 +270,9 @@ static CicApp* hmi_app(unsigned what) { CicAppsShm* s = g_shm; CicApp* a = s ? s
 static void pu_note();
 static void mic_now();
 static int on_button(void* self, void* msg) {
-    pu_note();
     CicApp* a = hmi_app(HMI_VOICE_BUTTON);
     if (!a || static_cast<unsigned char*>(msg)[8] != 12) return g_btn(self, msg);
+    pu_note();                                  /* only with an app on screen that asked for the button (CLAUDE.md G2b 4) */
     int* value = reinterpret_cast<int*>(static_cast<char*>(self) + BTN_VALUE);
     reinterpret_cast<void (*)(void*, int)>(BTN_VALID)(self, 0);
     if (!reinterpret_cast<int (*)(void*, void*, int)>(BTN_DECODE)(msg, value, 3)) return 0;

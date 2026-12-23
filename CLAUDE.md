@@ -16,6 +16,8 @@
 
 **Revised 2026-12-22 (later), at the user's instruction:** G2b condition 6: starting at boot is off after an install and is switched on only on the CIC. The 20 s of G2b condition 2 stay; no longer wait.
 
+**Revised 2026-12-23, at the user's instruction:** G2b condition 4: the shim may call checked functions of HmiMain while an app that asks for it is on screen.
+
 **Revised 2026-12-22, at the user's instruction:** §6 item 3 also allows them to be installed on the user's own CIC, in the AA app's directory, exactly as in the emulator.
 
 ---
@@ -89,7 +91,7 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
   1. nothing in `create()` but the framework constructor, handler registrations and the vtable copy whose `start()` makes one `PluginApp::post()`; no file, thread or spawn there;
   2. the spawn happens only from that posted closure, on the HMI thread after HmiMain is dispatching, at least 20 s after the framework started the app;
   3. a single attempt per HmiMain process (no retry loop in HmiMain); the child has fds 0–2 closed, no zombie, its own session and a priority below the HMI's;
-  4. nothing on the HMI thread touches the HDD; every shim handler is bounded and only uses the RAM shared memory and the plugin framework;
+  4. nothing on the HMI thread touches the HDD; every shim handler is bounded and only uses the RAM shared memory and the plugin framework. **Exception (user decision 2026-12-23):** while an app that asks for it is on screen, the shim may put its own functions into the analysed entries of HmiMain's tables in RAM and call the analysed functions of HmiMain behind them, for the wheel's voice button, BMW's call pages and the sound connections for microphone and voice; never at boot, and only after every one of these functions and entries was checked to be the known code (otherwise it does nothing). Without such an app its functions only pass on to the car's own, and a sound connection still held is given back;
   5. kill switch: `/mnt/hbuser/cicapps/DISABLE` makes the launcher and the supervisor do nothing; it can be created over ssh, telnet, FTP or from the status app;
   6. the supervisor never writes outside `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh` and `/dev/shmem`, never touches `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/EFS_RO`, starter/inetd configuration or a system process; apps run at a priority ≤ 10 (HmiMain: 11); an app may run in the background from boot only if its `app.conf` says so (`start=boot`; default: it starts when the user opens it) and the user has switched its start at boot on in the status app on the CIC (off after every first install; an installer never switches it on); taking the screen or the controls needs the user to open the app, or an app whose `app.conf` allows it to open itself (`can_open_itself=yes`), never while the rear-view camera uses the video input; an app that keeps dying in the background is restarted with growing pauses and then left off until the next boot; after an app's non-clean death it runs that app's restore hooks and gives the screen back to the HMI; each app has its own kill switch;
   7. sshd runs only with a fresh one-use entropy pool; no pool = no sshd, telnet/FTP unchanged.

@@ -209,7 +209,8 @@ def run(t: Test) -> int:
     log = []
     aa = not t.skip('aa', 'AA declared and untouched, the one-app entry (aa\'s page)')
     doom = not t.skip('doom', 'Doom declared, untouched and uninstalled')
-    apps = ['aa'] * aa + ['doom'] * doom + ['example', 'status']
+    hud = not t.skip('hud', 'the head-up display app declared, untouched and uninstalled')
+    apps = ['aa'] * aa + ['doom'] * doom + ['example'] + ['hud'] * hud + ['status']
     kept = ' and '.join(['aa'] * aa + ['doom'] * doom)
     with t.emu(enable_apps=True) as e:
         c = e.ctl
@@ -285,7 +286,7 @@ def run(t: Test) -> int:
         n0 = len(shim())
         e.to_app('example', 'list')                               # the list, then the example's row (the HMI may reopen the list by itself)
         L = shim()[n0:]
-        titles = {'aa': 'Android Auto', 'doom': 'Doom', 'example': 'Example', 'status': 'Status'}
+        titles = {'aa': 'Android Auto', 'doom': 'Doom', 'example': 'Example', 'hud': 'Head-up display', 'status': 'Status'}
         t.C('%d apps: page 10 is the list (row 1 = the Open button, rows 2-%d the others, in slot order; status, settings, hint hidden)' % (len(rows), len(rows)),
             all('SHIM %s %d row %d' % (titles[n], r, slot_of(p, n)) in L for r, n in enumerate(rows)) and any(l.startswith('SHIM render page %d apps %d' % (len(rows), len(rows))) for l in L),
             ' | '.join(L))

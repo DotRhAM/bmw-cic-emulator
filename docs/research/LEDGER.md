@@ -382,3 +382,9 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - For any later attempt: the visible set of the HMI is not ours to replace while its split screen is on; try nothing beside the HMI's windows on the car before it ran in the emulator with the car's coding and the split screen on.
 - Then (user's decision): Android Auto has one picture, the whole screen (what was Full); the Screen setting and the modes Centred, Left and Right are gone.
 - The phone's UI and the window now have the size the display reports (at most the decoder's 1280x480), not fixed numbers (UNTESTED on any screen but 1280x480, and that one not run yet with this version). Installer id d1407ee7d9ad: 28 of 28 in 235 s (PROVEN-EMU).
+
+### 2026-12-23, emulator: the head-up display app (`car/apps/hud`, `docs/hud.md`)
+
+- `cic test hud` 35 of 35 (PROVEN-EMU; the gateway is a stand-in, the car's display is not covered): sources appear by themselves, one is shown at a time, BMW's guidance wins, killing, switching off and the kill switch leave the connection up, "Disconnect" restarts the CIC, the camera has priority.
+- `naad` died of a SIGBUS when it touched `/cicaa_nav` between its creation and its sizing by libcicaa; now it checks the size first (PROVEN-EMU, the same moment with the old and the new program).
+- UNTESTED: a real phone asked for its directions, and everything on the car.

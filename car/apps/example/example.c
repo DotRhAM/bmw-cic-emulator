@@ -12,6 +12,7 @@
  *      The screen is drawn the way the status app and Doom draw theirs (car/apps/doom lmgr.c, qnx_backend.c: layermanager displayable
  *      301; car/apps/status/status.c has the same open/render/close and font): opened when the focus arrives, redrawn on a key or a
  *      setting change, reasserted twice a second, given back (cf_lmgr_close) when the focus goes, on SIGTERM and on exit.
+ *   8. optional, the head-up display (hudfeed.h): a source of its own, here the greeting and the key count; the user orders and switches the sources there
  * This one draws "Example", the greeting, the key count, the last key and "MENU to exit", counts keys and keeps one setting in example.conf.
  * Output lines "EXAMPLE ..." go to the supervisor's log/example.log.  Writes only its own directory (example.conf); the screen code
  * notes its pid in RAM (/dev/shmem/cicapps-screen.pid). */
@@ -29,6 +30,7 @@
 #include "lmgr.h"
 #include "qnx_backend.h"
 #include "font8x8.h"
+#include "hudfeed.h"
 
 #define CONF "example.conf"                     /* in the app directory (the supervisor starts the app there) */
 static const char *const VAL[] = { "hello", "hi", "hey" }, *const TXT[] = { "Hello", "Hi", "Hey" };
@@ -100,7 +102,7 @@ static void status(const char *t) { snprintf((char *)S->status, sizeof S->status
 
 int main(int argc, char **argv)
 {
-    const char *e = getenv("CICAPP_SLOT"); CicAppsShm *P; AppSettings *st; AppSet *g; int fd, slot = e ? atoi(e) : -1, v;
+    const char *e = getenv("CICAPP_SLOT"); CicAppsShm *P; AppSettings *st; AppSet *g; int fd, slot = e ? atoi(e) : -1, v; HudFeed *hud; HudScene hs;
     unsigned keys = 0, was = 0, err = 0, lastc = 0, lastd = 0, have = 0, dirty = 0; long t_re = 0; char t[CICAPPS_STATUS];
     int mode = argc > 1 ? (!strcmp(argv[1], "--settings") ? 1 : !strcmp(argv[1], "--set") ? 2 : 0) : 0;
     setvbuf(stdout, 0, _IOLBF, 0);
@@ -133,6 +135,7 @@ int main(int argc, char **argv)
     signal(SIGUSR1, on_sig);
     printf("EXAMPLE UP pid=%d slot=%d greeting=%s\n", getpid(), slot, VAL[g->cur]);
     status("ready");
+    hud = hudfeed_open("example", "Example");
     while (!g_stop) {
         S->app_beat++;
         if (g->want_seq != g->ack_seq) {        /* a choice on the page */
@@ -165,6 +168,9 @@ int main(int argc, char **argv)
         }
         snprintf(t, sizeof t, "%s, %u keys", TXT[g->cur], keys);
         if (strncmp(t, (const char *)S->status, sizeof t)) status(t);
+        memset(&hs, 0, sizeof hs); hs.visible = 1;
+        hud_text(hs.street, 24, TXT[g->cur]); snprintf(t, sizeof t, "%u", keys); hud_text(hs.dist, 12, t); hud_text(hs.unit, 6, "keys");
+        hudfeed_put(hud, &hs);
         usleep(50000);
     }
     disp_close();

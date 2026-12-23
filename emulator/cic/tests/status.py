@@ -1,4 +1,4 @@
-"""The platform's status app (car/apps/status), without the phone (`cic run --enable-apps`: aa, doom, example, status).
+"""The platform's status app (car/apps/status), without the phone (`cic run --enable-apps`: aa, doom, example, hud, status).
 Its page before any Open (the supervisor publishes its rows: every other app's on/off, uninstall, the kill switch) -> Example Off
 pressed before any Open (the supervisor stores it: apps/example/DISABLE, the example becomes "not available") -> Open: its screen with
 the versions, supervisor, sshd, kill switch, apps, log, the uninstall commands -> MENU, back to its page -> Example On (the running app
@@ -21,10 +21,11 @@ def run(t: Test) -> int:
     log = []
     aa = not t.skip('aa', 'AA in the status app\'s rows, screen and uninstall choice')
     doom = not t.skip('doom', 'Doom in the status app\'s rows, screen and uninstall choice')
-    others = ['aa'] * aa + ['doom'] * doom + ['example']              # the apps the status app lists, in row (slot) order
-    titles = {'aa': 'Android Auto', 'doom': 'Doom', 'example': 'Example'}
-    n_apps, ex_row = len(others), len(others) - 1                     # rows: the apps, then uninstall, confirm, kill switch
-    kept = others[:-1]                                                # what is left beside status after the example's uninstall
+    hud = not t.skip('hud', 'the head-up display app in the status app\'s rows, screen and uninstall choice')
+    others = ['aa'] * aa + ['doom'] * doom + ['example'] + ['hud'] * hud  # the apps the status app lists, in row (slot) order
+    titles = {'aa': 'Android Auto', 'doom': 'Doom', 'example': 'Example', 'hud': 'Head-up display'}
+    n_apps, ex_row = len(others), others.index('example')  # rows: the apps, then uninstall, confirm, kill switch
+    kept = [n for n in others if n != 'example']  # what is left beside status after the example's uninstall
     with t.emu(enable_apps=True) as e:
         c = e.ctl
 
@@ -136,7 +137,7 @@ def run(t: Test) -> int:
         # ---- uninstall the example: choose it, confirm ----
         n0, mk = len(shim()), c.console_mark()
         got = []
-        for name in others:                                        # - -> each app in turn -> example: one press each, the app confirms each
+        for name in others[:ex_row + 1]:  # - -> each app in turn -> example: one press each, the app confirms each
             press(n_apps, len(shim()), 'SHIM setting %d ' % n_apps)
             got.append(bool(c.wait_line('STATUS SET uninstall choice: %s' % name, 30, mk)))
         chosen = all(got) and 'SHIM Uninstall app: example %d' % n_apps in shim()[n0:]

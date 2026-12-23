@@ -8,7 +8,8 @@
 #   naaroute             route module (car/apps/aa/notes/route-module.md)
 #                        + naaroute.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
 #   libcicaa.so          libcicaa at $LIB_REV (third_party/bmw-cic-androidauto, PolyForm Noncommercial), extracted to build/lib/, AAP_DIR
-#                        re-pointed to the app directory by include/aap_paths.h.  Five changes: its session thread runs at priority 10
+#                        re-pointed to the app directory by include/aap_paths.h.  Six changes: nav-guidance.patch (the phone's
+#                        navigation for the hud app), its session thread runs at priority 10
 #                        at most (CLAUDE.md G2b), usb-reconnect.patch, session-recovery.patch, the UI width in HD, and the USB recovery that kills the car's io-usb is left out (its host-test stubs)
 # There is one build of everything: the emulator runs the car's files.
 # mbedTLS: the AA repo's own submodule third_party/mbedtls (github.com/Mbed-TLS/mbedtls @ 068ff080); the AA repo's x509
@@ -50,6 +51,7 @@ f=$B/lib/src/libcicaa/cicaa.c; one $f "sp.sched_priority = 11;"
 sed "s/sp.sched_priority = 11;/sp.sched_priority = 10;/" $f > $f.n && mv $f.n $f
 patch -s -p1 -d "$B/lib" < "$HERE/usb-reconnect.patch"
 patch -s -p1 -d "$B/lib" < "$HERE/session-recovery.patch"
+patch -s -p1 -d "$B/lib" < "$HERE/nav-guidance.patch"
 # HD: the width of the phone's UI from video.txt (naad: the window of the screen mode), not always 1280
 f=$B/lib/src/libcicaa/aa_core.c; one $f "mw = 0; mh = 240; dpi = 180; vfile = g_video_topleft = 1;"; one $f 'a->lg("AA HD 1280x720/30 UI 1280x480 top 180dpi");'
 sed -e 's/mw = 0; mh = 240; dpi = 180; vfile = g_video_topleft = 1;/if (!vfile) { mw = 0; mh = 240; dpi = 180; } vfile = g_video_topleft = 1;/' \
@@ -102,7 +104,7 @@ L="./libproject_qnxapp_collect_srvlayermanager_client.so -L$QNX_TARGET/shle/lib 
 I="-I/w/include -I/plat -I/aa/libcicaa -I/aa/common"
 mk libgf.so.1 "gf_dev_select_zone $(grep -ohE "\bgf_[a-z0-9_]+\b" /doom/qnx_backend.c /w/hdview.c | sort -u | grep -v gf_dev_select_zone | tr "\n" " ")"
 mk libproject_qnxapp_collect_srvlayermanager_client.so "$(grep -ohE "\blmgr[A-Z][A-Za-z0-9]+\b" /doom/qnx_backend.c ../naad.c | sort -u | tr "\n" " ")"
-$X-gcc -m4 -O2 -Wall $I -I/doom -o naad ../naad.c ../hdview.c /doom/lmgr.c /doom/qnx_backend.c /doom/pixels.c -lgcc ./libgf.so.1 $L
+$X-gcc -m4 -O2 -Wall $I -I/doom -o naad ../naad.c ../hdview.c ../hudnav.c /doom/lmgr.c /doom/qnx_backend.c /doom/pixels.c -lgcc -lm ./libgf.so.1 $L
 V=/w/build/live/src
 U="-m4 -ml -std=gnu99 -D_QNX_SOURCE -Os -I/w/include -I$V/libcicaa -I$V/common"
 $CC $U -o cicaalive $V/cicaalive/cicaalive.c ./libdspipc.so -lgcc -lc

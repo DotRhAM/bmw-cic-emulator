@@ -15,7 +15,8 @@ The research behind it, with every test as it happened, is in [research/HUD.md](
 | Icons at chosen places, turn arrows with distance and unit | proven (owner: "worked perfectly") |
 | Animated gauge with a changing number | commands proven accepted; how it looked is not recorded yet |
 | Steering wheel events readable while driving the HUD | events proven; not yet used to control a widget |
-| Showing Android Auto directions, real sensor values | not built |
+| Showing Android Auto directions | built (`car/apps/hud`), not run in a car |
+| Real sensor values | not built |
 | Drawing while the car is moving, for hours, or across a sleep and wake-up | untested |
 
 ## How it works
@@ -188,6 +189,51 @@ A widget is a label (street slot), a value and a unit (distance and unit slots) 
 
 We can listen, but not stop the button's normal job. A widget needs a gesture the HMI does not use, such as holding MODE (untested).
 
+## The app (`car/apps/hud`)
+
+Lets any app show something on the head-up display. **Not run in a car yet.** It knows no app: a source publishes finished pictures, and the
+hud app decides whose is shown. A new app needs no change here.
+
+| Program | Job |
+|---|---|
+| a source (any app) | publishes a picture, three texts and up to 20 polygons, in `/dev/shmem/hud-NAME` with `car/platform/hudfeed.h`; the example app shows how |
+| `hud` | the app: finds the sources, chooses one, shows the dashboard |
+| `hudlink` | the connection: draws the chosen picture, only what changed. Started once, when there is something to show for the first time |
+
+**One source at a time.** The first in the user's order that is on and has something to show gets the display; when it has nothing, or its
+app is silent for 3 s, the next one does. A new app is on and comes last. BMW's own guidance always goes first.
+
+**Android Auto** is such a source. `libcicaa` asks the phone for its navigation, only while the hud app is installed and On, and `naad` draws the
+arrows (`car/apps/aa/hudnav.c`).
+
+**The dashboard** (Open): left the picture as it is sent, right whether it is on the HUD and the list of sources. Turn: select. Press: pick a source
+up, turn to move it, press again. Left/right: on or off. "Test picture" needs no app. The choices are kept (`hud.conf`, written by the app). BACK or
+MENU leaves. On, Off and "Starts at boot" of the hud app itself are in the status app.
+
+**The connection.** Leaving the channel restarts the CIC (rule 1), so `hudlink` is not stopped by closing, killing, updating or switching off the app, nor
+by the platform's kill switch: without the app it empties the display within 3 s and stays connected, idle. "Disconnect" on the dashboard, which
+asks first, is the one way to end it, and does restart the CIC. Before it connects it checks BMW's navigation program and this display's type and
+areas; anything unknown: it never connects. While BMW guides it hides our frame once and sends nothing. Log: `cicapps/log/hudlink.log`. An update
+that changes the layout of `/dev/shmem/cichud` works after the next restart of the CIC; the app then says so.
+
+Tests: `python3 -m unittest tests.test_hud` (the phone's messages, every arrow, the choice between sources; `python3 tests/test_hud.py preview OUT.svg`
+draws the arrows) and `cic test hud` (the emulator; its gateway is a stand-in, so what the real display does is not covered).
+
+### First try in the car
+
+Parked, owner present, phone and time for a restart of the CIC at hand. The apps go over ssh: no flash write, no restart.
+
+1. `cic car install hud aa` (both: the arrows are in `aa`). Leave "Starts at boot" of the HUD app off.
+2. Android Auto first, with the HUD app Off in the status app, then On and the phone reconnected: picture, keys and reconnecting must be the same.
+   With it On the phone is also asked for its directions; that is untested with a real phone.
+3. Open Head-up display. Switch "Test picture" on (left/right): a frame, a moving bar and a number. From here on the program is connected until the
+   CIC sleeps or restarts. Look at size, brightness and flicker.
+4. Test picture off, then a route in Google Maps or Waze: arrow, street and distance.
+5. Leave it on for a while, then let the car sleep and start it again.
+
+If something is wrong: HUD app Off in the status app, and reconnect the phone. If the CIC restarts, let it come back and copy
+`cicapps/log/hudlink.log` and `/mnt/hbdebug/core/PidinRESET.log`.
+
 ## What happened on 2026-12-22
 
 | Time | Step | Result |
@@ -229,4 +275,5 @@ The 16:36 restart left the same traces as test 3, down to the waiting threads in
 
 [Pedro98XX/bmw-cic-carplay-hud](https://github.com/Pedro98XX/bmw-cic-carplay-hud) (E60) and m-zeb's cluster arrows (F11) showed that
 BMW's own areas can be reused, which functions to send, that the subtype must be 1, and where the renderer keeps its numbers. Both run
-inside HmiMain; the route from a separate program is ours. No code was copied from them.
+inside HmiMain; the route from a separate program is ours. The drawing code is ours. `car/apps/aa/nav-guidance.patch`, which gets the directions from
+the phone, is Pedro98XX's, from [bmw-cic-hud-carplay](https://github.com/Pedro98XX/bmw-cic-hud-carplay) V1.2 (NOTICE.md).

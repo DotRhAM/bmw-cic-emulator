@@ -14,7 +14,8 @@
 #define W 1280
 #define H 480
 #define F_1555 0x1710u
-#define ZONE 2                                  /* the memory zone of the graphics chip that has room (car, 2026-12-23) */
+#define ZONE 1                                  /* the memory zone with room for 5 such buffers; zone 2 has 2, zone 0 has 1, and the next one
+                                                   silently lands in main memory (paddr 0) (car, 2026-12-23) */
 #pragma pack(1)
 typedef struct { unsigned sid; int width, height; unsigned format, stride; unsigned char *vaddr; unsigned long long paddr; int ncolors;
                  void *colors; unsigned flags; long reserved[6]; } Info;
@@ -40,7 +41,7 @@ int hd_surfaces(void)
         rc = gf_surface_create(&g_s[i], g_dev, W, H, F_1555, 0, 0);
         memset(&in[i], 0, sizeof in[i]);
         if (rc || !g_s[i] || !gf_surface_get_info(g_s[i], &in[i]) || !in[i].vaddr || in[i].stride != W * 2 || !in[i].paddr) {
-            printf("HD picture buffer %d refused (%d, stride %u)\n", i, rc, in[i].stride);
+            printf("HD picture buffer %d refused (%d, stride %u, address %08x)\n", i, rc, in[i].stride, (unsigned)in[i].paddr);
             for (k = 0; k <= i; k++) { if (g_s[k]) gf_surface_free(g_s[k]); g_s[k] = 0; }
             gf_dev_select_zone(g_dev, 0);
             return -1;

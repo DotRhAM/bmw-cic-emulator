@@ -398,3 +398,10 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - The voice button is `15:02 0x512` (PTTButton1), 0x513 is the special function button (static names).
 - The HMI's call screen on the centre display is run by `CPhoneCallController` (`onCallState` 0x08508000), not by the CIC* controllers, which belong to the instrument cluster (static).
 - Emulator: `cic ctl button voice|phone|fav1..fav8`.
+
+### 2026-12-23, emulator with the car's coding and a real phone: HD picture in the window, a whole call inside Android Auto (branch aa-integration)
+
+- HD Android Auto shows in the emulator window, 24 pictures a second, right colours (PROVEN-EMU). It was the emulator, not the decoder patch: the display driver did not list the 16-bit format, and the emulated video chip had no clock block and missed pictures followed by filler (QEMU patch 0038, `devg-qsm501.c`, `fakes/dspipc`).
+- Phone status, channel 8 (PROVEN-EMU, one phone): 4 when it rings, 1 when answered, 0 (empty list) at the end; a call that is not answered goes 4 -> 0.
+- The call was answered and ended with the controller on Android Auto's own panel; key 23 was sent 0.3 s before state 1 and 4.6 s before state 0. AA kept the screen and the focus. The emulated car has no Bluetooth phone, so the HMI's call screen was not part of this test.
+- During the call the phone opened neither the microphone nor a sound channel over USB. INFERRED: the call's sound goes over Bluetooth hands-free, so the car must keep the call itself; only its call screen may be held back.

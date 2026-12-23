@@ -837,7 +837,7 @@ int main(int argc, char **argv)
         settings_poll(busy);                                    /* choices from the page (shim) -> naa.conf + what applies now */
         if (loaded) {
             if (!busy && (foc || C.autoconnect) && now >= t_restart) {   /* (re)start a session while the user is on the AA page
-                                                                            (autoconnect=on: also in the background after the first Open) */
+                                                                            (autoconnect=on: also in the background, from boot on when the user set "Starts at boot") */
                 if (!fresh && (conf_changed() || g_dirty)) conf_load();  /* naa.conf edited: takes effect at this session */
                 fresh = 0; g_sess_logging = C.logging;
                 AA.start(); g_sess = SESS_STARTING; t_restart = now + backoff; LOG("session start");

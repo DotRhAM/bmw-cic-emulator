@@ -112,7 +112,7 @@ logged and defaulted. Changes apply at the next phone session; made before the f
 | `dsp_patch` | off, on | the video chip patch described above; off = no picture |
 | `full_margins` | `margin_w margin_h [dpi]` | with `screen = full`: the phone's UI area (default `80 210 116`) |
 | `logging` | on, off | write `logs/cicaa.log` and `logs/naad.log` in the app directory |
-| `autoconnect` | on, off | also start sessions in the background after the first Open since boot |
+| `autoconnect` | on, off | also start sessions in the background: from boot when the app is set to "Starts at boot" in the status app, else after the first Open |
 | `audio` | bt, usb | usb is not available yet (falls back to bt) |
 | `driver` | left, right | driver seat side told to the phone |
 | `gps` | phone, car | car is not available yet |

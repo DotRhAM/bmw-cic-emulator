@@ -334,3 +334,9 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 
 - With the RGBA5551 decoder installed, the user reports perfect colours and HD quality on the car's display (PROVEN-HW, seen by the user). So the display reads a 16-bit window as R 15..11, G 10..6, B 5..1, A 0, the same order as its 32-bit words, whatever the graphics library calls the format (0x1710 / 0x1510).
 - Still open in HD mode: the rear-view camera's priority (UNTESTED).
+
+### 2026-12-23, 01:45: HD and the rear-view camera; slow starts
+
+- Rear-view camera with HD on: it takes the screen and AA comes back after it (PROVEN-HW, user and naad's log, two times). The PDC page without the camera is not a trigger, wanted that way (user).
+- Start of AA (logs): apps ready about 52 s after the CIC's start; first picture 7 s after Open in the one logged cold start with HD, 32 s after an update of the app. In the 32 s the phone was stuck in the old session: 8 s after an AOA restart that changed nothing, 12 s of the old session's frames, then the USB reset, picture 9 s later (PROVEN-HW, cicaa.log).
+- Changed, UNTESTED on the car: the USB reset after 2 s of old frames (`car/apps/aa/stale-session.patch`); `start=boot` in the app's app.conf, so the user can have it started at boot (off after an install, CLAUDE.md G2b condition 6). With autoconnect = on the phone then connects without an Open.

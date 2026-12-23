@@ -8,8 +8,8 @@
 #   naaroute             route module (car/apps/aa/notes/route-module.md)
 #                        + naaroute.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
 #   libcicaa.so          libcicaa at $LIB_REV (third_party/bmw-cic-androidauto, PolyForm Noncommercial), extracted to build/lib/, AAP_DIR
-#                        re-pointed to the app directory by include/aap_paths.h.  Three changes: its session thread runs at priority 10
-#                        at most (CLAUDE.md G2b), usb-reconnect.patch, and the USB recovery that kills the car's io-usb is left out (its host-test stubs)
+#                        re-pointed to the app directory by include/aap_paths.h.  Four changes: its session thread runs at priority 10
+#                        at most (CLAUDE.md G2b), usb-reconnect.patch, stale-session.patch, and the USB recovery that kills the car's io-usb is left out (its host-test stubs)
 # There is one build of everything: the emulator runs the car's files.
 # mbedTLS: the AA repo's own submodule third_party/mbedtls (github.com/Mbed-TLS/mbedtls @ 068ff080); the AA repo's x509
 # UTC-offset patch is applied to a copy in build/patched/.  SH-4 QNX 6.3.2 SDK container; sources mounted read-only; link-only stubs
@@ -43,6 +43,7 @@ one() { [ "$(grep -cF "$2" "$1")" = 1 ] || { echo "AA sources: not exactly once 
 f=$B/lib/src/libcicaa/cicaa.c; one $f "sp.sched_priority = 11;"
 sed "s/sp.sched_priority = 11;/sp.sched_priority = 10;/" $f > $f.n && mv $f.n $f
 patch -s -p1 -d "$B/lib" < "$HERE/usb-reconnect.patch"
+patch -s -p1 -d "$B/lib" < "$HERE/stale-session.patch"
 f=$B/live/src/cicaalive/live.inc; one $f "r->rpos = r->wpos; r->want_idr = 1;"; one $f "r->rpos = (rp + (uint32_t)((sizeof h + h.len + 3) & ~3u)) % r->size;"
 sed -e "s/r->rpos = r->wpos; r->want_idr = 1;/& r->frames_done = r->frames_in - r->frames_drop;/" \
     -e "s/r->rpos = r->wpos; waiting_idr = 1;/& r->frames_done = r->frames_in - r->frames_drop;/" \

@@ -544,15 +544,18 @@ static pid_t live;                              /* cicaalive, 0 = not running */
 #define LIVE_KEEP_MS 120000                     /* it goes on decoding this long while AA is not on screen: back at once, no new start.  Then
                                                    it lets go of the video DSP, which the CIC's own DVD player uses too */
 /* the DSP can decode AA's 800 pixel wide video: V_ON, else why not.  At most one DSP restart per CIC boot (the link stays) */
-#define HD_DSPLOAD AAP_DIR "/cpldspload"
-#define HD_IMG "/dev/shmem/dvd_dm642_hd.bin"
+#define HD_PATCH AAP_DIR "/cpldspload"         /* puts the decoder into the image */
+#define HD_DSPLOAD AAP_DIR "/dspload_hd"      /* sizes up to 1280x720; the link, the DSP restart */
+#define HD_IMG "/dev/shmem/dvd_dm642_hd720.bin"
+#define DSP_STOCK_SIZE 2363004                /* another size behind the car's path: an image with a decoder is linked */
 static int dsp_ready_hd(void)                   /* the same for HD: the image also holds the c64avc decoder (h264blob.bin) */
 {
     if (run_wait(HD_DSPLOAD, "linked", HD_IMG) == 0) return V_ON;
     if (!C.dsp_patch) { LOG("video: HD needs dsp_patch = on -> no picture"); return V_NOPATCH; }
     if (access(AAP_DIR "/h264blob.bin", R_OK)) { LOG("video: HD decoder missing (h264blob.bin)"); return V_FAIL; }
     if (run_wait(AAP_DSPLOAD, "linked", NAA_DSP_IMG) == 0) run_wait(AAP_DSPLOAD, "off", 0);      /* patched from the car's own image, not from the other copy */
-    if (run_wait(HD_DSPLOAD, "patch", HD_IMG) != 0) return V_FAIL;
+    else { struct stat st; if (!stat(AAP_DSP_ORIG, &st) && st.st_size != DSP_STOCK_SIZE) run_wait(HD_DSPLOAD, "off", 0); }
+    if (run_wait(HD_PATCH, "patch", HD_IMG) || run_wait(HD_DSPLOAD, "words", HD_IMG) || run_wait(HD_DSPLOAD, "hdwords", HD_IMG)) { unlink(HD_IMG); return V_FAIL; }
     return run_wait(HD_DSPLOAD, "on", HD_IMG) == 0 ? V_ON : V_FAIL;
 }
 static int dsp_ready(void)

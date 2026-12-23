@@ -33,7 +33,7 @@ git -C "$AA" archive $LIB_REV src/libcicaa src/common patches | tar -x -C "$B/li
 # HD (Screen = HD, hdview.h): the feeder and the DSP image tool of $LIB_REV with hd/host.patch: the picture goes to naad's window, the page the
 # DSP writes to is never freed, priority 10.  The decoder itself (h264blob.bin, GPL-3.0) is built by hd/build-decoder.sh
 rm -rf "$B/hd"; mkdir -p "$B/hd"
-git -C "$AA" archive $LIB_REV src/cicaalive src/cpldspload src/common src/libcicaa | tar -x -C "$B/hd"
+git -C "$AA" archive $LIB_REV src/cicaalive src/cpldspload src/dspload src/common src/libcicaa | tar -x -C "$B/hd"
 patch -s -p1 -d "$B/hd" < "$HERE/hd/host.patch"
 cp "$B/hd/src/libcicaa/aa_core.c" "$B/lib/src/libcicaa/aa_core.c"
 [ -f "$B/h264blob.bin" ] || : > "$B/h264blob.bin"
@@ -100,6 +100,7 @@ H=/w/build/hd/src
 U="-m4 -ml -std=gnu99 -D_QNX_SOURCE -Os -I/w/include -I/w -I$H/libcicaa -I$H/common"
 $CC $U -o cicaalive_hd $H/cicaalive/cicaalive.c ./libdspipc.so -lgcc -lc
 $CC $U -o cpldspload $H/cpldspload/dspload.c -lgcc -lc
+$CC $U -o dspload_hd $H/dspload/dspload.c -lgcc -lc
 $X-gcc -m4 -O2 -Wall -I/plat -o naaroute ../naaroute.c
 for b in naaroute; do          # audit inputs (car/apps/aa/audit_route.py), from the unstripped binaries
   $X-nm -D -u $b | awk "{print \$NF}" > $b.imports
@@ -107,11 +108,11 @@ for b in naaroute; do          # audit inputs (car/apps/aa/audit_route.py), from
   $X-strings -a $b > $b.strings
   $X-readelf -r $b > $b.relplt
 done
-$X-strip naad cicaalive dspload naaroute cicaalive_hd cpldspload
+$X-strip naad cicaalive dspload naaroute cicaalive_hd cpldspload dspload_hd
 $X-readelf -d naad | grep NEEDED
 ls -l naad cicaalive dspload naaroute libcicaa.so
 '
-python3 -I "$CAR_PLATFORM/audit_helpers.py" "$B"/naad "$B"/cicaalive "$B"/dspload "$B"/naaroute "$B"/libcicaa.so "$B"/cicaalive_hd "$B"/cpldspload > "$B/audit_helpers.txt" || { cat "$B/audit_helpers.txt"; exit 1; }
+python3 -I "$CAR_PLATFORM/audit_helpers.py" "$B"/naad "$B"/cicaalive "$B"/dspload "$B"/naaroute "$B"/libcicaa.so "$B"/cicaalive_hd "$B"/cpldspload "$B"/dspload_hd > "$B/audit_helpers.txt" || { cat "$B/audit_helpers.txt"; exit 1; }
 python3 -I "$HERE/audit_route.py" > "$B/audit_route.txt" || { grep -E "^FAIL|^AUDIT" "$B/audit_route.txt"; exit 1; }
 echo "aa build ok (audits PASS)"
 : > "$HERE/build/.ok"

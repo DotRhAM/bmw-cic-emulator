@@ -338,3 +338,10 @@ start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against t
   interface, never answers); on the Android Open Accessory vendor requests 51/52/53 it leaves the bus and returns as 18d1:2d00 with bulk
   IN 0x81 / OUT 0x01, whose byte stream is the chardev. Chardev closed = cable pulled. Host end: `emulator/aahost/hprelay.py`.
 - vmstate for the device (replugs the phone after a restore) and for the sysbus OHCI, so boot snapshots work.
+
+## 0037 - sm501: translucent solid fill in the host 2D engine (2026-12-22, shadow mode)
+
+`hw/display/sm501.c`. Plain `diff -u`; apply with `patch -p1`.
+- Operations 5 and 6 of the 2D banks = BLEND and ALPHA with every source pixel = CONSTA: the HMI's dimming of the whole screen under a
+  pop-up (ctx fill, modes 0x40602 and 0x40102). Guest: `host_blend` in `devg-qsm501.c`. An older QEMU rejects them and the driver
+  draws in software as before.

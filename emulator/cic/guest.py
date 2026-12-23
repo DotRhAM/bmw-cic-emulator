@@ -66,7 +66,7 @@ def snap_plan(spec: Spec, state: dict) -> snap.Snap:
     """what this boot does with snapshots: restore, create or cold"""
     u = spec.unit
     ok, why = True, ''
-    if spec.shadow_source == 'car':
+    if 'car' in spec.shadow_source.split(','):
         ok, why = False, 'live shadow of the car: its inputs cannot be reproduced'
     if u and not u.meta['factory_done']:
         ok, why = False, 'factory boot of unit %s (formats the HDD)' % u.name
@@ -364,6 +364,8 @@ class Guest(Qemu):
             return
         self.nm_prepared = True
         ent = [(0xE5, 1), (0xE5, 0xF), (0xE5, 2), (5, 0), (0xD1, 2), (0xC9, 0), (0xCF, 1), (0x10, 1), (0x6F, 1), (0x82, 0), (0xE1, 0)]
+        if self.shadow:                               # HmiMain only asks devices the registry lists
+            ent += [x for x in shadow_feature.module().CAR_FBLOCKS if x not in ent]
         pl = b''.join(bytes([0x01, i + 1, fb, inst]) for i, (fb, inst) in enumerate(ent))
         n = 12 + len(pl)
         t = bytes([n >> 8, n & 255, 2, 0, 1, 0, 2, 0, 0x0A, 0x01, 0x0C, 0]) + pl

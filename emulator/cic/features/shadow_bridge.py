@@ -9,7 +9,8 @@ Notes: car/tools/mirror/notes/mirror.md (architecture, evidence labels), car/too
 
 SRC (replay): a session file (*.mirror, written by this tool), a :7331 trace log (private/captures/cic7331-*.log, knob-rot.log ...), or a p_ch4
 --hexall dump; prefix 'ch2:' / 'ch4:' / 'most:' / 'session:' to force the kind; suffix '@H:MM:SS.mmm-H:MM:SS.mmm' cuts a 7331 log to a
-time window.  All sources start together; each keeps its own original timing (x --speed).
+time window.  All sources start together; each keeps its own original timing (x --speed).  'prime:FILE' (with car or a replay) only fills
+the store before the start: the last status of every function and the last reply to every request of an earlier session.
 
 Toward the car this program only ever (a) RECEIVES: the stdout of `ssh ... p_mirror` (ssh started with stdin=/dev/null, -n -T) and/or
 a TCP connection to :7331 that is never written to (RxSocket has no send method), and (b) runs ONE fixed remote command, built here from
@@ -25,8 +26,12 @@ DEFAULT_PORT = 15302
 CAR_HOST = '169.254.199.99'
 TRACE_PORT = 7331
 P_MIRROR_REMOTE = '/tmp/p_mirror'   # EPHEMERAL location on the car (RAM, /dev/shmem)
-MAX_MST = 240                       # payload bytes per mirror state entry (fake-mtp MST_PL 256, inject line 2048)
-MAX_HEX = 600                       # payload bytes forwarded with 'hex' when too long for 'mst'
+MAX_MST = 2000                      # payload bytes per mirror state entry (fake-mtp MST_PL 2048); the largest seen is 1264 (station list 40:01 0xC02)
+# (FBlock, instance) of every device that sent the real menu a status or a reply in private/captures/car-20261222: listed in the emulated
+# NetworkMaster's registry in shadow mode, so that HmiMain asks them too (without it, it never sends 24:0E its song title request)
+CAR_FBLOCKS = [(0x03, 0), (0x15, 2), (0x15, 0x0C), (0x24, 0x0E), (0x40, 1), (0x44, 1), (0x50, 1), (0x50, 2), (0x50, 3), (0x51, 1), (0x52, 0), (0x54, 0),
+               (0xC0, 3), (0xCE, 2), (0xD7, 1), (0xD8, 1), (0xDA, 1), (0xDA, 2), (0xE0, 0), (0xE2, 2), (0xEB, 1), (0xEB, 7), (0xED, 1)]
+REPLY_OPS = (0xD, 0x9)              # ResultAck, ErrorAck: the answers to a request with a sender handle (op 6, StartResultAck)
 
 # ------------------------------------------------------------------------------------------------------------------------------
 # MOST trace lines (:7331): '[05:00=>HMI 0:57:26.327] 0x220 0xC - (0008) 00 00 01 01 00 00 01 00 ........'
@@ -120,14 +125,18 @@ class Model:
         s.knob_src = knob_src; s.prev_pos = None; s.rot_events = []; s.ctrl_events = []
         s.ch2 = []; s.ch2_last = None; s.ch2_changes = []; s.ch4_fam = collections.Counter(); s.ch4_reads = 0
         s.e0 = []                                      # (t, fkt, payload) of E0:00 statuses, for the ch2 correlation
+        s.asked = {}                                   # (fb, inst, fkt, handle) -> (payload after the handle, trace time): the real HMI's open op 6 requests
     # -- MOST --
     def most(s, m, t):
-        """-> list of (kind, cmd): kind 'state' (store-only form available) or 'fwd' (forward-only)"""
+        """-> list of (kind, cmd): kind 'state' (store-only form available), 'fwd' (forward-only) or 'store' (never reaches HmiMain by itself)"""
         out = []
         if m.from_hmi:
             s.cnt['hmi_sent'] += 1; s.hmi_req[(m.dst, m.fkt, m.op)] += 1
             if m.dst == (0xE5, 1) and m.fkt == 0xC30 and m.op == 0 and len(m.pl) >= 8:
                 s.prev_pos = (m.pl[6] << 8) | m.pl[7]           # the controller restarts counting from the config's start position
+            if m.op == 6 and len(m.pl) >= 2 and m.dst[0] != 0xE5:
+                s.asked[m.dst + (m.fkt, m.pl[:2])] = (m.pl[2:], m.ts)
+                out.append(('store', 'mrq %02X %02X %03X %s' % (m.dst + (m.fkt, hx(m.pl[2:]) or '-'))))
             return out
         if not m.to_hmi: s.cnt['other'] += 1; return out
         fb, inst = m.src; key = (fb, inst, m.fkt)
@@ -135,6 +144,13 @@ class Model:
             s.cnt['controller'] += 1
             if s.knob_src != 'most' or key in s.E5_DROP: return out
             return s._ctrl(key, m.op, m.pl, t)
+        if m.op in REPLY_OPS:
+            rq, asked = s.asked.pop(m.src + (m.fkt, m.pl[:2]), (None, 0))
+            if rq is None: s.skipped['op %X without its request in the trace' % m.op] += 1
+            elif len(m.pl) > MAX_MST or len(rq) > MAX_MST: s.skipped['reply > %d bytes (not forwarded)' % MAX_MST] += 1
+            else: s.cnt['replies'] += 1; out.append(('store', 'mrp %02X %02X %03X %X %s %s %d' % (
+                m.src + (m.fkt, m.op, hx(rq) or '-', hx(m.pl[2:]) or '-', min(max(m.ts - asked, 0), 5) * 1000))))
+            return out
         if m.op != 0xC:
             s.cnt['not_status'] += 1; s.skipped['op %X (answer to the real HMI, not forwarded)' % m.op] += 1; return out
         s.cnt['status'] += 1
@@ -144,8 +160,7 @@ class Model:
         elif st['pl'] != m.pl: st['changes'] += 1
         st['pl'] = m.pl; st['n'] += 1; st['last'] = t
         if len(m.pl) <= MAX_MST: out.append(('state', key))
-        elif len(m.pl) <= MAX_HEX: out.append(('fwd', 'hex ' + ' '.join('%02X' % x for x in telegram(fb, inst, m.fkt, 0xC, m.pl))))
-        else: s.skipped['status payload > %d bytes (not forwarded)' % MAX_HEX] += 1
+        else: s.skipped['status payload > %d bytes (not forwarded)' % MAX_MST] += 1
         return out
     def _ctrl(s, key, op, pl, t):
         fb, inst, fkt = key
@@ -367,16 +382,24 @@ class Replay:
     def __init__(s, specs, sink, speed=1.0, ch4_interval=0.065):
         s.sink = sink; s.speed = speed; s.srcs = [(sp, load_source(sp, ch4_interval)) for sp in specs]
         s.done = threading.Event(); s.stop_ev = threading.Event(); s.progress = 0
-    def initial_most(s):
-        """the first status of every function in the recordings = the state the car had when the recording started"""
-        out = []; seen = set()
+    def initial_most(s, last=False):
+        """the first status of every function and the first reply to every request in the recordings = the state the car had when the
+        recording started (last: the last ones = the state it had at the end)"""
+        found = {}; asked = {}
         for _sp, recs in s.srcs:
             for t, k, p in recs:
-                if k != 'most': continue
-                m = Most.parse(p)
-                if m and m.to_hmi and m.op == 0xC and m.src[0] != 0xE5 and (m.src, m.fkt) not in seen:
-                    seen.add((m.src, m.fkt)); out.append(p)
-        return out
+                m = Most.parse(p) if k == 'most' else None
+                if not m: continue
+                if m.from_hmi and m.op == 6: asked[m.dst + (m.fkt, m.pl[:2])] = (m.pl[2:], p)
+                if not m.to_hmi or m.src[0] == 0xE5: continue
+                key, lines = (m.src, m.fkt), [p]
+                if m.op in REPLY_OPS:
+                    rq = asked.pop(m.src + (m.fkt, m.pl[:2]), None)
+                    if not rq: continue
+                    key, lines = key + (rq[0],), [rq[1], p]
+                elif m.op != 0xC: continue
+                if last or key not in found: found[key] = lines
+        return [l for lines in found.values() for l in lines]
     def start(s):
         allr = sorted(((t, i, k, p) for i, (_sp, recs) in enumerate(s.srcs) for t, k, p in recs), key=lambda x: (x[0], x[1]))
         def run():
@@ -413,7 +436,7 @@ class Bridge:
                 fb, inst, fkt = x; pl = s.model.state[x]['pl']
                 if s.live: s._feed('M mst %02X %02X %03X C %s' % (fb, inst, fkt, hx(pl))); s.fwd['mst (store+forward)'] += 1
                 else: s._feed('M mss %02X %02X %03X %s' % (fb, inst, fkt, hx(pl))); s.fwd['mss (store only, before live)'] += 1
-            elif kind == 'fwd' and s.live:
+            elif kind == 'store' or s.live:
                 s._feed('M ' + x); s.fwd[x.split()[0]] += 1
     def _feed(s, l):
         if s.feeder: s.feeder.line(l)
@@ -469,8 +492,7 @@ class Bridge:
                 continue
             if st is None: v = 'no car value in this session (fake stays)'
             elif st['pl'] == bpl: v = 'confirmed (car value == fake)'
-            elif len(st['pl']) > MAX_HEX: v = 'car value differs, NOT forwarded (%d B > %d)' % (len(st['pl']), MAX_HEX)
-            elif len(st['pl']) > MAX_MST: v = 'REPLACED by car value (forwarded; too long for the fake-mtp store)'
+            elif len(st['pl']) > MAX_MST: v = 'car value differs, NOT forwarded (%d B > %d)' % (len(st['pl']), MAX_MST)
             else: v = 'REPLACED by car value'
             rows.append({'fblock': '%02X.%02X' % key[:2], 'fkt': '%03X' % key[2], 'fake': hx(bpl) or '(empty)', 'origin': origin,
                          'car': (hx(st['pl']) or '(empty)') if st else None, 'verdict': v})
@@ -516,13 +538,15 @@ def qemu_args(port):
 GUEST_CMD = 'CH4OPTS="-I /dev/shmem/ch4inj"; /usr/bin/mirror-rx -a %x &' % HOSTPIPE_ADDR   # typed by cic before /etc/cic.sh
 
 class Session:
-    """what cic run --shadow uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources"""
+    """what cic run --shadow uses: spec 'car' (live, read-only tap over ssh) or comma-separated replay sources; prime:FILE with either"""
     def __init__(s, spec, port=DEFAULT_PORT, out=None, knob='most', speed=1.0, seconds=600, trace='car', echo=True, car_cmd=''):
         s.spec = spec; s.port = port; s.rp = None; s.cp = None; s.started = False
         if not out: out = os.path.join(paths.RUNS, 'shadow-sessions', time.strftime('%Y%m%dT%H%M%S') + '.mirror')
         os.makedirs(os.path.dirname(out), exist_ok=True)
         s.br = Bridge(out=out, port=port, knob_src=knob, echo=echo)
-        if spec == 'car':
+        items = [x for x in spec.split(',') if x]; prime = [x[6:] for x in items if x.startswith('prime:')]; items = [x for x in items if not x.startswith('prime:')]
+        if prime: s.br.prime(Replay(prime, None).initial_most(last=True))
+        if items == ['car']:
             if car_cmd: argv = ['/bin/sh', '-c', car_cmd]
             else:
                 remote = car_remote_cmd(seconds, trace == 'car'); ok, why = guard_check(remote)
@@ -533,7 +557,7 @@ class Session:
                 try: s.br.sources.append(TraceTcp(read_cfg().get('CIC_HOST') or CAR_HOST, TRACE_PORT, s.br))
                 except OSError as e: s.br.info('trace port: %s' % e)
         else:
-            s.rp = Replay([x for x in spec.split(',') if x], s.br, speed=speed); s.br.sources.append(s.rp)
+            s.rp = Replay(items, s.br, speed=speed); s.br.sources.append(s.rp)
             s.br.prime(s.rp.initial_most())
     def qemu_args(s): return qemu_args(s.port)
     def live(s):

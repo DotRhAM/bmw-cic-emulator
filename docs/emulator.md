@@ -108,7 +108,9 @@ Replaced, because the hardware or the other control units are absent:
   "Video chip patch" setting, as on a car ([native-apps.md](native-apps.md)). Doom (`doom`) needs your own WAD.
 - **Shadow mode** (`--shadow`): real or recorded CIC bus data fed into the emulator, read-only toward the car. `cic run --shadow SRC`
   replays recordings (session files, `:7331` trace logs, ch4 dumps; comma-separated), `cic run --shadow car` runs the read-only tap
-  `p_mirror` on a car over ssh (for a session with you present). Both record the session and print a report at the end;
+  `p_mirror` on a car over ssh (for a session with you present). The emulated menu's own requests (song title, call list names) get
+  the reply the car gave to the same request. `prime:FILE` in the list adds the last state of an earlier session, for what the car sends
+  only once (`--shadow prime:FILE,car`). Both record the session and print a report at the end;
   `cic shadow report SESSION` decodes a recorded session again. Notes: `car/tools/mirror/notes/`.
 
 ## Tests

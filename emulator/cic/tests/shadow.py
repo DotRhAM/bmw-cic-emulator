@@ -1,7 +1,8 @@
 """Shadow mode.  `shadow`: REPLAY acceptance (no car): recorded car data -> emulator/cic/features/shadow_bridge.py -> cic-hostpipe 0x06400000 -> guest mirror-rx ->
 fake-mtp (-i) / fake-ch4 (-I) -> HmiMain.  Checks: menu drawn; mirror-rx up; recorded knob events move the menu by the recorded net
 detents; HmiMain received the recorded statuses (fake-mtp out log); mirror store answers; recorded ch4 reads reach the emulated
-/dev/ipc/ioc/ch4 (guest p_ch4); the car-side tap p_mirror runs in the guest against fake-ch4 (opens read-only, records); HmiMain alive.
+/dev/ipc/ioc/ch4 (guest p_ch4); the car-side tap p_mirror runs in the guest against fake-ch4 (opens read-only, records); HmiMain's own
+request gets the reply recorded for it, with its own handle and the recorded delay (made-up exchange); HmiMain alive.
 The report of which fake values were replaced by recorded ones is written to the run directory.
 `shadow-offline`: the bridge's selftest and tests/test_shadow.py (receive-only transports), no emulator, no car."""
 import json
@@ -20,6 +21,7 @@ SPEC = ','.join([
     'most:' + os.path.join(paths.CAPTURES, 'cic7331-km.log') + '@1:19:33.0-1:19:37.0',        # 4 recorded knob detents (0x8000..0x8003)
     'ch4:' + os.path.join(paths.CH4_RECORDINGS, 'hex-knob-20261216.out'),                          # 177 recorded ch4 reads (12 s)
     'ch2:' + os.path.join(paths.DUMPS, 'hdd-20261217/hbuser/tmp/a26-ch2-act.out'),           # 15 recorded ch2 reads (decode only)
+    'session:' + os.path.join(paths.ROOT, 'tests/shadow-replies.mirror'),                           # made-up: a request with its reply, a long status
 ])
 
 
@@ -84,6 +86,18 @@ def run(t: Test) -> int:
         nr = int(mr.group(1)) if mr else 0
         t.C('car tap p_mirror in the guest: ch4 opened O_RDONLY|O_NONBLOCK, every read recorded', 'open ch=4 rc=0 flags=O_RDONLY|O_NONBLOCK' in pm and nr >= 170,
             '%d ch4 records; %s' % (nr, ' | '.join(l for l in pm.splitlines() if 'open ch=' in l or 'end reason' in l)[:300]))
+        e.nav('MENU w4 s:main', 'reply')
+        c.rot(-(sel_row(os.path.join(e.out, 'shot-reply-main.ppm')) or 0))
+        e.nav('w3 enter w10')                                      # CD/Multimedia: HmiMain asks 03.00 0x053 for the audio connection
+        ex = c.sh('while read -r l; do case "$l" in *"MTP in"*"fb=03 inst=00 fkt=0053 op=6"*|*"MTP out"*"fb=03 inst=00 fkt=0053 op=D"*|*"MTP out len=1276"*) '
+                  'echo "XR ${l##*MOST}";; esac; done < /dev/shmem/mtp.log', 240)
+        rq = re.findall(r'XR .*op=6 .*?=([0-9A-F]{2} [0-9A-F]{2}) 00 9A t=(\d+)', ex)
+        rp = re.findall(r'XR .*fkt=0053 op=D .*?=([0-9A-F]{2} [0-9A-F]{2}) t=(\d+)', ex)
+        rp = [x for x in rp if rq and int(x[1]) >= int(rq[0][1])]                  # (the startup queue holds one too)
+        dt = int(rp[0][1]) - int(rq[0][1]) if rp else -1
+        t.C("HmiMain's own request gets the recorded reply, its own handle, the recorded delay", bool(rq and rp) and rq[0][0] == rp[0][0] and 380 <= dt < 5000,
+            'request handle %s, reply handle %s after %d ms (recorded: 400)' % (rq[0][0] if rq else '-', rp[0][0] if rp else '-', dt))
+        t.C('a recorded status of 1264 bytes reaches HmiMain', 'fb=FE inst=01 fkt=0123 op=C' in ex)
         t.C('HmiMain still alive', e.alive())
         report = os.path.join(e.out, 'shadow-report.txt')
     if os.path.exists(report):

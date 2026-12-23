@@ -827,24 +827,26 @@ static int copy_conv(const unsigned *ss, const unsigned *ds)
 /* HmiMain's two-pass translucent blit (ctx flags blend 0x8 + planemask 0x2000; planemask 0xff000000 = alpha pass, 0x00ffffff = colour
  * pass, see the alpha-lane comment above) of a 32 bpp VRAM source into a 32 bpp VRAM destination, done by the host: op 2 (ALPHA) is
  * alpha_pass() below, op 1 (BLEND) is libffb's per-pixel path (ffb_process_pixel) for the colour lanes with the alpha lane kept.
+ * ss = 0: the translucent solid fill (every source pixel = the foreground colour), which the HMI draws over the whole screen, twice per
+ * frame, to dim it under a pop-up: 0.6 s per frame in software, slower than the messages that ask for the next one.
  * The rectangle is clipped like alpha_pass (ctx clip, source size).  0 = done, -1 = caller does it in software. */
 static int host_blend(const unsigned *pc, const unsigned *ss, int sx, int sy, const unsigned *ds, int dx, int dy, int w, int h, int op)
 {
-    uint32_t so, dof, n; int cx1, cy1, cx2, cy2, x0 = 0, y0 = 0, x1 = w, y1 = h; volatile uint32_t *r;
-    if (ss[1] != DISP_SURFACE_FORMAT_ARGB8888 || ds[1] != DISP_SURFACE_FORMAT_ARGB8888 || !surf_vram(ss, &so) || !surf_vram(ds, &dof)) return -1;
+    uint32_t so = 0, dof, n; int cx1, cy1, cx2, cy2, x0 = 0, y0 = 0, x1 = w, y1 = h; volatile uint32_t *r;
+    if (ds[1] != DISP_SURFACE_FORMAT_ARGB8888 || !surf_vram(ds, &dof) || (ss && (ss[1] != DISP_SURFACE_FORMAT_ARGB8888 || !surf_vram(ss, &so)))) return -1;
     ctx_clip(pc, ds, &cx1, &cy1, &cx2, &cy2);
-    if (x0 < cx1 - dx) x0 = cx1 - dx; if (x1 > cx2 - dx + 1) x1 = cx2 - dx + 1; if (x1 > (int)ss[8] - sx) x1 = (int)ss[8] - sx;
-    if (y0 < cy1 - dy) y0 = cy1 - dy; if (y1 > cy2 - dy + 1) y1 = cy2 - dy + 1; if (y1 > (int)ss[9] - sy) y1 = (int)ss[9] - sy;
+    if (x0 < cx1 - dx) x0 = cx1 - dx; if (x1 > cx2 - dx + 1) x1 = cx2 - dx + 1; if (ss && x1 > (int)ss[8] - sx) x1 = (int)ss[8] - sx;
+    if (y0 < cy1 - dy) y0 = cy1 - dy; if (y1 > cy2 - dy + 1) y1 = cy2 - dy + 1; if (ss && y1 > (int)ss[9] - sy) y1 = (int)ss[9] - sy;
     if (x0 < -sx) x0 = -sx; if (y0 < -sy) y0 = -sy;
     if (x1 <= x0 || y1 <= y0) return 0;
     if (q2_map()) return -1;
     n = q2w[Q2_ALLOC / 4];
     if (n >= 64) return -1;
     r = q2w + Q2_BANK(n) / 4;
-    r[0] = so + (uint32_t)(sy + y0) * ss[6] + (uint32_t)(sx + x0) * 4; r[1] = ss[6];
+    if (ss) { r[0] = so + (uint32_t)(sy + y0) * ss[6] + (uint32_t)(sx + x0) * 4; r[1] = ss[6]; } else { r[0] = 0; r[1] = 0; r[11] = pc[5]; }
     r[2] = dof + (uint32_t)(dy + y0) * ds[6] + (uint32_t)(dx + x0) * 4; r[3] = ds[6];
     r[4] = (uint32_t)(x1 - x0) | ((uint32_t)(y1 - y0) << 16);
-    r[5] = 3u | ((ss[7] & SURF_TEXTURE) ? 1u << 8 : 0) | ((ds[7] & SURF_TEXTURE) ? 1u << 10 : 0) | ((uint32_t)op << 12);
+    r[5] = 3u | (ss && (ss[7] & SURF_TEXTURE) ? 1u << 8 : 0) | ((ds[7] & SURF_TEXTURE) ? 1u << 10 : 0) | ((uint32_t)(ss ? op : op + 4) << 12);
     r[7] = pc[16];
     if (op == 2) { r[8] = pc[17] & 255; r[9] = (pc[17] >> 8) & 255; }   /* the constants exactly as alpha_pass() reads them */
     else { r[8] = pc[17]; r[9] = pc[18]; r[10] = 0xff000000u; }        /* libffb: M1 = ctx word 17, M2 = word 18; keep the alpha lane */
@@ -939,6 +941,7 @@ static int kind##_w##i(int a, int b, int c, int d, int e, int f, int g, int h, i
   if (kind##_iscore == 0 && (unsigned)a >= 0x1000 && !((unsigned)a & 3) && pc[0] == 0xe8 && (pc[4] & 0x2008) == 0x2008 && (pc[25] == 0xff000000u || pc[25] == 0x00ffffffu) && (i == 2 || i == 3)) { \
     unsigned *dsf = (unsigned *)pc[22]; \
     if ((unsigned)dsf >= 0x1000 && !((unsigned)dsf & 3) && dsf[1] == DISP_SURFACE_FORMAT_ARGB8888 && dsf[3]) { \
+      if (i == 2 && CTX_HOSTFX(pc) && !(dsf[7] & SURF_TEXTURE) && host_blend(pc, 0, 0, 0, dsf, b, c, d - b + 1, e - c + 1, pc[25] == 0xff000000u ? 2 : 1) == 0) return 0; \
       if (pc[25] == 0xff000000u) { \
         if (i == 3 && (ss[1] == DISP_SURFACE_FORMAT_ARGB8888 || ss[1] == DISP_SURFACE_FORMAT_BYTES)) alpha_pass(pc, ss, d, e, (unsigned *)c, f, g, h, i2, pc[5] >> 24); \
         else if (i == 2) alpha_pass(pc, 0, 0, 0, dsf, b, c, d - b + 1, e - c + 1, pc[5] >> 24); \

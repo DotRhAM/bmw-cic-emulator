@@ -488,7 +488,7 @@ static int stat_eph(const rule_t *s)                           /* a stat rule wh
 }
 static void send_tel(unsigned fb, unsigned inst, unsigned fkt, unsigned op, const unsigned char *pl, unsigned pn)
 {
-    unsigned char b[1024]; unsigned n;
+    unsigned char b[12 + 2048]; unsigned n;
     if (pn > sizeof b - 12) pn = sizeof b - 12;
     n = 12 + pn;
     b[0] = n >> 8; b[1] = n; b[2] = 2; b[3] = 0; b[4] = 1; b[5] = 0; b[6] = fb; b[7] = inst; b[8] = fkt >> 8; b[9] = fkt; b[10] = op; b[11] = 0;
@@ -592,14 +592,20 @@ static void rules_in(const unsigned char *d, unsigned n)
  * that no emulator process serves.  Latest status wins.  Inject commands:
  *   mst FB INST FKT OP HEX     store (OP C = Status only) and queue the telegram to HmiMain as the car's server sent it
  *   mss FB INST FKT HEX        store only (state known before HmiMain is ready)
+ *   mrq FB INST FKT REQ        the car's menu just sent this request (op 6, StartResultAck): its reply is on the way
+ *   mrp FB INST FKT OP REQ HEX [MS]  the car's reply (OP D = ResultAck, 9 = ErrorAck) to that request, given after MS ms; latest wins
  *   mdump                      log every stored function ('MTP mirror state ...') and the counters
  * HEX is the payload without spaces.  HmiMain's Get (op 1) or Notification.Set (fkt 0x0001 op 0) of a stored function that no 'stat'
  * rule covers is answered with a Status from the store; a stored value also replaces the payload of a matching 'stat' rule (so the
- * rules answer with the car's value).  FBlock E5 (controller) is never stored: the -i controller model owns it.  Nothing here sends
+ * rules answer with the car's value).  HmiMain's own op 6 request with the same FB INST FKT and payload REQ gets the car's reply HEX,
+ * before any 'res' rule; both are without the 2-byte sender handle in front ('-' = empty), the answer carries the handle of HmiMain's
+ * request and comes after the same MS: HmiMain repeats some requests until the state changes (54:00 0xC11, 2 s on the car), and at once
+ * would be 300 times a second.  A request that comes after mrq and before its mrp waits for that mrp, at most until MRP_WAIT_MS after
+ * mrq: the stored reply is older than the change that made both menus ask (the next track).  FBlock E5 (controller) is never stored: the -i controller model owns it.  Nothing here sends
  * anything anywhere but HmiMain's own mtp00-out queue; without these commands nothing changes. */
 #define MST_MAX 512
-#define MST_PL 256
-typedef struct { unsigned fb, inst, fkt, n, upd, ans; unsigned char p[MST_PL]; } mst_t;
+#define MST_PL 2048                       /* the largest payload seen is 1264 bytes (station list 40:01 0xC02) */
+typedef struct { unsigned fb, inst, fkt, n, cap, upd, ans; unsigned char *p; } mst_t;
 static mst_t g_mst[MST_MAX]; static int g_nmst;
 static unsigned long g_mst_fwd, g_mst_ans, g_mst_drop;
 static pthread_mutex_t g_mstmx = PTHREAD_MUTEX_INITIALIZER;      /* guards g_mst and the rules table (rules_in, mst_store) */
@@ -615,6 +621,12 @@ static int mst_ruled(unsigned fb, unsigned inst, unsigned fkt)
     for (k = 0; k < g_nrules; k++) if (g_rules[k].kind == R_STAT && g_rules[k].fb == fb && g_rules[k].inst == inst && g_rules[k].fkt == fkt) return 1;
     return 0;
 }
+static int mst_set(unsigned char **p, unsigned *cap, const unsigned char *d, unsigned n)
+{
+    if (n > *cap) { unsigned char *q = (unsigned char *)realloc(*p, n); if (!q) return -1; *p = q; *cap = n; }
+    if (n) memcpy(*p, d, n);
+    return 0;
+}
 static void mst_store(unsigned fb, unsigned inst, unsigned fkt, const unsigned char *p, unsigned n)
 {
     mst_t *m; int k; unsigned j;
@@ -622,8 +634,8 @@ static void mst_store(unsigned fb, unsigned inst, unsigned fkt, const unsigned c
     pthread_mutex_lock(&g_mstmx);
     m = mst_find(fb, inst, fkt);
     if (!m && g_nmst < MST_MAX) { m = &g_mst[g_nmst++]; memset(m, 0, sizeof *m); m->fb = fb; m->inst = inst; m->fkt = fkt; }
-    if (m) {
-        memcpy(m->p, p, n); m->n = n; m->upd++;
+    if (m && !mst_set(&m->p, &m->cap, p, n)) {
+        m->n = n; m->upd++;
         for (k = 0; k < g_nrules; k++) {
             rule_t *s = &g_rules[k];
             if (s->kind != R_STAT || s->fb != fb || s->inst != inst || s->fkt != fkt) continue;
@@ -632,6 +644,55 @@ static void mst_store(unsigned fb, unsigned inst, unsigned fkt, const unsigned c
             logf_("MTP info mirror: stat rule %02X.%02X fkt %03X now carries the car value\n", fb, inst, fkt);
         }
     } else g_mst_drop++;
+    pthread_mutex_unlock(&g_mstmx);
+}
+/* the car's replies to op 6 requests, one entry per request; a full table reuses the oldest entry */
+#define MRP_MAX 256
+#define MRP_WAIT_MS 3000
+#define MRP_HELD 8
+typedef struct { unsigned fb, inst, fkt, op, ms, rn, rcap, n, cap, nheld; long asked; unsigned char *rq, *p; struct { long due; unsigned char h[2]; } held[MRP_HELD]; } mrp_t;   /* op 0 = no reply yet; asked: now_ms() of mrq, -1 = none open */
+static mrp_t g_mrp[MRP_MAX]; static unsigned g_nmrp, g_mrpnext;
+static mrp_t *mrp_find(unsigned fb, unsigned inst, unsigned fkt, const unsigned char *rq, unsigned rn, int add)
+{
+    unsigned i; mrp_t *m;
+    for (i = 0; i < g_nmrp; i++) {
+        m = &g_mrp[i];
+        if (m->fb == fb && m->inst == inst && m->fkt == fkt && m->rn == rn && !memcmp(m->rq, rq, rn)) return m;
+    }
+    if (!add) return NULL;
+    if (g_nmrp < MRP_MAX) m = &g_mrp[g_nmrp++]; else { m = &g_mrp[g_mrpnext]; g_mrpnext = (g_mrpnext + 1) % MRP_MAX; }
+    m->fb = fb; m->inst = inst; m->fkt = fkt; m->op = 0; m->ms = 0; m->nheld = 0; m->asked = -1; m->rn = 0;
+    if (mst_set(&m->rq, &m->rcap, rq, rn)) return NULL;
+    m->rn = rn;
+    return m;
+}
+static void mrp_send(mrp_t *m, const unsigned char *handle)
+{
+    unsigned char o[MST_PL];
+    o[0] = handle[0]; o[1] = handle[1]; if (m->n) memcpy(o + 2, m->p, m->n);
+    send_tel(m->fb, m->inst, m->fkt, m->op, o, m->n + 2); g_mst_ans++;
+    logf_("MTP info mirror answer request %02X.%02X fkt %03X (%u bytes)\n", m->fb, m->inst, m->fkt, m->n + 2);
+}
+static int mrp_in(const unsigned char *d, unsigned n)                    /* 1 = gets its answer from mrp_due() */
+{
+    mrp_t *m; long now = now_ms(); int wait;
+    if (n < 14 || (d[10] & 15) != 6 || !(m = mrp_find(d[6], d[7], (d[8] << 8) | d[9], d + 14, n - 14, 0))) return 0;
+    wait = m->asked >= 0 && now - m->asked < MRP_WAIT_MS;
+    if ((!wait && !m->op) || m->nheld == MRP_HELD) return 0;
+    m->held[m->nheld].due = wait ? m->asked + MRP_WAIT_MS : now + (long)m->ms;
+    memcpy(m->held[m->nheld++].h, d + 12, 2);
+    return 1;
+}
+static void mrp_due(void)                                                /* every INJ_POLL_MS: send the answers whose time has come */
+{
+    unsigned i, j, k; long now = now_ms();
+    pthread_mutex_lock(&g_mstmx);
+    for (i = 0; i < g_nmrp; i++) {
+        mrp_t *m = &g_mrp[i];
+        for (j = k = 0; j < m->nheld; j++)
+            if (m->held[j].due > now) m->held[k++] = m->held[j]; else if (m->op) mrp_send(m, m->held[j].h);
+        m->nheld = k;
+    }
     pthread_mutex_unlock(&g_mstmx);
 }
 static void mirror_in(const unsigned char *d, unsigned n)
@@ -664,6 +725,23 @@ static unsigned mst_hex(const char *t, unsigned char *o, unsigned cap)
     }
     return n;
 }
+static void mrp_cmd(int reply)                           /* mrq (reply 0) | mrp (reply 1); the rest of the line via strtok(NULL) */
+{
+    unsigned char rq[MST_PL], p[MST_PL]; unsigned v[4] = { 0, 0, 0, 0 }, i, k = reply ? 4 : 3, rn, n; char *t; mrp_t *m;
+    for (i = 0; i < k; i++) { if (!(t = strtok(NULL, " \t\r\n"))) { logf_("MTP err mirror: short request/reply\n"); return; } v[i] = strtoul(t, NULL, 16); }
+    rn = mst_hex(strtok(NULL, " \t\r\n"), rq, sizeof rq);
+    n = reply ? mst_hex(strtok(NULL, " \t\r\n"), p, sizeof p - 2) : 0;
+    t = reply ? strtok(NULL, " \t\r\n") : NULL;
+    pthread_mutex_lock(&g_mstmx);
+    if (!(m = mrp_find(v[0], v[1], v[2], rq, rn, 1))) g_mst_drop++;
+    else if (!reply) m->asked = now_ms();
+    else if (mst_set(&m->p, &m->cap, p, n)) g_mst_drop++;
+    else {
+        if (m->asked >= 0) for (i = 0; i < m->nheld; i++) m->held[i].due = 0;     /* they waited for this reply */
+        m->n = n; m->op = v[3] & 15; m->ms = t ? strtoul(t, NULL, 10) : 0; m->asked = -1;
+    }
+    pthread_mutex_unlock(&g_mstmx);
+}
 static void mirror_cmd(const char *w)                    /* w = mst | mss | mdump; the rest of the line via strtok(NULL) */
 {
     unsigned char p[MST_PL]; unsigned v[4] = { 0, 0, 0, 0xC }, n, i, k = !strcmp(w, "mst") ? 4 : 3; char *t;
@@ -674,7 +752,7 @@ static void mirror_cmd(const char *w)                    /* w = mst | mss | mdum
             char hx[2 * MST_PL + 1]; hexs(g_mst[j].p, g_mst[j].n, hx);
             logf_("MTP mirror state %02X %02X %03X %s upd=%u ans=%u\n", g_mst[j].fb, g_mst[j].inst, g_mst[j].fkt, hx, g_mst[j].upd, g_mst[j].ans);
         }
-        logf_("MTP mirror stat functions=%d forwarded=%lu answered=%lu dropped=%lu t=%ld\n", g_nmst, g_mst_fwd, g_mst_ans, g_mst_drop, now_ms());
+        logf_("MTP mirror stat functions=%d forwarded=%lu answered=%lu dropped=%lu replies=%u t=%ld\n", g_nmst, g_mst_fwd, g_mst_ans, g_mst_drop, g_nmrp, now_ms());
         pthread_mutex_unlock(&g_mstmx);
         return;
     }
@@ -706,7 +784,7 @@ static void *thr_in(void *arg)
         log_tel("in", d, n);
         wd_on_in(d, n);                                                         /* -W only */
         if (d[2] == 1 && d[3] == 9 && n == 4 && g_all_fb && !g_regsent) post_registration();
-        if (g_nrules && d[2] == 2 && n >= 12) { pthread_mutex_lock(&g_mstmx); rules_in(d, n); pthread_mutex_unlock(&g_mstmx); }
+        if ((g_nrules || g_nmrp) && d[2] == 2 && n >= 12) { pthread_mutex_lock(&g_mstmx); if (!mrp_in(d, n)) rules_in(d, n); pthread_mutex_unlock(&g_mstmx); }
         if (g_nmst && d[2] == 2 && n >= 12) mirror_in(d, n);                   /* mirror state (shadow mode) */
         if (g_injfile && d[2] == 2 && n >= 21 && d[6] == 0xE5 && d[7] == 1 && (d[10] & 15) == 0 &&
             (((d[8] << 8) | d[9]) == 0xC30 || ((d[8] << 8) | d[9]) == 0xC31)) {
@@ -821,6 +899,7 @@ static void inj_cmd(char *l)
         return;
     }
     if (!strcmp(w, "mst") || !strcmp(w, "mss") || !strcmp(w, "mdump")) { mirror_cmd(w); return; }   /* mirror state */
+    if (!strcmp(w, "mrq") || !strcmp(w, "mrp")) { mrp_cmd(w[2] == 'p'); return; }
     (void)v; logf_("MTP err inject: unknown command '%s'\n", w);
 }
 /* Inject poll (reply scheduling / latency, docs/research/emulator/m1-notes/responsiveness.md section 5): the file stays open and is read every
@@ -829,7 +908,7 @@ static void inj_cmd(char *l)
 #define INJ_POLL_MS 10
 static void *thr_inj(void *arg)
 {
-    char buf[2048]; long off = 0, last06 = 0; FILE *f = NULL; (void)arg;   /* 2048: mirror lines carry up to 256 payload bytes */
+    static char buf[3 * MST_PL * 2]; long off = 0, last06 = 0; FILE *f = NULL; (void)arg;   /* a mirror line carries up to MST_PL payload bytes, mrp also its request */
     for (;;) {
         if (!f) f = fopen(g_injfile, "r");
         if (f) {
@@ -841,6 +920,7 @@ static void *thr_inj(void *arg)
             }
         }
         usleep(INJ_POLL_MS * 1000);
+        if (g_nmrp) mrp_due();
         if (g_c06 && now_ms() - last06 >= 2000) { unsigned char p[4] = { 1, 0x0A, 0, 1 }; p[2] = g_cnt++ & 255; send_most(0xE5, 0x0F, 0xC06, p, 4); last06 = now_ms(); }
     }
     return NULL;

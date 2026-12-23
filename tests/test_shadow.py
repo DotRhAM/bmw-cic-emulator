@@ -99,6 +99,39 @@ class TestModel(unittest.TestCase):
         self.assertIn((5, 0, 0x220), br.model.state)
         self.assertEqual(br.model.state[(5, 0, 0x220)]['pl'].hex(), '0000010100000100')
 
+    # made-up messages: a song request (handle, then payload 'AA 01'), its reply, a status longer than the old 240-byte limit
+    ASK = '[HMI=>24:0E 0:00:%02d.000] 0x4A4 0x6 - (0004) %s AA 01 ....'
+    ANS = '[24:0E=>HMI 0:00:%02d.000] 0x4A4 0xD - (0005) %s AA 01 %s .....'
+
+    def _bridge(self):
+        br = mirror.Bridge(); br.sent = []; br._feed = br.sent.append
+        return br
+
+    def test_replies_are_matched_by_handle_and_sent_without_it(self):
+        br = self._bridge()
+        for l in (self.ASK % (1, '08 01'), self.ASK % (1, '09 01'), self.ANS % (2, '09 01', '22'), self.ANS % (2, '08 01', '11'),
+                  self.ANS % (3, '08 07', '33')): br.most_line(l)                     # the last one: its request is not in the trace
+        self.assertEqual(br.sent, ['M mrq 24 0E 4A4 AA01'] * 2 + ['M mrp 24 0E 4A4 D AA01 AA0122 1000', 'M mrp 24 0E 4A4 D AA01 AA0111 1000'])
+
+    def test_long_status_is_stored_and_forwarded(self):
+        br = self._bridge(); n = 1264
+        l = '[40:01=>HMI 0:00:01.000] 0xC02 0xC - (%d)%s ....' % (n, ' 5A' * n)
+        br.most_line(l); br.go_live(); br.most_line(l)
+        self.assertEqual([x.split()[1] for x in br.sent], ['mss', 'mst', 'mst'])
+        self.assertTrue(all(x.endswith('5A' * n) for x in br.sent))
+
+    def test_prime_takes_the_last_state_a_replay_the_first(self):
+        with tempfile.NamedTemporaryFile('w', suffix='.mirror', delete=False) as f:
+            f.write('# cic-mirror session v1\n')
+            for t, l in enumerate((self.ASK % (1, '08 01'), self.ANS % (1, '08 01', '11'), '[24:0E=>HMI 0:00:01.000] 0x431 0xC - (0001) 06 .',
+                                   self.ASK % (2, '08 02'), self.ANS % (2, '08 02', '22'), '[24:0E=>HMI 0:00:02.000] 0x431 0xC - (0001) 00 .')):
+                f.write('%d.000 M %s\n' % (t, l))
+        try:
+            for last, reply, status in ((False, '11', '06'), (True, '22', '00')):
+                br = self._bridge(); br.prime(mirror.Replay([f.name], None).initial_most(last=last))
+                self.assertEqual(br.sent, ['M mrq 24 0E 4A4 AA01', 'M mrp 24 0E 4A4 D AA01 AA01%s 0' % reply, 'M mss 24 0E 431 ' + status])
+        finally: os.unlink(f.name)
+
     def test_ch2_decode(self):
         d = mirror.ch2_decode(bytes.fromhex('12000031007c000002'))
         self.assertEqual((d['id'], d['sub'], d['tail']), (0x12, 0, 2))

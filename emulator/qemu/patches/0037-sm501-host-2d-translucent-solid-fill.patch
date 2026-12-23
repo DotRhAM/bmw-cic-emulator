@@ -1,0 +1,56 @@
+--- a/hw/display/sm501.c	2026-12-22 16:47:57
++++ b/hw/display/sm501.c	2026-12-22 16:48:05
+@@ -417,7 +417,8 @@
+  *     +0x14 FMT: bits 1:0 bytes per pixel - 1 (1, 2 or 4 bytes); bits 9:8 conversion of 32-bit source words:
+  *           0 none, 1 rotate right 8 (word 0xRRGGBBAA -> 0xAARRGGBB), 2 rotate left 8 (the reverse);
+  *           bit 10: (blend ops) the destination holds 0xRRGGBBAA words (read rotated right 8, written back rotated left 8);
+- *           bits 15:12 operation: 0 COPY, 1 BLEND, 2 ALPHA, 3 FILLMAP (below), 4 FILL (32-bit words = CONSTA, no source)
++ *           bits 15:12 operation: 0 COPY, 1 BLEND, 2 ALPHA, 3 FILLMAP (below), 4 FILL (32-bit words = CONSTA, no source),
++ *           5 / 6 = BLEND / ALPHA with every source pixel = CONSTA (0xAARRGGBB; SRC, SSTRIDE and bits 9:8 unused)
+  *     +0x18 GO   write: execute (synchronously; COPY has memmove semantics for overlapping rectangles) and free the bank;
+  *                read: result of the last operation of this bank (0 ok, 1 rejected: out of local memory / bad parameters)
+  *     +0x1c MODE (QNX DISP_BLEND mode word)  +0x20 M1  +0x24 M2  +0x28 KEEP (destination bits kept)  +0x2c CONSTA / FG colour
+@@ -1949,7 +1950,12 @@
+     uint32_t sconv = (b[Q2_FMT / 4] >> 8) & 3, dswap = (b[Q2_FMT / 4] >> 10) & 1;
+     uint32_t src = b[Q2_SRC / 4], dst = b[Q2_DST / 4], ss = b[Q2_SSTRIDE / 4], ds = b[Q2_DSTRIDE / 4];
+     uint32_t mode = b[Q2_MODE / 4], keep = b[Q2_KEEP / 4], k1 = b[Q2_M1 / 4] & 255, k2 = b[Q2_M2 / 4] & 255;
+-    uint32_t o1 = mode & 0x00ff0000u, o2 = mode & 0x0f000000u;
++    uint32_t o1 = mode & 0x00ff0000u, o2 = mode & 0x0f000000u, fg = b[Q2_CONSTA / 4];
++    bool solid = op >= 5;
++
++    if (solid) {
++        op -= 4;
++    }
+ 
+     if (op == 1 && ((mode & 0xffff) != 0x0102 ||
+                     (o1 != 0 && o1 != 0x10000 && o1 != 0x40000 && o1 != 0x50000) || o2)) {
+@@ -1957,7 +1963,7 @@
+     }
+     if (op == 3) {
+         uint32_t mx0 = b[Q2_MAPXY / 4] & 0xffff, my = b[Q2_MAPXY / 4] >> 16, mw = b[Q2_MAPWH / 4] & 0xffff;
+-        uint32_t mh = b[Q2_MAPWH / 4] >> 16, fg = b[Q2_CONSTA / 4];
++        uint32_t mh = b[Q2_MAPWH / 4] >> 16;
+         uint32_t km = b[Q2_M1 / 4];               /* full word, as libffb multiplies it */
+         if ((mode != 0x80102 && mode != 0xc0102) || !mw || !mh || mx0 >= mw || my >= mh ||
+             (uint64_t)src + (uint64_t)(mh - 1) * ss + mw > memory_region_size(&s->local_mem_region)) {
+@@ -1993,9 +1999,9 @@
+         uint8_t *sp = s->local_mem + src + (uint64_t)y * ss;
+         uint8_t *dp = s->local_mem + dst + (uint64_t)y * ds;
+         for (x = 0; x < w; x++) {
+-            uint32_t sv = ldl_le_p(sp + 4 * x), dv = ldl_le_p(dp + 4 * x), out;
++            uint32_t sv = solid ? fg : ldl_le_p(sp + 4 * x), dv = ldl_le_p(dp + 4 * x), out;
+             uint32_t sa, da, m1, m2;
+-            if (sconv) {
++            if (sconv && !solid) {
+                 sv = sconv == 1 ? ror32(sv, 8) : rol32(sv, 8);
+             }
+             if (dswap) {
+@@ -2052,7 +2058,7 @@
+     uint64_t size = memory_region_size(&s->local_mem_region), y;
+     int dir = 1, y0 = 0, op = (b[Q2_FMT / 4] >> 12) & 15;
+ 
+-    if (bpp == 3 || (conv && bpp != 4) || conv == 3 || op > 4 || (op && bpp != 4)) {
++    if (bpp == 3 || (conv && bpp != 4) || conv == 3 || op > 6 || (op && bpp != 4)) {
+         return 1;
+     }
+     if (!w || !h) {

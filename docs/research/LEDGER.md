@@ -373,3 +373,10 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 
 - From the version the car has (716b4f9, shared memory layout 2) with Android Auto and Example to 1.1.0: UPDATE and POWER typed once, two flash windows (257 and about 330 ms, both ALLOWED by the guard), about 100 s, one restart. After it: the supervisor runs, slots kept in etc/slots, Android Auto's changed setting and its "Starts at boot" kept, Android Auto started in the background (PROVEN-EMU, second run).
 - First run: the kill switch, deleted over FTP after the last sync, was back after a restart within seconds, and nothing started. Now deleted before install.sh, whose sync writes it; the clean-up of the uploaded apps is followed by a sync of its own.
+
+### 2026-12-23, 03:20, car: platform 1.1.0 runs; the screen mode Normal restarted the unit
+
+- Platform 1.1.0 installed as an update, one restart: supervisor, sshd, three apps declared, Android Auto started at boot and connected in the background; Exit leaves by itself (PROVEN-HW, logs).
+- **Android Auto with Screen = Normal and the CIC's split screen on: the HMI crashed and the unit restarted (PROVEN-HW, user).** naad's log: window 840x480 (840 px, stride 1728) opened beside displayable 256; 58 pictures in the next 10 s (about 6 per second, before 15 to 20), a log line 1.6 s late, then nothing. With the split screen on, CicHighEceUsaSecond has 440x480 displayables of its own (513, 544: sloginfo of the next boot); our show of {301, 256} every 500 ms replaced the HMI's set. Which of it was the trigger is not known: the system log of that boot is gone.
+- Removed: the mode Normal and every window that is not the whole screen alone. Centred, Left and Right are drawn inside the full-screen window that Full uses (UNTESTED on the car).
+- For any later attempt: the visible set of the HMI is not ours to replace while its split screen is on; try nothing beside the HMI's windows on the car before it ran in the emulator with the car's coding and the split screen on.

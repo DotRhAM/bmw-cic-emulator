@@ -113,13 +113,13 @@ static void on_sig(int s) { (void)s; g_stop = 1; }
  * default is used.  car/apps/aa/naa.conf is the documented default (every key, its values and what it does). */
 #define NAA_CONF NAA_DIR "/naa.conf"
 #define ROUTE_CONF NAA_DIR "/route.conf"           /* the route module's input (naaroute.c): generated here, never by hand */
-enum { SCR_FULL, SCR_NORMAL, SCR_CENTRED, SCR_LEFT, SCR_RIGHT, SCR_N };
-static const char *const SCR_NAME[SCR_N] = { "full", "normal", "centred", "left", "right" };
-/* the phone draws its UI as wide as the window, 480 high: always 1:1.  normal: the HMI's split screen (from x 838) stays visible */
-static const hd_place SCR_WIN[SCR_N] = { { 0, 1280, 0 }, { 0, 840, 1 }, { 160, 960, 0 }, { 0, 960, 0 }, { 320, 960, 0 } };
+enum { SCR_FULL, SCR_CENTRED, SCR_LEFT, SCR_RIGHT, SCR_N };
+static const char *const SCR_NAME[SCR_N] = { "full", "centred", "left", "right" };
+/* the phone draws its UI this wide, 480 high: always 1:1 */
+static const hd_place SCR_WIN[SCR_N] = { { 0, 1280 }, { 160, 960 }, { 0, 960 }, { 320, 960 } };
 /* sx sy sw sh (crop of the 800x480 stream) dx dy dw dh (on the 1280x480 screen): AAPlugin's modes (aap_paths.h) + Native
    (720x480 crop shown 1:1, UI 718x480: no capture scaling, route-module.md section 3; factors exactly 0x800) */
-static const short SCR_GEO[SCR_N][8] = { AAP_GEOM_FULL, AAP_GEOM_NORMAL, AAP_GEOM_CENTRED, AAP_GEOM_LEFT, AAP_GEOM_RIGHT };
+static const short SCR_GEO[SCR_N][8] = { AAP_GEOM_FULL, AAP_GEOM_CENTRED, AAP_GEOM_LEFT, AAP_GEOM_RIGHT };
 static const char *const ONOFF[] = { "off", "on" }, *const AUDIO[] = { "bt", "usb" }, *const DRIVER[] = { "left", "right" },
                          *const GPS[] = { "phone", "car" }, *const ROUTE[] = { "off", "di", "full" },
                          *const DEINT[] = { "bob", "weave", "odd" }, *const BCS[] = { "keep", "neutral" };
@@ -130,7 +130,7 @@ typedef struct {
 } Conf;
 static Conf C;
 static short g_geo[8];                          /* geometry of the current screen mode (overlay placement, capture crop) */
-static int hides_hmi(void) { return C.screen != SCR_NORMAL; }   /* picture covers the CIC's left column */
+static int hides_hmi(void) { return 1; }   /* picture covers the CIC's left column */
 
 static void conf_defaults(Conf *c)
 {
@@ -311,7 +311,7 @@ static void conf_load(void)
  * Only the user-facing keys; the rest stays file-only (route/deinterlace/bcs/route_viewport/full_margins/keymap: technical).
  * Not on the page: audio, gps (one working value each: usb / car are not available in native AA yet) -- a control that cannot
  * change anything is not shown. */
-static const char *const SCR_TEXT[SCR_N] = { "Full", "Normal", "Centred", "Left", "Right" };
+static const char *const SCR_TEXT[SCR_N] = { "Full", "Centred", "Left", "Right" };
 static const char *const ONOFF_TEXT[] = { "Off", "On" }, *const DRIVER_TEXT[] = { "Left", "Right" };
 enum { W_NOW, W_SESSION, W_SCREEN, W_LOGGING };  /* when a change takes effect while a phone session runs (none running: at once) */
 static const struct { const char *key, *label; unsigned type, n; const char *const *val, *const *txt; size_t off; int when; } SET[] = {

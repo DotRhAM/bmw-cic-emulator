@@ -62,8 +62,12 @@ static int window_open(const hd_place *p)
     int w, h;
     memset(&L, 0, sizeof L);
     if (cf_qnx_gfx_init(&G, &w, &h)) return -1;
-    G.window16 = 1; G.window_x = p->x; G.beside_hmi = p->hmi; g_at = *p;
-    if (w < W || h < H || cf_lmgr_open(&L, &cf_qnx_lmgr_ops, &G, p->w, H)) { cf_qnx_gfx_finish(&G); return -1; }
+    G.window16 = 1; g_at = *p;
+    if (p->w < W) {
+        const int c[3][3] = { { 0, p->x, p->w }, { p->w, 0, p->x }, { p->w, p->x + p->w, W - p->w - p->x } }; int i;
+        for (i = 0; i < 3; i++) if (c[i][2] > 0) { G.part[G.nparts].from = c[i][0]; G.part[G.nparts].to = c[i][1]; G.part[G.nparts++].w = c[i][2]; }
+    }
+    if (w < W || h < H || cf_lmgr_open(&L, &cf_qnx_lmgr_ops, &G, W, H)) { cf_qnx_gfx_finish(&G); return -1; }
     g_open = 1; g_seq = 0;
     return 0;
 }
@@ -93,10 +97,10 @@ int hd_pump(int on, const hd_place *p)
         if ((now.tv_sec - re.tv_sec) * 1000 + (now.tv_nsec - re.tv_nsec) / 1000000 >= 500) { re = now; cf_lmgr_reassert(&L); }
         return 0;
     }
-    if (g_seq && s - g_seq > 1) hd_late += s - g_seq - 1;
+    if (g_seq && s > g_seq + 1) hd_late += s - g_seq - 1;          /* (smaller: the feeder was started again) */
     if (!G.canvas[1]) { for (i = 0; i < HD_BUFS; i++) G.canvas[1 + i] = g_s[i]; L.ncanvas = 1 + HD_BUFS; }
-    if (cf_lmgr_commit_from(&L, 1 + (int)b, 0, 0, g_at.w, H)) return -1;
-    if (!g_seq) printf("HD first picture (buffer %u), window %d wide at %d%s\n", b, g_at.w, g_at.x, g_at.hmi ? ", beside the HMI" : "");
+    if (cf_lmgr_commit_from(&L, 1 + (int)b, 0, 0, W, H)) return -1;
+    if (!g_seq) printf("HD first picture (buffer %u), %d wide at %d\n", b, g_at.w, g_at.x);
     g_seq = s; hd_shown++;
     return 1;
 }

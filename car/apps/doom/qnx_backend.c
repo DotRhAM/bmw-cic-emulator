@@ -83,7 +83,6 @@ extern int lmgrUnregisterDisplayable(int);
 extern int lmgrGetVfb(int, int[3]);
 extern int lmgrUpdateVfb(int);
 extern int lmgrShowDisplayables(int *, int, int);
-extern int lmgrSetDestinationViewport(int, int, int, int, int, int);
 
 static int connect_(void *u) { (void)u; return lmgrComponentConnect(); }
 static void disconnect_(void *u) { (void)u; lmgrComponentDisconnect(); }
@@ -109,10 +108,6 @@ static int register_(void *u, int c, int w, int h)
     drop_stale(c);
     rc = lmgrRegisterDisplayable(c, w, h, ((CfQnxGfx *)u)->window16 ? LMGR_16BIT : 0);
     if (rc != 0) return rc;
-    if (((CfQnxGfx *)u)->window_x && (rc = lmgrSetDestinationViewport(c, ((CfQnxGfx *)u)->window_x, 0, w, h, 0)) != 0) {
-        fprintf(stderr, "SCREEN window not placed at %d: %d\n", ((CfQnxGfx *)u)->window_x, rc);
-        lmgrUnregisterDisplayable(c); return rc;
-    }
     if (!(f = fopen(OWNER, "w"))) fprintf(stderr, "SCREEN %s not written\n", OWNER);
     else { fprintf(f, "%d\n", (int)getpid()); fclose(f); }
     return 0;
@@ -162,7 +157,11 @@ static int blit_(void *u, int c, int sid, int x, int y, int w, int h)
     int i = idx_of(q, sid), rc;
     if (i < 0 || c < 0 || c >= CF_LMGR_MAX_CANVAS || !q->canvas[c]) return -1;
     if (gf_draw_begin(q->contexts[i]) != 0) return -1;
-    rc = gf_draw_blit2(q->contexts[i], q->canvas[c], 0, x, y, x + w - 1, y + h - 1, x, y);
+    if (q->nparts) {                                        /* the whole picture, its columns in another order */
+        int k;
+        for (k = 0, rc = 0; k < q->nparts && rc == 0; k++)
+            rc = gf_draw_blit2(q->contexts[i], q->canvas[c], 0, q->part[k].from, y, q->part[k].from + q->part[k].w - 1, y + h - 1, q->part[k].to, y);
+    } else rc = gf_draw_blit2(q->contexts[i], q->canvas[c], 0, x, y, x + w - 1, y + h - 1, x, y);
     if (rc == 0) rc = gf_draw_flush(q->contexts[i]);
     if (rc == 0) rc = gf_draw_finish(q->contexts[i]);   /* complete before the flip */
     gf_draw_end(q->contexts[i]);
@@ -224,9 +223,8 @@ static int may_show_ours(void)
 }
 static int show_(void *u, int c)
 {
-    int both[2] = { CF_GFX_CID, 256 };                      /* topmost first */
+    (void)u;
     if (c == CF_GFX_CID ? !may_show_ours() : !cap_hmi_may_show()) return 0;
-    if (c == CF_GFX_CID && ((CfQnxGfx *)u)->beside_hmi) return lmgrShowDisplayables(both, 2, 0);
     return lmgrShowDisplayables(&c, 1, 0);
 }
 

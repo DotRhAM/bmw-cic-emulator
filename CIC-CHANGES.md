@@ -22,4 +22,4 @@
 - Backup:      on the Mac: private/backups/cic-20261223-031611 (FTP GET of the whole Plugins tree; every live file's size + FNV-1a 64 equal to it right before the window)
 - Rollback:    cic car uninstall  (flash window: mount -uw; rm the 3 files + the dir; sync; mount -ur); if the HMI does not come up: cic car rescue
 - Verified:    ksh /mnt/hbuser/cicapps-stage/verify.sh (static now; --runtime after the reboot: HMI up, cicsup up, sshd listening)
-- After the restart: not known yet
+- After the restart: HMI up, supervisor, sshd and the three apps up (logs, 2026-12-23 03:23)

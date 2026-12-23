@@ -279,3 +279,10 @@ never delete a row; close it with a pointer to its evidence.
 - **The car boots with the plugin, twice (PROVEN-HW):** HMI up, the supervisor started 53 s after the start of the unit (first boot), the status app opens and draws its screen, no new HMI core file.
 - **The CIC took another address on the first boot (PROVEN-HW):** 169.254.124.89 instead of 169.254.199.99, so sshd waited and our tools found nothing. A loop on the Mac was calling 169.254.199.99 during that boot; the next boot without it got 169.254.199.99 and ssh came up. The car's `nfm-autoip.so` probes its start address and takes another one on a conflict (strings in the binary); that our calls looked like a conflict to it is INFERRED. Calls to the address during a start must be avoided: `rescue.py` makes them too, and its login worked in both measured restarts.
 - The status app fills the system log: each of its show calls (2 per second) logs several lines.
+
+## 2026-12-22, about 22:13 to 22:30, car: first apps, Android Auto runs
+
+- `cic car install example` and `aa` over ssh: both appear in the menu without a restart (PROVEN-HW, owner). CD, MENU and the 1 to 8 buttons take the screen back from our apps (PROVEN-HW, owner; the buttons' preview bar is not visible over an app).
+- **Android Auto shows the phone's picture on the car (PROVEN-HW):** `dsp_patch` = on, patched image of variant C1A accepted, DSP restart 1.06 s; Open to first frame 7.2 s; 800x480, 28 to 30 frames per second over 50 s, no frame dropped. Video route and capture state put back on leaving.
+- One earlier attempt ended after `version 1.7 OK`, the next two with no answer from the phone. The owner's phone was set to charge only on USB; it worked after Android Auto was chosen on the phone. That this was the cause is INFERRED (Logging was off).
+- **Not tested yet: the rear-view camera with Android Auto open and after it, with the patched DSP image.**

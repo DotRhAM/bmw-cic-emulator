@@ -405,3 +405,12 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - Phone status, channel 8 (PROVEN-EMU, one phone): 4 when it rings, 1 when answered, 0 (empty list) at the end; a call that is not answered goes 4 -> 0.
 - The call was answered and ended with the controller on Android Auto's own panel; key 23 was sent 0.3 s before state 1 and 4.6 s before state 0. AA kept the screen and the focus. The emulated car has no Bluetooth phone, so the HMI's call screen was not part of this test.
 - During the call the phone opened neither the microphone nor a sound channel over USB. INFERRED: the call's sound goes over Bluetooth hands-free, so the car must keep the call itself; only its call screen may be held back.
+
+### 2026-12-23, emulator with the car's coding: BMW's call screens held back while an app is on screen (branch aa-integration)
+
+- The phone module (Combox) is FBlock 0x50, instance 2. Call state = function 0x253: two bytes of position, then per call (4) a state byte (0 none, 1 ringing, 2 active) and a second byte. `50 02 253` status with state 1 opens the HMI's popup "Incoming call", 2 its page "Active calls" (PROVEN-EMU). Other functions, from the class's init code (static): 0x251 hang up, 0x255 accept, 0x254 duration, 0x25a call info, 0x700 connection status.
+- Both screens take the focus from the running app, as in the car. Popup: container 19155, opened through the popup manager 0x089622bc; page: 0x201 through 0x0896d09c.
+- The shim (HMI_CALLS) holds both back while an app that asks for it is on screen. PROVEN-EMU: Example, four calls in a row, and Android Auto with a real phone connected and a fake call: focus and screen kept, no restart; MENU leaves the app while it rings; without an app on screen the car's popup and page open as before.
+- **A first version answered every question about pages during a call and HmiMain died (watchdog reset, emulator).** Another answered every check of the popup's id and kept a part of the HMI in a loop. Now only the two places that open something get the other answer; both have a path for "no".
+- UNTESTED: the car; that the wheel's telephone button and the cluster behave as before; a call on a second phone that is not the Android Auto phone (its screens are held back too while AA is on screen).
+- fake-mtp dropped queue lines over 1024 characters (one message, the FM station list 40.01 0xC02): fixed.

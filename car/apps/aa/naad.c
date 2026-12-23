@@ -890,7 +890,7 @@ int main(int argc, char **argv)
             if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
             {                                                    /* the wheel's voice button, taken by the shim while AA is on screen */
                 static unsigned vn; static int known;
-                S->hmi_want = C.wheel && g_sess == SESS_VIDEO ? HMI_VOICE_BUTTON : 0;
+                S->hmi_want = g_sess != SESS_VIDEO ? 0 : (C.wheel ? HMI_VOICE_BUTTON : 0) | (C.calls ? HMI_CALLS : 0);
                 if (known && S->voice_n != vn && foc && busy) { AA.input(CICAA_IN_KEY, KEY_ASSIST, 1); AA.input(CICAA_IN_KEY, KEY_ASSIST, 0); LOG("voice button -> the phone's assistant"); }
                 vn = S->voice_n; known = 1;
             }

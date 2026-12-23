@@ -186,7 +186,7 @@ static int validate(const unsigned char *d, unsigned n, const char *what)
 
 static int load_queue(const char *path)
 {
-    FILE *f = fopen(path, "r"); char line[1024]; int ln = 0, cnt = 0;
+    FILE *f = fopen(path, "r"); static char line[3 * 4096]; int ln = 0, cnt = 0;   /* the FM station list is 1280 bytes */
     if (!f) { logf_("MTP err cannot open queue file %s: %s\n", path, strerror(errno)); return -1; }
     while (fgets(line, sizeof line, f)) {
         unsigned char b[MAXTEL]; unsigned n = 0; char *p = line; ln++;

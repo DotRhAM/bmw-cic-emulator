@@ -4,6 +4,7 @@
 #ifndef NAA_HDVIEW_H
 #define NAA_HDVIEW_H
 int hd_surfaces(void);          /* the three picture buffers, made once; their addresses for cicaalive_hd in AAP_L1_SHM.  0 = ok */
-int hd_pump(int on);            /* on: AA has the focus.  Opens / closes the window, shows a new picture.  1 = one was shown, 0 = none, -1 = no window */
+typedef struct { int x, w, hmi; } hd_place;     /* the window: left edge, width (the picture's left W columns, 1:1), 1 = the HMI stays visible beside it */
+int hd_pump(int on, const hd_place *p);         /* on: AA has the focus.  Opens / closes the window, shows a new picture.  1 = one was shown, 0 = none, -1 = no window */
 extern unsigned hd_shown, hd_late;     /* pictures shown; pictures that came while the one before was being shown */
 #endif

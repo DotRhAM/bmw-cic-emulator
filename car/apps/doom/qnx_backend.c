@@ -83,6 +83,7 @@ extern int lmgrUnregisterDisplayable(int);
 extern int lmgrGetVfb(int, int[3]);
 extern int lmgrUpdateVfb(int);
 extern int lmgrShowDisplayables(int *, int, int);
+extern int lmgrSetDestinationViewport(int, int, int, int, int, int);
 
 static int connect_(void *u) { (void)u; return lmgrComponentConnect(); }
 static void disconnect_(void *u) { (void)u; lmgrComponentDisconnect(); }
@@ -108,6 +109,10 @@ static int register_(void *u, int c, int w, int h)
     drop_stale(c);
     rc = lmgrRegisterDisplayable(c, w, h, ((CfQnxGfx *)u)->window16 ? LMGR_16BIT : 0);
     if (rc != 0) return rc;
+    if (((CfQnxGfx *)u)->window_x && (rc = lmgrSetDestinationViewport(c, ((CfQnxGfx *)u)->window_x, 0, w, h, 0)) != 0) {
+        fprintf(stderr, "SCREEN window not placed at %d: %d\n", ((CfQnxGfx *)u)->window_x, rc);
+        lmgrUnregisterDisplayable(c); return rc;
+    }
     if (!(f = fopen(OWNER, "w"))) fprintf(stderr, "SCREEN %s not written\n", OWNER);
     else { fprintf(f, "%d\n", (int)getpid()); fclose(f); }
     return 0;
@@ -219,8 +224,9 @@ static int may_show_ours(void)
 }
 static int show_(void *u, int c)
 {
-    (void)u;
+    int both[2] = { CF_GFX_CID, 256 };                      /* topmost first */
     if (c == CF_GFX_CID ? !may_show_ours() : !cap_hmi_may_show()) return 0;
+    if (c == CF_GFX_CID && ((CfQnxGfx *)u)->beside_hmi) return lmgrShowDisplayables(both, 2, 0);
     return lmgrShowDisplayables(&c, 1, 0);
 }
 

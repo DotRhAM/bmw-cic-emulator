@@ -12,7 +12,8 @@ typedef struct {
     int sid[CF_GFX_MAX_BUFFERS + 1];
     unsigned char *dvaddr[CF_GFX_MAX_BUFFERS + 1];
     unsigned dstride[CF_GFX_MAX_BUFFERS + 1];
-    int window16;                               /* set after init: a 16-bit window (ARGB1555), not a 32-bit one */
+    int window16;                               /* set after init: a 16-bit window, not a 32-bit one */
+    int window_x, beside_hmi;                   /* set after init: the window's left edge; 1 = the HMI stays visible beside it */
     void *canvas[CF_LMGR_MAX_CANVAS];           /* gf_surface_create(flags=8) each */
 } CfQnxGfx;
 extern const CfLmgrOps cf_qnx_lmgr_ops;

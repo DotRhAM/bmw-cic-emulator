@@ -28,7 +28,7 @@ extern void gf_surface_free(void *);
 
 unsigned hd_shown, hd_late;
 static void *g_dev, *g_s[HD_BUFS];
-static CfQnxGfx G; static CfLmgr L; static int g_open;
+static CfQnxGfx G; static CfLmgr L; static int g_open; static hd_place g_at;
 static volatile hd_status *g_st; static unsigned g_seq, g_session;
 
 int hd_surfaces(void)
@@ -57,13 +57,13 @@ int hd_surfaces(void)
     return 0;
 }
 
-static int window_open(void)
+static int window_open(const hd_place *p)
 {
     int w, h;
     memset(&L, 0, sizeof L);
     if (cf_qnx_gfx_init(&G, &w, &h)) return -1;
-    G.window16 = 1;
-    if (w < W || h < H || cf_lmgr_open(&L, &cf_qnx_lmgr_ops, &G, W, H)) { cf_qnx_gfx_finish(&G); return -1; }
+    G.window16 = 1; G.window_x = p->x; G.beside_hmi = p->hmi; g_at = *p;
+    if (w < W || h < H || cf_lmgr_open(&L, &cf_qnx_lmgr_ops, &G, p->w, H)) { cf_qnx_gfx_finish(&G); return -1; }
     g_open = 1; g_seq = 0;
     return 0;
 }
@@ -74,7 +74,7 @@ static void window_close(void)
     cf_lmgr_close(&L); cf_qnx_gfx_finish(&G); g_open = 0;
 }
 
-int hd_pump(int on)
+int hd_pump(int on, const hd_place *p)
 {
     static struct timespec re; struct timespec now; unsigned s, b; int i, fd;
     if (!on) { if (g_open) { window_close(); printf("HD window closed\n"); } return 0; }
@@ -85,7 +85,8 @@ int hd_pump(int on)
     }
     s = g_st->seq; b = g_st->buffer;
     if (g_st->magic != HD_MAGIC || !s || b >= HD_BUFS || g_st->seq != s) return 0;
-    if (!g_open && window_open()) return -1;
+    if (g_open && memcmp(&g_at, p, sizeof g_at)) window_close();          /* another screen mode */
+    if (!g_open && window_open(p)) return -1;
     if (g_st->session != g_session) { g_session = g_st->session; g_seq = 0; }
     clock_gettime(CLOCK_MONOTONIC, &now);
     if (s == g_seq) {                          /* nothing new: shown again twice a second (the HMI took the screen, or the camera is off again) */
@@ -94,8 +95,8 @@ int hd_pump(int on)
     }
     if (g_seq && s - g_seq > 1) hd_late += s - g_seq - 1;
     if (!G.canvas[1]) { for (i = 0; i < HD_BUFS; i++) G.canvas[1 + i] = g_s[i]; L.ncanvas = 1 + HD_BUFS; }
-    if (cf_lmgr_commit_from(&L, 1 + (int)b, 0, 0, W, H)) return -1;
-    if (!g_seq) printf("HD first picture (buffer %u)\n", b);
+    if (cf_lmgr_commit_from(&L, 1 + (int)b, 0, 0, g_at.w, H)) return -1;
+    if (!g_seq) printf("HD first picture (buffer %u), window %d wide at %d%s\n", b, g_at.w, g_at.x, g_at.hmi ? ", beside the HMI" : "");
     g_seq = s; hd_shown++;
     return 1;
 }

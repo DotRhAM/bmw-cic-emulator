@@ -113,12 +113,13 @@ static void on_sig(int s) { (void)s; g_stop = 1; }
  * default is used.  car/apps/aa/naa.conf is the documented default (every key, its values and what it does). */
 #define NAA_CONF NAA_DIR "/naa.conf"
 #define ROUTE_CONF NAA_DIR "/route.conf"           /* the route module's input (naaroute.c): generated here, never by hand */
-enum { SCR_NORMAL, SCR_CENTRED, SCR_LEFT, SCR_RIGHT, SCR_STRETCHED, SCR_FULL, SCR_NATIVE, SCR_HD, SCR_N };
-static const char *const SCR_NAME[SCR_N] = { "normal", "centred", "left", "right", "stretched", "full", "native", "hd" };
+enum { SCR_FULL, SCR_NORMAL, SCR_CENTRED, SCR_LEFT, SCR_RIGHT, SCR_N };
+static const char *const SCR_NAME[SCR_N] = { "full", "normal", "centred", "left", "right" };
+/* the phone draws its UI as wide as the window, 480 high: always 1:1.  normal: the HMI's split screen (from x 838) stays visible */
+static const hd_place SCR_WIN[SCR_N] = { { 0, 1280, 0 }, { 0, 840, 1 }, { 160, 960, 0 }, { 0, 960, 0 }, { 320, 960, 0 } };
 /* sx sy sw sh (crop of the 800x480 stream) dx dy dw dh (on the 1280x480 screen): AAPlugin's modes (aap_paths.h) + Native
    (720x480 crop shown 1:1, UI 718x480: no capture scaling, route-module.md section 3; factors exactly 0x800) */
-static const short SCR_GEO[SCR_N][8] = { AAP_GEOM_NORMAL, AAP_GEOM_CENTRED, AAP_GEOM_LEFT, AAP_GEOM_RIGHT, AAP_GEOM_STRETCHED,
-                                         AAP_GEOM_FULL, { 0, 0, 720, 480, 377, 0, 718, 480 }, { 0, 0, 1280, 480, 0, 0, 1280, 480 } };   /* hd: hdview.h, no crop, no scaling */
+static const short SCR_GEO[SCR_N][8] = { AAP_GEOM_FULL, AAP_GEOM_NORMAL, AAP_GEOM_CENTRED, AAP_GEOM_LEFT, AAP_GEOM_RIGHT };
 static const char *const ONOFF[] = { "off", "on" }, *const AUDIO[] = { "bt", "usb" }, *const DRIVER[] = { "left", "right" },
                          *const GPS[] = { "phone", "car" }, *const ROUTE[] = { "off", "di", "full" },
                          *const DEINT[] = { "bob", "weave", "odd" }, *const BCS[] = { "keep", "neutral" };
@@ -129,13 +130,13 @@ typedef struct {
 } Conf;
 static Conf C;
 static short g_geo[8];                          /* geometry of the current screen mode (overlay placement, capture crop) */
-static int hides_hmi(void) { return C.screen != SCR_NORMAL && C.screen != SCR_NATIVE; }   /* picture covers the CIC's left column */
+static int hides_hmi(void) { return C.screen != SCR_NORMAL; }   /* picture covers the CIC's left column */
 
 static void conf_defaults(Conf *c)
 {
     static const int fm[3] = { AAP_FULL_MARGINS };
     memset(c, 0, sizeof *c);
-    c->screen = SCR_NORMAL; memcpy(c->full_m, fm, sizeof fm); c->vlead = AAP_VLEAD_MS; c->route = 2; c->deint = 1;
+    c->screen = SCR_FULL; memcpy(c->full_m, fm, sizeof fm); c->vlead = AAP_VLEAD_MS; c->route = 2; c->deint = 1;
     memcpy(c->keymap, KEYMAP_DEF, sizeof KEYMAP_DEF);
 }
 static char *trim(char *s)
@@ -284,14 +285,11 @@ static void conf_load(void)
     conf_read(&C); F = C; g_dirty = 0;
     geo_update();
     g = g_geo;
-    /* phone video area: Full = full_margins (8:3 by default), Native 718x480 (margins 82x0, dpi 140 as Normal), both top-left;
-       every other mode: libcicaa's built-in 720x360.  */
-    if (C.screen == SCR_FULL) { snprintf(t, sizeof t, "%d %d %d topleft\n", C.full_m[0], C.full_m[1], C.full_m[2]); put_txt(AAP_VIDEO_TXT, t); }
-    else if (C.screen == SCR_NATIVE) put_txt(AAP_VIDEO_TXT, "82 0 140 topleft\n");
-    else unlink(AAP_VIDEO_TXT);
-    /* hd: the phone draws 1280x720 (of which 1280x480 is used), 30 pictures a second instead of 25 */
+    /* phone video area: the window's width x 480, in the top-left corner of 1280x720 */
+    snprintf(t, sizeof t, "%d 240 180 topleft\n", 1280 - SCR_WIN[C.screen].w); put_txt(AAP_VIDEO_TXT, t);
+    /* the phone draws 1280x720, 30 pictures a second */
     unlink(AAP_SD_ONLY);
-    if (C.screen == SCR_HD) { put_txt(AAP_HD_ON, ""); put_txt(AAP_DIR "/maxfps.txt", "30\n"); } else { unlink(AAP_HD_ON); unlink(AAP_DIR "/maxfps.txt"); }
+    put_txt(AAP_HD_ON, ""); put_txt(AAP_DIR "/maxfps.txt", "30\n");
     /* audio: native AA has no CIC audio route (no DSP audio path yet) -> Bluetooth always */
     unlink(AAP_AAUDIO_ON);
     if (C.audio) LOG("CONF audio = usb: USB audio is not available in native AA yet (no CIC audio route) -> Bluetooth audio");
@@ -313,7 +311,7 @@ static void conf_load(void)
  * Only the user-facing keys; the rest stays file-only (route/deinterlace/bcs/route_viewport/full_margins/keymap: technical).
  * Not on the page: audio, gps (one working value each: usb / car are not available in native AA yet) -- a control that cannot
  * change anything is not shown. */
-static const char *const SCR_TEXT[SCR_N] = { "Normal", "Centred", "Left", "Right", "Stretched", "Full", "Native", "HD" };
+static const char *const SCR_TEXT[SCR_N] = { "Full", "Normal", "Centred", "Left", "Right" };
 static const char *const ONOFF_TEXT[] = { "Off", "On" }, *const DRIVER_TEXT[] = { "Left", "Right" };
 enum { W_NOW, W_SESSION, W_SCREEN, W_LOGGING };  /* when a change takes effect while a phone session runs (none running: at once) */
 static const struct { const char *key, *label; unsigned type, n; const char *const *val, *const *txt; size_t off; int when; } SET[] = {
@@ -326,8 +324,8 @@ static const struct { const char *key, *label; unsigned type, n; const char *con
 #define NSET ((unsigned)(sizeof SET / sizeof SET[0]))
 #define FLD(c, i) (*(int *)((char *)(c) + SET[i].off))
 typedef char nset_fits[NSET <= APPSET_MAX ? 1 : -1];
-/* screen modes whose phone-side setup is libcicaa's built-in 720x360 (no video.txt): switching among them needs no new session */
-static int scr_plain(int m) { return m != SCR_FULL && m != SCR_NATIVE && m != SCR_HD; }
+/* screen modes with the same width for the phone: switching among them needs no new session */
+static int scr_plain(int m) { return m == SCR_CENTRED || m == SCR_LEFT || m == SCR_RIGHT; }
 
 /* key = value in naa.conf, everything else byte for byte (comments, order, other keys): the LAST active line of the key gets the
  * new value (that is the line naad reads), or "key = value" is appended.  Atomic: NAA_CONF.tmp in the same directory, fsync,
@@ -618,11 +616,11 @@ static int hd_step(long now, int foc)
         if (v != V_ON) retry = ms() + 30000;
         g_video = v;
     }
-    n = hd_pump(foc && live);
+    n = hd_pump(foc && live, &SCR_WIN[C.screen]);
     if (foc && live) S->screen_owned = hd_shown > 0;
     return n > 0 ? 0 : foc && live ? 2 : 20;
 }
-static void hd_leave(void) { hd_pump(0); live_stop(); hd = 0; g_video = V_OFF; }
+static void hd_leave(void) { hd_pump(0, 0); live_stop(); hd = 0; g_video = V_OFF; }
 /* follows the focus: DSP image, route, cicaalive.  Its own thread: the steps take seconds, naad's heartbeat must not wait */
 static void *video_thread(void *arg)
 {
@@ -630,7 +628,7 @@ static void *video_thread(void *arg)
     (void)arg;
     while (!g_stop) {
         long now = ms(); int foc = S->focus, wait = 20;
-        if (C.screen == SCR_HD) { wait = hd_step(now, foc); seq = S->focus_seq; goto frames; }
+        if (C.screen < SCR_N) { wait = hd_step(now, foc); seq = S->focus_seq; goto frames; }
         if (hd) { hd_leave(); retry = 0; }
         if (S->focus_seq != seq) {              /* (a lost and regained focus between two looks counts as both) */
             seq = S->focus_seq; retry = 0;

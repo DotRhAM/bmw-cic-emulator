@@ -6,7 +6,7 @@ index 565d54b..6893a53 100644
      }
  }
  
-+/* ---- ARGB1555 (YUVPACK_RGB) ---- */
++/* ---- RGBA5551 (YUVPACK_RGB) ---- */
 +static const yuvpack_xform_t R601F = { 16384,   0, 0, 0, 22970, -5638, -11700, 29032, "601 full->RGB" };
 +static const yuvpack_xform_t R601L = { 19077, -16, 0, 0, 26149, -6419, -13320, 33050, "601 limited->RGB" };
 +static const yuvpack_xform_t R709F = { 16384,   0, 0, 0, 25802, -3069,  -7670, 30402, "709 full->RGB" };
@@ -36,7 +36,7 @@ index 565d54b..6893a53 100644
 +        uint8_t *dr = (k ? d1 : d0) + 2u * x;
 +        for (j = 0; j < 2u; j++) {
 +            int32_t l = ((t->ky * ((int32_t)yr[x + j] + t->yo) + HALF) >> Q) + di[k][j];
-+            uint32_t v = 0x8000u | (sat8(l + ro) >> 3) << 10 | (sat8(l + go) >> 3) << 5 | sat8(l + bo) >> 3;
++            uint32_t v = (sat8(l + ro) >> 3) << 11 | (sat8(l + go) >> 3) << 6 | (sat8(l + bo) >> 3) << 1 | 1u;
 +            dr[2u * j] = (uint8_t)v; dr[2u * j + 1u] = (uint8_t)(v >> 8);
 +        }
 +    }
@@ -51,10 +51,10 @@ index 565d54b..6893a53 100644
 +    uint32_t rr_ = _spacku4((int)_add2(l1_, r1), (int)_add2(l0_, r0));                                         \
 +    uint32_t gg_ = _spacku4((int)_add2(l1_, g1), (int)_add2(l0_, g0));                                         \
 +    uint32_t bb_ = _spacku4((int)_add2(l1_, b1), (int)_add2(l0_, b0));                                         \
-+    uint32_t w0_ = 0x80008000u | ((_unpklu4(rr_) << 7) & 0x7c007c00u) | ((_unpklu4(gg_) << 2) & 0x03e003e0u) | \
-+                   ((_unpklu4(bb_) >> 3) & 0x001f001fu);                                                       \
-+    uint32_t w1_ = 0x80008000u | ((_unpkhu4(rr_) << 7) & 0x7c007c00u) | ((_unpkhu4(gg_) << 2) & 0x03e003e0u) | \
-+                   ((_unpkhu4(bb_) >> 3) & 0x001f001fu);                                                       \
++    uint32_t w0_ = 0x00010001u | ((_unpklu4(rr_) << 8) & 0xf800f800u) | ((_unpklu4(gg_) << 3) & 0x07c007c0u) | \
++                   ((_unpklu4(bb_) >> 2) & 0x003e003eu);                                                       \
++    uint32_t w1_ = 0x00010001u | ((_unpkhu4(rr_) << 8) & 0xf800f800u) | ((_unpkhu4(gg_) << 3) & 0x07c007c0u) | \
++                   ((_unpkhu4(bb_) >> 2) & 0x003e003eu);                                                       \
 +    _amem8(q) = _itoll(w1_, w0_);                                                                              \
 +} while (0)
 +/* the three terms of one block from s = [Cr - 128 : Cb - 128]; the B coefficient is halved (it does not fit 16 bits; it is even) */
@@ -160,7 +160,7 @@ index c791784..c5d92ca 100644
   * is used then; the caller logs it). */
  const yuvpack_stream_t *yuvpack_stream(int full_range, uint32_t mc, int *known);
  
-+/* layout bit: the output is ARGB1555 (bit 15 set, R 14..10, G 9..5, B 4..0; little-endian halfwords, pixel 0 first) instead of YCbCr
++/* layout bit: the output is RGBA5551 (R 15..11, G 10..6, B 5..1, bit 0 set: the order the CIC's display reads; little-endian halfwords, pixel 0 first) instead of YCbCr
 + * 4:2:2, also 2 bytes per pixel; the transform is one of yuvpack_rgb().  Its fields then are: ky, yo luma scale Q14 and offset,
 + * a R from dv, b G from du, c G from dv, d B from du (Q14).  A fixed 2x2 pattern is added before the low 3 bits are dropped. */
 +#define YUVPACK_RGB    16u
@@ -204,7 +204,7 @@ index bc56b67..05b7aab 100644
  #define RGBOUT_FMT_YCC_ANY (RGBOUT_FMT_YCC422 | 0x300u | RGBOUT_FMT_SWAPC | RGBOUT_FMT_LIM)
  /* the fmt rgbout accepts: exactly the YCbCr 4:2:2 values */
 -#define RGBOUT_FMT_OK(f)   (!((f) & ~RGBOUT_FMT_YCC_ANY) && ((f) & RGBOUT_FMT_YCC422))
-+#define RGBOUT_FMT_1555    0x20u         /* ARGB1555 (yuvpack.h YUVPACK_RGB), every other bit 0 */
++#define RGBOUT_FMT_1555    0x20u         /* RGBA5551 (yuvpack.h YUVPACK_RGB), every other bit 0 */
 +#define RGBOUT_FMT_OK(f)   ((f) == RGBOUT_FMT_1555 || (!((f) & ~RGBOUT_FMT_YCC_ANY) && ((f) & RGBOUT_FMT_YCC422)))
  #define RGBOUT_BPP         2u            /* bytes per pixel of the output */
  /* DSP block +0x78 ycc: the YCbCr conversion of the picture of done_seq; 0 before any picture of the session */

@@ -315,3 +315,17 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - **ARGB1555 in graphics memory into that window: 16.8 ms per picture with the flip, 59.5 per second at 1280x480 (PROVEN-HW, one run).** 565 into it: 1.6 s, software.
 - So a decoder that writes ARGB1555 over PCI (1.23 MB per picture, half of 32-bit) can be shown in our own window, behind the same camera check as every app. At upstream's 35 MB/s that is about 28 full pictures per second (INFERRED).
 - `wdijahah/bmw-cic-mmi` (0c9c3b1) holds the same decoder without CAVLC, which Android Auto's stream uses; the copy in `bmw-cic-androidauto` dea2e07 has it.
+
+## 2026-12-23, 01:23, car: Android Auto in HD mode runs; its colours
+
+- HD mode (1280x480, c64avc on the video DSP, our 16-bit window) runs with a phone: fast, no lag in picture or input (user, on the display). About 25 pictures per second shown, 49 of 6018 late in one session (naad's log). The user reports wrong colours on the display; no photo or description yet.
+- The stream is BT.709 limited range (cicaalive's log). One picture buffer the DSP wrote, read from graphics memory (`archive/bench/hdshot.c`, read-only): the colours look right (icons with known colours: red, green, blue, yellow), bit 15 set in every pixel (PROVEN-HW, one picture).
+- The same picture copied into the 16-bit window and read back (`archive/bench/win16copy.c`): 0 of 614400 pixels differ. A surface asked for as 0x1710 is reported as 0x1510, the window's format (PROVEN-HW, one run).
+- So the fault, if it is one of wrong values, is after the window's memory (how the display reads the layer), or what is seen is the limit of 5 bits per colour with the 2x2 pattern (both UNTESTED).
+- Limit of the colour bar test of 00:24: its bars use only full or zero channels, and the last ones on the screen were the 565 ones. It does not show that shades in between are right.
+
+### 2026-12-23, 01:30: cause of the HD colours
+
+- User, on the display: like gamma at its highest, and like Doom once, which was mostly red. The display reads 32-bit words as RGBA (PROVEN-HW, Doom), and the HD picture had the alpha bit first (ARGB1555). Read as RGBA5551, every colour moves by one bit and red is always at least half: a simulation of the captured picture is bright and red (INFERRED that the 16-bit window is read that way; not yet confirmed on the display).
+- Blending is not the cause: the layermanager switches it off for a window registered without flag 2 at full opacity (PROVEN, disassembly 0x8052520).
+- Changed: the decoder writes RGBA5551 (1600 test pictures on the Mac: fast code equals the definition, error at most 11 of 255). UNTESTED on the car.

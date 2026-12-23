@@ -1,4 +1,4 @@
-/* hdview.h -- the HD picture: c64avc on the video DSP writes ARGB1555 pictures straight into graphics memory, naad copies each finished one
+/* hdview.h -- the HD picture: c64avc on the video DSP writes RGBA5551 pictures straight into graphics memory, naad copies each finished one
  * into its own 16-bit window (car/apps/doom/qnx_backend.c: behind the rear-view camera check of every app).  No video capture, no route.
  * All calls from one thread. */
 #ifndef NAA_HDVIEW_H

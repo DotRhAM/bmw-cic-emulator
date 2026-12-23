@@ -13,7 +13,7 @@
 
 #define W 1280
 #define H 480
-#define F_1555 0x1710u
+#define F_1555 0x1710u                          /* the name of the 16-bit format; the display reads it as R 15..11, G 10..6, B 5..1, A 0 */
 #define ZONE 1                                  /* the memory zone with room for 5 such buffers; zone 2 has 2, zone 0 has 1, and the next one
                                                    silently lands in main memory (paddr 0) (car, 2026-12-23) */
 #pragma pack(1)
@@ -46,7 +46,7 @@ int hd_surfaces(void)
             gf_dev_select_zone(g_dev, 0);
             return -1;
         }
-        for (k = 0; k < W * H / 2; k++) ((volatile unsigned *)in[i].vaddr)[k] = 0x80008000u;
+        for (k = 0; k < W * H / 2; k++) ((volatile unsigned *)in[i].vaddr)[k] = 0x00010001u;
     }
     gf_dev_select_zone(g_dev, 0);
     n = sprintf(t, "AAL1 %u %x %x %x %x\n", HD_BUFS, in[0].stride, (unsigned)in[0].paddr, (unsigned)in[1].paddr, (unsigned)in[2].paddr);

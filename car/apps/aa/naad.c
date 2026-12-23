@@ -546,7 +546,7 @@ static pid_t live;                              /* cicaalive, 0 = not running */
 /* the DSP can decode AA's 800 pixel wide video: V_ON, else why not.  At most one DSP restart per CIC boot (the link stays) */
 #define HD_PATCH AAP_DIR "/cpldspload"         /* puts the decoder into the image */
 #define HD_DSPLOAD AAP_DIR "/dspload_hd"      /* sizes up to 1280x720; the link, the DSP restart */
-#define HD_IMG "/dev/shmem/dvd_dm642_hd720.bin"
+#define HD_IMG "/dev/shmem/dvd_dm642_hd5551.bin"
 #define DSP_STOCK_SIZE 2363004                /* another size behind the car's path: an image with a decoder is linked */
 static int dsp_ready_hd(void)                   /* the same for HD: the image also holds the c64avc decoder (h264blob.bin) */
 {

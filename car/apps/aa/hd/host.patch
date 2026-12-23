@@ -131,7 +131,7 @@ index 50906bf..41c1e84 100644
  #define CPR_DSP_MAGIC  0x44525043u     /* "CPRD" */
  #define CPR_VERSION    2u
 -#define CPR_FMT_UYVY   0x1010u
-+#define CPR_FMT_UYVY   0x20u            /* ARGB1555 (c64avc-argb1555.patch) */
++#define CPR_FMT_UYVY   0x20u            /* RGBA5551 (c64avc-argb1555.patch) */
  
  static struct {
      volatile uint32_t *mbx;            /* host block; DSP block at word 16 */

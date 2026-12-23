@@ -33,7 +33,7 @@ untested on a car.
 | G2b | the shim may start the HDD supervisor at boot, under the conditions in CLAUDE.md section 1a (create() does almost nothing, one delayed spawn per HmiMain process, kill switch, the supervisor writes only under `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh`, `/dev/shmem`). `car/platform/audit_shim.py` checks the shim side of them on every build; the supervisor side is by review of `cicsup.c`. The status app writes outside its own directory (other apps' kill switches, `DISABLE`, an app removal through `app.sh`), all under `/mnt/hbuser/cicapps`: its write list is in `car/apps/status/status.c` and `car/platform/README.md` for that review. |
 | H3, H6 | nothing in `/mnt/HBpersistence`; no `START_*` flags, `starter.cfg` edits or other boot persistence. The plugin directory (G2) and the supervisor it starts (G2b) are the exceptions. |
 | H8 | you reboot, not the tools. |
-| P1, P2, P4 | before G2 may be used, each is logged in `docs/research/LEDGER.md`: P1 the running HmiMain is the analysed image (the installer checks three 1 MiB windows read-only, `cicprobe asfnv`), P2 a serial console works on this unit, P4 this installer version passed its emulator rehearsal. P3 (one HMI failure observed and recovered) is recommended, not blocking. |
+| P1, P2, P4 | before G2 may be used, each is logged in `docs/research/LEDGER.md`: P1 the running HmiMain is the analysed image (the installer checks three 1 MiB windows read-only, `cicprobe asfnv`), P2 the plugin can be removed over telnet while the HMI fails (`car/installer/rescue.py`, proven in the emulator and by two measurements on the car), P4 this installer version passed its emulator rehearsal. P3 (one HMI failure observed and recovered) is recommended, not blocking. |
 
 Per use of G2: you present, an explicit go-ahead for that action, a written test plan, stable power (engine running or a charger), and a
 `CIC-CHANGES.md` entry afterwards (the installer prints it). The installer asks you to type `G2` and `POWER`.
@@ -47,9 +47,12 @@ Per use of G2: you present, an explicit go-ahead for that action, a written test
 | P4: the rehearsal "plus its fault runs" passed on that exact installer version | `cic test installer` (`rehearse.py full`) includes the backup fault runs (no receipt, a mismatching receipt, uninstall with the pre-install receipt) and the dropped session inside the window; the shim's fault runs are `cic test watchdog --mode crash` and `--mode late`. The rehearsal prints the installer id; the car's `stage.py upload` must print the same one |
 | P1: the running image is the analysed one | the preflight hashes HmiMain's text only; the framework libraries the shim depends on (`libAppFramework`, `libCoreFramework`) are not checked (review 2026-12-20, I4) |
 
-A plugin is loaded on every boot. If the shim crashed HmiMain, the inferred path is a reset loop. Recovery is the serial console (P2):
-`mount -uw /mnt/EFS_RO`, remove the `APP` directory, `sync`, `mount -ur /mnt/EFS_RO`. The time window inside such a loop is untested on a
-car. In the emulator's watchdog model (a model result, not the car): a shim that crashes after registration (`cic test watchdog --mode
+A plugin is loaded on every boot. If the shim crashed HmiMain, the inferred path is a reset loop. Recovery is
+`python3 car/installer/rescue.py` on the Mac (P2): start it, let the unit restart; it waits for telnet, logs in and removes the `APP`
+directory in one G2 window. `rescue.py --check --restarts 1` changes nothing and measures how long after a restart the login works. The
+time window inside such a loop is untested on a car. On this unit telnet starts about 41 s after power-on, 24 s after the HMI reports ready;
+whether it starts when the HMI never gets that far is unknown. A crash of the shim's boot hook itself, 20 s after loading, comes before
+telnet and cannot be rescued this way (accepted, CLAUDE.md P2). In the emulator's watchdog model (a model result, not the car): a shim that crashes after registration (`cic test watchdog --mode
 late`) gives a reset loop of about 75 s per boot, with the HMI menu up for a short time in each; one that crashes in `create()`
 (`--mode crash`) leaves HmiMain dead without any reset, because the HMI never registered with the heartbeat watchdog.
 
@@ -105,15 +108,15 @@ python3 car/installer/stage.py upload --pubkey ~/.ssh/<key>.pub --pools 200     
 
 `upload` adds `--sshd-bundle DIR` (build one with `sh car/installer/build-sshd.sh`) and `--gen-host-key DIR` only if the unit has no
 `/mnt/hbuser/openssh` yet. It prints the installer id: it must be the one the rehearsal printed (P4). Nothing runs on the unit yet. Then,
-in a telnet or serial shell:
+in a telnet shell:
 
 ```
 ksh /mnt/hbuser/cicapps-stage/install.sh --dry-run     # read it (the backup check and P1 run here too, read-only)
 ksh /mnt/hbuser/cicapps-stage/install.sh               # asks for G2 and POWER; prints the CIC-CHANGES.md entry
 ```
 
-Add that entry to `CIC-CHANGES.md` (the format is in CLAUDE.md section 9). Reboot yourself, and measure from power-on to the serial login
-prompt and to the plugin load (G2). About 20 s after the HMI is up the supervisor starts and sshd follows once the network is up.
+Add that entry to `CIC-CHANGES.md` (the format is in CLAUDE.md section 9). Reboot yourself, and measure from power-on to the telnet login
+and to the plugin load (G2). About 20 s after the HMI is up the supervisor starts and sshd follows once the network is up.
 `ksh /mnt/hbuser/cicapps-stage/verify.sh` shows the state; in the HMI, CD/Multimedia -> Apps is the status app's page, and Open shows
 its screen. Only after this install has survived a full boot: other apps, [native-apps.md](native-apps.md).
 

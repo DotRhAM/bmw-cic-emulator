@@ -42,6 +42,7 @@ cic test aa --phone           # the phone test (needs an Android phone with the 
 | `boot`, `boot-installer`, `boot-apps` | cold boots of the three configurations: HMI up, input, snapshot saved, watchdog armed; boot-apps: the platform came up, every app declared, settings published without starting anything, sshd answers |
 | `accept` | menu, one-row rotation, press, BACK, HmiMain alive |
 | `nav`, `settings`, `displayoff`, `input` | navigation start screen, brightness setting kept, control display off, MOST-path input |
+| `rescue-crash`, `rescue-freeze` | `car/installer/rescue.py` removes a plugin over telnet that kills the HMI while loading, or whose HMI is frozen; then the HMI is back |
 | `watchdog` | `kill`/`suspend`: a dead or hung HmiMain triggers the modelled reset chain once; `idle`: no false reset in 10 minutes; `crash`: the shim's fault build that crashes in `create()` leaves HmiMain dead and, in this model, resets nothing (the console shell answers); `late`: the build that crashes in the boot hook gives a boot loop, measured per boot (neither is in the default run) |
 | `shadow`, `shadow-offline` | replay of recorded car data (shadow mode); the bridge's selftest and the receive-only unit tests (no emulator) |
 | `aa-route`, `aa-conf`, `aa-ui` | the route module, naa.conf handling, the settings page (also before the first Open) |

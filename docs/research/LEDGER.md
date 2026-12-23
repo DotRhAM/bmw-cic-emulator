@@ -253,3 +253,9 @@ never delete a row; close it with a pointer to its evidence.
 - **Our own text, icons and an animated gauge on the HUD from a separate process (PROVEN-HW):** four runs with commands; three without a restart.
 - **One restart of the CIC (PROVEN-HW, 16:36):** the first sender connected to `mtp00-in` with `name_open`. The later ones attach with `ConnectAttach` and did not cause one. Likely cause: the connect message (inferred).
 - **Open:** sleep and wake-up after a sender was connected; the gauge's appearance; the owner's rule for a HUD program that starts by itself (a sender that ends resets the CIC, so the supervisor must never stop it).
+
+## 2026-12-22, rescue over telnet (emulator)
+
+- **`rescue.py` removes the plugin (PROVEN-EMU, `cic test rescue-crash` 7/7, `rescue-freeze` 9/9):** 1.2 to 4.1 s from login to removal, EFS_RO writable for 0.16 to 1.4 s; the HMI is back after a restart.
+- **A crash in the shim's boot hook (20 s after loading) cannot be rescued (PROVEN-EMU, 2 restarts seen):** the unit restarts before telnet is up. On the car the same follows from the boot log (HMI registration 10.8 s, telnet 40.9 s; INFERRED). Accepted by the user.
+- Untested on the car: `rescue.py --check` across a restart and across a G1 freeze (P2 b, c).

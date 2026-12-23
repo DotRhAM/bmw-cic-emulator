@@ -10,9 +10,13 @@
 
 **Revised 2026-12-18 (later), at the user's instruction:** §6 item 3 now allows the AA head-unit cert/key to be copied by path into emulator images (never read out or shared).
 
-**Revised 2026-12-22, at the user's instruction:** §6 item 3 also allows them to be installed on the user's own CIC, in the AA app's directory, exactly as in the emulator.
-
 **Revised 2026-12-22, at the user's instruction:** G2b condition 6: "open" means taking the screen or the controls; an app may run in the background from boot when its `app.conf` says so and it is On.
+
+**Revised 2026-12-22 (later), at the user's instruction:** P2 is a proven rescue over telnet instead of the serial console (the console port is inside the unit; reaching it means taking the center console out). G2 and G2b recover over telnet.
+
+**Revised 2026-12-22 (later), at the user's instruction:** G2b condition 6: starting at boot is off after an install and is switched on only on the CIC. The 20 s of G2b condition 2 stay; no longer wait.
+
+**Revised 2026-12-22, at the user's instruction:** §6 item 3 also allows them to be installed on the user's own CIC, in the AA app's directory, exactly as in the emulator.
 
 ---
 
@@ -56,7 +60,7 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
 | # | Prerequisite | How it is met | Status |
 |---|---|---|---|
 | **P1** | Running HmiMain is the image we analysed | read-only compare of a live `/proc/<pid>/as` region against the `fs0p2` carve (`p_mem`), as done for ESA in `docs/research/CICROOT-LIVE.md` | open |
-| **P2** | Serial console works on this unit | a lead on the console port (`devc-sersci`, 57600 8N1, `/dev/ser1`, `/bin/login` from the boot `.script`), a login prompt seen and a root shell obtained | open |
+| **P2** | The plugin can be removed over telnet while the HMI fails | (a) `car/installer/rescue.py` passed its emulator tests (`cic test rescue-crash rescue-freeze`); (b) on the car, user present: `rescue.py --check` across one restart, the time from restart to login recorded; (c) the same across a G1 freeze: the login keeps working until the unit resets and works again after it. Accepted by the user 2026-12-22: the shim acts 20 s after it is loaded, before telnet is up; a crash at exactly that point at every boot cannot be rescued over telnet | open |
 | **P3** | One HMI failure has been observed and the unit recovered | the G1 test below, with `sloginfo` captured before and after. **Recommended, no longer blocking G2** (relaxed 2026-12-20: the emulator's watchdog tests stand in) | open |
 | **P4** | The installer version being used passed its emulator rehearsal | `car/installer/rehearse.py` (full install/uninstall plus its fault runs) green on that exact installer version, guard report 0 FORBIDDEN | open |
 
@@ -74,7 +78,7 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
 - **Before:** the whole `Plugins/` tree is backed up to the Mac (FTP GET) and verified readable — the installer does this automatically and refuses to continue if it fails; stable power (engine running or a charger on the battery).
 - **During:** `mount -uw /mnt/EFS_RO` → copy → `sync` → `mount -ur /mnt/EFS_RO` immediately. Keep the window as short as possible.
 - **Order (relaxed 2026-12-20):** the first install on the car is the platform shim with **only the status app** (it shows the installation state and has the kill switches; no other app). Other apps are added over ssh (no flash write) only after that install has survived a full boot on the car. The emulator rehearsal (P4) replaces the earlier no-op-plugin step.
-- **Boot-loop risk:** a plugin is loaded at every boot. If it crashes HmiMain, the inferred path is `HMI_DIED` → system reset → the same crash again. Recovery is a serial login (P2), then `mount -uw`, remove the directory, `mount -ur`. **The time window inside such a loop is untested.** At the first install, measure and record the time from power-on to the serial login prompt and to plugin load.
+- **Boot-loop risk:** a plugin is loaded at every boot. If it crashes HmiMain, the inferred path is `HMI_DIED` → system reset → the same crash again. Recovery is `car/installer/rescue.py` (P2): it waits for telnet and removes the directory (`mount -uw`, remove, `mount -ur`). **Not covered:** whether telnet comes up at all when HmiMain dies before it reports ready (unknown, `docs/research/BOOT-CHAIN.md` §5); then only the serial port inside the unit is left. **The time window inside such a loop is untested.** At the first install, measure and record the time from power-on to the telnet login and to plugin load.
 - **After:** a `CIC-CHANGES.md` entry (§9) for every install and uninstall.
 
 ### G2b — the G2 plugin may start the HDD supervisor at boot (added 2026-12-20)
@@ -87,9 +91,9 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
   3. a single attempt per HmiMain process (no retry loop in HmiMain); the child has fds 0–2 closed, no zombie, its own session and a priority below the HMI's;
   4. nothing on the HMI thread touches the HDD; every shim handler is bounded and only uses the RAM shared memory and the plugin framework;
   5. kill switch: `/mnt/hbuser/cicapps/DISABLE` makes the launcher and the supervisor do nothing; it can be created over ssh, telnet, FTP or from the status app;
-  6. the supervisor never writes outside `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh` and `/dev/shmem`, never touches `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/EFS_RO`, starter/inetd configuration or a system process; apps run at a priority ≤ 10 (HmiMain: 11); an app may run in the background from boot only if its `app.conf` says so (`start=boot`; default: it starts when the user opens it) and it is On in the status app; taking the screen or the controls needs the user to open the app, or an app whose `app.conf` allows it to open itself (`can_open_itself=yes`), never while the rear-view camera uses the video input; an app that keeps dying in the background is restarted with growing pauses and then left off until the next boot; after an app's non-clean death it runs that app's restore hooks and gives the screen back to the HMI; each app has its own kill switch;
+  6. the supervisor never writes outside `/mnt/hbuser/cicapps`, `/mnt/hbuser/openssh` and `/dev/shmem`, never touches `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/EFS_RO`, starter/inetd configuration or a system process; apps run at a priority ≤ 10 (HmiMain: 11); an app may run in the background from boot only if its `app.conf` says so (`start=boot`; default: it starts when the user opens it) and the user has switched its start at boot on in the status app on the CIC (off after every first install; an installer never switches it on); taking the screen or the controls needs the user to open the app, or an app whose `app.conf` allows it to open itself (`can_open_itself=yes`), never while the rear-view camera uses the video input; an app that keeps dying in the background is restarted with growing pauses and then left off until the next boot; after an app's non-clean death it runs that app's restore hooks and gives the screen back to the HMI; each app has its own kill switch;
   7. sshd runs only with a fresh one-use entropy pool; no pool = no sshd, telnet/FTP unchanged.
-- **Rollback, in order:** (a) the kill switch (no flash write); (b) `uninstall.sh` (the G2 removal of `Plugins/APP`); (c) if the HMI does not come up: serial login (P2), then the G2 removal by hand.
+- **Rollback, in order:** (a) the kill switch (no flash write); (b) `uninstall.sh` (the G2 removal of `Plugins/APP`); (c) if the HMI does not come up or keeps restarting: `car/installer/rescue.py` (P2).
 - **Still halt-and-ask:** any change to the shim binary (a new G2 install), any other boot hook, any supervisor feature that writes outside the paths in condition 6, any app that writes outside its own directory without its own review.
 
 ---

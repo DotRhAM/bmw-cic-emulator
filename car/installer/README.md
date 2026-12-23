@@ -54,6 +54,7 @@ the car only if the car's stage prints the same id.
 | `payload/verify.sh` | the installed state (`--static` without the runtime checks) |
 | `payload/lib.sh` | shared helpers: fixed paths, `act` (every change goes through it, so `--dry-run` prints exactly what would run), the G2 window |
 | `build.sh`, `build-sshd.sh`, `sshd_config` | the platform build (SDK container) and the sshd bundle |
+| `rescue.py` | on the Mac: removes the plugin over telnet when the HMI dies or keeps restarting because of it; `--check` only measures (`cic test rescue-crash rescue-freeze`) |
 | `rehearse.py` | the emulator rehearsal (`cic test installer`) |
 
 ## Use
@@ -64,7 +65,7 @@ sh car/apps/status/build.sh                                                 # th
 python3 car/installer/stage.py upload --pubkey ~/.ssh/<key>.pub --pools 200 # Plugins/ to the Mac (verified), then FTP to the HDD; nothing runs yet
 ```
 
-Then, in a telnet or serial shell on the unit (stable power):
+Then, in a telnet shell on the unit (stable power):
 
 ```
 ksh /mnt/hbuser/cicapps-stage/install.sh --dry-run      # prints every action; changes nothing

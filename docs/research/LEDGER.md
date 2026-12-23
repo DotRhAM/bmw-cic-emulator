@@ -308,3 +308,10 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - Surfaces in graphics memory need `gf_dev_select_zone(dev, 2)` first; without it 32-bit RGB is refused (rc 2).
 - For the c64avc decoder this leaves: 32-bit RGB (2.46 MB per picture; at the 35 MB/s upstream gives for the DSP about 14 full pictures per second, INFERRED), or a 16-bit window, if the layermanager can make one (UNTESTED).
 - The TI C6000 7.4.24 compiler works here and builds the decoder for image 2363004 (`var/ti-cgt`, not in the repo). The decoder has not run anywhere yet.
+
+## 2026-12-23, 00:24, car: a 16-bit window (`archive/bench/win16probe.c`)
+
+- The 4th argument of `lmgrRegisterDisplayable` is a set of flags. The layermanager's colour format function (0x8054f18) returns ARGB1555 (0x1710) for bit 6 (0x40), 32-bit (0x1420) for bit 7 (0x80), else the chip's default, 32-bit on Carmine (PROVEN, disassembly; the emulator and the car both then hand out surfaces of format 0x1510, 2560 bytes per row).
+- **ARGB1555 in graphics memory into that window: 16.8 ms per picture with the flip, 59.5 per second at 1280x480 (PROVEN-HW, one run).** 565 into it: 1.6 s, software.
+- So a decoder that writes ARGB1555 over PCI (1.23 MB per picture, half of 32-bit) can be shown in our own window, behind the same camera check as every app. At upstream's 35 MB/s that is about 28 full pictures per second (INFERRED).
+- `wdijahah/bmw-cic-mmi` (0c9c3b1) holds the same decoder without CAVLC, which Android Auto's stream uses; the copy in `bmw-cic-androidauto` dea2e07 has it.

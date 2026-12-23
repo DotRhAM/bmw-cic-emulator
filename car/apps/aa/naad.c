@@ -539,6 +539,7 @@ static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0
 
 /* ---------------- video: the car's DSP, fed by upstream's cicaalive ---------------- */
 static pid_t live;                              /* cicaalive, 0 = not running */
+static int live_status;                         /* how it ended (waitpid) */
 #define LIVE_KEEP_MS 120000                     /* it goes on decoding this long while AA is not on screen: back at once, no new start.  Then
                                                    it lets go of the video DSP, which the CIC's own DVD player uses too */
 /* the DSP can decode AA's 800 pixel wide video: V_ON, else why not.  At most one DSP restart per CIC boot (the link stays) */
@@ -546,9 +547,17 @@ static pid_t live;                              /* cicaalive, 0 = not running */
 #define HD_DSPLOAD AAP_DIR "/dspload_hd"      /* sizes up to 1280x720; the link, the DSP restart */
 #define HD_IMG "/dev/shmem/dvd_dm642_hd5551.bin"
 #define DSP_STOCK_SIZE 2363004                /* another size behind the car's path: an image with a decoder is linked */
+static int dsp_stuck = 1;                       /* restart the chip before the next use */
 static int dsp_ready_hd(void)                   /* the same for HD: the image also holds the c64avc decoder (h264blob.bin) */
 {
-    if (run_wait(HD_DSPLOAD, "linked", HD_IMG) == 0) return V_ON;
+    if (run_wait(HD_DSPLOAD, "linked", HD_IMG) == 0) {
+        /* The chip runs our image, but may be stuck: it then answers no Start and only a restart of the chip helps (car, 2026-12-23;
+           upstream's plugin does the same after cicaalive's exit 3, and its pull request 167).  Also at this naad's first use: the one
+           before it may have left it so. */
+        if (dsp_stuck) { if (run_wait(HD_DSPLOAD, "reboot", HD_IMG)) return V_FAIL; dsp_stuck = 0; LOG("video: chip restarted"); }
+        return V_ON;
+    }
+    dsp_stuck = 0;                                  /* "on" below restarts it */
     if (!C.dsp_patch) { LOG("video: HD needs dsp_patch = on -> no picture"); return V_NOPATCH; }
     if (access(AAP_DIR "/h264blob.bin", R_OK)) { LOG("video: HD decoder missing (h264blob.bin)"); return V_FAIL; }
     if (run_wait(AAP_DSPLOAD, "linked", NAA_DSP_IMG) == 0) run_wait(AAP_DSPLOAD, "off", 0);      /* patched from the car's own image, not from the other copy */
@@ -578,7 +587,7 @@ static int live_gone(void)
 {
     int st = 0;
     if (!live || waitpid(live, &st, WNOHANG) != live) return 0;
-    LOG("video: cicaalive ended (status 0x%x)", st); live = 0;
+    LOG("video: cicaalive ended (status 0x%x)", st); live = 0; live_status = st;
     return 1;
 }
 static void live_stop(void)                     /* it closes the DSP (Stop command) and exits; killed only if it hangs */
@@ -587,7 +596,7 @@ static void live_stop(void)                     /* it closes the DSP (Stop comma
     if (!live) return;
     put_txt(AAP_STOP, "");
     for (i = 0; live && i < 250; i++) { if (live_gone()) break; nap_ms(20); }
-    if (live) { LOG("video: cicaalive does not stop -> killed"); kill(live, SIGKILL); waitpid(live, 0, 0); live = 0; }
+    if (live) { LOG("video: cicaalive does not stop -> killed"); kill(live, SIGKILL); waitpid(live, 0, 0); live = 0; dsp_stuck = 1; }
     unlink(AAP_STOP);
 }
 static ring_hdr *ring_map(void)                 /* libcicaa's ring, only looked at (frame count, stream size) */
@@ -607,7 +616,12 @@ static int hd_step(long now, int foc)
     if (was && !foc) { hidden = now; LOG("video: HD hidden (%u shown, %u late)", hd_shown, hd_late); }
     if (foc && !was) retry = 0;
     was = foc;
-    if (live && live_gone()) { g_video = V_OFF; retry = now + 3000; }
+    if (live && live_gone()) {
+        static unsigned shown; static int failed;
+        if (hd_shown - shown > 30) failed = 0;      /* it worked in between */
+        shown = hd_shown; g_video = V_OFF; retry = now;
+        if (live_status) { dsp_stuck = 1; if (++failed >= 3) { failed = 0; g_video = V_FAIL; retry = now + 30000; } }
+    }
     if (live && !foc && (live_stale || now - hidden > LIVE_KEEP_MS)) { LOG("video: stopped in the background"); live_stop(); }
     if (foc && !live && now >= retry && g_video != V_NOPATCH) {
         int v = dsp_ready_hd();

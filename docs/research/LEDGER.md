@@ -346,3 +346,10 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - After Exit in Android Auto the phone sends nothing; libcicaa ended the session after 60 s of that without telling the phone. The phone then refused 27 of 27 new sessions (no answer to the TLS hello, or none at all, and no frames of the old session, so the USB reset that waits for such frames never ran). The AOA restart with its 8 s wait: 0 of 28; the USB reset: 1 of 1 (PROVEN-HW, cicaa.log).
 - naad counted pictures over all sessions, so the dead one read as "connected", and "the phone wants to leave" was set again at every Open: the next key left the page (PROVEN, log and code).
 - Changed, UNTESTED on the car: a ping every 10 s while the phone is quiet, a goodbye when the session ends for silence, a USB reset at once when the phone is still an accessory at the start (`car/apps/aa/session-recovery.patch`, replaces stale-session.patch); naad counts per session and takes Exit once per press.
+
+### 2026-12-23, 02:12: reconnect works; the video chip stuck (car logs)
+
+- The USB reset of a phone left in an old session works: seen at 1.1 s, reset, session active at 9.9 s, first picture from the phone 11.3 s after naad's start (PROVEN-HW, one run). Setting `hd` of the old version reads as Full.
+- The picture: the video chip took 5 pictures, then returned no buffer for 10 s; cicaalive restarted it once inside its own process and sent Start 1 ms later; from then on no Start was answered (4 attempts in 60 s), "Audio output underflow" lines only. Why it stopped is unknown. The same state is in upstream's open pull request 167.
+- A healthy chip answers Start in 0.03 to 0.14 s (3 of 3), a stuck one never (PROVEN-HW, cicaalive.log).
+- Changed, UNTESTED on the car: no answer within 2 s ends cicaalive with status 3; naad restarts the chip after every failed end and before its first use by a new naad (`dspload_hd reboot`, the command upstream's plugin uses for this), at most three failures in a row, then a pause of 30 s.

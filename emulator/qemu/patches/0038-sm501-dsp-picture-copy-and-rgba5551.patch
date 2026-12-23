@@ -1,0 +1,108 @@
+--- a/hw/display/sm501.c	2026-12-23 13:44:23
++++ b/hw/display/sm501.c	2026-12-23 13:44:23
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "qemu/osdep.h"
++#include "system/address-spaces.h"
+ #include "qemu/units.h"
+ #include "qapi/error.h"
+ #include "qemu/error-report.h"
+@@ -474,6 +475,9 @@
+ #define QO_STAT                         0x058
+ #define QO_SEQ                          0x05c
+ #define QO_KICK                         0x060
++#define QO_COPY                         0x064       /* WO guest-physical address: the newest picture's top left 1280x480 is written there
++                                                       as 16-bit R 15..11 G 10..6 B 5..1 A 0, 2560 bytes per row (what the car's
++                                                       c64avc decoder writes over PCI) */
+ #define QO_MAGIC                        0x4c564f51  /* "QOVL" */
+ #define QO_HDR                          4096
+ #define QO_KICK_MS                      3000
+@@ -509,6 +513,7 @@
+ #define QL_FMT_ARGB1555                 3
+ #define QL_FMT_RGB888                   4   /* bytes B, G, R */
+ #define QL_FMT_GREY8                    5   /* 8-bit index shown as grey (no palette) */
++#define QL_FMT_RGBA5551                 6   /* 16-bit R 15..11 G 10..6 B 5..1 A 0, as the car's display reads it */
+ #define Q2_ALLOC                        0x010
+ #define Q2_BANKS                        0x2000
+ #define Q2_NBANKS                       64
+@@ -1873,7 +1878,43 @@
+     sm501_ovl_map(s);
+     return sm501_ovl_hdr(s, 0) == QO_MAGIC ? sm501_ovl_hdr(s, 2) : 0;
+ }
++
++/* QO_COPY: BT.709 limited range (the phone's stream) to 5:5:5:1 */
++static void sm501_ovl_copy(SM501State *s, uint32_t to)
++{
++    enum { W = 1280, H = 480 };
++    uint32_t cur, w, h, st, slot;
++    const uint8_t *y0, *u0, *v0;
++    uint8_t row[W * 2];
++    int x, y;
+ 
++    if (!sm501_ovl_seq(s) || sm501_ovl_hdr(s, 8) != QO_I420) {
++        return;
++    }
++    cur = sm501_ovl_hdr(s, 3); w = sm501_ovl_hdr(s, 4); h = sm501_ovl_hdr(s, 5); st = sm501_ovl_hdr(s, 6); slot = sm501_ovl_hdr(s, 9);
++    if (cur >= sm501_ovl_hdr(s, 7) || w < 2 || h < 2 || st < w || (uint64_t)st * h * 3 / 2 > slot ||
++        QO_HDR + (uint64_t)(cur + 1) * slot > s->ovl_len) {
++        return;
++    }
++    y0 = s->ovl_map + QO_HDR + (size_t)cur * slot;
++    u0 = y0 + (size_t)st * h;
++    v0 = u0 + (size_t)(st / 2) * (h / 2);
++    for (y = 0; y < H; y++) {
++        for (x = 0; x < W; x++) {
++            int r = 0, g = 0, b = 0;
++            if (x < w && y < h) {
++                int l = 19077 * (y0[y * st + x] - 16) + 8192;
++                int u = u0[(y / 2) * (st / 2) + x / 2] - 128, v = v0[(y / 2) * (st / 2) + x / 2] - 128;
++                r = MIN(MAX((l + 29372 * v) >> 14, 0), 255);
++                g = MIN(MAX((l - 3494 * u - 8731 * v) >> 14, 0), 255);
++                b = MIN(MAX((l + 34610 * u) >> 14, 0), 255);
++            }
++            stw_le_p(row + 2 * x, (r >> 3) << 11 | (g >> 3) << 6 | (b >> 3) << 1 | 1);
++        }
++        address_space_write(&address_space_memory, to + y * sizeof(row), MEMTXATTRS_UNSPECIFIED, row, sizeof(row));
++    }
++}
++
+ /* ---- QEMU layer compositor (SM501_QLAYERS) */
+ static uint64_t sm501_qlayers_read(void *opaque, hwaddr addr, unsigned size)
+ {
+@@ -2162,6 +2203,9 @@
+         break;
+     case QO_KICK:
+         s->ovl_kick_ms = qemu_clock_get_ms(QEMU_CLOCK_REALTIME);
++        break;
++    case QO_COPY:
++        sm501_ovl_copy(s, value);
+         break;
+     case QO_STAT:
+     case QO_SEQ:
+@@ -2207,6 +2251,11 @@
+         v = lduw_le_p(p);
+         r = (v >> 10) & 31; g = (v >> 5) & 31; b = v & 31;
+         return ((v & 0x8000) ? 0xff000000u : 0) | (((r << 3) | (r >> 2)) << 16) |
++               (((g << 3) | (g >> 2)) << 8) | ((b << 3) | (b >> 2));
++    case QL_FMT_RGBA5551:
++        v = lduw_le_p(p);
++        r = (v >> 11) & 31; g = (v >> 6) & 31; b = (v >> 1) & 31;
++        return ((v & 1) ? 0xff000000u : 0) | (((r << 3) | (r >> 2)) << 16) |
+                (((g << 3) | (g >> 2)) << 8) | ((b << 3) | (b >> 2));
+     case QL_FMT_RGB888:
+         return 0xff000000u | (p[2] << 16) | (p[1] << 8) | p[0];
+@@ -2284,11 +2333,11 @@
+ static bool ql_layer(SM501State *s, int n, int pw, int ph, QLayer *L)
+ {
+     const uint32_t *r = &s->ql_active[QL_LAYER(n) / 4];
+-    static const int bpp[] = { 4, 4, 2, 2, 3, 1 };
++    static const int bpp[] = { 4, 4, 2, 2, 3, 1, 2 };
+     int sx = r[QL_L_SRC / 4] & 0xffff, sy = r[QL_L_SRC / 4] >> 16;
+     uint64_t end;
+ 
+-    if (!(r[QL_L_CTRL / 4] & 1) || r[QL_L_FMT / 4] > QL_FMT_GREY8) {
++    if (!(r[QL_L_CTRL / 4] & 1) || r[QL_L_FMT / 4] > QL_FMT_RGBA5551) {
+         return false;
+     }
+     L->fmt = r[QL_L_FMT / 4];

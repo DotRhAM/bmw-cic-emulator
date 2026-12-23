@@ -103,7 +103,7 @@ static int lay_logged;            /* a layer setter logged a change since the la
 #define Q2_ALLOC       0x010              /* offsets inside the QL window (client mapping starts at QL) */
 #define Q2_BANK(n)     (0x2000 + (n) * 0x40)
 #define QL_WINDOW      0x4000
-enum { QL_FMT_ARGB8888, QL_FMT_RGBA8888, QL_FMT_RGB565, QL_FMT_ARGB1555, QL_FMT_RGB888, QL_FMT_GREY8 };
+enum { QL_FMT_ARGB8888, QL_FMT_RGBA8888, QL_FMT_RGB565, QL_FMT_ARGB1555, QL_FMT_RGB888, QL_FMT_GREY8, QL_FMT_RGBA5551 };
 
 /* ---------------------------------------------------------------- driver state (one adapter) */
 #define NLAY 8                    /* Carmine gf layer indices 0-7 */
@@ -307,9 +307,9 @@ static int layer_ok(int l) { return l >= 0 && l < Q.nlayers && l < NLAY; }
 static int l_query(disp_adapter_t *a, int dispno, int layer, int fmt_idx, void *infop)
 {
     unsigned char b[120]; int req = *(int *)infop;
-    static const unsigned fmts[] = { DISP_LAYER_FORMAT_ARGB8888, DISP_LAYER_FORMAT_RGB565 };
+    static const unsigned fmts[] = { DISP_LAYER_FORMAT_ARGB8888, DISP_LAYER_FORMAT_RGB565, DISP_LAYER_FORMAT_ARGB1555 };   /* a format missing here: the layermanager never shows such a window */
     LOG("layer_query disp=%d layer=%d fmt_idx=%d size=%d", dispno, layer, fmt_idx, req);
-    if (!layer_ok(layer) || fmt_idx < 0 || fmt_idx >= 2) return -1;
+    if (!layer_ok(layer) || fmt_idx < 0 || fmt_idx >= 3) return -1;
     memset(b, 0, sizeof b);
     *(int *)(b + 0) = 120;
     *(unsigned *)(b + 4) = fmts[fmt_idx];
@@ -478,6 +478,9 @@ static void ql_commit(void)
         const Lay *L = &comm[i]; const disp_surface_t *s = L->surf; uint32_t r = QL_LAYER(i);
         int x0, y0, w, h, sx, sy, f = s ? ql_fmt(s->pixel_format) : -1;
         if (!layer_ok(i) || !L->en || f < 0 || !layer_rect(L, &x0, &y0, &w, &h, &sx, &sy)) { wr(r + 0x00, 0); continue; }
+        /* the car's display reads 16-bit pixels alpha last (LEDGER.md 2026-12-23).  Layer 0 is the HMI's own surface, filled here by
+         * libffb, which packs alpha first; the other layers hold the apps' windows, whose pixels come as the car needs them */
+        if (f == QL_FMT_ARGB1555 && i) f = QL_FMT_RGBA5551;
         wr(r + 0x04, (uint32_t)f); wr(r + 0x08, s->offset); wr(r + 0x0C, s->stride);
         wr(r + 0x10, (uint32_t)sx | ((uint32_t)sy << 16)); wr(r + 0x14, (uint32_t)w | ((uint32_t)h << 16));
         wr(r + 0x18, (uint32_t)x0 | ((uint32_t)y0 << 16));

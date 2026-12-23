@@ -345,3 +345,10 @@ start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against t
 - Operations 5 and 6 of the 2D banks = BLEND and ALPHA with every source pixel = CONSTA: the HMI's dimming of the whole screen under a
   pop-up (ctx fill, modes 0x40602 and 0x40102). Guest: `host_blend` in `devg-qsm501.c`. An older QEMU rejects them and the driver
   draws in software as before.
+
+## 0038 - sm501: the DSP's picture in guest memory, RGBA5551 layers (2026-12-23)
+
+- `QO_COPY` (0x64, write only): writes the newest host video picture, top left 1280x480, to a guest-physical address as 16-bit
+  R 15..11, G 10..6, B 5..1, A 0. This is what the car's `c64avc` decoder does over PCI. Guest: `fakes/dspipc`.
+- Layer format 6 = RGBA5551, as the car's display reads 16-bit windows. The driver uses it for every 16-bit layer but layer 0 (the
+  HMI's own surface, filled by libffb with alpha first).

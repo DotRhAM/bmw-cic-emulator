@@ -196,7 +196,7 @@ class Snapshot:
         self.files, self.settings, small = {}, [], {}
         for rel, size in st.ls_tree(f, st.APPS, skip=('entropy', 'log')):
             row = self.files[rel] = {'size': size}
-            if SECRET.search(rel):
+            if SECRET.search(rel) or '/logs/' in rel:          # an app's logs may grow while they are read
                 continue
             data = st.get(f, st.APPS + '/' + rel)
             if data is None or len(data) != size:

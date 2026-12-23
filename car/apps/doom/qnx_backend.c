@@ -22,6 +22,8 @@
 #include "caplook.h"
 
 #define CF_GF_FMT_BGRA8888 0x1420u
+#define CF_GF_FMT_ARGB1555 0x1510u      /* what the server hands out for LMGR_16BIT */
+#define LMGR_16BIT 0x40                 /* lmgrRegisterDisplayable flag (layermanager 0x8054f18; docs/research/LEDGER.md 2026-12-23) */
 #define CF_GF_SURFACE_FLAGS_CANVAS 8u   /* host, DMA-able: proven fast on the unit */
 
 #pragma pack(1)
@@ -103,9 +105,8 @@ static int register_(void *u, int c, int w, int h)
 {
     FILE *f;
     int rc;
-    (void)u;
     drop_stale(c);
-    rc = lmgrRegisterDisplayable(c, w, h, 0);
+    rc = lmgrRegisterDisplayable(c, w, h, ((CfQnxGfx *)u)->window16 ? LMGR_16BIT : 0);
     if (rc != 0) return rc;
     if (!(f = fopen(OWNER, "w"))) fprintf(stderr, "SCREEN %s not written\n", OWNER);
     else { fprintf(f, "%d\n", (int)getpid()); fclose(f); }
@@ -234,7 +235,7 @@ static int map_(void *user, int sid, int *w, int *h)
     if (!gf_surface_get_info(handle, &info)) { gf_surface_free(handle); return -1; }
     fprintf(stderr, "VFB sid=%d %dx%d format=%x stride=%u vaddr=%p\n",
             sid, info.width, info.height, info.format, info.stride, (void *)info.vaddr);
-    if (info.format != CF_GF_FMT_BGRA8888 || info.sid != (unsigned)sid ||
+    if (info.format != (q->window16 ? CF_GF_FMT_ARGB1555 : CF_GF_FMT_BGRA8888) || info.sid != (unsigned)sid ||
         info.width < 1 || info.width > CF_GFX_MAX_WIDTH ||
         info.height < 1 || info.height > CF_GFX_MAX_HEIGHT) {
         gf_surface_free(handle); return 1;

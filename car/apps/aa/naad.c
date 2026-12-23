@@ -66,6 +66,7 @@
 extern char **environ;
 #include "cicapps.h"
 #include "aa_ring.h"        /* upstream interface header (ring layout), PolyForm Noncommercial */
+#include "hdview.h"
 #include "caprec.h"         /* who uses the video capture (shared with naaroute) */
 #include "aap_paths.h"      /* upstream paths / geometry / CICAA_IN_* (PolyForm Noncommercial) */
 
@@ -112,12 +113,12 @@ static void on_sig(int s) { (void)s; g_stop = 1; }
  * default is used.  car/apps/aa/naa.conf is the documented default (every key, its values and what it does). */
 #define NAA_CONF NAA_DIR "/naa.conf"
 #define ROUTE_CONF NAA_DIR "/route.conf"           /* the route module's input (naaroute.c): generated here, never by hand */
-enum { SCR_NORMAL, SCR_CENTRED, SCR_LEFT, SCR_RIGHT, SCR_STRETCHED, SCR_FULL, SCR_NATIVE, SCR_N };
-static const char *const SCR_NAME[SCR_N] = { "normal", "centred", "left", "right", "stretched", "full", "native" };
+enum { SCR_NORMAL, SCR_CENTRED, SCR_LEFT, SCR_RIGHT, SCR_STRETCHED, SCR_FULL, SCR_NATIVE, SCR_HD, SCR_N };
+static const char *const SCR_NAME[SCR_N] = { "normal", "centred", "left", "right", "stretched", "full", "native", "hd" };
 /* sx sy sw sh (crop of the 800x480 stream) dx dy dw dh (on the 1280x480 screen): AAPlugin's modes (aap_paths.h) + Native
    (720x480 crop shown 1:1, UI 718x480: no capture scaling, route-module.md section 3; factors exactly 0x800) */
 static const short SCR_GEO[SCR_N][8] = { AAP_GEOM_NORMAL, AAP_GEOM_CENTRED, AAP_GEOM_LEFT, AAP_GEOM_RIGHT, AAP_GEOM_STRETCHED,
-                                         AAP_GEOM_FULL, { 0, 0, 720, 480, 377, 0, 718, 480 } };
+                                         AAP_GEOM_FULL, { 0, 0, 720, 480, 377, 0, 718, 480 }, { 0, 0, 1280, 480, 0, 0, 1280, 480 } };   /* hd: hdview.h, no crop, no scaling */
 static const char *const ONOFF[] = { "off", "on" }, *const AUDIO[] = { "bt", "usb" }, *const DRIVER[] = { "left", "right" },
                          *const GPS[] = { "phone", "car" }, *const ROUTE[] = { "off", "di", "full" },
                          *const DEINT[] = { "bob", "weave", "odd" }, *const BCS[] = { "keep", "neutral" };
@@ -288,6 +289,9 @@ static void conf_load(void)
     if (C.screen == SCR_FULL) { snprintf(t, sizeof t, "%d %d %d topleft\n", C.full_m[0], C.full_m[1], C.full_m[2]); put_txt(AAP_VIDEO_TXT, t); }
     else if (C.screen == SCR_NATIVE) put_txt(AAP_VIDEO_TXT, "82 0 140 topleft\n");
     else unlink(AAP_VIDEO_TXT);
+    /* hd: the phone draws 1280x720 (of which 1280x480 is used), 30 pictures a second instead of 25 */
+    unlink(AAP_SD_ONLY);
+    if (C.screen == SCR_HD) { put_txt(AAP_HD_ON, ""); put_txt(AAP_DIR "/maxfps.txt", "30\n"); } else { unlink(AAP_HD_ON); unlink(AAP_DIR "/maxfps.txt"); }
     /* audio: native AA has no CIC audio route (no DSP audio path yet) -> Bluetooth always */
     unlink(AAP_AAUDIO_ON);
     if (C.audio) LOG("CONF audio = usb: USB audio is not available in native AA yet (no CIC audio route) -> Bluetooth audio");
@@ -309,7 +313,7 @@ static void conf_load(void)
  * Only the user-facing keys; the rest stays file-only (route/deinterlace/bcs/route_viewport/full_margins/keymap: technical).
  * Not on the page: audio, gps (one working value each: usb / car are not available in native AA yet) -- a control that cannot
  * change anything is not shown. */
-static const char *const SCR_TEXT[SCR_N] = { "Normal", "Centred", "Left", "Right", "Stretched", "Full", "Native" };
+static const char *const SCR_TEXT[SCR_N] = { "Normal", "Centred", "Left", "Right", "Stretched", "Full", "Native", "HD" };
 static const char *const ONOFF_TEXT[] = { "Off", "On" }, *const DRIVER_TEXT[] = { "Left", "Right" };
 enum { W_NOW, W_SESSION, W_SCREEN, W_LOGGING };  /* when a change takes effect while a phone session runs (none running: at once) */
 static const struct { const char *key, *label; unsigned type, n; const char *const *val, *const *txt; size_t off; int when; } SET[] = {
@@ -323,7 +327,7 @@ static const struct { const char *key, *label; unsigned type, n; const char *con
 #define FLD(c, i) (*(int *)((char *)(c) + SET[i].off))
 typedef char nset_fits[NSET <= APPSET_MAX ? 1 : -1];
 /* screen modes whose phone-side setup is libcicaa's built-in 720x360 (no video.txt): switching among them needs no new session */
-static int scr_plain(int m) { return m != SCR_FULL && m != SCR_NATIVE; }
+static int scr_plain(int m) { return m != SCR_FULL && m != SCR_NATIVE && m != SCR_HD; }
 
 /* key = value in naa.conf, everything else byte for byte (comments, order, other keys): the LAST active line of the key gets the
  * new value (that is the line naad reads), or "key = value" is appended.  Atomic: NAA_CONF.tmp in the same directory, fsync,
@@ -540,20 +544,32 @@ static pid_t live;                              /* cicaalive, 0 = not running */
 #define LIVE_KEEP_MS 120000                     /* it goes on decoding this long while AA is not on screen: back at once, no new start.  Then
                                                    it lets go of the video DSP, which the CIC's own DVD player uses too */
 /* the DSP can decode AA's 800 pixel wide video: V_ON, else why not.  At most one DSP restart per CIC boot (the link stays) */
+#define HD_DSPLOAD AAP_DIR "/cpldspload"
+#define HD_IMG "/dev/shmem/dvd_dm642_hd.bin"
+static int dsp_ready_hd(void)                   /* the same for HD: the image also holds the c64avc decoder (h264blob.bin) */
+{
+    if (run_wait(HD_DSPLOAD, "linked", HD_IMG) == 0) return V_ON;
+    if (!C.dsp_patch) { LOG("video: HD needs dsp_patch = on -> no picture"); return V_NOPATCH; }
+    if (access(AAP_DIR "/h264blob.bin", R_OK)) { LOG("video: HD decoder missing (h264blob.bin)"); return V_FAIL; }
+    if (run_wait(AAP_DSPLOAD, "linked", NAA_DSP_IMG) == 0) run_wait(AAP_DSPLOAD, "off", 0);      /* patched from the car's own image, not from the other copy */
+    if (run_wait(HD_DSPLOAD, "patch", HD_IMG) != 0) return V_FAIL;
+    return run_wait(HD_DSPLOAD, "on", HD_IMG) == 0 ? V_ON : V_FAIL;
+}
 static int dsp_ready(void)
 {
+    if (!access(HD_IMG, F_OK) && run_wait(HD_DSPLOAD, "linked", HD_IMG) == 0) run_wait(HD_DSPLOAD, "off", 0);
     if (run_wait(AAP_DSPLOAD, "linked", NAA_DSP_IMG) == 0) return V_ON;
     if (!C.dsp_patch) { LOG("video: the DSP image is the stock one and dsp_patch = off -> no picture"); return V_NOPATCH; }
     if (run_wait(AAP_DSPLOAD, "patch", NAA_DSP_IMG) != 0) return V_FAIL;
     return run_wait(AAP_DSPLOAD, "on", NAA_DSP_IMG) == 0 ? V_ON : V_FAIL;
 }
-static int live_start(void)
+static int live_start(const char *prog)
 {
     char *av[4]; pid_t p;
     unlink(AAP_STOP);
-    av[0] = "cicaalive"; av[1] = "live"; av[2] = C.logging ? AAP_LOGDIR "/cicaalive.log" : ""; av[3] = 0;
-    p = start(AAP_LIVE, av);
-    if (p <= 0) { LOG("video: cannot start %s (%s)", AAP_LIVE, strerror(errno)); return -1; }
+    av[0] = (char *)prog; av[1] = "live"; av[2] = C.logging ? AAP_LOGDIR "/cicaalive.log" : ""; av[3] = 0;
+    p = start(prog, av);
+    if (p <= 0) { LOG("video: cannot start %s (%s)", prog, strerror(errno)); return -1; }
     live = p; LOG("video: cicaalive pid=%d", (int)p);
     return 0;
 }
@@ -581,13 +597,38 @@ static ring_hdr *ring_map(void)                 /* libcicaa's ring, only looked 
     close(fd);
     return m == MAP_FAILED ? 0 : m;
 }
+/* Screen = HD (hdview.h): one step of the video thread.  The video capture is not used at all.  Returns the ms to wait */
+static volatile int hd;                         /* 1 while the HD chain is in charge */
+static int hd_step(long now, int foc)
+{
+    static long retry, hidden; static int was; int n;
+    if (!hd) { live_stop(); route_release(); hd = 1; g_video = V_OFF; retry = hidden = 0; was = 0; LOG("video: HD"); }
+    if (was && !foc) { hidden = now; LOG("video: HD hidden (%u shown, %u late)", hd_shown, hd_late); }
+    if (foc && !was) retry = 0;
+    was = foc;
+    if (live && live_gone()) { g_video = V_OFF; retry = now + 3000; }
+    if (live && !foc && (live_stale || now - hidden > LIVE_KEEP_MS)) { LOG("video: stopped in the background"); live_stop(); }
+    if (foc && !live && now >= retry && g_video != V_NOPATCH) {
+        int v = dsp_ready_hd();
+        live_stale = 0;
+        if (v == V_ON && (hd_surfaces() || live_start(AAP_DIR "/cicaalive_hd"))) v = V_FAIL;
+        if (v != V_ON) retry = ms() + 30000;
+        g_video = v;
+    }
+    n = hd_pump(foc && live);
+    if (foc && live) S->screen_owned = hd_shown > 0;
+    return n > 0 ? 0 : foc && live ? 2 : 20;
+}
+static void hd_leave(void) { hd_pump(0); live_stop(); hd = 0; g_video = V_OFF; }
 /* follows the focus: DSP image, route, cicaalive.  Its own thread: the steps take seconds, naad's heartbeat must not wait */
 static void *video_thread(void *arg)
 {
     ring_hdr *r = 0; unsigned seq = ~0u; uint32_t n = 0; long retry = 0, last_stat = ms(), look = 0, busy_at = 0, hidden = 0;
     (void)arg;
     while (!g_stop) {
-        long now = ms(); int foc = S->focus;
+        long now = ms(); int foc = S->focus, wait = 20;
+        if (C.screen == SCR_HD) { wait = hd_step(now, foc); seq = S->focus_seq; goto frames; }
+        if (hd) { hd_leave(); retry = 0; }
         if (S->focus_seq != seq) {              /* (a lost and regained focus between two looks counts as both) */
             seq = S->focus_seq; retry = 0;
             if (g_video == V_ON) LOG("video: focus -> off");
@@ -616,22 +657,24 @@ static void *video_thread(void *arg)
                 if (rc == 5) v = V_TAKEN;
                 else if (!routed) { LOG("video: route refused -> no picture (AA keeps running)"); v = V_FAIL; }
                 else if (live) LOG("video: goes on (cicaalive pid=%d)", (int)live);
-                else if (live_start()) { route_release(); v = V_FAIL; }
+                else if (live_start(AAP_LIVE)) { route_release(); v = V_FAIL; }
             }
             if (v == V_TAKEN) { LOG("video: the HMI uses the video capture (camera) -> no picture until it is free"); busy_at = ms(); }
             g_video = v;
         }
         if (g_video == V_ON && live_gone()) { route_release(); g_video = V_OFF; retry = now + 3000; }
+    frames:
         if (!r && (r = ring_map())) n = r->frames_in;
         if (r && r->frames_in != n) {
             if (!g_frames) LOG("video: first frame from the phone (%ux%u)", (unsigned)r->width, (unsigned)r->height);
             g_frames += r->frames_in - n; n = r->frames_in;
         }
         if (g_video == V_ON && now - last_stat > 10000) {
-            last_stat = now; LOG("STAT frames=%u ring_in=%u ring_drop=%u", g_frames, r ? (unsigned)r->frames_in : 0, r ? (unsigned)r->frames_drop : 0);
+            last_stat = now; if (hd) LOG("STAT HD shown=%u late=%u", hd_shown, hd_late); LOG("STAT frames=%u ring_in=%u ring_drop=%u", g_frames, r ? (unsigned)r->frames_in : 0, r ? (unsigned)r->frames_drop : 0);
         }
-        nap_ms(20);
+        if (wait) nap_ms(wait);
     }
+    if (hd) hd_leave();
     live_stop(); route_release(); g_video = V_OFF;
     return 0;
 }
@@ -814,7 +857,8 @@ int main(int argc, char **argv)
         } else if (!foc && was) LOG("focus lost");
         camera_return(foc, was, now);
         /* screen mode changed while shown (a re-read), or the video thread switched the picture: place / show / give back */
-        if (foc && g_video == V_ON) {
+        if (hd) ;                                       /* the video thread shows and closes the window */
+        else if (foc && g_video == V_ON) {
             if (!S->screen_owned || memcmp(at_geo, &g_geo[4], sizeof at_geo)) {
                 if (!lm_place(g_geo[4], g_geo[5], g_geo[6], g_geo[7]) && !lm_video()) {
                     memcpy(at_geo, &g_geo[4], sizeof at_geo); S->screen_owned = 1; t_re = t_shown = now;

@@ -3,7 +3,7 @@
 #include "pixels.h"
 #define CF_GFX_CID 301
 #define CF_GFX_MAX_BUFFERS 4
-#define CF_LMGR_MAX_CANVAS 2   /* CPU-written source surfaces (A/B for a present thread) */
+#define CF_LMGR_MAX_CANVAS 4   /* source surfaces: CPU-written (A/B for a present thread), or Android Auto's three in graphics memory */
 /* Private process-local interface; never crosses the public module ABI.
  *
  * Presentation model (measured on the unit, archive/notes/DOOM-PERF-HANDOFF.md):

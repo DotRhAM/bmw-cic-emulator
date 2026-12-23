@@ -1,0 +1,211 @@
+diff --git a/src/c64avc/shim/c64x/yuvpack.c b/src/c64avc/shim/c64x/yuvpack.c
+index 565d54b..6893a53 100644
+--- a/src/c64avc/shim/c64x/yuvpack.c
++++ b/src/c64avc/shim/c64x/yuvpack.c
+@@ -125,14 +125,96 @@ static inline void block_ref(const uint8_t *y0, const uint8_t *y1, const uint8_t
+     }
+ }
+ 
++/* ---- ARGB1555 (YUVPACK_RGB) ---- */
++static const yuvpack_xform_t R601F = { 16384,   0, 0, 0, 22970, -5638, -11700, 29032, "601 full->RGB" };
++static const yuvpack_xform_t R601L = { 19077, -16, 0, 0, 26149, -6419, -13320, 33050, "601 limited->RGB" };
++static const yuvpack_xform_t R709F = { 16384,   0, 0, 0, 25802, -3069,  -7670, 30402, "709 full->RGB" };
++static const yuvpack_xform_t R709L = { 19077, -16, 0, 0, 29372, -3494,  -8731, 34610, "709 limited->RGB" };
++
++const yuvpack_xform_t *yuvpack_rgb(int in_full, int in_709)
++{
++    return in_709 ? (in_full ? &R709F : &R709L) : (in_full ? &R601F : &R601L);
++}
++
++/* the pattern: row 0 columns 0 / 1, row 1 columns 0 / 1 */
++#define DI00 1
++#define DI01 5
++#define DI10 7
++#define DI11 3
++
++/* 2 rows x 2 pixels, the definition */
++static inline void rgb_block(const uint8_t *y0, const uint8_t *y1, const uint8_t *c, uint8_t *d0, uint8_t *d1,
++                             uint32_t x, const yuvpack_xform_t *t)
++{
++    static const uint8_t di[2][2] = { { DI00, DI01 }, { DI10, DI11 } };
++    int32_t du = (int32_t)c[x] - 128, dv = (int32_t)c[x + 1u] - 128;
++    int32_t ro = (t->a * dv + HALF) >> Q, go = (t->b * du + t->c * dv + HALF) >> Q, bo = (t->d * du + HALF) >> Q;
++    uint32_t k, j;
++    for (k = 0; k < 2u; k++) {
++        const uint8_t *yr = k ? y1 : y0;
++        uint8_t *dr = (k ? d1 : d0) + 2u * x;
++        for (j = 0; j < 2u; j++) {
++            int32_t l = ((t->ky * ((int32_t)yr[x + j] + t->yo) + HALF) >> Q) + di[k][j];
++            uint32_t v = 0x8000u | (sat8(l + ro) >> 3) << 10 | (sat8(l + go) >> 3) << 5 | sat8(l + bo) >> 3;
++            dr[2u * j] = (uint8_t)v; dr[2u * j + 1u] = (uint8_t)(v >> 8);
++        }
++    }
++}
++
++/* n (1..CHUNK) iterations of 2 rows x 8 pixels, the same bytes as rgb_block.  Per block the three chroma terms in both 16-bit lanes; per
++ * luma pair three ADD2, SPACKU4 to saturate, then shift and mask in 16-bit lanes. */
++#define RGB_PAIRS(q, ya, r0, g0, b0, r1, g1, b1, dy) do {                                                      \
++    uint32_t p_ = _unpklu4(ya), q_ = _unpkhu4(ya);                                                             \
++    uint32_t l0_ = _add2(_pack2((uint32_t)_mpyhir((int)_add2(p_, yo), ky2), (uint32_t)_mpylir((int)_add2(p_, yo), ky2)), dy);  \
++    uint32_t l1_ = _add2(_pack2((uint32_t)_mpyhir((int)_add2(q_, yo), ky2), (uint32_t)_mpylir((int)_add2(q_, yo), ky2)), dy);  \
++    uint32_t rr_ = _spacku4((int)_add2(l1_, r1), (int)_add2(l0_, r0));                                         \
++    uint32_t gg_ = _spacku4((int)_add2(l1_, g1), (int)_add2(l0_, g0));                                         \
++    uint32_t bb_ = _spacku4((int)_add2(l1_, b1), (int)_add2(l0_, b0));                                         \
++    uint32_t w0_ = 0x80008000u | ((_unpklu4(rr_) << 7) & 0x7c007c00u) | ((_unpklu4(gg_) << 2) & 0x03e003e0u) | \
++                   ((_unpklu4(bb_) >> 3) & 0x001f001fu);                                                       \
++    uint32_t w1_ = 0x80008000u | ((_unpkhu4(rr_) << 7) & 0x7c007c00u) | ((_unpkhu4(gg_) << 2) & 0x03e003e0u) | \
++                   ((_unpkhu4(bb_) >> 3) & 0x001f001fu);                                                       \
++    _amem8(q) = _itoll(w1_, w0_);                                                                              \
++} while (0)
++/* the three terms of one block from s = [Cr - 128 : Cb - 128]; the B coefficient is halved (it does not fit 16 bits; it is even) */
++#define RGB_TERM(x) _pack2((uint32_t)((x) >> Q), (uint32_t)((x) >> Q))
++#define RGB_CHROMA(s, r, g, b) do {                                                                            \
++    int32_t r_ = _dotp2((int)(s), kr) + HALF, g_ = _dotp2((int)(s), kg) + HALF, b_ = 2 * _dotp2((int)(s), kb) + HALF;  \
++    r = RGB_TERM(r_); g = RGB_TERM(g_); b = RGB_TERM(b_);                                                      \
++} while (0)
++static void rgb_loop(const uint8_t *restrict pa, const uint8_t *restrict pb, const uint8_t *restrict pc,
++                     uint8_t *restrict qa, uint8_t *restrict qb, uint32_t n, const yuvpack_xform_t *t)
++{
++    uint32_t i, yo = _pack2((uint32_t)t->yo, (uint32_t)t->yo);
++    int32_t ky2 = 2 * t->ky;
++    int kr = (int)_pack2((uint32_t)t->a, 0u), kg = (int)_pack2((uint32_t)t->c, (uint32_t)t->b), kb = (int)((uint32_t)(t->d / 2) & 0xffffu);
++    const uint32_t dy0 = (uint32_t)DI01 << 16 | DI00, dy1 = (uint32_t)DI11 << 16 | DI10, m128 = 0xff80ff80u;
++    /* 2 rows x 4 pixels each time: 8 pixels are more than the compiler's limit for one pipelined loop */
++    n *= 2u;
++    #pragma UNROLL(1)
++    #pragma MUST_ITERATE(2, 160, 1)
++    for (i = 0; i < n; i++) {
++        uint32_t ya = _mem4_const(pa + 4u * i), yb = _mem4_const(pb + 4u * i), cc = _mem4_const(pc + 4u * i);
++        uint32_t r0, g0, b0, r1, g1, b1;
++        RGB_CHROMA(_add2(_unpklu4(cc), m128), r0, g0, b0);
++        RGB_CHROMA(_add2(_unpkhu4(cc), m128), r1, g1, b1);
++        RGB_PAIRS(qa + 8u * i, ya, r0, g0, b0, r1, g1, b1, dy0);
++        RGB_PAIRS(qb + 8u * i, yb, r0, g0, b0, r1, g1, b1, dy1);
++    }
++}
++
+ void yuvpack_rows_ref(const uint8_t *y, const uint8_t *uv, uint32_t y_strd, uint32_t uv_strd, uint32_t w,
+                       uint32_t rows, uint8_t *dst, uint32_t dst_strd, const yuvpack_xform_t *t, uint32_t layout)
+ {
+     uint32_t r, x;
+     for (r = 0; r + 2u <= rows; r += 2u)
+         for (x = 0; x + 2u <= w; x += 2u)
+-            block_ref(y + r * y_strd, y + (r + 1u) * y_strd, uv + (r / 2u) * uv_strd, dst + r * dst_strd,
+-                      dst + (r + 1u) * dst_strd, x, t, layout);
++            if (layout & YUVPACK_RGB)
++                rgb_block(y + r * y_strd, y + (r + 1u) * y_strd, uv + (r / 2u) * uv_strd, dst + r * dst_strd,
++                          dst + (r + 1u) * dst_strd, x, t);
++            else
++                block_ref(y + r * y_strd, y + (r + 1u) * y_strd, uv + (r / 2u) * uv_strd, dst + r * dst_strd,
++                          dst + (r + 1u) * dst_strd, x, t, layout);
+ }
+ 
+ /* Loads one byte of every 64-byte line of [0, n) of three rows, two lines per cycle (n >= 1). In groups of
+@@ -405,18 +487,18 @@ static void rows_do(const uint8_t *y, const uint8_t *uv, uint32_t y_strd, uint32
+                     uint32_t *sum4, int want)
+ {
+     uint32_t r, x, n8 = w / 8u, sum = 0, order = layout & 3u, swapc = (layout & YUVPACK_SWAPC) != 0u, rc;
+-    int f2l = is_f2l(t), ident = !f2l && yuvpack_is_identity(t), touch = !(layout & YUVPACK_SRC_L2);
++    int rgb = (layout & YUVPACK_RGB) != 0u, f2l = !rgb && is_f2l(t), ident = !rgb && !f2l && yuvpack_is_identity(t), touch = !(layout & YUVPACK_SRC_L2);
+     gen_k_t g;
+ 
+     /* Within these ranges the 16-bit lanes hold |yv| <= 510, |yt| <= 1536, the chroma lanes |c'| <= 640 (no
+      * wrap) and the 32-bit terms stay below 2^28; outside them, for odd sizes or a dst (stride) that is not
+      * 8-byte aligned, the definition (same bytes, counted). */
+     if (w > YUVPACK_MAX_W || (w & 1u) || (rows & 1u) || (dst_strd & 7u) || ((uint32_t)(uintptr_t)dst & 7u) ||
+-        (layout & ~15u) ||
+-        (!f2l && (t->ky < 0 || t->ky > 32767 || t->yo < -1024 || t->yo > 1024 || !c16(t->ey) || !c16(t->fy) ||
++        (layout & ~31u) ||
++        (!f2l && !rgb && (t->ky < 0 || t->ky > 32767 || t->yo < -1024 || t->yo > 1024 || !c16(t->ey) || !c16(t->fy) ||
+                   !c16(t->a) || !c16(t->b) || !c16(t->c) || !c16(t->d)))) {
+         n_fallback++;
+-        yuvpack_rows_ref(y, uv, y_strd, uv_strd, w, rows, dst, dst_strd, t, layout & 7u);
++        yuvpack_rows_ref(y, uv, y_strd, uv_strd, w, rows, dst, dst_strd, t, layout & (7u | YUVPACK_RGB));
+         for (r = 0; want && r + 2u <= rows; r += 2u)
+             sum_ref(y + r * y_strd, y + (r + 1u) * y_strd, uv + (r / 2u) * uv_strd, 0u, w & ~1u, sum4);
+         return;
+@@ -426,7 +508,7 @@ static void rows_do(const uint8_t *y, const uint8_t *uv, uint32_t y_strd, uint32
+     /* repack: the chroma spread rotated (C2 in the low half) when exactly one of swapc / orders 2, 3 asks */
+     rc = (swapc ^ (order >= 2u)) ? 16u : 0u;
+     /* general: C1 = Cb (row a, b) or, with swapc, Cr (row c, d) */
+-    if (!ident && !f2l) {
++    if (!ident && !f2l && !rgb) {
+         g.k1 = swapc ? _pack2((uint32_t)t->d, (uint32_t)t->c) : _pack2((uint32_t)t->b, (uint32_t)t->a);
+         g.k2 = swapc ? _pack2((uint32_t)t->b, (uint32_t)t->a) : _pack2((uint32_t)t->d, (uint32_t)t->c);
+         g.ke = _pack2((uint32_t)t->fy, (uint32_t)t->ey);
+@@ -450,13 +532,16 @@ static void rows_do(const uint8_t *y, const uint8_t *uv, uint32_t y_strd, uint32
+             }
+             if (want)
+                 sum_blocks(y0 + 8u * x0, y1 + 8u * x0, c + 8u * x0, n, sum4);
+-            if (ident)
++            if (rgb)
++                rgb_loop(y0 + 8u * x0, y1 + 8u * x0, c + 8u * x0, d0 + 16u * x0, d1 + 16u * x0, n, t);
++            else if (ident)
+                 rp_tab[order](y0 + 8u * x0, y1 + 8u * x0, c + 8u * x0, d0 + 16u * x0, d1 + 16u * x0, n, rc);
+             else
+                 gx_tab[order](y0 + 8u * x0, y1 + 8u * x0, c + 8u * x0, d0 + 16u * x0, d1 + 16u * x0, n, &g);
+         }
+         for (x = 8u * n8; x < w; x += 2u)   /* the last 2, 4 or 6 columns */
+-            block_ref(y0, y1, c, d0, d1, x, t, layout);
++            if (rgb) rgb_block(y0, y1, c, d0, d1, x, t);
++            else block_ref(y0, y1, c, d0, d1, x, t, layout);
+         if (want && 8u * n8 < w)
+             sum_ref(y0, y1, c, 8u * n8, w, sum4);
+     }
+diff --git a/src/c64avc/shim/c64x/yuvpack.h b/src/c64avc/shim/c64x/yuvpack.h
+index c791784..c5d92ca 100644
+--- a/src/c64avc/shim/c64x/yuvpack.h
++++ b/src/c64avc/shim/c64x/yuvpack.h
+@@ -47,6 +47,11 @@ typedef struct yuvpack_stream {
+  * is used then; the caller logs it). */
+ const yuvpack_stream_t *yuvpack_stream(int full_range, uint32_t mc, int *known);
+ 
++/* layout bit: the output is ARGB1555 (bit 15 set, R 14..10, G 9..5, B 4..0; little-endian halfwords, pixel 0 first) instead of YCbCr
++ * 4:2:2, also 2 bytes per pixel; the transform is one of yuvpack_rgb().  Its fields then are: ky, yo luma scale Q14 and offset,
++ * a R from dv, b G from du, c G from dv, d B from du (Q14).  A fixed 2x2 pattern is added before the low 3 bits are dropped. */
++#define YUVPACK_RGB    16u
++
+ typedef struct yuvpack_xform {
+     int32_t ky, yo;              /* luma: Q14 scale, integer offset (added to the block's term) */
+     int32_t ey, fy;              /* luma term from the block's chroma: Q14 coefficients of du, dv */
+@@ -63,6 +68,9 @@ const yuvpack_xform_t *yuvpack_xform(int in_full, int in_709, int lim, uint32_t
+ /* 1: the transform is the identity (yuvpack_rows repacks) */
+ int yuvpack_is_identity(const yuvpack_xform_t *t);
+ 
++/* the transform into full range RGB for a stream of range in_full and matrix in_709 (for layout YUVPACK_RGB) */
++const yuvpack_xform_t *yuvpack_rgb(int in_full, int in_709);
++
+ /* rows (even) luma rows from y (stride y_strd) with their rows / 2 chroma rows from uv (stride uv_strd, Cb at
+  * even bytes), w (even) pixels each, into dst (stride dst_strd bytes, 2 * w bytes per row). layout: order
+  * (0..3) | YUVPACK_SWAPC (| YUVPACK_SRC_L2 for yuvpack_rows). */
+diff --git a/src/c64avc/shim/rgbout.c b/src/c64avc/shim/rgbout.c
+index 81313e7..6ef9491 100644
+--- a/src/c64avc/shim/rgbout.c
++++ b/src/c64avc/shim/rgbout.c
+@@ -426,6 +426,12 @@ static int conv_setup(conv_t *c, uint32_t fmt, const yuvpack_stream_t *m)
+     c->ycc = 0;
+     if (!RGBOUT_FMT_OK(fmt))
+         return -1;
++    if (fmt == RGBOUT_FMT_1555) {
++        c->x = yuvpack_rgb(m->full != 0, m->bt709 != 0);
++        c->layout = YUVPACK_RGB;
++        c->ycc = RGBOUT_YCC_VALID;
++        return 0;
++    }
+     c->x = yuvpack_xform(m->full != 0, m->bt709 != 0, (fmt & RGBOUT_FMT_LIM) != 0u, &fl);
+     c->layout = RGBOUT_FMT_ORDER(fmt) | ((fmt & RGBOUT_FMT_SWAPC) ? YUVPACK_SWAPC : 0u);
+     c->ycc = RGBOUT_YCC_VALID | ((fl & YUVPACK_F_OUT_FULL) ? RGBOUT_YCC_OUT_FULL : 0u) |
+diff --git a/src/c64avc/shim/rgbout.h b/src/c64avc/shim/rgbout.h
+index bc56b67..05b7aab 100644
+--- a/src/c64avc/shim/rgbout.h
++++ b/src/c64avc/shim/rgbout.h
+@@ -44,7 +44,8 @@
+ #define RGBOUT_FMT_LIM     0x1000u
+ #define RGBOUT_FMT_YCC_ANY (RGBOUT_FMT_YCC422 | 0x300u | RGBOUT_FMT_SWAPC | RGBOUT_FMT_LIM)
+ /* the fmt rgbout accepts: exactly the YCbCr 4:2:2 values */
+-#define RGBOUT_FMT_OK(f)   (!((f) & ~RGBOUT_FMT_YCC_ANY) && ((f) & RGBOUT_FMT_YCC422))
++#define RGBOUT_FMT_1555    0x20u         /* ARGB1555 (yuvpack.h YUVPACK_RGB), every other bit 0 */
++#define RGBOUT_FMT_OK(f)   ((f) == RGBOUT_FMT_1555 || (!((f) & ~RGBOUT_FMT_YCC_ANY) && ((f) & RGBOUT_FMT_YCC422)))
+ #define RGBOUT_BPP         2u            /* bytes per pixel of the output */
+ /* DSP block +0x78 ycc: the YCbCr conversion of the picture of done_seq; 0 before any picture of the session */
+ #define RGBOUT_YCC_VALID     0x80000000u

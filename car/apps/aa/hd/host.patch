@@ -1,0 +1,186 @@
+diff --git a/src/cicaalive/carmine.inc b/src/cicaalive/carmine.inc
+index e0ac7a6..d28c1d0 100644
+--- a/src/cicaalive/carmine.inc
++++ b/src/cicaalive/carmine.inc
+@@ -23,12 +23,7 @@ typedef struct { unsigned sid; int w, h; unsigned format, stride; unsigned char
+                  unsigned long long paddr; int ncolors; void *colors; unsigned flags;
+                  long reserved[6]; } gf_surface_info_t;
+ #pragma pack()
+-extern int gf_dev_attach(gf_dev_t *, const char *, gf_dev_info_t *);
+-extern void gf_dev_detach(gf_dev_t);
+-extern int gf_display_attach(gf_display_t *, gf_dev_t, unsigned, gf_display_info_t *);
+-extern int gf_surface_create(gf_surface_t *, gf_dev_t, unsigned, unsigned, unsigned, const void *, unsigned);
+-extern void gf_surface_free(gf_surface_t);
+-extern gf_surface_info_t *gf_surface_get_info(gf_surface_t, gf_surface_info_t *);
++#include "hdshm.h"
+ #define CM_W        1280u             /* buffer width (px): the picture goes at its left */
+ #define CM_H        480u
+ 
+@@ -284,10 +279,10 @@ static void *cm_thread(void *u)
+     return 0;
+ }
+ 
+-/* fault handler / exit: nothing of the screen is ours here (the plugin hands L1 back) */
++/* exit, also after a fault: the DSP is told to stop writing (pictures, clock); its page itself is never freed (hdshm.h) */
+ static void cm_emergency(void)
+ {
+-    unlink(AAP_ST_SHM);
++    if (cpr.mbx) { cpr.mbx[3] = 0; cpr.mbx[0x80 / 4 + 3] = 0; }
+ }
+ 
+ /* the plugin's L1 surfaces (AAP_L1_SHM "AAL1 n stride bus0 bus1 bus2"): 0 ok */
+@@ -300,25 +295,16 @@ static int cm_l1_read(void)
+     k = fscanf(f, "AAL1 %u %x %x %x %x", &n, &st, &b0, &b1, &b2);
+     fclose(f);
+     if (k != 5 || n != 3 || !b0 || !b1 || !b2 || st < CM_W * 2u || (st & 63u)) return -1;
+-    cm.nbuf = 3; cm.stride = st; cm.bus[0] = b0; cm.bus[1] = b1; cm.bus[2] = b2;
++    /* naad gives CPU addresses in graphics memory; the DSP needs the bus addresses */
++    if (b0 < cm.vram_cpu || b1 < cm.vram_cpu || b2 < cm.vram_cpu) return -1;
++    cm.nbuf = 3; cm.stride = st;
++    cm.bus[0] = b0 - cm.vram_cpu + cm.vram_bus; cm.bus[1] = b1 - cm.vram_cpu + cm.vram_bus; cm.bus[2] = b2 - cm.vram_cpu + cm.vram_bus;
+     return 0;
+ }
+ 
+-/* One write(), no rename: /dev/shmem has no rename (car 2026-12-15: aap.st never appeared, the plugin never
+- * flipped, black). A reader that catches it half written fails its sscanf and reads again 50 ms later. */
+-static void cm_st_publish(void)
+-{
+-    char b[48];
+-    int n = sprintf(b, "AAST %x %x\n", (unsigned)cm.off[3], (unsigned)cm.session);
+-    int f = open(AAP_ST_SHM, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+-    if (f < 0 || write(f, b, (size_t)n) != n) lg("CARMINE " AAP_ST_SHM " not written (errno %d)", errno);
+-    if (f >= 0) close(f);
+-}
+-
+ static int cm_init(void)
+ {
+     struct pci_dev_info inf;
+-    gf_dev_info_t di; gf_display_info_t dpi; gf_display_t disp;
+     memset(&inf, 0, sizeof inf);
+     inf.VendorId = 0x10cf; inf.DeviceId = 0x202b;
+     if (ThreadCtl(_NTO_TCTL_IO, 0) == -1) { lg("CARMINE ThreadCtl failed"); return -1; }
+@@ -326,17 +312,15 @@ static int cm_init(void)
+     if (!(cm.pdev = pci_attach_device(NULL, PCI_SHARE | PCI_SEARCH_VENDEV, 0, &inf))) { lg("CARMINE not on PCI"); return -1; }
+     cm.vram_cpu = PCI_MEM_ADDR(inf.CpuBaseAddress[2]);
+     cm.vram_bus = PCI_MEM_ADDR(inf.PciBaseAddress[2]);
+-    if (gf_dev_attach(&cm.dev, (const char *)0, &di) != 0) { lg("CARMINE gf_dev_attach failed"); return -1; }
+-    if (gf_display_attach(&disp, cm.dev, 0, &dpi) != 0) { lg("CARMINE gf_display_attach failed"); return -1; }
+-    /* the DSP status block: a small surface in VRAM */
+-    if (gf_surface_create(&cm.surf[3], cm.dev, 64, 4, dpi.format, NULL, 0) != 0) { cm.surf[3] = 0; lg("CARMINE no status surface"); return -1; }
+-    gf_surface_get_info(cm.surf[3], &cm.si[3]);
+-    cm.off[3] = (uint32_t)(cm.si[3].paddr - cm.vram_cpu);
+-    if (cm.si[3].paddr < cm.vram_cpu || cm.off[3] + 256u > (uint32_t)inf.BaseAddressSize[2]) {
+-        lg("CARMINE status surface not in VRAM (paddr 0x%llx)", (unsigned long long)cm.si[3].paddr);
+-        return -1;
++    {   /* the status block: a shared page that naad reads (no surface of the graphics chip, no libgf here) */
++        int f = shm_open(HD_STATUS, O_RDWR | O_CREAT, 0644); void *p;
++        if (f < 0 || ftruncate(f, 4096) || (p = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0)) == MAP_FAILED) {
++            lg("HD no status page (errno %d)", errno); if (f >= 0) close(f); return -1;
++        }
++        close(f);
++        cm.si[3].vaddr = p;
+     }
+-    lg("CARMINE status block VRAM 0x%08x bus 0x%08x", (unsigned)cm.off[3], (unsigned)(cm.vram_bus + cm.off[3]));
++    lg("HD graphics memory CPU 0x%08x bus 0x%08x", (unsigned)cm.vram_cpu, (unsigned)cm.vram_bus);
+     return 0;
+ }
+ 
+@@ -372,7 +356,6 @@ static void cm_session(unsigned w, unsigned h, const uint8_t *avcc, uint32_t avc
+     cm.session = (uint32_t)now_us() | 1u;
+     cm.sei_n = cpr_session(cm.sei, sizeof cm.sei, avcc, avcc_n, 0);
+     if (!cm.sei_n) lg("CPR session failed: no picture");
+-    cm_st_publish();
+     lg("CARMINE session %08x: %ux%u, L1 UYVY bus 0x%08x 0x%08x 0x%08x stride %u, status 0x%08x", (unsigned)cm.session,
+        (unsigned)cm.w, (unsigned)cm.h, (unsigned)cm.bus[0], (unsigned)cm.bus[1], (unsigned)cm.bus[2], (unsigned)cm.stride,
+        (unsigned)(cm.vram_bus + cm.off[3]));
+@@ -380,15 +363,11 @@ static void cm_session(unsigned w, unsigned h, const uint8_t *avcc, uint32_t avc
+ 
+ static void cm_stop(void)
+ {
+-    int i;
+     if (!cm.ready) return;
+     cm.quit = 1;
+     pthread_join(cm.th, 0);
+ 
+-    for (i = 0; i < 4; i++) if (cm.surf[i]) gf_surface_free(cm.surf[i]);
+     cm_emergency();
+-    if (cm.dev) gf_dev_detach(cm.dev);
+-    cm.dev = 0;
+     if (cm.pdev) pci_detach_device(cm.pdev);
+     if (cm.pci != -1) pci_detach(cm.pci);
+     cm.ready = 0;
+diff --git a/src/cicaalive/cicaalive.c b/src/cicaalive/cicaalive.c
+index fc1073e..49af941 100644
+--- a/src/cicaalive/cicaalive.c
++++ b/src/cicaalive/cicaalive.c
+@@ -483,7 +483,7 @@ int main(int argc, char **argv)
+            threads and the log thread (10); the threads made below inherit it */
+         struct sched_param sp; int pol, rc;
+         pthread_getschedparam(pthread_self(), &pol, &sp);
+-        sp.sched_priority = 13;
++        sp.sched_priority = 10;
+         rc = pthread_setschedparam(pthread_self(), SCHED_RR, &sp);
+         pthread_getschedparam(pthread_self(), &pol, &sp);
+         g_prio_rc = rc; g_prio = sp.sched_priority;
+diff --git a/src/cicaalive/cpr.inc b/src/cicaalive/cpr.inc
+index 50906bf..41c1e84 100644
+--- a/src/cicaalive/cpr.inc
++++ b/src/cicaalive/cpr.inc
+@@ -20,7 +20,7 @@
+ #define CPR_HOST_MAGIC 0x48525043u     /* "CPRH" */
+ #define CPR_DSP_MAGIC  0x44525043u     /* "CPRD" */
+ #define CPR_VERSION    2u
+-#define CPR_FMT_UYVY   0x1010u
++#define CPR_FMT_UYVY   0x20u            /* ARGB1555 (c64avc-argb1555.patch) */
+ 
+ static struct {
+     volatile uint32_t *mbx;            /* host block; DSP block at word 16 */
+@@ -38,7 +38,12 @@ static int cpr_mailbox(void)
+ {
+     off64_t off = 0; size_t contig = 0; void *p;
+     if (cpr.mbx) return 0;
+-    p = mmap(0, 4096, PROT_READ | PROT_WRITE | PROT_NOCACHE, MAP_PHYS | MAP_ANON | MAP_SHARED, NOFD, 0);
++    {   /* a named object: the DSP may write to this page after we are gone, so it must never go to another program */
++        int f = shm_open(HD_MAILBOX, O_RDWR | O_CREAT, 0600);
++        if (f < 0 || ftruncate(f, 4096)) { lg("CPR mailbox object errno %d", errno); if (f >= 0) close(f); return -1; }
++        p = mmap(0, 4096, PROT_READ | PROT_WRITE | PROT_NOCACHE, MAP_SHARED, f, 0);
++        close(f);
++    }
+     if (p == MAP_FAILED) { lg("CPR mailbox mmap errno %d", errno); return -1; }
+     if (mem_offset64(p, NOFD, 4096, &off, &contig) != 0 || contig < 4096 || off < 0x1000 || off + 0x1000 > 0x60000000) {
+         lg("CPR mailbox phys 0x%llx contig %u: not usable (errno %d)", (unsigned long long)off, (unsigned)contig, errno);
+@@ -102,7 +107,7 @@ static uint32_t cpr_session(unsigned char *sei, uint32_t room, const uint8_t *av
+     h[8] = b[0]; h[9] = b[1]; h[14] = b[2];
+     h[10] = 0; h[11] = cpr.session; h[12] = 0;
+     /* segt.on: the DSP's PCI segment-size / host-RAM rate tests (rgb: segt lines, PCIM_SEG_TIMING builds) */
+-    h[13] = access("/mnt/hbdebug/aap/segt.on", F_OK) == 0 ? 0x400u : 0u;
++    h[13] = access(AAP_DIR "/segt.on", F_OK) == 0 ? 0x400u : 0u;
+     /* clock control (+0x080, src/c64avc/shim/clkpub.h): the DSP publishes its A/V clock at +0x0a0 every 20 ms */
+     h[0x80 / 4 + 3] = 0;
+     for (i = 0xa0 / 4; i < 0xe0 / 4; i++) h[i] = 0;
+diff --git a/src/cpldspload/dspload.c b/src/cpldspload/dspload.c
+index 876217e..815968d 100644
+--- a/src/cpldspload/dspload.c
++++ b/src/cpldspload/dspload.c
+@@ -97,7 +97,7 @@
+ #define ORIG AAP_DSP_ORIG
+ /* CarPlay's own copy, beside its image in /mnt/hbdebug/cpl (CPPlugin's
+  * cpl_paths.h), so Android Auto's installer and files in /mnt/hbdebug/aap are never touched. */
+-#define BLOB "/mnt/hbdebug/aap/h264blob.bin"
++#define BLOB AAP_DIR "/h264blob.bin"
+ #define DEV  "/dev/dspipc/dm642.0/ctrl"   /* libdspipc opens "%s/ctrl" O_RDWR */
+ #define DSPIPC_REBOOT 0x8004050c
+ #define NPATCH 10                 /* 3 sites, then AVPipeReady's 7 words */
+diff --git a/src/libcicaa/aa_core.c b/src/libcicaa/aa_core.c
+index b3dd7a1..9ecb665 100644
+--- a/src/libcicaa/aa_core.c
++++ b/src/libcicaa/aa_core.c
+@@ -508,7 +508,7 @@ static void send_sensor_events(aa_t *a)
+ /* One phone credit. Pace only here: the display acknowledges completed pictures immediately. */
+ #define VACK_MAX 2
+ #define VACK_HOLD_US 60000ULL
+-#define VACK_MAXFPS_FILE "/mnt/hbdebug/aap/maxfps.txt"
++#define VACK_MAXFPS_FILE AAP_DIR "/maxfps.txt"
+ static unsigned g_vack_pend;
+ static unsigned long g_vack_held, g_vack_forced, g_vack_sent, g_vack_busy;
+ static unsigned long long g_vack_since, g_vack_due;

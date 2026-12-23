@@ -129,7 +129,7 @@ static const char *const ONOFF[] = { "off", "on" }, *const AUDIO[] = { "bt", "us
 static const unsigned short KEYMAP_DEF[16] = { [2] = 4, [8] = 23, [9] = 19, [10] = 20, [11] = 21, [12] = 22 };   /* AAPlugin defaults */
 typedef struct {
     int dsp_patch, logging, autoconnect, audio, driver, gps, vlead, route, deint, bcs, vp[4];   /* vp[2] 0 = auto */
-    int calls, voice_bt, phone_mic, hold;
+    int calls, voice_bt, phone_mic, hold, wheel;
     unsigned short keymap[16];
 } Conf;
 static Conf C;
@@ -188,6 +188,7 @@ static void conf_line(Conf *c, int ln, char *k, char *v)
     else if (lc_eq(k, "calls")) c->calls = choice(ln, k, v, ONOFF, 2, d.calls);
     else if (lc_eq(k, "voice_bt")) c->voice_bt = choice(ln, k, v, ONOFF, 2, d.voice_bt);
     else if (lc_eq(k, "phone_mic")) c->phone_mic = choice(ln, k, v, ONOFF, 2, d.phone_mic);
+    else if (lc_eq(k, "voice_button")) c->wheel = choice(ln, k, v, ONOFF, 2, d.wheel);
     else if (lc_eq(k, "assist_hold")) c->hold = choice(ln, k, v, ONOFF, 2, d.hold);
     else if (lc_eq(k, "driver")) c->driver = choice(ln, k, v, DRIVER, 2, d.driver);
     else if (lc_eq(k, "gps")) c->gps = choice(ln, k, v, GPS, 2, d.gps);
@@ -319,6 +320,7 @@ static const struct { const char *key, *label; unsigned type, n; const char *con
     { "calls", "Stay on in calls", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, calls), W_SESSION },
     { "voice_bt", "Voice via Bluetooth", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, voice_bt), W_SESSION },
     { "phone_mic", "Mic of the phone", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, phone_mic), W_SESSION },
+    { "voice_button", "Wheel voice button", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, wheel), W_NOW },
     { "assist_hold", "Hold knob: assistant", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, hold), W_NOW },
 };
 #define NSET ((unsigned)(sizeof SET / sizeof SET[0]))
@@ -432,7 +434,7 @@ static void settings_poll(int busy)
         g_quiet = 1; conf_read(&F); g_quiet = 0;
         if (!busy) conf_load();
         else {                                  /* a session runs: what it does not depend on applies now, the rest at the next one */
-            C.autoconnect = F.autoconnect; C.dsp_patch = F.dsp_patch; C.hold = F.hold;
+            C.autoconnect = F.autoconnect; C.dsp_patch = F.dsp_patch; C.hold = F.hold; C.wheel = F.wheel;
             if (C.logging != F.logging) { C.logging = F.logging; log_apply(); }
             g_dirty = 1;
         }
@@ -886,6 +888,12 @@ int main(int argc, char **argv)
                 backoff = g_frames ? 3000 : (backoff < 30000 ? backoff * 2 : 30000);    /* a phone that never answers is not hammered */
             }
             if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
+            {                                                    /* the wheel's voice button, taken by the shim while AA is on screen */
+                static unsigned vn; static int known;
+                S->hmi_want = C.wheel && g_sess == SESS_VIDEO ? HMI_VOICE_BUTTON : 0;
+                if (known && S->voice_n != vn && foc && busy) { AA.input(CICAA_IN_KEY, KEY_ASSIST, 1); AA.input(CICAA_IN_KEY, KEY_ASSIST, 0); LOG("voice button -> the phone's assistant"); }
+                vn = S->voice_n; known = 1;
+            }
             if (foc && g_video != V_TAKEN) input_drain();        /* without the focus the keys are the HMI's, never ours; */
             else { S->ridx = S->widx; g_hold = 0; }              /* while the camera is on nobody sees what they do on the phone */
             if (AA.proj) {                                       /* the phone's Exit button, once per press, in a running session only */

@@ -144,6 +144,8 @@ int main(int argc, char **argv)
             }
             g->ack_seq = seq;
         }
+        { static unsigned vn; static int known; if (known && S->voice_n != vn) printf("EXAMPLE voice button %u\n", S->voice_n); vn = S->voice_n; known = 1; }
+        S->hmi_want = HMI_VOICE_BUTTON;          /* the wheel's voice button comes here while it is on screen */
         if (S->focus != was) { was = S->focus; printf("EXAMPLE focus %u\n", was); g_failed = 0; dirty = 1; }
         if (S->focus) {
             while (S->ridx != S->widx) {

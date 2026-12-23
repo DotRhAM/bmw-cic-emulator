@@ -390,3 +390,11 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - Correction to `car/platform/README.md` and `shim.cpp`, which call the thread of the shim's handlers and closures "the HMI thread": it is the plugin framework's dispatcher (several threads), not the thread HmiMain's services belong to.
 - Built without a flash write, UNTESTED with a phone: `calls` (the phone reports its calls; AA asks to come back after the HMI's call page), `voice_bt` and `phone_mic` (speech output / microphone left out of what the phone is offered), `assist_hold` (the controller held = the assistant; PROVEN-EMU for the key handling).
 - `var/images/mycar-apps.ifs` and `cic-apps.ifs` predate the 16-slot shim; `cic test aa-conf` and `aa-ui` still expect the removed Screen setting.
+
+### 2026-12-23, emulator with the car's coding: the wheel's voice button for an app (branch aa-integration)
+
+- The shim puts its own handler into slot 6 of CPTTButton1's vtable (0x0920d9b0) from its tick, once an app on screen asks for the button, and only when the slot and the three functions are the analysed ones. HmiMain keeps running; `15:02 0x512` pressed three times over the running app: counted three times by the app; pressed in the main menu afterwards: passed to the car's handler, the app's count unchanged; 0 resets (PROVEN-EMU). No ProcUnit call and nothing at boot is needed for this. That BMW's voice control stays quiet is INFERRED (its listeners are not called; the emulator has no speech system).
+- Correction to `AA-INTEGRATION.md`: the voice button does not need code on HmiMain's ProcUnit thread or in create()/start(). Issue #144's silent navigation voice is a Korean unit; upstream's source says Asian units have no connection 0x58.
+- The voice button is `15:02 0x512` (PTTButton1), 0x513 is the special function button (static names).
+- The HMI's call screen on the centre display is run by `CPhoneCallController` (`onCallState` 0x08508000), not by the CIC* controllers, which belong to the instrument cluster (static).
+- Emulator: `cic ctl button voice|phone|fav1..fav8`.

@@ -14,7 +14,7 @@
 #include "appset.h"
 #define CICAPPS_SHM     "/cicapps"
 #define CICAPPS_MAGIC   0x53504143u     /* "CAPS" */
-#define CICAPPS_VERSION 3               /* 3: 16 slots, hidden, more settings (appset.h) */
+#define CICAPPS_VERSION 4               /* 4: the wheel's voice button (hmi_want, voice_n) */
 #define CICAPPS_MAX     16              /* app slots.  An app keeps its slot (cicsup, etc/slots); row k of the shim's app list = slot k */
 #define CICAPPS_NEV     64              /* key ring per app */
 #define CICAPPS_NAME    16              /* app name = its directory name: [a-z0-9_-], 1..15 characters */
@@ -36,6 +36,8 @@ enum { APP_IDLE = 0,            /* never started this boot, or being started */
 enum { WANT_BACK = 1,           /* the app takes BACK: a short BACK goes to the app, BACK held >= 1 s still leaves */
        WANT_LEAVE = 2 };        /* leave the app's page: at the next key or within about a second */
 
+enum { HMI_VOICE_BUTTON = 1 };  /* the wheel's voice button: presses go to the app, BMW's voice control does not see them */
+
 typedef struct {
     /* supervisor: the declaration from app.conf.  present is cleared before and set after the other fields are written */
     volatile unsigned present;
@@ -56,10 +58,12 @@ typedef struct {
     volatile unsigned widx;                 /* key ring write index (free running) */
     volatile unsigned n_keys, n_leaves;
     volatile unsigned open_seen;            /* last open_until it acted on */
+    volatile unsigned voice_n;              /* ++ per press of the wheel's voice button that went to this app (HMI_VOICE_BUTTON) */
     /* app */
     volatile unsigned ridx;                 /* key ring read index */
     volatile unsigned app_beat;             /* ++ at least every second: the supervisor's hang detector */
     volatile unsigned app_want;             /* WANT_* */
+    volatile unsigned hmi_want;             /* HMI_*: what of the car's own controls the app takes while it is on screen */
     volatile unsigned screen_owned;         /* 1 while the app replaced the visible layermanager set: the supervisor shows the
                                                HMI's displayable again if the app dies */
     volatile unsigned open_req;             /* ++ asks to come on screen without a button press; honoured only with

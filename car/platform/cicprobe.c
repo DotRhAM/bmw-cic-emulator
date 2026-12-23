@@ -59,7 +59,7 @@ static int apps(void) {
         printf("slot %d", i); str("name", a->name, CICAPPS_NAME); str("title", a->title, CICAPPS_TITLE);
         printf(" state=%u pid=%u opens=%u/%u focus=%u keys=%u leaves=%u beat=%u want=%u screen_owned=%u", a->app_state, a->app_pid,
                a->opens_seen, a->n_opens, a->focus, a->n_keys, a->n_leaves, a->app_beat, a->app_want, a->screen_owned);
-        str("status", a->status, CICAPPS_STATUS);
+        str("status", a->status, CICAPPS_STATUS); printf(" voice=%u/%u", a->hmi_want, a->voice_n);
         if (a->set.version == APPSET_VERSION) {
             printf(" settings=%u", a->set.n);
             for (k = 0; k < (int)a->set.n && k < APPSET_MAX; k++) { printf("%s", k ? "," : " cur="); printf("%u", a->set.s[k].cur); }

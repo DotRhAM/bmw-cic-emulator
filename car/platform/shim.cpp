@@ -242,6 +242,43 @@ static unsigned page_app(unsigned page) {
     return count(shm(), &only) == 1 ? only : CICAPPS_NONE;
 }
 
+/* ---- the wheel's voice button ----
+ * HmiMain (this build: B1107-501-1123S) hands every message of the button to the handler in slot 6 of CPxyControlElementsMFL::CPTTButton1's
+ * vtable, on its own thread.  Once an app on screen asks for the button (HMI_VOICE_BUTTON) the tick puts ours there: never at boot, only
+ * if the slot and the three functions are byte for byte the analysed ones, and only once.  Ours calls the car's handler unless that app is
+ * on screen; then it reads the message the way the car's does and tells the app instead of BMW's voice control (the way of upstream's
+ * plugin, bmw-cic-androidauto AAPlugin.cpp ptt_hook, car-tested there). */
+typedef int (*BtnFn)(void*, void*);
+static BtnFn g_btn = 0;                  /* the car's handler; 0 = ours is not in place */
+static int g_btn_bad = 0, g_btn_was = 0;
+static unsigned long* const BTN_SLOT = reinterpret_cast<unsigned long*>(0x0920d9b0);
+enum { BTN_FN = 0x08ba10c8, BTN_VALID = 0x08d1b120, BTN_DECODE = 0x08ba1658, BTN_VALUE = 124 };
+static unsigned sum(unsigned long at, unsigned n) {
+    const unsigned* w = reinterpret_cast<const unsigned*>(at); unsigned h = 0x811c9dc5u;
+    for (unsigned i = 0; i < n; ++i) h = (h ^ w[i]) * 0x01000193u;
+    return h;
+}
+static CicApp* btn_app() { CicAppsShm* s = g_shm; CicApp* a = s ? slot(s, s->active) : 0; return a && a->focus && (a->hmi_want & HMI_VOICE_BUTTON) && app_alive(a) ? a : 0; }
+static int on_button(void* self, void* msg) {
+    CicApp* a = btn_app();
+    if (!a || static_cast<unsigned char*>(msg)[8] != 12) return g_btn(self, msg);
+    int* value = reinterpret_cast<int*>(static_cast<char*>(self) + BTN_VALUE);
+    reinterpret_cast<void (*)(void*, int)>(BTN_VALID)(self, 0);
+    if (!reinterpret_cast<int (*)(void*, void*, int)>(BTN_DECODE)(msg, value, 3)) return 0;
+    reinterpret_cast<void (*)(void*, int)>(BTN_VALID)(self, 1);
+    if (*value == 1 && g_btn_was != 1) { a->voice_n++; slog("voice button to app", g_shm->active); }   /* (each press comes several times) */
+    g_btn_was = *value;
+    return 1;
+}
+static void button_hook() {
+    if (g_btn || g_btn_bad || !btn_app()) return;
+    if (*BTN_SLOT != BTN_FN || sum(BTN_FN, 48) != 0xa5abab23U || sum(BTN_VALID, 16) != 0x966f0f78U || sum(BTN_DECODE, 16) != 0xf3aac242U) { g_btn_bad = 1; slog("voice button: not the known HMI"); return; }
+    g_btn = reinterpret_cast<BtnFn>(BTN_FN);
+    __asm__ __volatile__("" ::: "memory");
+    *BTN_SLOT = reinterpret_cast<unsigned long>(&on_button);
+    slog("voice button: hooked");
+}
+
 /* ---- boot hook: a posted closure, run on the HMI's dispatcher thread ---- */
 static Pmf pmf_of(void (*fn)(bmw::PluginApp*)) {
     struct { void (*f)(bmw::PluginApp*); long delta; } raw = {fn, 0};
@@ -344,6 +381,7 @@ static void tick(bmw::PluginApp* app) {
     CicApp* a = slot(s, s ? s->active : CICAPPS_NONE);      /* the app on screen wants to leave: not while a key is held (its release
                                                                must not reach the page we return to) */
     if (a && a->focus && (a->app_want & WANT_LEAVE) && !g_held) { g_self = 1; leave(app, "app asked to leave (tick)"); }
+    button_hook();
     post(app, &tick, TICK_MS);
 }
 /* the list button of slot k: on our list page 30 shows that app; pressed from anywhere else (a favourite button) the app opens */
@@ -480,6 +518,7 @@ extern "C" void* shim_create(bmw::IDispatcher& d, const char* name, const bmw::B
 }
 extern "C" void shim_destroy(void* app) {
     if (!app) return;
+    if (g_btn) { *BTN_SLOT = BTN_FN; g_btn = 0; }
     if (g_shm && g_shm->active < CICAPPS_MAX) g_shm->app[g_shm->active].focus = 0;
     g_app = 0;
     typedef void (*DeletingDestructor)(void*);

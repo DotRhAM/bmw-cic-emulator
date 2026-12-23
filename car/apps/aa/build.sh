@@ -1,13 +1,14 @@
 #!/bin/sh
 # car/apps/aa/build.sh -- native Android Auto, the first platform app (car/apps/aa/notes/native-aa-design.md, car/platform/README.md):
 #   naad                 the AA daemon (the same binary in the emulator and in the car)
-#   cicaalive, dspload   upstream's DSP feeder and DSP image tool, unmodified sources, AAP_DIR re-pointed as for libcicaa; taken from
-#                        the later commit $LIVE_REV of the same clone (a new key frame after a decode error, no black flash at a
-#                        resync), extracted to build/live/; libcicaa stays at the checked-out pin
+#   cicaalive, dspload   upstream's DSP feeder and DSP image tool at $LIVE_REV, the last one that shows the picture through the car's
+#                        video capture (later ones draw from inside HmiMain), extracted to build/live/.  One change: cicaalive counts the
+#                        pictures it has taken (ring word frames_done), which libcicaa's flow control reads
 #   naaroute             route module (car/apps/aa/notes/route-module.md)
 #                        + naaroute.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
-#   libcicaa.so          libcicaa (third_party/bmw-cic-androidauto, PolyForm Noncommercial; unmodified sources), AAP_DIR re-pointed to
-#                        the app directory by include/aap_paths.h
+#   libcicaa.so          libcicaa at $LIB_REV (third_party/bmw-cic-androidauto, PolyForm Noncommercial), extracted to build/lib/, AAP_DIR
+#                        re-pointed to the app directory by include/aap_paths.h.  Two changes: its session thread runs at priority 10
+#                        at most (CLAUDE.md G2b), and the USB recovery that kills the car's io-usb is left out (its host-test stubs)
 # There is one build of everything: the emulator runs the car's files.
 # mbedTLS: the AA repo's own submodule third_party/mbedtls (github.com/Mbed-TLS/mbedtls @ 068ff080); the AA repo's x509
 # UTC-offset patch is applied to a copy in build/patched/.  SH-4 QNX 6.3.2 SDK container; sources mounted read-only; link-only stubs
@@ -21,19 +22,30 @@ AA=$AA_SOURCES
 MB=$MBEDTLS
 B=$HERE/build
 mkdir -p "$B/patched/library" "$B/obj"
-[ -d "$AA/src/libcicaa" ] || { echo "AA sources missing at $AA"; exit 2; }
+LIB_REV=dea2e07       # libcicaa: flow control, faster TLS, recovery of a broken session
+LIVE_REV=99f1f86e570f1a5f42e5fb23d3b16eecc4daa27a
+rm -rf "$B/lib" "$B/live"; mkdir -p "$B/lib" "$B/live"
+for v in $LIB_REV $LIVE_REV; do
+    git -C "$AA" cat-file -e "$v^{commit}" 2>/dev/null || { echo "AA sources: commit $v is missing in $AA: run  git -C $AA fetch origin"; exit 2; }
+done
+git -C "$AA" archive $LIB_REV src/libcicaa src/common patches | tar -x -C "$B/lib"
+git -C "$AA" archive $LIVE_REV src/cicaalive src/dspload src/common src/libcicaa/aa_aring.h | tar -x -C "$B/live"
+cp "$B/lib/src/libcicaa/aa_ring.h" "$B/live/src/libcicaa/aa_ring.h"      # the shared memory between the two, one layout
+one() { [ "$(grep -cF "$2" "$1")" = 1 ] || { echo "AA sources: not exactly once in $1: $2"; exit 2; }; }
+f=$B/lib/src/libcicaa/cicaa.c; one $f "sp.sched_priority = 11;"
+sed "s/sp.sched_priority = 11;/sp.sched_priority = 10;/" $f > $f.n && mv $f.n $f
+f=$B/live/src/cicaalive/live.inc; one $f "r->rpos = r->wpos; r->want_idr = 1;"; one $f "r->rpos = (rp + (uint32_t)((sizeof h + h.len + 3) & ~3u)) % r->size;"
+sed -e "s/r->rpos = r->wpos; r->want_idr = 1;/& r->frames_done = r->frames_in - r->frames_drop;/" \
+    -e "s/r->rpos = r->wpos; waiting_idr = 1;/& r->frames_done = r->frames_in - r->frames_drop;/" \
+    -e "s/^\( *\)r->rpos = (rp + (uint32_t).*/&\n\1r->frames_done++;/" $f > $f.n && mv $f.n $f
+[ "$(grep -c frames_done $f)" = 3 ] || { echo "AA sources: frames_done not added"; exit 2; }
 [ -f "$MB/library/ssl_tls.c" ] || { echo "mbedTLS missing at $MB"; exit 2; }
 cp "$MB/library/x509.c" "$B/patched/library/x509.c"
-patch -s "$B/patched/library/x509.c" < "$AA/patches/mbedtls-3.6.7-x509-utc-offset.patch"
-LIVE_REV=99f1f86e570f1a5f42e5fb23d3b16eecc4daa27a      # not its libcicaa: that one plays speech on the navigation output
-git -C "$AA" cat-file -e "$LIVE_REV^{commit}" 2>/dev/null || { echo "AA sources: commit $LIVE_REV is missing in $AA: run  git -C $AA fetch origin"; exit 2; }
-rm -rf "$B/live"; mkdir -p "$B/live"
-git -C "$AA" archive "$LIVE_REV" src/cicaalive src/dspload src/common src/libcicaa/aa_ring.h src/libcicaa/aa_aring.h | tar -x -C "$B/live"
-for h in aa_ring.h aa_aring.h; do          # the shared memory between libcicaa and cicaalive
-    cmp "$B/live/src/libcicaa/$h" "$AA/src/libcicaa/$h" || { echo "AA sources: $h differs between libcicaa and cicaalive"; exit 2; }
-done
+cp "$MB/library/gcm.c" "$B/patched/library/gcm.c"
+patch -s "$B/patched/library/x509.c" < "$B/lib/patches/mbedtls-3.6.7-x509-utc-offset.patch"
+patch -s "$B/patched/library/gcm.c" < "$B/lib/patches/mbedtls-gcm-aligned.patch"
 docker run --rm --platform linux/386 --entrypoint sh \
-    -v "$SDK:/sdk:ro" -v "$AA/src:/aa:ro" -v "$MB:/mb:ro" -v "$CAR_PLATFORM:/plat:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
+    -v "$SDK:/sdk:ro" -v "$B/lib/src:/aa:ro" -v "$MB:/mb:ro" -v "$CAR_PLATFORM:/plat:ro" -v "$HERE:/w" bmw-cic-sh4-sdk:qnx632 -c '
 set -eu
 sh /usr/local/bin/setup-sdk.sh >/dev/null 2>&1
 export PATH="$QNX_HOST/usr/bin:$PATH"
@@ -48,13 +60,15 @@ objs=""
 for f in /mb/library/*.c; do
   n=$(basename $f .c)
   case $n in net_sockets|timing) continue ;; esac
-  [ $n = x509 ] && f=/w/build/patched/library/x509.c
-  o=obj/$n.o
-  if [ ! -f $o ] || [ $n = x509 ]; then $CC $F -c $f -o $o 2>>obj/mbedtls-warn.txt; fi
+  [ -f /w/build/patched/library/$n.c ] && f=/w/build/patched/library/$n.c
+  o=obj/$n.o; O=
+  case $n in aes|gcm|block_cipher) O="-O3 -fomit-frame-pointer -fno-strict-aliasing" ;; esac      # per block of video, as upstream
+  if [ ! -f $o ] || [ $f -nt $o ] || [ /aa/libcicaa/cicaa_config.h -nt $o ] || [ -n "$O" ]; then $CC $F $O -c $f -o $o 2>>obj/mbedtls-warn.txt; fi
   objs="$objs $o"
 done
 for n in aa_core aa_usb_qnx cicaa aa_video aa_video_native; do $CC $F -c /aa/libcicaa/$n.c -o obj/naa_$n.o; done
-N="obj/naa_aa_core.o obj/naa_cicaa.o obj/naa_aa_video.o obj/naa_aa_video_native.o"
+$CC $F -U__QNXNTO__ -c /aa/libcicaa/aa_usb_recover.c -o obj/naa_aa_usb_recover.o
+N="obj/naa_aa_core.o obj/naa_cicaa.o obj/naa_aa_video.o obj/naa_aa_video_native.o obj/naa_aa_usb_recover.o"
 $CC -m4 -ml -shared -Wl,-z,defs -Wl,-soname,libcicaa.so -o libcicaa.so $objs $N obj/naa_aa_usb_qnx.o -lusbdi -lasound -lgcc -lc
 ntosh-strip --strip-unneeded libcicaa.so
 echo "mbedTLS warnings (not shown): $(grep -c warning obj/mbedtls-warn.txt || true)"

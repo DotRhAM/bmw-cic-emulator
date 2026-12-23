@@ -22,7 +22,7 @@
  *                                   is accepted, logged as not available yet, and falls back to Bluetooth)
  *   configuration                  : NAA_DIR/naa.conf, the ONE settings file (car/apps/aa/naa.conf documents every key), read at
  *                                   start (= the first Open) and again before a new phone session after an edit.  naad turns it into
- *                                   libcicaa's flag files (logs.on, full_video.txt, driver.txt, gps.txt; aaaudio.on/video.txt
+ *                                   libcicaa's flag files (logs.on, video.txt, driver.txt, gps.txt; aaaudio.on/video.txt
  *                                   removed) and the route module's route.conf.  Invalid values: logged, default used.
  *   settings page                  : naad declares the user-facing keys in its slot (appset.h); the platform shim shows them
  *                                   on the app's HMI page; a choice there comes back through shared memory and naad rewrites that
@@ -283,11 +283,10 @@ static void conf_load(void)
     geo_update();
     g = g_geo;
     /* phone video area: Full = full_margins (8:3 by default), Native 718x480 (margins 82x0, dpi 140 as Normal), both top-left;
-       every other mode: libcicaa's built-in 720x360.  The user's video.txt of the plugin era would override it: removed. */
-    if (C.screen == SCR_FULL) { snprintf(t, sizeof t, "%d %d %d topleft\n", C.full_m[0], C.full_m[1], C.full_m[2]); put_txt(AAP_FULL_VIDEO, t); }
-    else if (C.screen == SCR_NATIVE) put_txt(AAP_FULL_VIDEO, "82 0 140 topleft\n");
-    else unlink(AAP_FULL_VIDEO);
-    unlink(AAP_VIDEO_TXT);
+       every other mode: libcicaa's built-in 720x360.  */
+    if (C.screen == SCR_FULL) { snprintf(t, sizeof t, "%d %d %d topleft\n", C.full_m[0], C.full_m[1], C.full_m[2]); put_txt(AAP_VIDEO_TXT, t); }
+    else if (C.screen == SCR_NATIVE) put_txt(AAP_VIDEO_TXT, "82 0 140 topleft\n");
+    else unlink(AAP_VIDEO_TXT);
     /* audio: native AA has no CIC audio route (no DSP audio path yet) -> Bluetooth always */
     unlink(AAP_AAUDIO_ON);
     if (C.audio) LOG("CONF audio = usb: USB audio is not available in native AA yet (no CIC audio route) -> Bluetooth audio");
@@ -322,7 +321,7 @@ static const struct { const char *key, *label; unsigned type, n; const char *con
 #define NSET ((unsigned)(sizeof SET / sizeof SET[0]))
 #define FLD(c, i) (*(int *)((char *)(c) + SET[i].off))
 typedef char nset_fits[NSET <= APPSET_MAX ? 1 : -1];
-/* screen modes whose phone-side setup is libcicaa's built-in 720x360 (no full_video.txt): switching among them needs no new session */
+/* screen modes whose phone-side setup is libcicaa's built-in 720x360 (no video.txt): switching among them needs no new session */
 static int scr_plain(int m) { return m != SCR_FULL && m != SCR_NATIVE; }
 
 /* key = value in naa.conf, everything else byte for byte (comments, order, other keys): the LAST active line of the key gets the
@@ -457,6 +456,8 @@ static int aa_load(void)
     AA.start = (fn_int)dlsym(h, "cicaa_start"); AA.busy = (fn_int)dlsym(h, "cicaa_busy");
     AA.status = (fn_str)dlsym(h, "cicaa_status"); AA.result = (fn_str)dlsym(h, "cicaa_result");
     AA.input = (fn_in)dlsym(h, "cicaa_input"); AA.proj = (fn_int)dlsym(h, "cicaa_projection"); AA.project = (fn_void)dlsym(h, "cicaa_project");
+    /* speech is never played, the microphone never opened: both need an audio connection of the CIC that naad cannot ask for */
+    { void (*f)(int); if ((f = (void (*)(int))dlsym(h, "cicaa_voice_connection"))) f(0); if ((f = (void (*)(int))dlsym(h, "cicaa_mic_connection"))) f(0); }
     if (!AA.start || !AA.busy || !AA.input || !AA.status) { LOG("libcicaa: symbols missing"); return -1; }
     return 0;
 }

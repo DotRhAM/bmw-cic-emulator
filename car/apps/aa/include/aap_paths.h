@@ -7,4 +7,13 @@
 #include_next "aap_paths.h"
 #undef AAP_DIR
 #define AAP_DIR "/mnt/hbuser/cicapps/apps/aa"
+/* the screen modes of naa.conf, which later upstream versions no longer have: crop of the phone's picture, place on the 1280x480 display */
+#ifndef AAP_GEOM_CENTRED
+#define AAP_GEOM_CENTRED    {0, 0, 720, 360, 160, 0,  960, 480}
+#define AAP_GEOM_LEFT       {0, 0, 720, 360,   0, 0,  960, 480}
+#define AAP_GEOM_RIGHT      {0, 0, 720, 360, 320, 0,  960, 480}
+#define AAP_GEOM_STRETCHED  {0, 0, 720, 360,   0, 0, 1280, 480}
+#define AAP_GEOM_FULL       {0, 0, 720, 270,   0, 0, 1280, 480}
+#define AAP_FULL_MARGINS    80, 210, 116
+#endif
 #endif

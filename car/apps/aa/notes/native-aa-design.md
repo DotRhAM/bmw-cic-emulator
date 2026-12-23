@@ -425,11 +425,11 @@ properties — untested.
 
 | Part | Source | Licence | How used |
 |---|---|---|---|
-| libcicaa (transport, TLS, AA protocol) | `third_party/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built unmodified from the pinned commit 79cc3bc, loaded with `dlopen` by naad |
+| libcicaa (transport, TLS, AA protocol) | `third_party/bmw-cic-androidauto/src/libcicaa` + mbedTLS 3.6.7 | PolyForm NC 1.0.0 (+ Apache-2.0 mbedTLS) | built from commit dea2e07 with two changes (session thread at priority 10 at most; the USB recovery that kills io-usb left out), loaded with `dlopen` by naad |
 | `aa_ring.h`, `aap_paths.h` | upstream headers | PolyForm NC | included by naad/naasup (ring layout, paths, geometry, input constants) |
 | keymap, geometries, 720/800 limits | upstream facts, re-verified against dumps where possible | — | values |
 | shim, naad, naasup, naatest | new (`car/apps/aa`) | ours | — |
-| car DSP writer | upstream `cicaalive` and `dspload`, unmodified, from commit 99f1f86 (`build.sh` checks that the ring headers equal the pin's) | PolyForm NC | built, emulator-tested |
+| car DSP writer | upstream `cicaalive` and `dspload` from commit 99f1f86, one change: cicaalive counts the pictures it took (`frames_done`), which libcicaa's flow control reads | PolyForm NC | built, emulator-tested |
 | `third_party/bmw-cic-mmi` | not used | GPL-3.0 parts | — |
 
 Licence implication: as long as libcicaa / the headers are used, the AA stack is **noncommercial use only** (PolyForm NC; personal use

@@ -353,3 +353,7 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - The picture: the video chip took 5 pictures, then returned no buffer for 10 s; cicaalive restarted it once inside its own process and sent Start 1 ms later; from then on no Start was answered (4 attempts in 60 s), "Audio output underflow" lines only. Why it stopped is unknown. The same state is in upstream's open pull request 167.
 - A healthy chip answers Start in 0.03 to 0.14 s (3 of 3), a stuck one never (PROVEN-HW, cicaalive.log).
 - Changed, UNTESTED on the car: no answer within 2 s ends cicaalive with status 3; naad restarts the chip after every failed end and before its first use by a new naad (`dspload_hd reboot`, the command upstream's plugin uses for this), at most three failures in a row, then a pause of 30 s.
+
+### 2026-12-23, later: the stuck video chip recovered
+
+- With the chip still stuck and no restart of the CIC, the new version was installed over ssh and Android Auto opened: the picture came back by itself (PROVEN-HW, seen by the user, one time).

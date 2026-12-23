@@ -268,7 +268,8 @@ def run_full(a):
         rc, so = r.ssh('/mnt/EFS_RO/opt/bin/uname -a; /usr/bin/pidin | /mnt/EFS_RO/opt/bin/grep -E "sshd|HmiMain|cicsup"'); r.save('ssh-2', so)
         r.C('second session: ssh from the Mac, uname -a + pidin', rc == 0 and 'QNX' in so and 'sshd' in so and 'HmiMain' in so, so.strip().replace('\n', ' | ')[:200])
         # ---- another version of the platform's files on the hard disk: put back without a flash write (also the program that runs) ----
-        r.sh('echo "# changed" >> /mnt/hbuser/cicapps/boot.sh; echo x >> /mnt/hbuser/cicapps/bin/cicsup')
+        # (a running program cannot be written to: the changed cicsup is made beside it and renamed)
+        r.sh('cd /mnt/hbuser/cicapps; echo "# changed" >> boot.sh; /bin/cp bin/cicsup bin/t; echo x >> bin/t; /mnt/EFS_RO/opt/bin/chmod 755 bin/t; /bin/mv bin/t bin/cicsup; cd /')
         rc, o = r.car('update', 'install', '--yes'); rc2, o2 = r.car('update-again', 'install', '--yes')
         r.C('changed boot.sh and cicsup on the hard disk: `cic car install` puts them back without a flash write; then nothing to do; the supervisor still runs',
             rc == 0 and rc2 == 0 and re.search(r'differs +/mnt/hbuser/cicapps/bin/cicsup', o) and 'window opens' not in o and 'nothing to do' in o2

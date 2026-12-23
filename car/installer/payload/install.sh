@@ -115,10 +115,11 @@ say "preflight OK ($(( $(ms) - T0 )) ms)"
 # ================= 2. HDD part (PERSISTENT; no boot effect until the plugin exists) =================
 say "== 2. HDD: $APPS and $SSHD_DIR"
 mkd() { [ -d "$1" ] || act "mkdir (HDD)" $MKDIR "$1" || die "mkdir $1"; }
-inst() {   # inst SRC DST MODE : copy only if different, verify by cmp
+inst() {   # inst SRC DST MODE : copy only if different, verify by cmp.  Copied beside it, then renamed: a running program cannot be written to
     if [ -f "$2" ] && same "$1" "$2"; then say "same     $2"; return 0; fi
-    act "copy (HDD)" $CP "$1" "$2" || die "copy $2"
-    act "mode $3" $CHMOD $3 "$2" || die "chmod $2"
+    act "copy (HDD)" $CP "$1" "$2.new" || die "copy $2"
+    act "mode $3" $CHMOD $3 "$2.new" || die "chmod $2"
+    act "put in place" $MV "$2.new" "$2" || die "rename $2"
     [ $DRY = 1 ] || same "$1" "$2" || die "verify $2"
 }
 for d in $APPS $APPS/bin $APPS/etc $APPS/log $APPS/entropy $APPS/apps; do mkd $d; done

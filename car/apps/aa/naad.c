@@ -493,23 +493,38 @@ static int cap_state(void)
     pthread_mutex_unlock(&mx);
     return st;
 }
-/* The HMI opened its camera / PDC page over AA: the focus is gone and does not come back by itself.  When the capture is in use within
- * CAM_CAUSE_MS of the loss, the camera was the cause: once it has been free for CAP_FREE_MS naad asks to come on screen again
- * (open_req, can_open_itself in app.conf), three times at most.  Left with MENU, BACK or a page key: no. */
+/* The HMI opened its camera / PDC page over AA: the focus is gone and does not come back by itself.  Only when the camera itself is seen on
+ * for CAM_SURE_MS without a break, starting within CAM_CAUSE_MS of the loss, was it the cause.  (naaroute's restore after every loss passes
+ * through states that look like the camera, so nothing counts before it is done.)  Once the capture has been free for CAP_FREE_MS naad asks
+ * to come on screen again (open_req, can_open_itself in app.conf), three times at most. */
 #define CAM_CAUSE_MS 4000
+#define CAM_SURE_MS 1000
 #define CAM_ASK_MS 7000                         /* the supervisor needs up to 6 s to answer one request */
+static int camera_on(void)                      /* 1 the camera, 0 not, -1 unknown.  Only this thread's own look at the capture */
+{
+    static int fd = -1, pid; static const Sig *sg; static long next; char why[96]; int32_t v[V_N];
+    if (fd < 0 && ms() >= next && (fd = find_checked(&sg, &pid, why, sizeof why)) < 0) next = ms() + 1000;
+    if (fd < 0) return -1;
+    if (read_state(fd, sg, v)) { close(fd); fd = -1; return -1; }
+    return v[V_DIRTY] ? -1 : cap_camera(v);
+}
 static void camera_return(int foc, int was, long now)
 {
-    static long lost, look, free_at; static int cause, asked; int st;
+    static long lost, look, on_at, free_at; static int cause, asked; int cam;
     if (foc) { lost = 0; return; }
-    if (was) { lost = now; cause = asked = 0; free_at = 0; }
-    if (!lost || now - look < 200) return;
-    look = now; st = cap_state();
-    if (st == CAP_HMI) {
-        if (!cause) LOG("camera: it took the screen from AA");
-        cause = 1; asked = 0; free_at = 0;
-    } else if (!cause) { if (now - lost > CAM_CAUSE_MS) lost = 0; }
-    else if (st != CAP_FREE) free_at = 0;
+    if (was) { lost = now; cause = asked = 0; on_at = free_at = 0; }
+    if (!lost || now - look < 100) return;
+    look = now;
+    cam = routed ? -1 : camera_on();
+    if (cam == 1) {
+        free_at = 0; asked = 0;
+        if (!on_at) on_at = now;
+        if (!cause && on_at - lost <= CAM_CAUSE_MS && now - on_at >= CAM_SURE_MS) { cause = 1; LOG("camera: it took the screen from AA"); }
+        return;
+    }
+    on_at = 0;
+    if (!cause) { if (now - lost > CAM_CAUSE_MS) lost = 0; }
+    else if (cam) free_at = 0;
     else if (!free_at) free_at = now;
     else if (now - free_at >= CAP_FREE_MS + asked * (long)CAM_ASK_MS) {
         if (asked == 3) { lost = 0; return; }

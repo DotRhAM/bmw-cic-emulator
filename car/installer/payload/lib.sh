@@ -77,18 +77,18 @@ g2_abort() {
     trap '' HUP INT TERM PIPE; trap - EXIT
     [ $G2_WIN = 1 ] || exit 1
     exec >>$LOG 2>&1
-    echo "G2 TRAP: stopped inside the window: undo this run's files, sync, EFS_RO read-only"
+    echo "FLASH TRAP: stopped inside the window: undo this run's files, sync, EFS_RO read-only"
     [ $DRY = 1 ] || { $G2_UNDO; $SYNC; $MOUNT -ur $EFS; }
     G2_WIN=0
-    [ $DRY = 1 ] || { efs_ro && echo "G2 TRAP: EFS_RO is read-only again" || echo "G2 TRAP: WARNING: EFS_RO is NOT read-only: run  $MOUNT -ur $EFS  now"; }
+    [ $DRY = 1 ] || { efs_ro && echo "FLASH TRAP: EFS_RO is read-only again" || echo "FLASH TRAP: WARNING: EFS_RO is NOT read-only: run  $MOUNT -ur $EFS  now"; }
     exit 1
 }
-g2_open()  { act "G2: sync before remount" $SYNC; trap g2_abort EXIT HUP INT TERM PIPE
-             act "G2: EFS_RO read-write (window opens)" $MOUNT -uw $EFS || { trap - EXIT HUP INT TERM PIPE; return 1; }
+g2_open()  { act "flash: sync before it is opened" $SYNC; trap g2_abort EXIT HUP INT TERM PIPE
+             act "flash: EFS_RO read-write (window opens)" $MOUNT -uw $EFS || { trap - EXIT HUP INT TERM PIPE; return 1; }
              G2_WIN=1; G2T0=$(ms); return 0; }
 # rehearsal only (emulator): with -y and $STAGE/HOLD_G2 present the window is held open until that file is removed, so a test can
 # drop the session inside it.  A user run (no -y) never holds.
 g2_hold()  { [ $YES = 1 ] && [ $DRY = 0 ] && [ -f $STAGE/HOLD_G2 ] || return 0
-             say "G2 HOLD: window held open (rehearsal: $STAGE/HOLD_G2)"; while [ -f $STAGE/HOLD_G2 ]; do $SLEEP 1; done; }
-g2_close() { act "G2: sync" $SYNC; act "G2: EFS_RO read-only (window closes)" $MOUNT -ur $EFS; G2_WIN=0; trap - EXIT HUP INT TERM PIPE; G2T1=$(ms)
-             [ $DRY = 1 ] || { efs_ro && say "G2: EFS_RO is read-only again (window $((G2T1 - G2T0)) ms)" || say "WARNING: EFS_RO is NOT read-only: run  $MOUNT -ur $EFS  now"; }; }
+             say "FLASH HOLD: window held open (rehearsal: $STAGE/HOLD_G2)"; while [ -f $STAGE/HOLD_G2 ]; do $SLEEP 1; done; }
+g2_close() { act "flash: sync" $SYNC; act "flash: EFS_RO read-only (window closes)" $MOUNT -ur $EFS; G2_WIN=0; trap - EXIT HUP INT TERM PIPE; G2T1=$(ms)
+             [ $DRY = 1 ] || { efs_ro && say "flash: EFS_RO is read-only again (window $((G2T1 - G2T0)) ms)" || say "WARNING: EFS_RO is NOT read-only: run  $MOUNT -ur $EFS  now"; }; }

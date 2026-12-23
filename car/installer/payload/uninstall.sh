@@ -29,11 +29,11 @@ G2_NEEDED=0
 if [ -d $TARGET ]; then
     for e in $TARGET/* $TARGET/.*; do
         n=${e##*/}; case "$n" in .|..|'*'|'.*') continue;; esac
-        case " $PLUGIN_FILES " in *" $n "*) ;; *) die "$TARGET holds $n, which install.sh did not put there: refusing (remove it by hand under the G2 procedure)";; esac
+        case " $PLUGIN_FILES " in *" $n "*) ;; *) die "$TARGET holds $n, which install.sh did not put there: refusing to remove it";; esac
     done
     G2_NEEDED=1
     backup_check || die "no verified backup of $PLUGINS on the Mac: nothing was changed (on the Mac: cic car uninstall takes a new one)"
-    confirm "G2 removal of $TARGET (user present, go-ahead for this action)" "G2"
+    confirm "This writes to the flash: it removes the platform's directory $TARGET and our 3 files in it, nothing else.  You are at the car and want this now." "REMOVE"
     confirm "Stable power: engine running or a charger on the battery, for the whole flash step" "POWER"
 else say "no $TARGET: nothing to remove on the flash"; fi
 # ---- 1. stop the supervisor (kill switch) ----
@@ -47,23 +47,23 @@ if [ $G2_NEEDED = 1 ]; then
     backup_check || die "the Plugins tree no longer matches the Mac's backup: nothing on the flash was changed"
     G2OK=1
     g2_open || die "mount -uw $EFS failed: nothing on the flash was changed"
-    for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && { act "G2: remove our file" $RM $TARGET/$f || G2OK=0; }; done
-    [ $G2OK = 1 ] && { act "G2: remove our (now empty) directory" $RM -r $TARGET || G2OK=0; }
+    for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && { act "flash: remove our file" $RM $TARGET/$f || G2OK=0; }; done
+    [ $G2OK = 1 ] && { act "flash: remove our (now empty) directory" $RM -r $TARGET || G2OK=0; }
     g2_close
-    [ $G2OK = 1 ] || die "G2 removal incomplete: $($LS -la $TARGET 2>&1); EFS_RO is read-only again"
-    [ $DRY = 1 ] || { [ -e $TARGET ] && die "$TARGET still exists" || say "G2: $TARGET removed"; }
+    [ $G2OK = 1 ] || die "the removal from the flash is incomplete: $($LS -la $TARGET 2>&1); EFS_RO is read-only again"
+    [ $DRY = 1 ] || { [ -e $TARGET ] && die "$TARGET still exists" || say "flash: $TARGET removed"; }
 fi
 # ---- 3. HDD ----
 if [ $KEEP_HDD = 0 ] && [ -d $APPS ]; then act "remove the supervisor tree (HDD)" $RM -r $APPS || die "rm $APPS"; fi
 if [ $RM_SSHD = 1 ] && [ -d $SSHD_DIR ]; then act "remove sshd (HDD, --remove-sshd)" $RM -r $SSHD_DIR || die "rm $SSHD_DIR"; fi
 act "sync (the HDD removal is on the disk before the user's reboot)" $SYNC
-say "== uninstall done in $(( $(ms) - T0 )) ms.  The USER reboots; sshd/apps of this boot are already stopped."
+say "== uninstall done in $(( $(ms) - T0 )) ms.  Restart the CIC yourself; its sshd and apps are already stopped."
 if [ $G2_NEEDED = 1 ] && [ $DRY = 0 ]; then
 cat <<EOF | while read l; do say "$l"; done
----- append to CIC-CHANGES.md (CLAUDE.md section 9) ----
-## <YYYY-MM-DD HH:MM> - cicapps uninstall: plugin dir $PDIR removed (G2)
+---- append to CIC-CHANGES.md ----
+## <YYYY-MM-DD HH:MM> - cicapps uninstall: plugin dir $PDIR removed from the flash
 - Target:      $TARGET (fs0p3)$( [ $KEEP_HDD = 0 ] && echo ", $APPS (HDD)")
-- Class:       PERSISTENT+ (G2) / PERSISTENT (HDD)
+- Class:       PERSISTENT+ (flash) / PERSISTENT (hard disk)
 - Action:      cic car uninstall: ksh $STAGE/uninstall.sh  (log: $LOG)
 - Backup:      on the Mac: $($GREP '^# mac ' $RECEIPT | { read h m p rest; echo $p; }) (checked against the live tree right before the window)
 - Rollback:    cic car install

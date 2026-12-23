@@ -223,7 +223,7 @@ def run_full(a):
         # ---- a session dropped inside the G2 window: the trap must undo this run's files and leave EFS_RO read-only ----
         T = '/mnt/EFS_RO/Hmi/data/ro/Plugins/APP'
         r.telnet(['/usr/bin/touch %s/HOLD_G2' % STAGE])
-        seen, dout = r.telnet_drop('ksh %s/install.sh -y' % STAGE, 'G2 HOLD'); r.save('install-dropped', dout)
+        seen, dout = r.telnet_drop('ksh %s/install.sh -y' % STAGE, 'FLASH HOLD'); r.save('install-dropped', dout)
         ro = ''
         for _ in range(30):                     # the trap runs once the window's 1 s sleep returns
             ro = r.sh('/mnt/hbuser/cicapps/bin/cicprobe ro /mnt/EFS_RO').strip()
@@ -231,13 +231,13 @@ def run_full(a):
             time.sleep(2)
         left = r.sh('/mnt/EFS_RO/bin/ls %s 2>&1' % T)
         r.telnet(['/usr/bin/rm -f %s/HOLD_G2' % STAGE])
-        tl = r.sh('/mnt/EFS_RO/opt/bin/grep -h "G2 TRAP" %s/install-*.log' % STAGE); r.save('install-dropped-trap', tl)
+        tl = r.sh('/mnt/EFS_RO/opt/bin/grep -h "FLASH TRAP" %s/install-*.log' % STAGE); r.save('install-dropped-trap', tl)
         r.C('session dropped inside the G2 window (telnet closed while the window was held open): EFS_RO read-only again, this run\'s plugin '
             'directory removed, the trap logged it', seen and ro.endswith('1') and 'No such file' in left and 'EFS_RO is read-only again' in tl,
             'held %s, ro=%s, dir: %s, trap: %s' % (seen, ro[-1:], left.strip()[:60], tl.strip().replace('\n', ' | ')[:200]))
-        rc, o = r.car('install', 'install', answers='G2\nPOWER\n')
-        r.C('cic car install, G2 and POWER typed: preflight, HDD part, G2 window, verify, all shown on the Mac', rc == 0 and 'G2 verified' in o and 'ABORT' not in o and 'Restart the CIC yourself' in o,
-            'rc %d, ' % rc + ' | '.join(l.strip() for l in o.splitlines() if 'window' in l or 'P1:' in l or 'REMOTE_HMI' in l)[:400])
+        rc, o = r.car('install', 'install', answers='INSTALL\nPOWER\n')
+        r.C('cic car install, INSTALL and POWER typed: preflight, HDD part, G2 window, verify, all shown on the Mac', rc == 0 and 'flash verified' in o and 'ABORT' not in o and 'Restart the CIC yourself' in o,
+            'rc %d, ' % rc + ' | '.join(l.strip() for l in o.splitlines() if 'window' in l or 'HMI version:' in l or 'REMOTE_HMI' in l)[:400])
         r.C('install: the Mac\'s backup matched the live tree right before the window; the status app installed with the platform',
             o.count('Plugins backup on the Mac matches the live tree') == 2 and 'INFO  app status' in o, ' | '.join(l.strip() for l in o.splitlines() if 'backup on the Mac' in l or 'app      ' in l)[:300])
         rep = re.search(r'Report: (\S+)', o); rep = open(os.path.join(paths.ROOT, rep.group(1))).read() if rep else ''
@@ -342,8 +342,8 @@ def run_full(a):
             ' | '.join(l.strip() for l in uo.splitlines() if 'backup check' in l or 'ABORT' in l)[:200])
         rc, uo = r.car('uninstall-plan', 'uninstall', '--dry-run')
         r.C('cic car uninstall --dry-run: the plan, nothing removed', rc == 0 and 'Dry run: nothing was written' in uo and 'CicApps.so' in r.sh('/mnt/EFS_RO/bin/ls %s' % T), 'rc %d' % rc)
-        rc, uo = r.car('uninstall', 'uninstall', answers='G2\nPOWER\n')
-        r.C('cic car uninstall, G2 and POWER typed: a fresh backup, G2 removal of APP, HDD tree removed', rc == 0 and 'G2: /mnt/EFS_RO/Hmi/data/ro/Plugins/APP removed' in uo and 'ABORT' not in uo, 'rc %d, %s' % (rc, uo.strip()[-120:]))
+        rc, uo = r.car('uninstall', 'uninstall', answers='REMOVE\nPOWER\n')
+        r.C('cic car uninstall, REMOVE and POWER typed: a fresh backup, G2 removal of APP, HDD tree removed', rc == 0 and 'flash: /mnt/EFS_RO/Hmi/data/ro/Plugins/APP removed' in uo and 'ABORT' not in uo, 'rc %d, %s' % (rc, uo.strip()[-120:]))
         r.C('reboot after uninstall: HMI menu back', r.ctl('reset', 900).strip() == 'ok')
         ul = r.plugins(); r.save('uninstalled-plugins', ul)
         norm = lambda t: [l.split()[0] + ' ' + l.split()[-1] for l in t.splitlines() if l.strip() and not l.startswith('total')]

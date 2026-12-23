@@ -100,7 +100,7 @@ def run(t: Test) -> int:
         t.save('status-screen.txt', txt)
         shot = e.settle('status-1-screen', page, quiet=3, cap=30)
         want = ['Versions: this app 1.0.0/1.0.0; installed: platform 1.0.0, installer 1.0.0', 'Supervisor: running, pid', 'sshd: ',
-                'Kill switch (all): off', 'OFF', 'cic car uninstall --dry-run', 'type G2, POWER', 'Supervisor log']
+                'Kill switch (all): off', 'OFF', 'cic car uninstall --dry-run', 'type REMOVE, POWER', 'Supervisor log']
         t.C('Open: the status app starts and draws its screen (versions, supervisor, sshd, kill switch, apps, log, uninstall commands)',
             up and end and all(w in txt for w in want) and all(re.search(r'\b%s\b' % n, txt) for n in others + ['status']),
             ' / '.join(w for w in want if w not in txt) or '%d lines' % len(scr))

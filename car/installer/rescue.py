@@ -148,8 +148,8 @@ def main() -> int:
         return check(cfg, a.restarts)
     emu = connect.cictarget.is_emu()
     if not (a.y and emu):
-        print('This writes to the flash (G2): it removes %s.\nThe user is at the car and wants this removal now: type G2 to start, anything else ends.' % TARGET)
-        if input().strip() != 'G2':
+        print('This writes to the flash: it removes %s, nothing else.\nYou are at the car and want this now: type REMOVE to start, anything else ends.' % TARGET)
+        if input().strip() != 'REMOVE':
             print('Nothing was done.')
             return 1
     return remove(cfg)

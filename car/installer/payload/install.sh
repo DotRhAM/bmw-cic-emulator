@@ -1,7 +1,7 @@
 #!/bin/ksh
 # install.sh -- ONE-TIME installer of the app platform (car/platform): its shim plugin (G2) + the HDD supervisor + sshd at boot.
 #   car/installer/README.md.  Apps are added afterwards over ssh (`cic car install NAME`: HDD only, no flash write).
-#   ksh /mnt/hbuser/cicapps-stage/install.sh [--dry-run] [-y] [--no-g2] [--no-sshd] [--replace-authorized-keys]
+#   ksh /mnt/hbuser/cicapps-stage/install.sh [--dry-run] [-y] [--no-flash] [--no-sshd] [--replace-authorized-keys]
 # Run by the USER with `cic car install`, which uploads the stage directory over FTP, starts this in a telnet session and passes the
 # user's answers on.  By hand it runs in any root shell on the unit.
 # --dry-run prints every action (the read-only preflight still runs: it changes nothing).  -y pre-answers the two confirmations.
@@ -26,7 +26,7 @@
 . /mnt/hbuser/cicapps-stage/lib.sh || { echo "lib.sh missing: run  cic car install  on the Mac"; exit 1; }
 NO_G2=0; NO_SSHD=0; REPL_AK=0
 for a in "$@"; do case "$a" in
-    --dry-run) DRY=1;; -y) YES=1;; --no-g2) NO_G2=1;; --no-sshd) NO_SSHD=1;; --replace-authorized-keys) REPL_AK=1;;
+    --dry-run) DRY=1;; -y) YES=1;; --no-flash) NO_G2=1;; --no-sshd) NO_SSHD=1;; --replace-authorized-keys) REPL_AK=1;;
     *) echo "unknown option $a"; exit 2;; esac; done
 STAMP=$($PROBE stamp 2>/dev/null); [ -n "$STAMP" ] || STAMP=0
 # unique per run (the unit's clock can repeat across boots: the emulator's always starts at the same time)
@@ -62,11 +62,11 @@ hpid=$($PIDIN -F "%a %N" 2>/dev/null | $GREP 'Hmi/bin/HmiMain' | { read p rest; 
 n=0
 while read va len sum; do
     got=$($PROBE asfnv $hpid $va $len)
-    [ "$got" = "$sum" ] || die "P1: running HmiMain (pid $hpid) differs from the analysed binary at $va+$len: $got, expected $sum"
+    [ "$got" = "$sum" ] || die "the running HMI (HmiMain, pid $hpid) is not the version this installer was made for: it differs at $va+$len: $got, expected $sum"
     n=$((n + 1))
 done < $REF
-[ $n -ge 3 ] || die "P1: $REF has $n windows, expected 3"
-say "P1: running HmiMain (pid $hpid) text = analysed HmiMain in $n windows of 1 MiB (FNV-1a 64), read-only via /proc/$hpid/as"
+[ $n -ge 3 ] || die "$REF has $n windows, expected 3"
+say "HMI version: the running HmiMain (pid $hpid) is the one this installer was made for ($n blocks of 1 MiB compared, read-only)"
 # 1c. REMOTE_HMI coding (plugin gate): copy the coding block to RAM with the car's cp (device read), decode offline
 #     (also in --dry-run: a device READ into RAM is READ-ONLY/EPHEMERAL; our cicprobe only ever opens the /tmp copy)
 #     /tmp is /dev/shmem on the car (IFS symlink): no directories there (mkdir = ENOSYS), so a flat file name
@@ -83,7 +83,7 @@ esac
 efs_ro || die "$EFS is not mounted read-only right now: something else left it writable; stop and investigate"
 say "EFS_RO is read-only (expected)"
 G2_NEEDED=1
-if [ $NO_G2 = 1 ]; then G2_NEEDED=0; say "--no-g2: the flash part is skipped"
+if [ $NO_G2 = 1 ]; then G2_NEEDED=0; say "--no-flash: the flash part is skipped"
 elif [ -e $TARGET ]; then
     for f in $PLUGIN_FILES; do same $TARGET/$f $STAGE/plugin/$f || die "$TARGET exists and $f differs from the stage: refusing to modify an existing EFS_RO file (run uninstall.sh first)"; done
     G2_NEEDED=0; say "$TARGET already holds this exact plugin: no flash write needed (idempotent)"
@@ -108,7 +108,8 @@ if [ $G2_NEEDED = 1 ]; then backup_check || die "no verified backup of $PLUGINS 
 [ -f $STAGE/VERSION ] || die "no $STAGE/VERSION"
 say "installer:" $($GREP -E '^(installer|installer_id|apps)=' $STAGE/VERSION)       # unquoted: one line (the unit has no printf)
 # 1g. the user's go-ahead
-confirm "G2 prerequisites P1, P2 and P4 (this installer id passed its emulator rehearsal) are logged PROVEN-HW in docs/research/LEDGER.md, the user is present and gave the go-ahead for THIS install" "G2"
+if [ $G2_NEEDED = 1 ]; then confirm "This installs the platform.  It writes 3 small files to the flash, in one new directory ($TARGET); no existing file on the flash is changed.  You are at the car, this installer version passed its emulator test, and you want this install now." "INSTALL"
+else confirm "This installs the platform's files on the hard disk; the flash is not written.  You are at the car and want this now." "INSTALL"; fi
 [ $G2_NEEDED = 0 ] || confirm "Stable power: engine running or a charger on the battery, for the whole flash step" "POWER"
 say "preflight OK ($(( $(ms) - T0 )) ms)"
 
@@ -175,42 +176,42 @@ say "HDD part done ($(( $(ms) - T0 )) ms)"
 
 # ================= 3. G2: the plugin directory (PERSISTENT+, CLAUDE.md 1a) =================
 if [ $G2_NEEDED = 1 ]; then
-    say "== 3. G2: one new directory $TARGET"
+    say "== 3. flash: one new directory $TARGET"
     backup_check || die "the Plugins tree changed since the preflight or the Mac's backup no longer matches: nothing on the flash was changed"
     G2OK=1; G2_MADE=0
     g2_undo() { [ $G2_MADE = 1 ] || return 0; for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && $RM $TARGET/$f; done; [ -d $TARGET ] && $RM -r $TARGET; }
     G2_UNDO=g2_undo                     # run by the trap if the script is stopped inside the window (lib.sh g2_abort)
     g2_open || die "mount -uw $EFS failed: nothing on the flash was changed"
-    act "G2: new plugin directory" $MKDIR $TARGET && G2_MADE=1 || G2OK=0
-    if [ $G2OK = 1 ]; then for f in $PLUGIN_FILES; do act "G2: new file" $CP $STAGE/plugin/$f $TARGET/$f || { G2OK=0; break; }; done; fi
+    act "flash: new plugin directory" $MKDIR $TARGET && G2_MADE=1 || G2OK=0
+    if [ $G2OK = 1 ]; then for f in $PLUGIN_FILES; do act "flash: new file" $CP $STAGE/plugin/$f $TARGET/$f || { G2OK=0; break; }; done; fi
     g2_hold
     if [ $G2OK = 0 ]; then   # undo only what this run created, inside the same window
-        for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && act "G2 undo" $RM $TARGET/$f; done
-        [ -d $TARGET ] && act "G2 undo" $RM -r $TARGET
+        for f in $PLUGIN_FILES; do [ -f $TARGET/$f ] && act "flash: undo" $RM $TARGET/$f; done
+        [ -d $TARGET ] && act "flash: undo" $RM -r $TARGET
     fi
     g2_close
-    [ $G2OK = 1 ] || die "G2 copy failed; this run's files were removed again; EFS_RO is back to read-only"
-    if [ $DRY = 0 ]; then for f in $PLUGIN_FILES; do same $STAGE/plugin/$f $TARGET/$f || die "VERIFY FAILED $TARGET/$f: run uninstall.sh (do not reboot first)"; done; say "G2 verified: 3 files byte-identical to the stage"; fi
+    [ $G2OK = 1 ] || die "the copy to the flash failed; this run's files were removed again; EFS_RO is back to read-only"
+    if [ $DRY = 0 ]; then for f in $PLUGIN_FILES; do same $STAGE/plugin/$f $TARGET/$f || die "VERIFY FAILED $TARGET/$f: run uninstall.sh (do not reboot first)"; done; say "flash verified: 3 files byte-identical to the stage"; fi
 else
-    say "== 3. G2: nothing to do"
+    say "== 3. flash: nothing to do"
 fi
 
 # ================= 4. verify + change-log entry =================
 say "== 4. verify"
 [ $DRY = 1 ] || $KSH $STAGE/verify.sh --static | while read l; do say "   $l"; done
 T1=$(ms)
-say "== done in $((T1 - T0)) ms.  Nothing runs until the next boot; the USER reboots the unit (CLAUDE.md H8)."
+say "== done in $((T1 - T0)) ms.  Nothing runs until the next start; restart the CIC yourself when you are ready."
 say "   after the reboot: about 20 s after the HMI loads the plugin, cicsup starts entropy-pool and sshd; check with verify.sh"
 say "   kill switch (supervisor does nothing at the next boot, or stops now if running):  $TOUCH $APPS/DISABLE"
 if [ $G2_NEEDED = 1 ] && [ $DRY = 0 ]; then
 cat <<EOF | while read l; do say "$l"; done
----- append to CIC-CHANGES.md (CLAUDE.md section 9) ----
-## <YYYY-MM-DD HH:MM> - cicapps platform installer: plugin dir $PDIR (G2) + HDD supervisor/sshd
+---- append to CIC-CHANGES.md ----
+## <YYYY-MM-DD HH:MM> - cicapps platform installer: plugin dir $PDIR on the flash + supervisor/sshd on the hard disk
 - Target:      $TARGET (fs0p3, new dir + CicApps.manifest/.xml/.so); $APPS, $SSHD_DIR (HDD)
-- Class:       PERSISTENT+ (G2) / PERSISTENT (HDD)
+- Class:       PERSISTENT+ (flash) / PERSISTENT (hard disk)
 - Action:      cic car install: ksh $STAGE/install.sh  (log: $LOG)
 - Backup:      on the Mac: $($GREP '^# mac ' $RECEIPT | { read h m p rest; echo $p; }) (FTP GET of the whole Plugins tree; every live file's size + FNV-1a 64 equal to it right before the window)
-- Rollback:    cic car uninstall  (G2 window: mount -uw; rm the 3 files + the dir; sync; mount -ur); if the HMI does not come up: cic car rescue
+- Rollback:    cic car uninstall  (flash window: mount -uw; rm the 3 files + the dir; sync; mount -ur); if the HMI does not come up: cic car rescue
 - Verified:    ksh $STAGE/verify.sh (static now; --runtime after the reboot: HMI up, cicsup up, sshd listening)
 EOF
 fi

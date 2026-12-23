@@ -49,7 +49,7 @@ untested on a car.
 | P1, P2, P4 | before G2 may be used, each is logged in `docs/research/LEDGER.md`: P1 the running HmiMain is the analysed image (the installer checks three 1 MiB windows read-only, `cicprobe asfnv`), P2 the plugin can be removed over telnet while the HMI fails (`car/installer/rescue.py`, proven in the emulator and by two measurements on the car), P4 this installer version passed its emulator rehearsal. P3 (one HMI failure observed and recovered) is recommended, not blocking. |
 
 Per use of G2: you present, an explicit go-ahead for that action, a written test plan, stable power (engine running or a charger), and a
-`CIC-CHANGES.md` entry afterwards (the installer prints it). The installer asks you to type `G2` and `POWER`.
+`CIC-CHANGES.md` entry afterwards (the installer prints it). The installer asks you to type `INSTALL` (`REMOVE` to uninstall) and `POWER`.
 
 ### How the installer meets G2, and where it does not yet
 
@@ -130,7 +130,7 @@ cic car install                                     # the install
    EFS_RO need the unit's own help: `install.sh` makes them before it asks you anything;
 3. asks you to type `yes`, then uploads to `/mnt/hbuser/cicapps-stage` (hard disk only). What the unit has of sshd, its host key and `authorized_keys` is
    kept; what is missing comes along (your ssh key: `CIC_SSH_KEY` in `car/tools/cic.env`, else `car/tools/cic_client_ed25519`, made when there is none);
-4. runs `install.sh` in a telnet session and shows its output. You type `G2` and `POWER` when it asks. If the connection drops inside the flash window the
+4. runs `install.sh` in a telnet session and shows its output. You type `INSTALL` and `POWER` when it asks. If the connection drops inside the flash window the
    unit undoes the write itself; run `cic car install --dry-run` to see what is there before you restart anything;
 5. writes `report.txt` next to the snapshot. Its last part is the entry for `CIC-CHANGES.md`: copy it there (CLAUDE.md section 9).
 
@@ -155,7 +155,7 @@ there already are kept.
 ## Uninstall
 
 `cic car uninstall` (first with `--dry-run`) takes a fresh snapshot, then runs `uninstall.sh`, which checks the backup, sets the kill switch, removes the `APP`
-plugin directory in one G2 window and removes the platform and every app from the hard disk. You type `G2` and `POWER`, and restart the CIC yourself.
+plugin directory in one G2 window and removes the platform and every app from the hard disk. You type `REMOVE` and `POWER`, and restart the CIC yourself.
 `/mnt/hbuser/openssh` stays. One app alone: `cic car uninstall NAME` or the status app's page, no flash.
 
 Details: `car/installer/README.md`, `car/platform/README.md`, `car/tools/README-connect.md`; the rehearsal history is in

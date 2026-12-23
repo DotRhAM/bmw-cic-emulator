@@ -29,7 +29,7 @@ from .console import good, head, say, table, warn
 POOLS, POOLS_EMU, POOLS_LOW = 200, 20, 10      # one-use entropy pools brought; the stock below which more are brought (one per start of the CIC)
 CODING = '/dev/eeprom/Coding/Cod_Master/HMI'   # REMOTE_HMI = byte 19, bits 3-5 (car/platform/cicprobe.c)
 SECRET = re.compile(r'\.(key|crt|pem)$', re.I)  # never fetched: size only
-LATER = ('the running HMI is the analysed one (P1)', 'EFS_RO is read-only and has room; 4 MB are free on the hard disk',
+LATER = ('the running HMI is the version this installer was made for', 'EFS_RO is read-only and has room; 4 MB are free on the hard disk',
          'the backup on the Mac equals the live Plugins tree, again right before the flash window')
 UNCHANGED = 'Nothing was changed.'
 
@@ -341,8 +341,8 @@ def rehearsed(iid: str) -> str | None:
 
 def _p4(iid: str, needed: bool) -> tuple[bool | None, str]:
     p = rehearsed(iid)
-    return (True, 'P4: installer id %s passed its rehearsal (%s)' % (iid, _rel(p))) if p else \
-        (False if needed else None, 'P4: no passed rehearsal of installer id %s is recorded here: run  cic test installer' % iid)
+    return (True, 'installer id %s passed its emulator test (%s)' % (iid, _rel(p))) if p else \
+        (False if needed else None, 'installer id %s has not passed its emulator test on this Mac: run  cic test installer' % iid)
 
 
 def _differences(stage_dir: str, snap: Snapshot) -> tuple[list[str], list[str]]:
@@ -358,7 +358,7 @@ def _differences(stage_dir: str, snap: Snapshot) -> tuple[list[str], list[str]]:
 def _show_first(st, d: str, keys: list[str], pools: int):
     """what a first install writes, and where"""
     size = lambda rel: '%d B' % os.path.getsize(os.path.join(d, rel))
-    table('Written to the flash (gate G2, one short window): one new directory, no existing file is touched', ['size', 'file'],
+    table('Written to the flash (one short moment): one new directory, no existing file is touched', ['size', 'file'],
           [[size('plugin/' + n), '%s/APP/%s' % (st.PLUGINS, n)] for n in st.PLUGIN_FILES])
     rows = [[size(rel), '%s/%s' % (st.APPS, to)] for rel, to in (
         ('cicapps/boot.sh', 'boot.sh'), ('cicapps/bin/cicsup', 'bin/cicsup'), ('cicapps/bin/app.sh', 'bin/app.sh'), ('bin/cicprobe', 'bin/cicprobe'),
@@ -565,7 +565,7 @@ def _offline(name: str, apps: list[str]) -> int:
     dirs = sorted(os.listdir(tree)) if os.path.isdir(tree) else []
     elf, own = os.path.join(paths.profile_data(name), 'HmiMain.elf'), os.path.join(d, 'coding', 'HMI')
     rows = [(bool(dirs) and 'APP' not in dirs, 'the Plugins tree of the profile: %s' % (', '.join(dirs) or 'not there')),
-            (os.path.isfile(elf) and st.p1_windows(elf) == st.p1_windows(st.P1_REF), 'P1: its HmiMain is the analysed one (the same three windows install.sh compares)'),
+            (os.path.isfile(elf) and st.p1_windows(elf) == st.p1_windows(st.P1_REF), 'its HMI is the version this installer was made for (the same check install.sh makes on the unit)'),
             remote_hmi(_read(own)) if os.path.isfile(own) else (None, 'REMOTE_HMI coding: the profile holds no coding read from a car, so it says nothing about yours'),
             (True, 'the audits of the shim and the binaries pass'), _p4(iid, True), _sshd_built(st.SSHD_BINS + [st.SSHD_CONFIG])]
     for n in apps:
@@ -612,7 +612,7 @@ def _uninstall_platform(u: Unit, snap: Snapshot, dry: bool, yes: bool) -> int:
     if not snap.plugin and not snap.files:
         good('\nThe platform is not installed: nothing to do.')
         return 0
-    rows = [['flash (gate G2, one short window)', '%s/APP/%s' % (st.PLUGINS, n)] for n in sorted(snap.plugin)]
+    rows = [['flash (one short moment)', '%s/APP/%s' % (st.PLUGINS, n)] for n in sorted(snap.plugin)]
     if snap.files:
         rows.append(['hard disk', '%s with the apps %s and their settings (the snapshot has a copy of the settings)' % (st.APPS, ', '.join(snap.apps) or '(none)')])
     table('Removed', ['from', 'what'], rows)
@@ -747,6 +747,6 @@ def rescue(check: bool, target: str | None) -> int:
     # --restarts 1: P2 wants the time from a restart to the login
     p = subprocess.Popen([sys.executable, '-u', os.path.join(paths.CAR_INSTALLER, 'rescue.py')] + (['--check', '--restarts', '1'] if check else []),
                          stdout=subprocess.PIPE, text=True, errors='replace', env=dict(os.environ, CIC_TARGET=u.tc['CIC_TARGET']))
-    for l in p.stdout:                                     # it asks for G2 itself, on this terminal
+    for l in p.stdout:                                     # it asks for REMOVE itself, on this terminal
         say(l.rstrip('\n'))
     return p.wait()

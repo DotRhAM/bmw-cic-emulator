@@ -61,15 +61,15 @@ refuses on the car when no passed rehearsal of the same id is recorded on the Ma
 ## Use
 
 `docs/car-setup.md` is the walk-through. The way of one install: snapshot, plan and checks, your `yes`, upload to `/mnt/hbuser/cicapps-stage`, `install.sh` in a telnet
-session with your `G2` and `POWER`, a look at the result, the report. `cic car install --dry-run` stops before the first write. By hand, in a shell on the unit, after an upload:
+session with your `INSTALL` (or `REMOVE`) and `POWER`, a look at the result, the report. `cic car install --dry-run` stops before the first write. By hand, in a shell on the unit, after an upload:
 
 ```
 ksh /mnt/hbuser/cicapps-stage/install.sh --dry-run      # prints every action; changes nothing but a log in /tmp
-ksh /mnt/hbuser/cicapps-stage/install.sh                # asks you to type G2 and POWER
+ksh /mnt/hbuser/cicapps-stage/install.sh                # asks you to type INSTALL and POWER
 ksh /mnt/hbuser/cicapps-stage/verify.sh                 # after your reboot
 ```
 
-Options of `install.sh`: `--dry-run`, `--no-g2` (HDD part only), `--no-sshd`, `--replace-authorized-keys`. `-y` pre-answers the two
+Options of `install.sh`: `--dry-run`, `--no-flash` (HDD part only), `--no-sshd`, `--replace-authorized-keys`. `-y` pre-answers the two
 confirmations; it exists for emulated units only (`cic car install --yes` refuses the car). `car/tools/connect.py` refuses to send `install.sh`/`uninstall.sh` other than
 with `--dry-run`; `cic car` sends these two as fixed text past the guard, and on the car only from a terminal where you answer.
 
@@ -78,7 +78,7 @@ with `--dry-run`; `cic car` sends these two as fixed text past the guard, and on
 `lib.sh` opens the window with `mount -uw /mnt/EFS_RO` and closes it with `sync; mount -ur`, also when a step inside fails. A trap set
 when the window opens (EXIT, HUP, INT, TERM, PIPE) covers a dropped telnet/ssh session, Ctrl-C and any exit inside it: it removes what this
 run created (no half-written plugin directory is left for the next boot), syncs, remounts read-only and writes the outcome to the install
-log (`G2 TRAP: ...`). The rehearsal drops the telnet session while the window is held open and checks that EFS_RO is read-only afterwards,
+log (`FLASH TRAP: ...`). The rehearsal drops the telnet session while the window is held open and checks that EFS_RO is read-only afterwards,
 the directory is gone and the guard report shows nothing FORBIDDEN (proven in the emulator).
 
 ## Rehearsal

@@ -300,7 +300,7 @@ static void build(void) {
     log_tail(NLINES - NT - 4 > 8 ? 8 : NLINES - NT - 4);
     line(C_HEAD, "Remove the platform (a flash write, gate G2; not from here), from the Mac:");
     line(C_TXT, "  cic car uninstall --dry-run       (shows what it would do)");
-    line(C_TXT, "  cic car uninstall                 (type G2, POWER); you reboot after");
+    line(C_TXT, "  cic car uninstall                 (type REMOVE, POWER); you reboot after");
 }
 static void text(uint32_t *c, unsigned stride, int x, int y, const char *s, uint32_t fg, int sc) {
     for (; *s; s++, x += 8 * sc) {

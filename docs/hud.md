@@ -1,0 +1,218 @@
+# Drawing on the head-up display
+
+Our own text, icons and animations can be shown on the car's head-up display (HUD) from a separate program on the CIC: no flash write,
+no code in the HMI, no BMW map and no BMW route needed. This page explains how it works, the rules that keep the CIC from restarting,
+and how to repeat it.
+
+The research behind it, with every test as it happened, is in [research/HUD.md](research/HUD.md). Where the two differ, this page is newer.
+
+**Tested on one car:** F13, CIC, HMI version `B1107-501-1123S`, on 2026-12-22, parked. Labels: **proven** = seen on that car,
+**inferred** = follows from evidence, **untested**.
+
+| What | State |
+|---|---|
+| Text in the street slot | proven |
+| Icons at chosen places, turn arrows with distance and unit | proven (owner: "worked perfectly") |
+| Animated gauge with a changing number | commands proven accepted; how it looked is not recorded yet |
+| Steering wheel events readable while driving the HUD | events proven; not yet used to control a widget |
+| Showing Android Auto directions, real sensor values | not built |
+| Drawing while the car is moving, for hours, or across a sleep and wake-up | untested |
+
+## How it works
+
+The CIC does not send a picture. A **drawing terminal** outside the CIC (probably in the instrument cluster) holds a set of *areas*, and
+programs send it small commands: put this text here, add this polygon there, show or hide that area.
+
+```
+our program ──┐
+              ├─► channel "mtp00-in" ─► BMW's navigation app ─► MOST ring ─► drawing terminal ─► HUD
+HmiMain ──────┘                         (CicHighEceUsaSecond)                (block 0x82)
+```
+
+BMW's navigation app creates the areas when it starts, with or without a map or a route (proven). We reuse them. That app is also the
+gateway to the MOST ring, and accepts commands from more than one program (proven).
+
+The HUD has two parts (owner's observation): one belongs to the cluster (speed and so on), the other shows the CIC's content. We only
+draw in the second one.
+
+## Areas
+
+| Area | Frame 1 | Frame 2 | Content |
+|---|---|---|---|
+| Frame | 1 | 11 | holds the others; hide it and everything in it is gone |
+| Street | 2 | none | text, at the very top |
+| Distance | 3 | 12 | text |
+| Unit | 4 | 13 | text |
+| Arrow, two of them | 5, 6 | 14, 15 | drawings; one is shown while the other is being drawn |
+
+We use **frame 1**, because only it has the street slot. BMW starts its own guidance in frame 2 (inferred).
+
+- **Text cannot be moved.** Each text area has its fixed place.
+- **Drawings can go anywhere on their canvas**, 126 x 126 points, x to the right, y down (proven: middle and four corners).
+- The canvas may overlap the texts around it (reported by m-zeb for an F11; not measured here). BMW keeps its arrows within 31 to 94.
+- These numbers are **this car's**, and other cars differ (an E60 has a single frame, and no unit area). They were the same before and
+  after one restart. Read them from the car, never hard-code them.
+
+## Commands
+
+One command is one message to the gateway. Numbers are big-endian.
+
+| Byte | Value | Meaning |
+|---|---|---|
+| 0–1 | total length | including this header |
+| 2 | `02` | a MOST message |
+| 3 | `01` | subtype. **Must be 1**: otherwise the gateway replaces the area number with one of its own |
+| 4–5 | `00 11` | the terminal's address, read from the car |
+| 6, 7 | `82`, `00` | function block and instance |
+| 8–9 | function | see below |
+| 10, 11 | `06`, `01` | operation (start, with reply) and flags |
+| 12–13 | area | |
+| 14… | data | see below |
+
+The gateway answers with the length as a 4-byte little-endian number. Any other answer means the message was not taken. It says nothing
+about what the HUD shows.
+
+| Function | Data | Effect |
+|---|---|---|
+| `204` | `00` or `01` | hide or show the area |
+| `20E` | other area (2 bytes) | show that one instead of this one |
+| `210` | `00`, text as UTF-16BE, `00 00` | set the text; an empty text clears it |
+| `21B` | colour number | colour of the next polygons. Only `4` was used, the one BMW uses on a HUD |
+| `21D` | item number (2), `03`, point count, x and y (2 bytes each) per point | add a filled polygon; it must be convex |
+| `220` | none | empty the drawing |
+
+"HELLO" in the street area, complete: `00 1B 02 01 00 11 82 00 02 10 06 01 00 02 00 00 48 00 45 00 4C 00 4C 00 4F 00 00`
+
+### Order
+
+1. Empty both arrow areas, hide 5, show 6, show the text areas.
+2. For each picture: empty the hidden arrow area, set its colour, add the polygons, then switch to it with `20E`. This way a half-drawn
+   picture is never on show.
+3. Send texts only when they change.
+4. Show the frame once the first picture is ready.
+5. At the end hide the frame, then empty the drawings and the texts.
+
+**Speed:** 200 commands in about 31 s, 0.12 s apart, all accepted. One gauge picture took 0.8 to 1.9 s, depending on its number of
+polygons. That pause is ours; how fast the terminal can go is untested.
+
+## Rules that keep the CIC running
+
+Breaking one of these can restart the CIC. It came back by itself within about a minute, and nothing was written to flash, but the screen
+goes dark and the HMI is gone meanwhile.
+
+1. **Never leave the channel.** When a program connected to it ends, the gateway takes it for the death of the HMI and the CIC resets at
+   once. (Read from the car's code; an emulator run agrees; not tried on the car.) So: never kill, restart or update a running sender. It
+   ends when the CIC goes to sleep.
+2. **Never connect with `name_open`.** The first sender did, and the CIC restarted about 5 s later. The second one took the channel
+   number from HmiMain's existing connection and attached directly with `ConnectAttach`; it caused no restart. The connect message is the
+   likely cause (inferred: the second sender was also slower).
+3. **Never open `mtp00-out`.** It hands out the messages meant for HmiMain; taking one means HmiMain misses it.
+4. **Put a time limit on every send**, and after one failure never send again: stay connected and idle.
+5. **Stay away while BMW is guiding.** The areas are shared. `hudread` shows whether a route is active.
+6. **Only the functions above, only areas 1 to 6.**
+
+The HUD's replies do not seem to be a problem: the emulated HmiMain survived the four kinds we tried, and none showed up in the car's
+HmiMain trace.
+
+## Tools
+
+| File | Purpose |
+|---|---|
+| `car/tools/hudread.c` | reads the areas, the terminal's address and BMW's guidance state from the navigation app's memory. Read-only |
+| `car/tools/hudread_decode.py` | explains its output; with two files, shows what changed |
+| `car/tools/hudsend.c` | the sender: stays connected and plays uploaded scripts. Refuses everything outside rule 6 |
+| `car/tools/hudscene.py` | writes the scripts (`positions`, `boost`) and an SVG preview. New widgets go here |
+| `car/tools/hud-build.sh` | builds the two C programs into `var/` |
+
+### Finding the areas
+
+`hudread` looks in the navigation app's memory for BMW's renderer object: 3684 bytes, recognised by three table addresses at +0, +24 and
++76. It first checks a few bytes of the app's code, so another program or version is refused. The offsets are in `hudread_decode.py`. They
+were published for `1123B` and are proven here on `1123S`; any other version has to be checked first.
+
+## Running a test on the car
+
+`CLAUDE.md` applies. The owner is present, parked, knows the CIC may restart, and says go for each script. Uploading and running is
+EPHEMERAL (`/tmp` is RAM); the sender also keeps a small log on the disk (PERSISTENT, `/mnt/hbuser/tmp/hudsend.log`).
+
+The HUD must be on, not at its lowest brightness, with "Navigation" ticked in Settings > Head-up display (whether our drawing needs that
+box is untested).
+
+```sh
+sh car/tools/hud-build.sh
+P=.venv/bin/python; C="car/tools/connect.py"
+
+# 1. upload, then find the process numbers of CicHighEceUsaSecond and HmiMain
+$P car/tools/ftp-put.py var/hudread/hudread /tmp/hudread
+$P car/tools/ftp-put.py var/hudsend/hudsend /tmp/hudsend
+$P $C --allow-write --lines 200 run "/mnt/EFS_RO/opt/bin/chmod 755 /tmp/hudread /tmp/hudsend" "pidin ar"
+
+# 2. read the areas; go on only if they match the table above, errors are 0 and BMW is not guiding
+$P $C --timeout 60 --lines 600 run "/tmp/hudread SECOND_PID" > hud.txt
+$P car/tools/hudread_decode.py hud.txt
+
+# 3. start the sender, ONCE per start of the CIC. The log must end with "ready"
+$P $C --allow-write run "/tmp/hudsend 0x0011 SECOND_PID HMIMAIN_PID"
+$P $C --lines 60 run "/bin/cat /mnt/hbuser/tmp/hudsend.log"
+
+# 4. draw: every upload is played once
+$P car/tools/hudscene.py boost var/hudsend/boost.txt var/hudsend/boost.svg
+$P car/tools/ftp-put.py var/hudsend/boost.txt /tmp/hudcmd
+```
+
+- `ftp-put.py` reports "transfer not confirmed" even when the file arrived. Read a program back (`connect.py ftp get`) and compare before
+  running it.
+- If `/tmp/hudsend` is already running (`pidin ar`), skip steps 1 and 3 and use it. Do not start a second one, and do not stop it.
+- In the log, `done` = played and cleared; `refused, line N` = nothing was sent; `failed` = it will not send again until the next start.
+- If the CIC restarts: send nothing more, let it come back, copy `/mnt/hbdebug/core/PidinRESET.log` (what every program was waiting for
+  at the reset).
+
+## Building a widget
+
+A widget is a label (street slot), a value and a unit (distance and unit slots) and a drawing made of convex polygons. Add it to
+`hudscene.py`, look at the SVG, then play it.
+
+- About 13 capital letters fit in the street slot (reported for an E60; "7 TURN RIGHT", 12 characters, was used here).
+- `hudsend` takes at most 15 points per polygon and 600 lines per script.
+- Fewer polygons means faster updates: a needle and a hub cost two, each lit segment one more.
+
+**Steering wheel.** The wheel's messages come from block `15`, instance `02`, and a program can listen to them without disturbing the HMI:
+
+| Function | Meaning | Values |
+|---|---|---|
+| `C30` | scroll wheel | above 127: steps one way (value - 127); below 127: the other way (127 - value); 127: at rest |
+| `C31` | scroll wheel press | 1 pressed, 0 released |
+| `513` | MODE button (inferred) | 1 pressed, 0 released |
+| `400` | phone button (inferred) | 1 pressed, 0 released |
+| `401` | volume buttons (seen on `/dev/ipc/ioc/ch4`; the others also on the trace port `:7331`) | 2 up, 1 down (direction not checked press by press), 0 released |
+
+We can listen, but not stop the button's normal job. A widget needs a gesture the HMI does not use, such as holding MODE (untested).
+
+## What happened on 2026-12-22
+
+| Time | Step | Result |
+|---|---|---|
+| about 16:25 | read the navigation app's memory | areas exist without a map; ids and address found |
+| about 16:30 | owner set a BMW route | arrow on the HUD; the state "BMW is guiding" found |
+| 16:36 | first sender (connected with `name_open`) | **CIC restarted**, back in about a minute; the phone's music went on |
+| 16:52 | second sender, "HELLO", 5 s between commands | shown at the top; no restart |
+| 17:07 | `hudsend`, eight icons, 0.12 s between commands | all shown; no restart |
+| 17:14 | `hudsend`, animated gauge, 200 commands | all accepted; no restart |
+
+Recordings are local, in `private/captures/car-20261222/`.
+
+## Open questions
+
+- Does the CIC go to sleep and wake up normally after a sender was connected? The next start of the car after this session shows it.
+- How did the gauge look: flicker, size, readable while driving?
+- How fast can the terminal take commands?
+- What do the other colour numbers look like? Does `°` display?
+- Does unticking "Navigation" in the HUD settings hide our drawing?
+- Do frames 2 and 3 (areas 11 to 20, one of them a bar) offer better places?
+- What does the HMI do when MODE is held?
+
+## Credits
+
+[Pedro98XX/bmw-cic-carplay-hud](https://github.com/Pedro98XX/bmw-cic-carplay-hud) (E60) and m-zeb's cluster arrows (F11) showed that
+BMW's own areas can be reused, which functions to send, that the subtype must be 1, and where the renderer keeps its numbers. Both run
+inside HmiMain; the route from a separate program is ours. No code was copied from them.

@@ -474,6 +474,8 @@ FIND_ACTIONS = {"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fp
 # shape they may take. Anything else run by path is R9.
 CICPROBE = ("/mnt/hbuser/cicapps/bin/cicprobe", "/mnt/hbuser/cicapps-stage/bin/cicprobe")
 P_MIRROR = "/tmp/p_mirror"                               # shadow: the one fixed command
+HUDREAD = "/tmp/hudread"                                 # car/tools/hudread.c: `hudread PID`, reads only
+HUDSEND = "/tmp/hudsend"                               # car/tools/hudsend.c: plays drawing scripts on the HUD; needs --allow-write
 APP_SH = "/mnt/hbuser/cicapps/bin/app.sh"
 APP_UPLOAD = "/mnt/hbuser/cicapps-stage/apps"           # stage.py install-app uploads here
 EXPORT_OK = {"LD_LIBRARY_PATH"}
@@ -679,6 +681,10 @@ def _check(argv, red, allow_write, gate, cwd, depth=0):
         if path in CICPROBE and not red:
             return None
         if path == P_MIRROR and re.fullmatch(r"-s \d{1,4} -c 4,2( -t)?", " ".join(args)) and not red:
+            return None
+        if path == HUDREAD and len(args) == 1 and re.fullmatch(r"[0-9]{1,9}", args[0]) and not red:
+            return None
+        if path == HUDSEND and allow_write and re.fullmatch(r"0x[0-9a-f]{4} [0-9]{1,9} [0-9]{1,9}", " ".join(args)) and not red:
             return None
         if path == APP_SH:
             return _script(["ksh"] + argv, allow_write, gate, depth)

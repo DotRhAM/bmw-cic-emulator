@@ -245,3 +245,11 @@ never delete a row; close it with a pointer to its evidence.
 - **Head-up display settings:** see HUD.md, recording of 2026-12-22.
 - **Volume, steering wheel (PROVEN-HW, confirmed by the owner):** `15:02` 0x401 on ch4, last byte before the framing's `01`: 01 / 02 while a volume button is pressed, 00 when released; 02 = up, 01 = down as on the panel knob (the owner thinks so; not tested press by press). The panel knob packs up to 4 steps into one 0xC01 message when turned fast (NN = 02..04).
 - **Not seen:** next / previous track on the centre panel and the wheel's voice button (not known whether they were pressed).
+- **Correction, emulator freeze (2026-12-22, replays of the same session):** the cause of the favourite-button freeze is found and fixed (PROVEN, emulator): full-screen dimming in software in the display driver, `car/tools/mirror/notes/mirror.md` section 6. The "first live session" (15:45, synthetic coding) shows no freeze in its console log: HmiMain answered every heartbeat up to the end (303 s), and a replay of its first 110 s stays idle; what the user saw is most likely the missing reaction to the reverse gear with that coding (inferred).
+
+### HUD drawing, same day (owner present; summary and rules in `docs/hud.md`, tests in `docs/research/HUD.md`)
+
+- **Class of actions:** programs in `/tmp`, a small log in `/mnt/hbuser/tmp`, drawing commands to the HUD terminal (`82:00`, areas 1-6) approved by the owner test by test. No flash, no install.
+- **Our own text, icons and an animated gauge on the HUD from a separate process (PROVEN-HW):** four runs with commands; three without a restart.
+- **One restart of the CIC (PROVEN-HW, 16:36):** the first sender connected to `mtp00-in` with `name_open`. The later ones attach with `ConnectAttach` and did not cause one. Likely cause: the connect message (inferred).
+- **Open:** sleep and wake-up after a sender was connected; the gauge's appearance; the owner's rule for a HUD program that starts by itself (a sender that ends resets the CIC, so the supervisor must never stop it).

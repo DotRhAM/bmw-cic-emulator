@@ -1,5 +1,9 @@
 # HUD — how the CIC talks to the Head-Up Display (2026-12-21)
 
+> **Summary, rules and how-to: [../hud.md](../hud.md)** (2026-12-22). This file is the research record, in the order things were found.
+> Settled since the first parts were written: the car has a HUD and it draws (Q1); the area ids of §10.3 are not this car's; subtype and
+> the area number are explained in ../hud.md "Commands" (§10.1 left them open); our own program can draw (§14 item 5, §20).
+
 Static analysis of the car's own binaries plus the existing `:7331` car captures. No car action, no emulator run.
 Labels (CLAUDE.md §8): **proven** = file/offset/command output named here; **inferred**; **untested**.
 Nothing here is proven *on-car behaviour* except the lines taken from `private/captures/` (logged 2026-12-15).
@@ -896,3 +900,62 @@ The owner changed each setting on the car's own page, Settings > Head-up display
 - **Two sliders:** HmiMain → `E1:00` 0x410 `ControlHUD2`, op 0, 2 bytes; answer on 0x411 `StatusHUD2`, op C, `02 02` + the same 2 bytes. Steps of 0x0C. Seen: byte 1 A3, AF, BB; byte 0 00, 8B, 97, A3, AF (00 to 8B is one step). Byte 0 = brightness, byte 1 = height (the owner changed height first, then brightness).
 - `82:00` 0xC02 `AdjustHUD` still answers error 0x41 while the HUD is in use, so it is not needed for these settings.
 - **Emulator:** with the car's coding the pages appear, but HmiMain sends nothing on a press while it has no status for 0xC01 / 0x411. The stand-in has to announce both services, give a status, and answer each Set.
+
+## Car read 2026-12-22: the navigation app's HUD areas (PROVEN-HW, read-only; answers Q1 in part, Q16 in part)
+
+`car/tools/hudread.c`, run once from `/tmp` against `CicHighEceUsaSecond` (reads `/proc/PID/as` only; 7 s; removed afterwards). Raw output local: `private/captures/car-20261222/hudread-1.txt`. No route was active and this market has no map. Field names follow the offsets published in github.com/Pedro98XX/bmw-cic-carplay-hud; the values are this car's.
+
+- **The renderer is connected and its areas exist without a map or route.** All its error counters are 0.
+- Kind **2** (two frames, separate unit area). Terminal: FBlock 0x82, instance 0x00, device address **0x0011**. Whether the address or the ids stay the same after a restart: untested.
+
+| Area | Frame 1 | Frame 2 |
+|---|---|---|
+| Frame | 1 | 11 |
+| Street | 2 | none |
+| Distance | 3 | 12 |
+| Unit | 4 | 13 |
+| Arrow, two buffers | 5, 6 | 14, 15 |
+
+- Timing setting (+3680) = 1: guidance starts in frame 2 (inferred; only 2 means "stay in frame 1").
+- Arrow drawing size 126 x 126, middle value 31, 31.
+- **Correction to §10.3:** the ids in its table are not this car's (there Unit = 6, icons = 4/7, TopFrame2 = 0x0C). Read the ids at run time, never hard-code them.
+- **Not shown by this:** that the HUD draws anything when commanded. Nothing was sent.
+
+## Car test 2026-12-22, 16:27-16:37: BMW guidance on the HUD, and a test text from a separate program (restarted the CIC)
+
+Owner present; a restart was accepted beforehand. Raw files local in `private/captures/car-20261222/` (`hudread-route1/2.txt`, `hello-7331.log`, `after-restart.txt`, `crash/`).
+
+- **The HUD draws navigation on this car (PROVEN-HW, owner's observation):** with a BMW route set, an arrow appeared. The HUD is split into a cluster part (speed) and a part for the CIC's content.
+- **During guidance (PROVEN-HW):** area ids unchanged, no renderer errors; renderer words +2804, +2852 and +2856 go 0 -> 1 and back to 0 after the route ends (usable as "BMW is guiding"). `:7331` shows none of the drawing traffic.
+- **Separate sender, `car/tools/hudhello.c` (PROVEN-HW: the CIC restarted):** one client on `mtp00-in`, op 6, subtype 1, device 0x0011: text to area 2, show 2, show 1. HmiMain's trace then shows a gap of about 4 s, a last burst, and the end; the unit was back in about a minute with all main processes running. It never got to disconnect on purpose.
+- **What the reset log shows (PROVEN-HW):** HmiMain's `tHMI_Poll` thread and `hudhello` were both SEND-blocked on pid 29 (`CicHighEceUsaSecond`): the gateway had stopped serving its channel. No 82:00 reply to our commands is in the trace.
+- **The "HUD reply kills HmiMain" theory is not supported:** in the emulator HmiMain survived ops D, C, 9 and F on 0x210 and 0x204, with device 0x0011 and 0x0100, and none was seen before this restart. Which step stalled the gateway (the `name_open` connect or a telegram) is **unknown**; `/tmp/hudhello.log` was lost in the restart.
+- `HmiMain.core` of 16:36 is not proof of an HmiMain crash: a core of the same size exists from the reset of 2026-12-17.
+- **Conclusion:** do not send from a second client on `mtp00-in`. The route left is HmiMain's own connection (the platform shim, gate G2).
+
+## Car test 2026-12-22, 16:52-16:54: second sender, no restart (corrects the conclusion of the 16:27-16:37 entry)
+
+`car/tools/hudhello.c` version 2, owner present, engine off, no route. Files local: `hello2-log.txt`, `hello2-7331.log`, `hudread-4/5.txt`.
+
+- **The gateway accepts drawing commands from a separate process without a restart (PROVEN-HW, one run):** text "HELLO" to area 2, show 2, show 1, 60 s later empty text and hide 1. Each was answered with its full length (rc 0). Navigation app, HmiMain and Root kept their process numbers, `:7331` traffic never paused, renderer error counters stayed 0.
+- **What changed from version 1:** no `name_open` (so no `_IO_CONNECT` message reaches the gateway; the channel number comes from HmiMain's own connection via `ConnectServerInfo`), 5 s instead of 0.15 s between commands, a 3 s limit per send. The connect message is the likely cause of the first restart (**inferred**; the pacing changed too).
+- **After a restart** the device address (0x0011) and the ids of areas 1 and 2 were the same as before.
+- **No reply to our commands reached HmiMain's trace.**
+- The sender must not exit while the unit runs: the gateway closes its channel on a client's disconnect (static; untested on the car). It is idle until the unit sleeps.
+- **What the HUD showed (PROVEN-HW, owner):** "HELLO" was visible, at the very top of the CIC part: the street area.
+- **Correction:** the earlier "do not send from a second client on `mtp00-in`" holds for clients that connect with `name_open`, not for this method.
+
+## Reusable sender `car/tools/hudsend.c` + `car/tools/hudscene.py` (2026-12-22)
+
+- Replaces `hudhello.c`. Stays connected and plays uploaded scripts; sends only 0x204/0x20E/0x210/0x21B/0x21D/0x220 to areas 1-6; empties and hides everything after a script. Emulator: 76 commands byte-exact, 9 malformed scripts sent nothing, a script left from before the start is not played.
+- **A client that leaves the channel resets the unit.** The emulator reset (`reason=2 (MtpHmi)`) when a connected sender was apparently killed (time and reason fit the model; the pulse line itself was not kept). The model comes from the car's code (watchdog-model.md): client disconnect -> `clientDisconnected` -> `requestReset(2)`, with a core of HmiMain. That also accounts for the `HmiMain.core` files of the car's resets. **Never kill or restart a running sender on the car.** An app that used this route would reset the CIC if it crashed, so one small supervised process has to own the connection.
+
+## Car test 2026-12-22, 17:07-17:09: eight icons with `hudsend` (PROVEN-HW)
+
+Owner present, no route. Files local: `icons-log.txt`, `icons-7331.log`, `hudread-6/7.txt`. All 82 commands (76 of the script as it was then, 6 of the clean-up; `hudscene.py` now skips unchanged texts and makes 68) were accepted at 0.12 s pacing, 17:07:38 to 17:08:55. No restart: the process numbers stayed the same, the trace had no gap, renderer errors 0. `hudsend` stays connected and idle until the unit sleeps; further scripts need only an upload to `/tmp/hudcmd`.
+
+**Owner's observation: "worked perfectly".** Our own icons, at chosen positions, and texts are drawn on this HUD from a separate process. Not recorded in detail: exact place and size of the canvas on the glass, colour, legibility while driving.
+
+## Car test 2026-12-22, 17:14: animated gauge ("TURBO BOOST", made-up value) with `hudsend`
+
+`hudscene.py boost`, 200 commands, 19 pictures, each drawn into the hidden arrow area and then switched in (HUD.md §10.4). Log local: `boost-log.txt`. A picture took 0.9 to 1.7 s at 0.12 s per command, growing with the number of polygons: the pace is ours, the HUD's own limit is not known. Not run in the emulator first (its ssh was too slow); the script was checked on the Mac against the sender's rules. Appearance: pending the owner's observation.

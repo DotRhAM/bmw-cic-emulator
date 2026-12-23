@@ -69,6 +69,7 @@ To run your own car's firmware, import it as a profile and add `--profile mycar`
 | [docs/emulator.md](docs/emulator.md) | `cic run/ctl/unit/snapshot/test`, units, snapshots, what is emulated and what is faked |
 | [docs/car-setup.md](docs/car-setup.md) | the one-time installer on a car, the safety gates, rehearsing it first |
 | [docs/native-apps.md](docs/native-apps.md) | the platform, installing and writing apps, native Android Auto |
+| [docs/hud.md](docs/hud.md) | drawing our own text, icons and gauges on the head-up display: how it works, the rules, the tools |
 | [docs/firmware.md](docs/firmware.md) | getting your firmware in (ssh, the USB fallback, the default profile), what the emulator needs, what each path writes |
 | [docs/development.md](docs/development.md) | repository layout, tests, QEMU patches, conventions |
 | [docs/research/](docs/research/INDEX.md) | research notes |

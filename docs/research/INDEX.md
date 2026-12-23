@@ -38,6 +38,7 @@ a logged test, it goes in a domain document, labelled.
 
 | doc | lines | what it is | read it when |
 |---|---|---|---|
+| `HUD.md` | 1000 | head-up display: widget terminal 0x82, cluster lists 0xCA, settings, all car tests. **Start with `../hud.md`** (rules, commands, how to draw) | the record behind `../hud.md` |
 | `CIC-VEHICLE-NETWORK-REVIEW.md` | 1390 | MOST/FBlock, CAN-via-IOC, cluster/HUD, coding layer | working with the vehicle bus |
 | `NATIVE-API-RECOVERY.md` | 1031 | the native service-client map: what replaces each HmiMain address; everything refuted | asking "can we do X without HmiMain" |
 | `GF-API-PROTOTYPES.md` | 1027 | 40 recovered `gf_vcap`/`gf_layer` prototypes, `lmgrSetOpacity`, the blacklist, 24+4 verified live declarations | calling `libgf` / the layermanager client correctly |

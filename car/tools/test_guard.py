@@ -140,6 +140,14 @@ BYPASSES = [
     ("/tmp/mybinary", True),
     ("/tmp/ls /mnt", False),
     ("/tmp/p_mirror -s 300 -c 4,2 -o /dev/fs0p3", True),
+    ("/tmp/hudread", True),
+    ("/tmp/hudread 29 /dev/fs0p3", True),
+    ("/tmp/hudread 29 > /mnt/hbuser/x", True),
+    ("/tmp/hudread ../dev/fs0p3", True),
+    ("/tmp/../mnt/hbuser/hudread 29", True),
+    ("/tmp/hudsend", True),
+    ("/tmp/hudsend 0x0011 28 28714 1", True),
+    ("/tmp/hudsend 0x0011 28 28714 > /mnt/hbuser/x", True),
     ("ksh /mnt/hbuser/cicapps/bin/app.sh install aa /mnt/HBpersistence", True),
     ("ksh /mnt/hbuser/cicapps/bin/app.sh install ../x /mnt/hbuser/cicapps-stage/apps/../x", True),
     ("rm -rf /mnt/hbuser/../EFS_RO/x", True),
@@ -178,6 +186,7 @@ LEGIT = [
     ("ksh /mnt/hbuser/cicapps-stage/uninstall.sh --dry-run", False),
     ("ksh /mnt/hbuser/cicapps/bin/app.sh list", False),
     ("/mnt/hbuser/cicapps/bin/cicprobe apps", False),
+    ("/tmp/hudread 29", False),
     # an ordinary PERSISTENT write with --allow-write
     ("cp /tmp/x /mnt/hbuser/ok", True),
     ("/bin/mkdir -p /mnt/hbuser/x/y", True),
@@ -221,6 +230,10 @@ class TestLegitimateFlowsPass(unittest.TestCase):
     def test_g1_suspend_and_resume(self):
         for cmd in ("slay -h HmiMain", "slay -u HmiMain"):
             self.assertTrue(guard(cmd, False, "G1")[0])
+
+    def test_hudsend_needs_allow_write(self):
+        self.assertFalse(guard("/tmp/hudsend 0x0011 28 28714", False)[0])
+        self.assertTrue(guard("/tmp/hudsend 0x0011 28 28714", True)[0])
 
     def test_known_gap_is_unchanged(self):
         for cmd in KNOWN_GAP:

@@ -208,10 +208,12 @@ ok = len(x.findall('pluginApp')) == 1 and pa.get('applicationType') == 'Multimed
 for st, p in ((10, p10), (30, p30)):
     c = cmp(st); o, ao, mo, s, ms, s0, a0, m0, h, mh = p
     ok &= c[o].get('action') == str(ao) and c[o].get('model') == str(mo) and mo in models and ao in acts and acts[ao].tag == 'raAction' and c[s].get('model') == str(ms) and ms in models
-    ok &= all(c[s0 + i].get('action') == str(a0 + i) and c[s0 + i].get('model') == str(m0 + i) and acts[a0 + i].tag == 'raAction' and m0 + i in models for i in range(8))
+    ok &= all(c[s0 + i].get('action') == str(a0 + i) and c[s0 + i].get('model') == str(m0 + i) and acts[a0 + i].tag == 'raAction' and m0 + i in models for i in range(18))
     ok &= c[h].get('model') == str(mh) and mh in models
 c10 = cmp(10)
-ok &= all(c10[ids['CMP_ROW1'] + i].get('action') == str(ids['ACT_ROW1'] + i) and c10[ids['CMP_ROW1'] + i].get('model') == str(ids['MODEL_ROW1'] + i) for i in range(3))
+ok &= all(c10[ids['CMP_ROW1'] + i].get('action') == str(ids['ACT_ROW1'] + i) and c10[ids['CMP_ROW1'] + i].get('model') == str(ids['MODEL_ROW1'] + i) for i in range(15))
+fav = {k for st in (10, 30) for k, c in cmp(st).items() if any(p.get('id') == '22' and p.get('value') == 'true' for p in c.iter('property'))}
+C('CicApps.xml: exactly the app list\'s buttons can be stored on a favourite button (property 22)', fav == {p10[0]} | {ids['CMP_ROW1'] + i for i in range(15)}, str(sorted(fav)))
 ok &= list(cmp(10))[0] == p10[0] and list(cmp(30))[0] == p30[0]   # Open = the first component (focus on entry), never hidden
 ok &= all(states[k].get('text') == 'Apps' and states[k].get('textModel') is None for k in (10, 30))
 tui = states[ids['PAGE_TUI']]

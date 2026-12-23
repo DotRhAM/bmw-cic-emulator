@@ -853,7 +853,7 @@ int main(int argc, char **argv)
             if (AA.proj) {                                       /* the phone's Exit button, once per press, in a running session only */
                 static int shown = 1; int p = AA.proj();
                 if (g_sess != SESS_VIDEO) S->app_want &= ~(unsigned)WANT_LEAVE;
-                else if (!p && shown) { S->app_want |= WANT_LEAVE; LOG("phone went native -> leave at the next key"); }
+                else if (!p && shown) { S->app_want |= WANT_LEAVE; LOG("phone went native -> leave"); }
                 shown = p;
             }
         }
@@ -861,7 +861,7 @@ int main(int argc, char **argv)
             LOG("focus gained");
             if (loaded && AA.proj && AA.project && !AA.proj()) AA.project();
             S->app_want &= ~(unsigned)WANT_LEAVE;
-        } else if (!foc && was) LOG("focus lost");
+        } else if (!foc && was) { LOG("focus lost"); S->app_want &= ~(unsigned)WANT_LEAVE; }
         camera_return(foc, was, now);
         /* screen mode changed while shown (a re-read), or the video thread switched the picture: place / show / give back */
         if (hd) ;                                       /* the video thread shows and closes the window */

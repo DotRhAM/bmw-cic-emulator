@@ -5,72 +5,158 @@
       <hmiAction id="3" target="10" />
       <hmiAction id="4" target="30" />
       <hmiAction id="203" target="210" />
-      <raAction id="151" />
-      <raAction id="152" />
-      <raAction id="153" />
       <raAction id="181" />
       <raAction id="191" />
       <raAction id="211" />
-      <raAction id="221" />
-      <raAction id="222" />
-      <raAction id="223" />
-      <raAction id="224" />
-      <raAction id="225" />
-      <raAction id="226" />
-      <raAction id="227" />
-      <raAction id="228" />
-      <raAction id="261" />
-      <raAction id="262" />
-      <raAction id="263" />
-      <raAction id="264" />
-      <raAction id="265" />
-      <raAction id="266" />
-      <raAction id="267" />
-      <raAction id="268" />
+      <raAction id="321" />
+      <raAction id="322" />
+      <raAction id="323" />
+      <raAction id="324" />
+      <raAction id="325" />
+      <raAction id="326" />
+      <raAction id="327" />
+      <raAction id="328" />
+      <raAction id="329" />
+      <raAction id="330" />
+      <raAction id="331" />
+      <raAction id="332" />
+      <raAction id="333" />
+      <raAction id="334" />
+      <raAction id="335" />
+      <raAction id="421" />
+      <raAction id="422" />
+      <raAction id="423" />
+      <raAction id="424" />
+      <raAction id="425" />
+      <raAction id="426" />
+      <raAction id="427" />
+      <raAction id="428" />
+      <raAction id="429" />
+      <raAction id="430" />
+      <raAction id="431" />
+      <raAction id="432" />
+      <raAction id="433" />
+      <raAction id="434" />
+      <raAction id="435" />
+      <raAction id="436" />
+      <raAction id="437" />
+      <raAction id="438" />
+      <raAction id="521" />
+      <raAction id="522" />
+      <raAction id="523" />
+      <raAction id="524" />
+      <raAction id="525" />
+      <raAction id="526" />
+      <raAction id="527" />
+      <raAction id="528" />
+      <raAction id="529" />
+      <raAction id="530" />
+      <raAction id="531" />
+      <raAction id="532" />
+      <raAction id="533" />
+      <raAction id="534" />
+      <raAction id="535" />
+      <raAction id="536" />
+      <raAction id="537" />
+      <raAction id="538" />
     </actions>
     <models>
-      <raDataModel id="171" />
-      <raDataModel id="172" />
-      <raDataModel id="173" />
       <raDataModel id="182" />
       <raDataModel id="183" />
       <raDataModel id="192" />
       <raDataModel id="193" />
-      <raDataModel id="231" />
-      <raDataModel id="232" />
-      <raDataModel id="233" />
-      <raDataModel id="234" />
-      <raDataModel id="235" />
-      <raDataModel id="236" />
-      <raDataModel id="237" />
-      <raDataModel id="238" />
       <raDataModel id="239" />
-      <raDataModel id="271" />
-      <raDataModel id="272" />
-      <raDataModel id="273" />
-      <raDataModel id="274" />
-      <raDataModel id="275" />
-      <raDataModel id="276" />
-      <raDataModel id="277" />
-      <raDataModel id="278" />
       <raDataModel id="279" />
+      <raDataModel id="341" />
+      <raDataModel id="342" />
+      <raDataModel id="343" />
+      <raDataModel id="344" />
+      <raDataModel id="345" />
+      <raDataModel id="346" />
+      <raDataModel id="347" />
+      <raDataModel id="348" />
+      <raDataModel id="349" />
+      <raDataModel id="350" />
+      <raDataModel id="351" />
+      <raDataModel id="352" />
+      <raDataModel id="353" />
+      <raDataModel id="354" />
+      <raDataModel id="355" />
+      <raDataModel id="441" />
+      <raDataModel id="442" />
+      <raDataModel id="443" />
+      <raDataModel id="444" />
+      <raDataModel id="445" />
+      <raDataModel id="446" />
+      <raDataModel id="447" />
+      <raDataModel id="448" />
+      <raDataModel id="449" />
+      <raDataModel id="450" />
+      <raDataModel id="451" />
+      <raDataModel id="452" />
+      <raDataModel id="453" />
+      <raDataModel id="454" />
+      <raDataModel id="455" />
+      <raDataModel id="456" />
+      <raDataModel id="457" />
+      <raDataModel id="458" />
+      <raDataModel id="541" />
+      <raDataModel id="542" />
+      <raDataModel id="543" />
+      <raDataModel id="544" />
+      <raDataModel id="545" />
+      <raDataModel id="546" />
+      <raDataModel id="547" />
+      <raDataModel id="548" />
+      <raDataModel id="549" />
+      <raDataModel id="550" />
+      <raDataModel id="551" />
+      <raDataModel id="552" />
+      <raDataModel id="553" />
+      <raDataModel id="554" />
+      <raDataModel id="555" />
+      <raDataModel id="556" />
+      <raDataModel id="557" />
+      <raDataModel id="558" />
     </models>
     <hmiStates>
       <hmiState id="10" text="Apps">
         <components>
-          <button id="11" action="181" text="" model="183" />
+          <button id="11" action="181" text="" model="183"><properties><property id="22" value="true" /></properties></button>
           <label id="13" text="Status: " model="182" />
-          <button id="41" action="151" text="" model="171" />
-          <button id="42" action="152" text="" model="172" />
-          <button id="43" action="153" text="" model="173" />
-          <button id="21" action="221" text="" model="231" />
-          <button id="22" action="222" text="" model="232" />
-          <button id="23" action="223" text="" model="233" />
-          <button id="24" action="224" text="" model="234" />
-          <button id="25" action="225" text="" model="235" />
-          <button id="26" action="226" text="" model="236" />
-          <button id="27" action="227" text="" model="237" />
-          <button id="28" action="228" text="" model="238" />
+          <button id="301" action="321" text="" model="341"><properties><property id="22" value="true" /></properties></button>
+          <button id="302" action="322" text="" model="342"><properties><property id="22" value="true" /></properties></button>
+          <button id="303" action="323" text="" model="343"><properties><property id="22" value="true" /></properties></button>
+          <button id="304" action="324" text="" model="344"><properties><property id="22" value="true" /></properties></button>
+          <button id="305" action="325" text="" model="345"><properties><property id="22" value="true" /></properties></button>
+          <button id="306" action="326" text="" model="346"><properties><property id="22" value="true" /></properties></button>
+          <button id="307" action="327" text="" model="347"><properties><property id="22" value="true" /></properties></button>
+          <button id="308" action="328" text="" model="348"><properties><property id="22" value="true" /></properties></button>
+          <button id="309" action="329" text="" model="349"><properties><property id="22" value="true" /></properties></button>
+          <button id="310" action="330" text="" model="350"><properties><property id="22" value="true" /></properties></button>
+          <button id="311" action="331" text="" model="351"><properties><property id="22" value="true" /></properties></button>
+          <button id="312" action="332" text="" model="352"><properties><property id="22" value="true" /></properties></button>
+          <button id="313" action="333" text="" model="353"><properties><property id="22" value="true" /></properties></button>
+          <button id="314" action="334" text="" model="354"><properties><property id="22" value="true" /></properties></button>
+          <button id="315" action="335" text="" model="355"><properties><property id="22" value="true" /></properties></button>
+          <button id="401" action="421" text="" model="441" />
+          <button id="402" action="422" text="" model="442" />
+          <button id="403" action="423" text="" model="443" />
+          <button id="404" action="424" text="" model="444" />
+          <button id="405" action="425" text="" model="445" />
+          <button id="406" action="426" text="" model="446" />
+          <button id="407" action="427" text="" model="447" />
+          <button id="408" action="428" text="" model="448" />
+          <button id="409" action="429" text="" model="449" />
+          <button id="410" action="430" text="" model="450" />
+          <button id="411" action="431" text="" model="451" />
+          <button id="412" action="432" text="" model="452" />
+          <button id="413" action="433" text="" model="453" />
+          <button id="414" action="434" text="" model="454" />
+          <button id="415" action="435" text="" model="455" />
+          <button id="416" action="436" text="" model="456" />
+          <button id="417" action="437" text="" model="457" />
+          <button id="418" action="438" text="" model="458" />
           <label id="29" text="" model="239" />
         </components>
       </hmiState>
@@ -78,14 +164,24 @@
         <components>
           <button id="51" action="191" text="" model="193" />
           <label id="53" text="Status: " model="192" />
-          <button id="61" action="261" text="" model="271" />
-          <button id="62" action="262" text="" model="272" />
-          <button id="63" action="263" text="" model="273" />
-          <button id="64" action="264" text="" model="274" />
-          <button id="65" action="265" text="" model="275" />
-          <button id="66" action="266" text="" model="276" />
-          <button id="67" action="267" text="" model="277" />
-          <button id="68" action="268" text="" model="278" />
+          <button id="501" action="521" text="" model="541" />
+          <button id="502" action="522" text="" model="542" />
+          <button id="503" action="523" text="" model="543" />
+          <button id="504" action="524" text="" model="544" />
+          <button id="505" action="525" text="" model="545" />
+          <button id="506" action="526" text="" model="546" />
+          <button id="507" action="527" text="" model="547" />
+          <button id="508" action="528" text="" model="548" />
+          <button id="509" action="529" text="" model="549" />
+          <button id="510" action="530" text="" model="550" />
+          <button id="511" action="531" text="" model="551" />
+          <button id="512" action="532" text="" model="552" />
+          <button id="513" action="533" text="" model="553" />
+          <button id="514" action="534" text="" model="554" />
+          <button id="515" action="535" text="" model="555" />
+          <button id="516" action="536" text="" model="556" />
+          <button id="517" action="537" text="" model="557" />
+          <button id="518" action="538" text="" model="558" />
           <label id="69" text="" model="279" />
         </components>
       </hmiState>

@@ -14,8 +14,8 @@
 #include "appset.h"
 #define CICAPPS_SHM     "/cicapps"
 #define CICAPPS_MAGIC   0x53504143u     /* "CAPS" */
-#define CICAPPS_VERSION 2
-#define CICAPPS_MAX     4               /* app slots = rows of the shim's app list (CicApps.xml: the Open button + rows 41-43) */
+#define CICAPPS_VERSION 3               /* 3: 16 slots, hidden, more settings (appset.h) */
+#define CICAPPS_MAX     16              /* app slots.  An app keeps its slot (cicsup, etc/slots); row k of the shim's app list = slot k */
 #define CICAPPS_NEV     64              /* key ring per app */
 #define CICAPPS_NAME    16              /* app name = its directory name: [a-z0-9_-], 1..15 characters */
 #define CICAPPS_TITLE   24              /* shown in the HMI: list row and "Open <title>" (the entry itself is the fixed "Apps") */
@@ -34,12 +34,13 @@ enum { APP_IDLE = 0,            /* never started this boot, or being started */
        APP_UNAVAILABLE = 4 };   /* cannot start: program missing, spawn failed or the app's DISABLE file exists */
 /* app_want bits (app) */
 enum { WANT_BACK = 1,           /* the app takes BACK: a short BACK goes to the app, BACK held >= 1 s still leaves */
-       WANT_LEAVE = 2 };        /* leave the app's page at the next key */
+       WANT_LEAVE = 2 };        /* leave the app's page: at the next key or within about a second */
 
 typedef struct {
     /* supervisor: the declaration from app.conf.  present is cleared before and set after the other fields are written */
     volatile unsigned present;
     volatile unsigned decl_gen;             /* ++ on every (re)declaration */
+    volatile unsigned hidden;               /* 1 = page=no: an app without a page, not in the shim's list */
     char name[CICAPPS_NAME];
     char title[CICAPPS_TITLE];
     /* supervisor: lifecycle */

@@ -13,8 +13,8 @@
 #ifndef APPSET_H
 #define APPSET_H
 #define APPSET_VERSION 2          /* 2: + note */
-#define APPSET_MAX     8          /* settings per app = setting buttons on the shim's app page (CicApps.xml slots) */
-#define APPSET_NVAL    8          /* values per setting */
+#define APPSET_MAX     18         /* settings per app = setting buttons on the shim's app page (CicApps.xml slots) */
+#define APPSET_NVAL    16         /* values per setting */
 #define APPSET_KEY     16
 #define APPSET_LABEL   24
 #define APPSET_VTXT    16

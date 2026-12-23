@@ -16,12 +16,12 @@
  *              as the opener and refuses our other actionEvents too, so from there on every page jump uses the focusEvents.
  *   entry      CD/Multimedia -> "Apps" (fixed XML text: the list entry and the page titles do not take a runtime string, see
  *              car/platform/README.md).  Page 10: one app installed -> that app's page; several -> a list of their titles leading to
- *              page 30 (the chosen app's page).  An app page: "Open <title>", Status (the app's own status text), the app's settings
+ *              page 30 (the chosen app's page).  A list button stored on one of the car's favourite buttons 1-8 opens its app directly.  An app page: "Open <title>", Status (the app's own status text), the app's settings
  *              (appset.h) as buttons
  *              ("Label: Value", hidden / greyed through the RHMI visible / enabled properties), a hint line.
  *   Open       n_opens++ in the app's slot (the supervisor starts the app) and the terminalUI page 210, whose focus hands screen +
  *              iDrive to the app: focus word + key ring in the app's slot.  The page is left on a release edge only: when the app
- *              is not running (and not being started), when it asks to (WANT_LEAVE), on BACK unless the app takes BACK
+ *              is not running (and not being started), when it asks to (WANT_LEAVE; the tick leaves too), on BACK unless the app takes BACK
  *              (WANT_BACK: a short BACK goes to the app, BACK held >= BACK_LEAVE_MS leaves).
  * Every handler is O(CICAPPS_MAX + APPSET_MAX) with fixed buffers; the only object built is a bmw::Parcel in a stack buffer.
  * Emulator builds only (-DCICAPPS_RAMLOG): a RAM log /dev/shmem/cicapps-shim.log for the tests.  Fault-injection builds only
@@ -73,15 +73,15 @@ typedef void (bmw::PluginApp::*Pmf)();
 
 /* ids = CicApps.xml (audit_shim.py checks both agree) */
 enum { PAGE_MAIN = 10, PAGE_APP = 30, PAGE_TUI = 210, ACT_KEYS = 211,
-       CMP_ROW1 = 41, ACT_ROW1 = 151, MODEL_ROW1 = 171,               /* page 10 list: rows 2-4 (row 1 = the Open button) */
+       CMP_ROW1 = 301, ACT_ROW1 = 321, MODEL_ROW1 = 341,              /* page 10 list: the rows of slots 1-15 (the first app = the Open button) */
        EV_OPEN = 202, EV_MAIN = 206, EV_APP = 207,        /* actionEvents -> page 210, 10, 30 */
        EV_FOPEN = 208, EV_FMAIN = 204, EV_FAPP = 205 };               /* focusEvents -> the same pages, from any HMI page */
 /* the two app pages: Open button, status label, APPSET_MAX setting buttons, hint label */
 struct PageIds { unsigned page, cmp_open, act_open, model_open, cmp_status, model_status, cmp_slot0, act_slot0, model_slot0, cmp_hint, model_hint; };
-static const PageIds P10 = { PAGE_MAIN, 11, 181, 183, 13, 182, 21, 221, 231, 29, 239 };
-static const PageIds P30 = { PAGE_APP, 51, 191, 193, 53, 192, 61, 261, 271, 69, 279 };
+static const PageIds P10 = { PAGE_MAIN, 11, 181, 183, 13, 182, 401, 421, 441, 29, 239 };
+static const PageIds P30 = { PAGE_APP, 51, 191, 193, 53, 192, 501, 521, 541, 69, 279 };
 /* RHMI component properties (setProperty(component, id, Parcel(bool))): 1 enabled, 3 visible (emulator-proven) */
-enum { PROP_ENABLED = 1, PROP_VISIBLE = 3, NCMP = 80 };
+enum { PROP_ENABLED = 1, PROP_VISIBLE = 3, NCMP = 520 };
 #ifndef BOOT_DELAY_MS
 #define BOOT_DELAY_MS 20000              /* after the framework's start(); the closure runs on the HMI thread at or after this */
 #endif
@@ -101,7 +101,8 @@ static bmw::PluginApp* g_app = 0;
 static unsigned g_seq = 0, g_keys_since_open = 0, g_sel = 0, g_from = PAGE_MAIN;
 static long g_back_t = -1;               /* time of the BACK press (ms), -1 = none */
 static int g_boot_done = 0;
-static int g_self = 0;                   /* 1 once an app opened itself: page jumps by the focusEvents */
+static int g_self = 0;                   /* 1 once a page was opened from outside our pages: page jumps by the focusEvents */
+static int g_main = 0, g_held = 0;       /* page 10 has the focus; a key is held down on page 210 */
 static signed char g_vis[NCMP], g_en[NCMP];   /* last property sent per component (0/1), -1 = never sent */
 
 #ifdef CICAPPS_RAMLOG
@@ -141,14 +142,15 @@ static int sup_alive(CicAppsShm* s) { return s && pid_alive(s->sup_pid); }
 static CicApp* slot(CicAppsShm* s, unsigned i) { return s && i < CICAPPS_MAX && s->app[i].present ? &s->app[i] : 0; }
 static int app_alive(CicApp* a) { return a && a->app_state == APP_RUNNING && pid_alive(a->app_pid); }
 static int app_starting(CicAppsShm* s, CicApp* a) { return a && sup_alive(s) && a->n_opens != a->opens_seen; }
-/* the slot of the r-th present app (list order = slot order), CICAPPS_NONE if fewer */
-static unsigned nth(CicAppsShm* s, unsigned r) {
-    for (unsigned i = 0; i < CICAPPS_MAX; ++i) if (slot(s, i) && r-- == 0) return i;
+/* an app with a page: in the list */
+static CicApp* listed(CicAppsShm* s, unsigned i) { CicApp* a = slot(s, i); return a && !a->hidden ? a : 0; }
+static unsigned first(CicAppsShm* s) {
+    for (unsigned i = 0; i < CICAPPS_MAX; ++i) if (listed(s, i)) return i;
     return CICAPPS_NONE;
 }
 static unsigned count(CicAppsShm* s, unsigned* only) {
     unsigned n = 0;
-    for (unsigned i = 0; i < CICAPPS_MAX; ++i) if (slot(s, i)) { n++; *only = i; }
+    for (unsigned i = 0; i < CICAPPS_MAX; ++i) if (listed(s, i)) { n++; *only = i; }
     return n;
 }
 static unsigned cat(char* b, unsigned n, unsigned cap, const char* src, unsigned max) {   /* bounded append, keeps the NUL */
@@ -213,17 +215,18 @@ static void render_app(bmw::PluginApp* app, const PageIds& p, unsigned k, const 
     slog(why, n, "alive", alive);
 }
 /* page 10: one app -> its page; none or several -> the list.  The page's first component (the Open button, where the HMI puts the
-   focus on entry) is never hidden or greyed: in list mode it is row 1 (the first app's title), rows 2-4 are buttons 41-43. */
+   focus on entry) is never hidden or greyed: in list mode it is the first app; every other app has the button of its slot, which it keeps:
+   a favourite button (1-8) stores that button (property 22 in CicApps.xml). */
 static void render_main(bmw::PluginApp* app, const char* why) {
     CicAppsShm* s = shm(); unsigned only = 0, n = count(s, &only); char t[CICAPPS_TITLE];
     for (unsigned r = 1; r < CICAPPS_MAX; ++r) {
-        CicApp* a = n >= 2 ? slot(s, nth(s, r)) : 0;
-        if (a) { title_of(a, t); app->updateModel(MODEL_ROW1 + r - 1, t); slog(t, r, "row", nth(s, r)); }
+        CicApp* a = n >= 2 && r != first(s) ? listed(s, r) : 0;
+        if (a) { title_of(a, t); app->updateModel(MODEL_ROW1 + r - 1, t); slog(t, r, "row", r); }
         props(app, CMP_ROW1 + r - 1, a != 0, 1);
     }
     if (n == 1) { render_app(app, P10, only, why); return; }
-    if (n) title_of(slot(s, nth(s, 0)), t); else cat(t, 0, sizeof t, "No apps installed", 17);
-    app->updateModel(P10.model_open, t); slog(t, 0, "row", nth(s, 0));
+    if (n) title_of(slot(s, first(s)), t); else cat(t, 0, sizeof t, "No apps installed", 17);
+    app->updateModel(P10.model_open, t); slog(t, 0, "row", first(s));
     props(app, P10.cmp_status, 0, 1);
     for (unsigned i = 0; i < APPSET_MAX; ++i) props(app, P10.cmp_slot0 + i, 0, 0);
     props(app, P10.cmp_hint, 0, 1);
@@ -316,32 +319,46 @@ static void open_app(bmw::PluginApp* app, const PageIds& p) {
     status_text(s, a, b, sizeof b); app->updateModel(p.model_status, b);
     jump(app, PAGE_TUI);                                    /* HMI opens page 210; its focus event (field 4 = 1) hands screen + iDrive over */
 }
+/* slot k on screen from any page of the HMI (a favourite button, an app that opens itself): its page is where BACK leads */
+static void open_direct(bmw::PluginApp* app, CicAppsShm* s, unsigned k) {
+    CicApp *a = &s->app[k], *o = slot(s, s->active); unsigned only = 0; int swap = o && o->focus;
+    if (swap && o == a) return;                             /* it is on screen */
+    g_sel = k;
+    if (swap) { o->focus = 0; o->focus_seq++; o->n_leaves++; }      /* page 210 stays, the apps change places: no focus event comes */
+    open_slot(s, k, count(s, &only) == 1 ? PAGE_MAIN : PAGE_APP);
+    g_self = 1;
+    if (swap) { a->focus = 1; a->focus_seq++; } else jump(app, PAGE_TUI);
+}
 /* the supervisor's permission for an app to open itself (cicapps.h open_until), still valid, no app on screen */
 static void tick(bmw::PluginApp* app) {
-    CicAppsShm* s = shm(); unsigned only = 0, busy = 0;
+    CicAppsShm* s = shm(); unsigned busy = 0;
     for (unsigned i = 0; i < CICAPPS_MAX; ++i) { CicApp* a = slot(s, i); if (a && a->focus) busy = 1; }
     for (unsigned i = 0; i < CICAPPS_MAX; ++i) {
         CicApp* a = slot(s, i); unsigned until = a ? a->open_until : 0;
         if (!a || until == a->open_seen) continue;
         a->open_seen = until;
         if (busy || !app_alive(a) || (long)(until - (unsigned)now_ms()) <= 0) continue;
-        busy = 1; g_sel = i; slog("opens itself", i);
-        open_slot(s, i, count(s, &only) == 1 ? PAGE_MAIN : PAGE_APP);
-        g_self = 1; jump(app, PAGE_TUI);
+        busy = 1; slog("opens itself", i);
+        open_direct(app, s, i);
     }
+    CicApp* a = slot(s, s ? s->active : CICAPPS_NONE);      /* the app on screen wants to leave: not while a key is held (its release
+                                                               must not reach the page we return to) */
+    if (a && a->focus && (a->app_want & WANT_LEAVE) && !g_held) { g_self = 1; leave(app, "app asked to leave (tick)"); }
     post(app, &tick, TICK_MS);
 }
-/* list row r chosen: page 30 shows that app */
-static void choose(bmw::PluginApp* app, unsigned r) {
-    unsigned k = nth(shm(), r);
-    if (k == CICAPPS_NONE) return;
-    g_sel = k; slog("row", r, "slot", k);
+/* the list button of slot k: on our list page 30 shows that app; pressed from anywhere else (a favourite button) the app opens */
+static void choose(bmw::PluginApp* app, unsigned k) {
+    CicAppsShm* s = shm();
+    if (!listed(s, k)) return;
+    slog("row", k, "on the list page", g_main);
+    if (!g_main) { open_direct(app, s, k); return; }
+    g_sel = k;
     render_sel(app, "render app page");
     jump(app, PAGE_APP);
 }
 static bool onOpenMain(void* obj, const bmw::Parcel&) {
     bmw::PluginApp* app = static_cast<bmw::PluginApp*>(obj); unsigned only = 0;
-    if (count(shm(), &only) == 1) open_app(app, P10); else choose(app, 0);
+    if (g_main && count(shm(), &only) == 1) open_app(app, P10); else choose(app, first(shm()));
     return true;
 }
 static bool onOpenApp(void* obj, const bmw::Parcel&) { open_app(static_cast<bmw::PluginApp*>(obj), P30); return true; }
@@ -388,7 +405,7 @@ static bool onKeys(void* obj, const KeyMap& map) {
     unsigned v[16]; unsigned valid = decode(map, v);
     if (!s || !(valid & (1u << 11))) return false;
     unsigned key = v[11] & 0xffff, steps = v[11] >> 16, down = (valid & (1u << 12)) ? v[12] : 1;
-    g_keys_since_open++;
+    g_keys_since_open++; g_held = down != 0;
     if (a) a->n_keys++;
     slog("key", key, "down", down);
     /* leave only on a release edge (rotary events are releases): the release of a press must not reach the page we return to */
@@ -414,13 +431,15 @@ static bool onFocus(void*, const KeyMap& map) {
     if (!a || !(valid & (1u << 4))) { slog("page-210 focus event without an app or field 4"); return false; }
     if (!v[4] && a->focus) a->n_leaves++;
     if (!v[4]) g_back_t = -1;
+    g_held = 0;
     if (a->focus != (v[4] ? 1u : 0u)) { a->focus = v[4] ? 1 : 0; a->focus_seq++; slog("focus", a->focus, "app", s->active); }
     return false;
 }
 /* page 10 / 11 focus events: field 4 = 1 when the page is shown -> fresh status + settings from the app's current state */
 static bool onMainFocus(void* obj, const KeyMap& map) {
     unsigned v[16]; unsigned valid = decode(map, v);
-    if ((valid & (1u << 4)) && !v[4]) return false;           /* focus lost: nothing to draw */
+    g_main = !((valid & (1u << 4)) && !v[4]);
+    if (!g_main) return false;                                /* focus lost: nothing to draw */
     render_main(static_cast<bmw::PluginApp*>(obj), "render page");
     return false;
 }
@@ -447,12 +466,10 @@ extern "C" void* shim_create(bmw::IDispatcher& d, const char* name, const bmw::B
     app->addHandlerWithMap(PAGE_TUI, 1, focus);
     app->addHandlerWithMap(PAGE_MAIN, 1, main_f);
     app->addHandlerWithMap(PAGE_APP, 1, app_f);
-    static bool (* const row[CICAPPS_MAX - 1])(void*, const bmw::Parcel&) = { &onRow<1>, &onRow<2>, &onRow<3> };
-    static bool (* const s10[APPSET_MAX])(void*, const bmw::Parcel&) = { &onSlot<PAGE_MAIN, 0>, &onSlot<PAGE_MAIN, 1>, &onSlot<PAGE_MAIN, 2>,
-        &onSlot<PAGE_MAIN, 3>, &onSlot<PAGE_MAIN, 4>, &onSlot<PAGE_MAIN, 5>, &onSlot<PAGE_MAIN, 6>, &onSlot<PAGE_MAIN, 7> };
-    static bool (* const s11[APPSET_MAX])(void*, const bmw::Parcel&) = { &onSlot<PAGE_APP, 0>, &onSlot<PAGE_APP, 1>, &onSlot<PAGE_APP, 2>,
-        &onSlot<PAGE_APP, 3>, &onSlot<PAGE_APP, 4>, &onSlot<PAGE_APP, 5>, &onSlot<PAGE_APP, 6>, &onSlot<PAGE_APP, 7> };
-    typedef char rows_must_match[CICAPPS_MAX == 4 && APPSET_MAX == 8 ? 1 : -1];
+    static bool (* const row[CICAPPS_MAX - 1])(void*, const bmw::Parcel&) = { &onRow<1>, &onRow<2>, &onRow<3>, &onRow<4>, &onRow<5>, &onRow<6>, &onRow<7>, &onRow<8>, &onRow<9>, &onRow<10>, &onRow<11>, &onRow<12>, &onRow<13>, &onRow<14>, &onRow<15> };
+    static bool (* const s10[APPSET_MAX])(void*, const bmw::Parcel&) = { &onSlot<PAGE_MAIN, 0>, &onSlot<PAGE_MAIN, 1>, &onSlot<PAGE_MAIN, 2>, &onSlot<PAGE_MAIN, 3>, &onSlot<PAGE_MAIN, 4>, &onSlot<PAGE_MAIN, 5>, &onSlot<PAGE_MAIN, 6>, &onSlot<PAGE_MAIN, 7>, &onSlot<PAGE_MAIN, 8>, &onSlot<PAGE_MAIN, 9>, &onSlot<PAGE_MAIN, 10>, &onSlot<PAGE_MAIN, 11>, &onSlot<PAGE_MAIN, 12>, &onSlot<PAGE_MAIN, 13>, &onSlot<PAGE_MAIN, 14>, &onSlot<PAGE_MAIN, 15>, &onSlot<PAGE_MAIN, 16>, &onSlot<PAGE_MAIN, 17> };
+    static bool (* const s11[APPSET_MAX])(void*, const bmw::Parcel&) = { &onSlot<PAGE_APP, 0>, &onSlot<PAGE_APP, 1>, &onSlot<PAGE_APP, 2>, &onSlot<PAGE_APP, 3>, &onSlot<PAGE_APP, 4>, &onSlot<PAGE_APP, 5>, &onSlot<PAGE_APP, 6>, &onSlot<PAGE_APP, 7>, &onSlot<PAGE_APP, 8>, &onSlot<PAGE_APP, 9>, &onSlot<PAGE_APP, 10>, &onSlot<PAGE_APP, 11>, &onSlot<PAGE_APP, 12>, &onSlot<PAGE_APP, 13>, &onSlot<PAGE_APP, 14>, &onSlot<PAGE_APP, 15>, &onSlot<PAGE_APP, 16>, &onSlot<PAGE_APP, 17> };
+    typedef char rows_must_match[CICAPPS_MAX == 16 && APPSET_MAX == 18 ? 1 : -1];
     for (unsigned i = 0; i + 1 < CICAPPS_MAX; ++i) { Handler h = {app, row[i]}; app->addHandler(ACT_ROW1 + i, h); }
     for (unsigned i = 0; i < APPSET_MAX; ++i) {
         Handler a10 = {app, s10[i]}, a11 = {app, s11[i]};

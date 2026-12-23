@@ -4,6 +4,7 @@
  *   page (the shim's app page, before any Open; settings protocol of appset.h, refresh=apps in app.conf):
  *     one row per other installed app  "<title>: On|Off"          its kill switch apps/NAME/DISABLE (the supervisor stops / allows it)
  *       an app with start=boot in app.conf has a third value "Starts at boot": On, and its marker apps/NAME/BOOT (none after an install)
+ *       an app without a page (page=no) has Off and "Starts at boot" only
  *     "Uninstall app: -|<name>..."      chooses an app (nothing happens yet; the choice is kept in status.state)
  *     "Remove chosen app?: No|Yes, remove"   Yes runs  ksh bin/app.sh uninstall <chosen>  in its own process (nothing without a choice)
  *       (both rows only while another app is installed; fixed labels: the shim redraws its page only on page events, so a row or a
@@ -72,7 +73,7 @@
 #define NLINES    28
 #define NCOLS     80
 
-typedef struct { char name[CICAPPS_NAME], title[CICAPPS_TITLE]; int disabled, may_boot, boot; } AppI;
+typedef struct { char name[CICAPPS_NAME], title[CICAPPS_TITLE]; int disabled, may_boot, boot, no_page; } AppI;
 static AppI L[MAXL]; static int nl;
 static char self[CICAPPS_NAME] = "status", sel[CICAPPS_NAME];
 static int g_kill_decl = -1;                      /* the kill switch value last declared */
@@ -119,7 +120,8 @@ static void scan(void) {
         snprintf(a->name, sizeof a->name, "%s", e->d_name);
         snprintf(p, sizeof p, "%s/%s/app.conf", APPSD, a->name);
         if (!kv(p, "title", a->title, sizeof a->title) || !a->title[0]) snprintf(a->title, sizeof a->title, "%s", a->name);
-        a->may_boot = kv(p, "start", w, sizeof w) && !strcmp(w, "boot");
+        a->no_page = kv(p, "page", w, sizeof w) && !strcmp(w, "no");
+        a->may_boot = a->no_page || (kv(p, "start", w, sizeof w) && !strcmp(w, "boot"));
         snprintf(p, sizeof p, "%s/%s/DISABLE", APPSD, a->name); a->disabled = exists(p);
         snprintf(p, sizeof p, "%s/%s/BOOT", APPSD, a->name); a->boot = a->may_boot && exists(p);
         nl++;
@@ -155,11 +157,12 @@ static void row(AppSettings *st, int k, const char *key, const char *label, cons
     e->cur = e->live = cur; e->now_mask = 0xff; e->ack_seq = e->want_seq;
 }
 static void declare(unsigned err) {
-    static const char *const onoff[] = { "On", "Off", "Starts at boot" }, *const kill[] = { "Off", "ON: stops all" }, *const yes[] = { "No", "Yes, remove" };
+    static const char *const onoff[] = { "On", "Off", "Starts at boot" }, *const bg[] = { "Off", "Starts at boot" }, *const kill[] = { "Off", "ON: stops all" }, *const yes[] = { "No", "Yes, remove" };
     AppSettings *st = &S->set; const char *names[APPSET_NVAL]; int k = 0, i, nr = nl < APPROWS ? nl : APPROWS;
     unsigned cur = 0;
     st->version = 0; __asm__ __volatile__("" ::: "memory");
-    for (i = 0; i < nr; i++, k++) row(st, k, L[i].name, L[i].title, onoff, L[i].may_boot ? 3 : 2, L[i].disabled ? 1 : L[i].boot ? 2 : 0);
+    for (i = 0; i < nr; i++, k++) if (L[i].no_page) row(st, k, L[i].name, L[i].title, bg, 2, L[i].boot && !L[i].disabled);
+        else row(st, k, L[i].name, L[i].title, onoff, L[i].may_boot ? 3 : 2, L[i].disabled ? 1 : L[i].boot ? 2 : 0);
     names[0] = "-";
     for (i = 0; i < nl && i + 1 < APPSET_NVAL; i++) { names[i + 1] = L[i].name; if (!strcmp(sel, L[i].name)) cur = i + 1; }
     if (!cur) sel[0] = 0;
@@ -203,6 +206,7 @@ static int choose(const char *key, unsigned v) {
         snprintf(p, sizeof p, "%s/%s/DISABLE", APPSD, key);
         snprintf(b, sizeof b, "%s/%s/BOOT", APPSD, key);
         for (i = 0; i < nl && strcmp(L[i].name, key); i++) ;
+        if (i < nl && L[i].no_page) v = v == 1 ? 2 : v == 0 ? 1 : 3;       /* its row: Off, Starts at boot */
         if (v > 2 || (v == 2 && (i == nl || !L[i].may_boot))) { printf("STATUS SET %s=%u: not a value of this app: ignored\n", key, v); return EINVAL; }
         e = v == 2 ? touch(b) : rm(b);
         if (!e || v == 1) e = v == 1 ? touch(p) : rm(p);

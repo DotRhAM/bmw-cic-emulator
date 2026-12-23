@@ -8,7 +8,7 @@
  *      (a missing binary or a failing test is retried with the backoff), then `sshd -D -e -f CONFIG`, respawned with exponential
  *      backoff (2 s .. 300 s; reset after 60 s healthy).  ssh=off in cicsup.conf: neither entropy-pool nor sshd.
  *   4. apps: every directory BASE/apps/NAME with an app.conf is declared in a slot of the shared memory (cicapps.h): the shim shows
- *      its title.  The list is rescanned every 2 s (install/uninstall/update need no restart).  When the shim counts an "Open" and
+ *      its title (not with page=no).  An app keeps its slot (BASE/etc/slots).  The list is rescanned every 2 s (install/uninstall/update need no restart).  When the shim counts an "Open" and
  *      the app is not running, the app is started (its program, priority <= 10, CICAPP_* environment, output to log/NAME.log).
  *      Its heartbeat is watched (hang_ms); when it dies other than by exit(0), or hangs (SIGKILL), the app's own restore hooks
  *      (on_death= lines, run in the app directory, 10 s each) run, then the HMI's displayable is shown again if the app had replaced
@@ -67,7 +67,7 @@ typedef struct {
 } Svc;
 typedef struct {                       /* an installed app (supervisor-private part of a slot) */
     int used, disabled, boot, nhooks;                         /* boot: its BOOT file exists */
-    long prio, refresh, hang_ms, start, can_open_itself;      /* app.conf (PROPS); words: 0 = the default */
+    long prio, refresh, hang_ms, start, can_open_itself, no_page;   /* app.conf (PROPS); words: 0 = the default */
     int keep_up, fails; long next_try;                        /* start=boot: 1 = to be running; failed starts; not before */
     unsigned open_req; long asked;                            /* can_open_itself: last request seen; when permission was given (0 = none) */
     char name[CICAPPS_NAME], dir[256], title[CICAPPS_TITLE], exec[256], args[256], hooks[MAXHOOK][256], settings[256];
@@ -245,6 +245,7 @@ static const struct { const char *key; int kind; const char *def; size_t off, si
     { "hang_ms", NUMBER, "3000", F(hang_ms), 0, 3600000 },    /* 0 = no hang check */
     { "start", WORD, "open", F(start), 0, 0, { "open", "boot" } },
     { "can_open_itself", WORD, "no", F(can_open_itself), 0, 0, { "no", "yes" } },
+    { "page", WORD, "yes", F(no_page), 0, 0, { "yes", "no" } },   /* no: not in the HMI's app list, never opened; runs from boot when switched on */
     { "settings", TEXT, "", F(settings) },                /* the program of the settings protocol */
     { "refresh", WORD, "no", F(refresh), 0, 0, { "no", "apps" } },   /* apps: --settings again after app-list changes */
     { "on_death", HOOK, 0, F(hooks) },                    /* repeatable, up to MAXHOOK */
@@ -281,6 +282,7 @@ static void parse_app(App *a) {
         }
     }
     fclose(f);
+    if (a->no_page) a->start = 1;              /* there is no Open: starting at boot is the only way to run it */
 }
 static void declare(int i) {                   /* slot i of the shared memory = apps[i]'s declaration */
     App *a = &apps[i]; CicApp *c;
@@ -294,6 +296,7 @@ static void declare(int i) {                   /* slot i of the shared memory = 
         }
         snprintf(c->name, sizeof c->name, "%s", a->name); snprintf(c->title, sizeof c->title, "%s", a->title);
         if (a->pid <= 0) c->app_state = a->disabled ? APP_UNAVAILABLE : (c->app_state == APP_UNAVAILABLE ? APP_IDLE : c->app_state);
+        c->hidden = a->no_page != 0;
         c->decl_gen++;
         __asm__ __volatile__("" ::: "memory"); c->present = 1;
     } else { c->name[0] = c->title[0] = 0; c->set.version = 0; c->app_state = APP_IDLE; c->app_pid = 0; }
@@ -418,7 +421,35 @@ static void app_start(int i) {
     c->app_pid = p; c->app_state = APP_RUNNING;
     logf_("app %s: started pid %d (slot %d, priority %ld): %s %s", a->name, p, i, a->prio, exe, a->args);
 }
-/* BASE/apps/NAME/app.conf -> slots: new apps take the lowest free slot, known ones keep theirs, removed ones free it */
+/* Which slot an app has, kept over restarts, updates and an uninstall (BASE/etc/slots, line k = the app of slot k): a favourite button
+   of the car stores the list button of a slot, so it must stay the same app's.  A slot of an app that is not installed is given away
+   only when no other is free. */
+static char owner[CICAPPS_MAX][CICAPPS_NAME];
+static void slots_load(void) {
+    char p[260], l[64]; FILE *f; int i;
+    snprintf(p, sizeof p, "%s/etc/slots", BASE);
+    if (!(f = fopen(p, "r"))) return;
+    for (i = 0; i < CICAPPS_MAX && fgets(l, sizeof l, f); i++) { l[strcspn(l, "\r\n")] = 0; if (valid_name(l)) snprintf(owner[i], sizeof owner[i], "%s", l); }
+    fclose(f);
+}
+static void slots_save(void) {
+    char p[260], t[270]; FILE *f; int i, bad;
+    snprintf(p, sizeof p, "%s/etc/slots", BASE); snprintf(t, sizeof t, "%s.tmp", p);
+    if (!(f = fopen(t, "w"))) { logf_("SLOTS %s not written: %s", p, strerror(errno)); return; }
+    for (i = 0; i < CICAPPS_MAX; i++) fprintf(f, "%s\n", owner[i][0] ? owner[i] : "-");
+    bad = ferror(f); if (fclose(f)) bad = 1;
+    if (bad || rename(t, p)) { logf_("SLOTS %s not written: %s", p, strerror(errno)); unlink(t); }
+}
+static int slot_for(const char *name) {
+    int i;
+    for (i = 0; i < CICAPPS_MAX; i++) if (!strcmp(owner[i], name) && !apps[i].used) return i;
+    for (i = 0; i < CICAPPS_MAX && (apps[i].used || owner[i][0]); i++) ;
+    if (i == CICAPPS_MAX) for (i = 0; i < CICAPPS_MAX && apps[i].used; i++) ;
+    if (i == CICAPPS_MAX) return -1;
+    snprintf(owner[i], sizeof owner[i], "%s", name); slots_save();
+    return i;
+}
+/* BASE/apps/NAME/app.conf -> slots */
 static void scan_apps(void) {
     static int scanned;                    /* the first scan is the boot: only then start=boot apps are started */
     DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, ran[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
@@ -428,7 +459,7 @@ static void scan_apps(void) {
         snprintf(dir, sizeof dir, "%s/%s", APPSDIR, e->d_name); snprintf(conf, sizeof conf, "%s/app.conf", dir);
         if (stat(conf, &st)) continue;
         for (i = 0; i < CICAPPS_MAX; i++) if (apps[i].used && !strcmp(apps[i].name, e->d_name)) f = i;
-        if (f < 0) for (i = 0; i < CICAPPS_MAX && f < 0; i++) if (!apps[i].used) f = i;
+        if (f < 0) f = slot_for(e->d_name);
         if (f < 0) { logf_("app %s: no free slot (%d apps max): not shown", e->d_name, CICAPPS_MAX); continue; }
         seen[f] = 1;
         snprintf(dis, sizeof dis, "%s/DISABLE", dir); dz = exists(dis);
@@ -482,6 +513,7 @@ static void self_open(int i) {
     if (c->open_req == a->open_req) return;
     a->open_req = c->open_req;
     if (!a->can_open_itself) why = "can_open_itself=no";
+    else if (a->no_page) why = "page=no";
     for (k = 0; k < CICAPPS_MAX && !why; k++) if (apps[k].used && shm->app[k].focus) why = k == i ? "it is on screen" : "another app is on screen";
     if (!why) why = camera();
     if (why) { logf_("app %s: asked to open itself: refused: %s", a->name, why); return; }
@@ -565,6 +597,7 @@ int main(int argc, char **argv) {
     if (disabled()) { logf_("DISABLE present: supervisor does nothing this boot"); return 0; }
     if (!single_instance()) { logf_("another cicsup runs: exit"); return 0; }
     load_conf();
+    slots_load();
     start_ms = now_ms();
     logf_("START pid %d ppid %d uptime %ld ms base %s", getpid(), getppid(), start_ms, BASE);
     shm = map_shm();

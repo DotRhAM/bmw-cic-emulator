@@ -1,0 +1,59 @@
+libcicaa: the phone's telephone calls (PhoneStatusService, channel 8), only with phonestatus.on in the app directory (naad: calls = on).
+cicaa_call() gives the state of the first call that is not ended, 0 = none.  Numbers and names are never read or logged.
+--- a/src/libcicaa/aa_core.c
++++ b/src/libcicaa/aa_core.c
+@@ -353,6 +353,26 @@
+     g_voice_gate = 1; if (on && !g_voice_conn) g_voice_conn_ms = mic_ms(); g_voice_conn = on != 0;
+     if (g_mic_lg) g_mic_lg("voice: connection 0x58 %s", on ? "granted" : "released");
+ }
++/* Telephone calls as the phone reports them: PhoneStatusService (service field 10) on channel 8, announced only with
++ * AAP_DIR/phonestatus.on.  Message 0x8001: repeated Call (field 1), its field 1 = state: 1 in a call, 2 on hold, 3 ended,
++ * 4 ringing, 5 and 6 other states of a call.  Only the state is read; numbers and names are neither kept nor logged. */
++#define CH_PHONE 8
++static volatile int g_call;
++int cicaa_call(void) { return g_call; }
++static void phone_status(aa_t *a, const unsigned char *b, size_t n)
++{
++    size_t o = 0; int st = 0;
++    while (o < n) {
++        unsigned long k, len, v; int has;
++        if (audio_var(b, n, &o, &k)) break;
++        if ((k & 7) == 2) {
++            if (audio_var(b, n, &o, &len) || len > n - o) break;
++            if ((k >> 3) == 1 && !st && !audio_uint(b + o, (size_t)len, 1, &v, &has) && has && v && v != 3) st = (int)v;
++            o += (size_t)len;
++        } else if ((k & 7) != 0 || audio_var(b, n, &o, &v)) break;
++    }
++    if (st != g_call) { g_call = st; a->lg("AA phone status: call state %d", st); }
++}
+ static void pb_s32(pb_t *p, int f, int v)          /* int32 varint, negative = 10 bytes */
+ {
+     unsigned long lo = (unsigned long)v; int i;
+@@ -473,6 +493,10 @@
+     /* v57b: no touchscreen_config -> AA uses rotary (non-touch) UI. */
+     pb_u(&ch, 1, CH_INPUT); pb_msg(&ch, 4, &sub); pb_msg(&sd, 1, &ch);
+     audio_discovery(&sd);
++    if (access(AAP_DIR "/phonestatus.on", F_OK) == 0) {
++        memset(&ch, 0, sizeof ch); memset(&sub, 0, sizeof sub);
++        pb_u(&ch, 1, CH_PHONE); pb_msg(&ch, 10, &sub); pb_msg(&sd, 1, &ch);
++    }
+     pb_str(&sd, 2, "CIC");            /* head_unit_name */
+     pb_str(&sd, 3, "BMW CIC");        /* car_model */
+     pb_str(&sd, 4, "2010");           /* car_year */
+@@ -816,6 +840,7 @@
+     }
+     if (ch >= 4 && ch <= 6) return audio_dispatch(a,ch,id,b,n);
+     if (ch == 7) return microphone_dispatch(a,id,b,n);
++    if (ch == CH_PHONE) { if (id == 0x8001) phone_status(a, b, n); return 0; }     /* (never to the hex dump below) */
+     if (ch == CH_SENSOR && id == SENSOR_START_REQ) {
+         pb_u(&r, 1, 0);
+         send_msg(a, CH_SENSOR, 0, SENSOR_START_RESP, r.b, r.n);
+@@ -1056,7 +1081,7 @@
+         for (ch = 0; ch < 256; ch++) free(a->frag[ch].data);
+     }
+     if (aa_audio[0].active) music_report(a, mono_us());
+-    mic_session_end();
++    mic_session_end(); g_call = 0;
+     audio_close();
+     av_close();
+     if (a->vfd >= 0) close(a->vfd);

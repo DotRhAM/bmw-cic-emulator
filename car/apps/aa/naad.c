@@ -18,8 +18,15 @@
  *                                   after a focus gain (`set`: DSP642 -> video capture, crop, deinterlace via /dev/videoctrl) and
  *                                   on focus loss / exit (`restore`).  Refused (unknown firmware) = no picture, AA keeps running.
  *   input                          : shim ring -> cicaa_input (rotary REL, Android keycodes: AAPlugin's default keymap + naa.conf)
- *   audio                          : none (phone audio over Bluetooth; libcicaa's default "BT audio" mode; audio=usb in naa.conf
- *                                   is accepted, logged as not available yet, and falls back to Bluetooth)
+ *   audio                          : none through the CIC: music over Bluetooth (libcicaa's "BT audio" mode; audio=usb in naa.conf is
+ *                                   accepted, logged as not available and falls back to Bluetooth).  Speech and the car's microphone
+ *                                   need audio connections of the CIC, which only code on HmiMain's own thread can ask for
+ *                                   (docs/research/AA-INTEGRATION.md): libcicaa's code for both stays closed.  What naad can decide
+ *                                   is what the phone is OFFERED: voice_bt = on / phone_mic = on leave the speech output / the
+ *                                   microphone out of the offer, so the phone has to use its own (audio-offer.patch)
+ *   telephone calls                : calls = on: the phone reports its calls (phone-status.patch); when the HMI takes the screen for
+ *                                   a call, AA asks to come back (as after the rear-view camera).  The call stays the car's
+ *   assistant                      : assist_hold = on: the controller held down for HOLD_MS starts the phone's assistant
  *   configuration                  : NAA_DIR/naa.conf, the ONE settings file (car/apps/aa/naa.conf documents every key), read at
  *                                   start (= the first Open) and again before a new phone session after an edit.  naad turns it into
  *                                   libcicaa's flag files (logs.on, video.txt, driver.txt, gps.txt; aaaudio.on/video.txt
@@ -113,12 +120,16 @@ static void on_sig(int s) { (void)s; g_stop = 1; }
  * default is used.  car/apps/aa/naa.conf is the documented default (every key, its values and what it does). */
 #define NAA_CONF NAA_DIR "/naa.conf"
 #define ROUTE_CONF NAA_DIR "/route.conf"           /* the route module's input (naaroute.c): generated here, never by hand */
+#define AAP_PHONE_ON AAP_DIR "/phonestatus.on"     /* libcicaa offers the phone status service (phone-status.patch) */
+#define AAP_SPEECH_OFF AAP_DIR "/speech.off"       /* libcicaa leaves the speech output / the microphone out of its offer (audio-offer.patch) */
+#define AAP_MIC_OFF AAP_DIR "/mic.off"
 static const char *const ONOFF[] = { "off", "on" }, *const AUDIO[] = { "bt", "usb" }, *const DRIVER[] = { "left", "right" },
                          *const GPS[] = { "phone", "car" }, *const ROUTE[] = { "off", "di", "full" },
                          *const DEINT[] = { "bob", "weave", "odd" }, *const BCS[] = { "keep", "neutral" };
 static const unsigned short KEYMAP_DEF[16] = { [2] = 4, [8] = 23, [9] = 19, [10] = 20, [11] = 21, [12] = 22 };   /* AAPlugin defaults */
 typedef struct {
     int dsp_patch, logging, autoconnect, audio, driver, gps, vlead, route, deint, bcs, vp[4];   /* vp[2] 0 = auto */
+    int calls, voice_bt, phone_mic, hold;
     unsigned short keymap[16];
 } Conf;
 static Conf C;
@@ -174,6 +185,10 @@ static void conf_line(Conf *c, int ln, char *k, char *v)
     else if (lc_eq(k, "logging")) c->logging = choice(ln, k, v, ONOFF, 2, d.logging);
     else if (lc_eq(k, "autoconnect")) c->autoconnect = choice(ln, k, v, ONOFF, 2, d.autoconnect);
     else if (lc_eq(k, "audio")) c->audio = choice(ln, k, v, AUDIO, 2, d.audio);
+    else if (lc_eq(k, "calls")) c->calls = choice(ln, k, v, ONOFF, 2, d.calls);
+    else if (lc_eq(k, "voice_bt")) c->voice_bt = choice(ln, k, v, ONOFF, 2, d.voice_bt);
+    else if (lc_eq(k, "phone_mic")) c->phone_mic = choice(ln, k, v, ONOFF, 2, d.phone_mic);
+    else if (lc_eq(k, "assist_hold")) c->hold = choice(ln, k, v, ONOFF, 2, d.hold);
     else if (lc_eq(k, "driver")) c->driver = choice(ln, k, v, DRIVER, 2, d.driver);
     else if (lc_eq(k, "gps")) c->gps = choice(ln, k, v, GPS, 2, d.gps);
     else if (lc_eq(k, "route")) c->route = choice(ln, k, v, ROUTE, 3, d.route);
@@ -274,6 +289,9 @@ static void conf_load(void)
     unlink(AAP_AAUDIO_ON);
     if (C.audio) LOG("CONF audio = usb: USB audio is not available in native AA yet (no CIC audio route) -> Bluetooth audio");
     if (C.driver) put_txt(AAP_DRIVER_TXT, "right\n"); else unlink(AAP_DRIVER_TXT);
+    if (C.calls) put_txt(AAP_PHONE_ON, ""); else unlink(AAP_PHONE_ON);
+    if (C.voice_bt) put_txt(AAP_SPEECH_OFF, ""); else unlink(AAP_SPEECH_OFF);
+    if (C.phone_mic) put_txt(AAP_MIC_OFF, ""); else unlink(AAP_MIC_OFF);
     /* position: naad forwards no CIC position yet, so the LOCATION sensor is never announced and the phone uses its own GPS */
     put_txt(AAP_GPS_TXT, "off\n");
     if (C.gps) LOG("CONF gps = car: the CIC position is not forwarded in native AA yet -> the phone's own GPS");
@@ -282,9 +300,9 @@ static void conf_load(void)
     n = 0; t[0] = 0;
     for (i = 0; i < 16; i++) if (C.keymap[i] && n < (int)sizeof t - 12) n += snprintf(t + n, sizeof t - n, "%s%d:%d", n ? "," : "", i, C.keymap[i]);
     LOG("CONF screen=%dx%d geo=%d,%d,%d,%d->%d,%d,%d,%d dsp_patch=%s logging=%s autoconnect=%s audio=bt%s driver=%s gps=phone keymap=%s video_lead_ms=%d "
-        "route=%s deinterlace=%s bcs=%s viewport=%s", g_scr_w, g_scr_h, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], ONOFF[C.dsp_patch], ONOFF[C.logging],
-        ONOFF[C.autoconnect], C.audio ? "(usb requested)" : "", DRIVER[C.driver], t, C.vlead, ROUTE[C.route], DEINT[C.deint], BCS[C.bcs],
-        C.vp[2] ? "fixed" : "auto");
+        "route=%s deinterlace=%s bcs=%s viewport=%s calls=%s voice_bt=%s phone_mic=%s assist_hold=%s", g_scr_w, g_scr_h, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7],
+        ONOFF[C.dsp_patch], ONOFF[C.logging], ONOFF[C.autoconnect], C.audio ? "(usb requested)" : "", DRIVER[C.driver], t, C.vlead, ROUTE[C.route], DEINT[C.deint],
+        BCS[C.bcs], C.vp[2] ? "fixed" : "auto", ONOFF[C.calls], ONOFF[C.voice_bt], ONOFF[C.phone_mic], ONOFF[C.hold]);
 }
 
 /* ---------------- settings page (appset.h, design 3a): declared here, rendered by the shim, stored in naa.conf ----------------
@@ -298,6 +316,10 @@ static const struct { const char *key, *label; unsigned type, n; const char *con
     { "autoconnect", "Autoconnect", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, autoconnect), W_NOW },
     { "driver", "Driver side", APPSET_CHOICE, 2, DRIVER, DRIVER_TEXT, offsetof(Conf, driver), W_SESSION },
     { "dsp_patch", "Video chip patch", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, dsp_patch), W_NOW },
+    { "calls", "Stay on in calls", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, calls), W_SESSION },
+    { "voice_bt", "Voice via Bluetooth", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, voice_bt), W_SESSION },
+    { "phone_mic", "Mic of the phone", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, phone_mic), W_SESSION },
+    { "assist_hold", "Hold knob: assistant", APPSET_BOOL, 2, ONOFF, ONOFF_TEXT, offsetof(Conf, hold), W_NOW },
 };
 #define NSET ((unsigned)(sizeof SET / sizeof SET[0]))
 #define FLD(c, i) (*(int *)((char *)(c) + SET[i].off))
@@ -410,7 +432,7 @@ static void settings_poll(int busy)
         g_quiet = 1; conf_read(&F); g_quiet = 0;
         if (!busy) conf_load();
         else {                                  /* a session runs: what it does not depend on applies now, the rest at the next one */
-            C.autoconnect = F.autoconnect; C.dsp_patch = F.dsp_patch;
+            C.autoconnect = F.autoconnect; C.dsp_patch = F.dsp_patch; C.hold = F.hold;
             if (C.logging != F.logging) { C.logging = F.logging; log_apply(); }
             g_dirty = 1;
         }
@@ -421,7 +443,7 @@ static void settings_poll(int busy)
 
 /* ---------------- libcicaa ---------------- */
 typedef int (*fn_int)(void); typedef const char *(*fn_str)(void); typedef int (*fn_in)(int, int, int); typedef void (*fn_void)(void);
-static struct { fn_int start, busy, proj; fn_str status, result; fn_in input; fn_void project; } AA;
+static struct { fn_int start, busy, proj, call; fn_str status, result; fn_in input; fn_void project; } AA;
 static int aa_load(void)
 {
     void *h = dlopen(AAP_LIB, RTLD_NOW);
@@ -429,6 +451,7 @@ static int aa_load(void)
     AA.start = (fn_int)dlsym(h, "cicaa_start"); AA.busy = (fn_int)dlsym(h, "cicaa_busy");
     AA.status = (fn_str)dlsym(h, "cicaa_status"); AA.result = (fn_str)dlsym(h, "cicaa_result");
     AA.input = (fn_in)dlsym(h, "cicaa_input"); AA.proj = (fn_int)dlsym(h, "cicaa_projection"); AA.project = (fn_void)dlsym(h, "cicaa_project");
+    AA.call = (fn_int)dlsym(h, "cicaa_call");
     /* speech is never played, the microphone never opened: both need an audio connection of the CIC that naad cannot ask for */
     { void (*f)(int); if ((f = (void (*)(int))dlsym(h, "cicaa_voice_connection"))) f(0); if ((f = (void (*)(int))dlsym(h, "cicaa_mic_connection"))) f(0); }
     if (!AA.start || !AA.busy || !AA.input || !AA.status) { LOG("libcicaa: symbols missing"); return -1; }
@@ -506,6 +529,27 @@ static void camera_return(int foc, int was, long now)
     }
 }
 static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0); routed = 0; } }
+
+/* ---------------- telephone calls ----------------
+ * The call itself is the car's: Bluetooth hands-free, its sound, the wheel's telephone button and the HMI's own call page all work as
+ * without AA, and naad changes none of it.  But the HMI opens that page (or a popup) over AA.  With calls = on the phone reports its
+ * calls (libcicaa cicaa_call); a focus lost within CALL_CAUSE_MS of a change of that state was lost to the call, and AA asks to come
+ * back (open_req, as after the camera): twice per change at most, never when the focus went at another time (MENU, a hard key). */
+#define CALL_CAUSE_MS 4000
+#define CALL_BACK_MS 1500                       /* the HMI's own page change is over by then */
+static void call_return(int foc, int was, long now)
+{
+    static const char *const NAME[] = { "none", "in a call", "on hold", "ended", "ringing", "in a call (5)", "in a call (6)" };
+    static long lost, chg, ask_t; static int st, cause, asked; int c = C.calls && AA.call ? AA.call() : 0;
+    if (c != st) { LOG("call: %s", NAME[c >= 0 && c <= 6 ? c : 1]); st = c; chg = now; asked = 0; ask_t = now + CALL_BACK_MS; }
+    if (foc) { lost = 0; cause = 0; return; }
+    if (was) { lost = now; cause = 0; asked = 0; }
+    if (!C.calls || !lost || !chg) return;
+    if (!cause && labs(lost - chg) <= CALL_CAUSE_MS) { cause = 1; ask_t = (lost > chg ? lost : chg) + CALL_BACK_MS; LOG("call: it took the screen from AA"); }
+    if (!cause) { if (now - lost > CALL_CAUSE_MS) lost = 0; return; }
+    if (now < ask_t || asked >= 2) return;
+    asked++; ask_t = now + CAM_ASK_MS; S->open_req++; LOG("call: AA asks to come back (%d)", asked);
+}
 
 /* ---------------- video: the car's DSP, fed by upstream's cicaalive ---------------- */
 static pid_t live;                              /* cicaalive, 0 = not running */
@@ -664,14 +708,23 @@ static void *video_thread(void *arg)
     return 0;
 }
 
-/* ---------------- input ---------------- */
+/* ---------------- input ----------------
+ * assist_hold = on: the controller's push (key 8) is sent as a click when it is released; held for HOLD_MS it is the phone's assistant
+ * instead (KEYCODE_SEARCH, which upstream sends for the wheel's voice button), and its release is not sent. */
+#define HOLD_MS 700
+#define KEY_ASSIST 84
+static long g_hold;                             /* the push is down since then, 0 = not down or already the assistant's */
 static void input_drain(void)
 {
+    if (g_hold && ms() - g_hold >= HOLD_MS) { g_hold = 0; AA.input(CICAA_IN_KEY, KEY_ASSIST, 1); AA.input(CICAA_IN_KEY, KEY_ASSIST, 0); LOG("KEY 8 held -> the phone's assistant"); }
     while (S->ridx != S->widx) {
         CicEv e = S->ev[S->ridx % CICAPPS_NEV]; S->ridx++;
         if (e.code == 13 || e.code == 14) {
             int v = e.code == 13 ? (int)e.steps : -(int)e.steps;
             AA.input(CICAA_IN_REL, 65536, v); LOG("KEY rotary %+d", v);
+        } else if (e.code == 8 && C.hold && C.keymap[8]) {
+            if (e.down) g_hold = ms();
+            else if (g_hold) { g_hold = 0; AA.input(CICAA_IN_KEY, C.keymap[8], 1); AA.input(CICAA_IN_KEY, C.keymap[8], 0); LOG("KEY 8 -> android %u click", C.keymap[8]); }
         } else if (e.code < 16 && C.keymap[e.code]) {
             AA.input(CICAA_IN_KEY, C.keymap[e.code], e.down ? 1 : 0); LOG("KEY %u -> android %u %s", e.code, C.keymap[e.code], e.down ? "down" : "up");
         }
@@ -834,7 +887,7 @@ int main(int argc, char **argv)
             }
             if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
             if (foc && g_video != V_TAKEN) input_drain();        /* without the focus the keys are the HMI's, never ours; */
-            else S->ridx = S->widx;                              /* while the camera is on nobody sees what they do on the phone */
+            else { S->ridx = S->widx; g_hold = 0; }              /* while the camera is on nobody sees what they do on the phone */
             if (AA.proj) {                                       /* the phone's Exit button, once per press, in a running session only */
                 static int shown = 1; int p = AA.proj();
                 if (g_sess != SESS_VIDEO) S->app_want &= ~(unsigned)WANT_LEAVE;
@@ -848,6 +901,7 @@ int main(int argc, char **argv)
             S->app_want &= ~(unsigned)WANT_LEAVE;
         } else if (!foc && was) { LOG("focus lost"); S->app_want &= ~(unsigned)WANT_LEAVE; }
         camera_return(foc, was, now);
+        if (loaded) call_return(foc, was, now);
         /* screen mode changed while shown (a re-read), or the video thread switched the picture: place / show / give back */
         if (hd) ;                                       /* the video thread shows and closes the window */
         else if (foc && g_video == V_ON) {

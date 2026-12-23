@@ -382,3 +382,11 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - For any later attempt: the visible set of the HMI is not ours to replace while its split screen is on; try nothing beside the HMI's windows on the car before it ran in the emulator with the car's coding and the split screen on.
 - Then (user's decision): Android Auto has one picture, the whole screen (what was Full); the Screen setting and the modes Centred, Left and Right are gone.
 - The phone's UI and the window now have the size the display reports (at most the decoder's 1280x480), not fixed numbers (UNTESTED on any screen but 1280x480, and that one not run yet with this version). Installer id d1407ee7d9ad: 28 of 28 in 235 s (PROVEN-EMU).
+
+### 2026-12-23, emulator and static: sound, voice button, microphone and calls for native Android Auto (`AA-INTEGRATION.md`)
+
+- An audio connection of the CIC can only be asked for on HmiMain's ProcUnit thread. A shim addition that called the connection master's factory from the shim's tick killed HmiMain at every boot of the emulator (PROVEN-EMU); `create()` and `start()` run on thread 4, the boot hook, the tick and the page handlers on others (PROVEN-EMU). The addition is not in the tree; the shim is byte-identical to `main`.
+- The addresses upstream uses for the connection master and the voice button exist in this car's HmiMain as its profile says, and its voice-button pattern matches the handler at `0x08ba10c8` (PROVEN, static).
+- Correction to `car/platform/README.md` and `shim.cpp`, which call the thread of the shim's handlers and closures "the HMI thread": it is the plugin framework's dispatcher (several threads), not the thread HmiMain's services belong to.
+- Built without a flash write, UNTESTED with a phone: `calls` (the phone reports its calls; AA asks to come back after the HMI's call page), `voice_bt` and `phone_mic` (speech output / microphone left out of what the phone is offered), `assist_hold` (the controller held = the assistant; PROVEN-EMU for the key handling).
+- `var/images/mycar-apps.ifs` and `cic-apps.ifs` predate the 16-slot shim; `cic test aa-conf` and `aa-ui` still expect the removed Screen setting.

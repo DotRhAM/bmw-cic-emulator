@@ -476,6 +476,9 @@ CICPROBE = ("/mnt/hbuser/cicapps/bin/cicprobe", "/mnt/hbuser/cicapps-stage/bin/c
 P_MIRROR = "/tmp/p_mirror"                               # shadow: the one fixed command
 HUDREAD = "/tmp/hudread"                                 # car/tools/hudread.c: `hudread PID`, reads only
 HUDSEND = "/tmp/hudsend"                               # car/tools/hudsend.c: plays drawing scripts on the HUD; needs --allow-write
+HUDTEST = "/tmp/hudtest"                               # car/tools/hudtest.c: restart tests; needs --allow-write
+_SSH = "/mnt/hbuser/openssh"                             # starting sshd by hand (SSH-HANDOFF.md): these two commands only
+SSHD_START = ([_SSH + "/bin/entropy-pool", _SSH + "/entropy-pool-once.bin"], [_SSH + "/sbin/sshd", "-f", _SSH + "/etc/sshd_config"])
 APP_SH = "/mnt/hbuser/cicapps/bin/app.sh"
 APP_UPLOAD = "/mnt/hbuser/cicapps-stage/apps"           # stage.py install-app uploads here
 EXPORT_OK = {"LD_LIBRARY_PATH"}
@@ -683,6 +686,11 @@ def _check(argv, red, allow_write, gate, cwd, depth=0):
         if path == P_MIRROR and re.fullmatch(r"-s \d{1,4} -c 4,2( -t)?", " ".join(args)) and not red:
             return None
         if path == HUDREAD and len(args) == 1 and re.fullmatch(r"[0-9]{1,9}", args[0]) and not red:
+            return None
+        if allow_write and (argv == SSHD_START[0] and red == [("write", "/tmp/egd.log")] or argv == SSHD_START[1] and not red):
+            return None
+        if path == HUDTEST and allow_write and not red and re.fullmatch(
+                r"(new-exit|new-draw-exit|old-idle|old-draw) 0x[0-9a-f]{4} [0-9]{1,9} [0-9]{1,9}", " ".join(args)):
             return None
         if path == HUDSEND and allow_write and re.fullmatch(r"0x[0-9a-f]{4} [0-9]{1,9} [0-9]{1,9}", " ".join(args)) and not red:
             return None

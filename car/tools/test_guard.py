@@ -145,6 +145,13 @@ BYPASSES = [
     ("/tmp/hudread 29 > /mnt/hbuser/x", True),
     ("/tmp/hudread ../dev/fs0p3", True),
     ("/tmp/../mnt/hbuser/hudread 29", True),
+    ("/mnt/hbuser/openssh/bin/entropy-pool /mnt/hbuser/openssh/entropy-pool-once.bin > /mnt/HBpersistence/x &", True),
+    ("/mnt/hbuser/openssh/bin/entropy-pool /dev/nvram > /tmp/egd.log &", True),
+    ("/mnt/hbuser/openssh/sbin/sshd -f /tmp/other", True),
+    ("/mnt/hbuser/openssh/sbin/sshd", True),
+    ("/tmp/hudtest", True),
+    ("/tmp/hudtest boom 0x0011 28 28714", True),
+    ("/tmp/hudtest new-exit 0x0011 28 28714 > /mnt/hbuser/x", True),
     ("/tmp/hudsend", True),
     ("/tmp/hudsend 0x0011 28 28714 1", True),
     ("/tmp/hudsend 0x0011 28 28714 > /mnt/hbuser/x", True),
@@ -231,9 +238,17 @@ class TestLegitimateFlowsPass(unittest.TestCase):
         for cmd in ("slay -h HmiMain", "slay -u HmiMain"):
             self.assertTrue(guard(cmd, False, "G1")[0])
 
+    def test_starting_sshd_by_hand_needs_allow_write(self):
+        d = "/mnt/hbuser/openssh"
+        for cmd in ("%s/bin/entropy-pool %s/entropy-pool-once.bin > /tmp/egd.log &" % (d, d), "%s/sbin/sshd -f %s/etc/sshd_config" % (d, d)):
+            self.assertFalse(guard(cmd, False)[0])
+            self.assertTrue(guard(cmd, True)[0], guard(cmd, True)[1])
+
     def test_hudsend_needs_allow_write(self):
         self.assertFalse(guard("/tmp/hudsend 0x0011 28 28714", False)[0])
         self.assertTrue(guard("/tmp/hudsend 0x0011 28 28714", True)[0])
+        self.assertFalse(guard("/tmp/hudtest new-exit 0x0011 28 28714", False)[0])
+        self.assertTrue(guard("/tmp/hudtest new-exit 0x0011 28 28714", True)[0])
 
     def test_known_gap_is_unchanged(self):
         for cmd in KNOWN_GAP:

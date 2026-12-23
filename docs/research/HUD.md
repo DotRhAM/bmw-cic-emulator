@@ -959,3 +959,16 @@ Owner present, no route. Files local: `icons-log.txt`, `icons-7331.log`, `hudrea
 ## Car test 2026-12-22, 17:14: animated gauge ("TURBO BOOST", made-up value) with `hudsend`
 
 `hudscene.py boost`, 200 commands, 19 pictures, each drawn into the hidden arrow area and then switched in (HUD.md §10.4). Log local: `boost-log.txt`. A picture took 0.9 to 1.7 s at 0.12 s per command, growing with the number of polygons: the pace is ours, the HUD's own limit is not known. Not run in the emulator first (its ssh was too slow); the script was checked on the Mac against the sender's rules. Appearance: pending the owner's observation.
+
+## Addendum to the 16:27-16:37 test: the owner's observation (2026-12-22)
+
+The owner, sitting in the car, saw and heard no restart at 16:36-16:38: the music did not stop, as it does in the restarts the owner knows (e.g. after `slay`), which take over a minute. The owner was watching the HUD, not the iDrive screen. The recordings say the opposite: `:7331` running time 1:13:36 before and 0:03:34 four minutes later (0:15 and 0:30 in the later HUD tests, same unit), system log starting again from the drivers, all services started, `/tmp` empty, new process numbers, `PidinRESET.log` and `HmiMain.core` written at 16:36 with `hudhello` in the process list. **Not reconciled.** Earlier remarks here about the phone's music are inferences from the player position, not evidence for either side.
+
+## Restart test 3, 2026-12-22 18:22 (settles the 16:36 question)
+
+`hudtest new-exit` (attach with `ConnectAttach`, send nothing, detach after 20 s): connected at running time 449.3 s, detached at 469.4 s; `:7331` went silent about 1 s later, a short burst followed, then the unit was gone; the owner saw the reboot. After it: `sshd` off, `/tmp` empty, HmiMain and Second with new process numbers, `HmiMain.core` and `PidinRESET.log` dated 18:23. In that report `tHMI_Poll` is SEND-blocked on pid 29, as at 16:36. Files: `private/captures/car-20261222/restart/`.
+
+- **A client leaving `mtp00-in` restarts the CIC (PROVEN-HW, one run; also the code and the emulator model).** Nothing has to be sent.
+- **16:36 was a restart (PROVEN-HW):** same traces, and `sshd`, started by hand before it, was off afterwards. This replaces "Not reconciled" in the addendum above. The owner accepts it.
+- Sleep with two senders connected, then a new start at about 18:15: normal (owner, one time).
+- `hudwatch.py` missed this restart (it hung on the dead connection); fixed afterwards.

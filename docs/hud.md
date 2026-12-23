@@ -97,12 +97,11 @@ polygons. That pause is ours; how fast the terminal can go is untested.
 
 ## Rules that keep the CIC running
 
-Breaking one of these can restart the CIC. It came back by itself within about a minute, and nothing was written to flash, but the screen
-goes dark and the HMI is gone meanwhile.
+Breaking one of these restarts the CIC (screen and sound go, back within about a minute). Nothing is written to flash.
 
-1. **Never leave the channel.** When a program connected to it ends, the gateway takes it for the death of the HMI and the CIC resets at
-   once. (Read from the car's code; an emulator run agrees; not tried on the car.) So: never kill, restart or update a running sender. It
-   ends when the CIC goes to sleep.
+1. **Never leave the channel.** When a program connected to it ends, the gateway takes it for the death of the HMI and the CIC restarts.
+   **Proven on the car** (test 3 below): connecting and leaving, without sending anything, is enough. So: never kill, restart or update a
+   running sender. It ends when the CIC goes to sleep; that is fine (proven once: the next start was normal).
 2. **Never connect with `name_open`.** The first sender did, and the CIC restarted about 5 s later. The second one took the channel
    number from HmiMain's existing connection and attached directly with `ConnectAttach`; it caused no restart. The connect message is the
    likely cause (inferred: the second sender was also slower).
@@ -122,7 +121,8 @@ HmiMain trace.
 | `car/tools/hudread_decode.py` | explains its output; with two files, shows what changed |
 | `car/tools/hudsend.c` | the sender: stays connected and plays uploaded scripts. Refuses everything outside rule 6 |
 | `car/tools/hudscene.py` | writes the scripts (`positions`, `boost`) and an SVG preview. New widgets go here |
-| `car/tools/hud-build.sh` | builds the two C programs into `var/` |
+| `car/tools/hudtest.c`, `hudwatch.py` | restart tests and the monitor. `hudtest` restarts the CIC on purpose |
+| `car/tools/hud-build.sh` | builds the C programs into `var/` |
 
 ### Finding the areas
 
@@ -194,16 +194,30 @@ We can listen, but not stop the button's normal job. A widget needs a gesture th
 |---|---|---|
 | about 16:25 | read the navigation app's memory | areas exist without a map; ids and address found |
 | about 16:30 | owner set a BMW route | arrow on the HUD; the state "BMW is guiding" found |
-| 16:36 | first sender (connected with `name_open`) | **CIC restarted**, back in about a minute; the phone's music went on |
+| 16:36 | first sender (connected with `name_open`) | **the CIC restarted**, back in about a minute. The owner was watching the HUD and did not notice; test 3 left the same traces |
 | 16:52 | second sender, "HELLO", 5 s between commands | shown at the top; no restart |
 | 17:07 | `hudsend`, eight icons, 0.12 s between commands | all shown; no restart |
 | 17:14 | `hudsend`, animated gauge, 200 commands | all accepted; no restart |
 
 Recordings are local, in `private/captures/car-20261222/`.
 
+## Restart tests (2026-12-22, evening, owner present)
+
+`car/tools/hudtest.c` does one thing per run, `car/tools/hudwatch.py` records the CIC's running time once a second. **SSH is the simplest
+marker:** it is started by hand, so if it is off, the CIC has restarted.
+
+| # | Test | Result |
+|---|---|---|
+| 1 | only listening, 3 minutes | no restart |
+| 3 | connect the current way, send nothing, leave after 20 s | **restart, seen by the owner on the screen.** Traffic stopped 1 s after leaving, the unit was gone about 17 s later. SSH off, `/tmp` empty, running time from zero, `HmiMain.core` and `PidinRESET.log` written |
+| 7 | sleep and start with senders still connected | normal (owner), one time |
+| 2, 4, 5, 6 | the owner's own restart; leave after drawing; `name_open` without and with drawing | not run |
+
+The 16:36 restart left the same traces as test 3, down to the waiting threads in the reset report.
+
 ## Open questions
 
-- Does the CIC go to sleep and wake up normally after a sender was connected? The next start of the car after this session shows it.
+- Does `name_open` alone restart the CIC (tests 5 and 6, not run)?
 - How did the gauge look: flicker, size, readable while driving?
 - How fast can the terminal take commands?
 - What do the other colour numbers look like? Does `°` display?

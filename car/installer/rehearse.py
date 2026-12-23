@@ -180,6 +180,9 @@ class Rehearsal:
     def finish(s):
         n = len(s.chk); ok = sum(1 for _, o, _ in s.chk if o)
         json.dump({'tag': s.tag, 'unit': s.unit, 'installer_id': s.iid, 'pass': ok, 'total': n, 'checks': s.chk}, open(os.path.join(s.out, '%s.json' % s.tag), 'w'), indent=1)
+        if ok == n > 0 and s.iid:                        # the result that ships with the project (cic car install reads it)
+            p = os.path.join(HERE, 'tested.txt')
+            if s.iid not in open(p).read(): open(p, 'a').write('%s %s %d\n' % (s.iid, time.strftime('%Y-%m-%d'), n))
         s.P('%s full: %d/%d' % (s.tag, ok, n)); return 0 if ok == n else 1
 
 def run_full(a):

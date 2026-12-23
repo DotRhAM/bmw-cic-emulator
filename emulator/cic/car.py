@@ -327,7 +327,11 @@ def remote_hmi(coding: bytes | None) -> tuple[bool | None, str]:
 
 
 def rehearsed(iid: str) -> str | None:
-    """the newest rehearsal of this installer id that passed every check (car/installer/rehearse.py), P4"""
+    """where a pass of this installer id is recorded (P4): the results shipped with the project (car/installer/tested.txt, one line per
+    version: ID DATE CHECKS), else the newest rehearsal on this Mac that passed every check (car/installer/rehearse.py)"""
+    shipped = os.path.join(paths.CAR_INSTALLER, 'tested.txt')
+    if os.path.isfile(shipped) and any(l.split()[:1] == [iid] for l in _read(shipped).decode().splitlines() if not l.startswith('#')):
+        return shipped
     found = []
     for p in glob.glob(os.path.join(paths.RUNS, 'suite', '*', 'installer', '*.json')) + glob.glob(os.path.join(paths.RUNS, 'installer', '*.json')):
         try:
@@ -342,7 +346,7 @@ def rehearsed(iid: str) -> str | None:
 def _p4(iid: str, needed: bool) -> tuple[bool | None, str]:
     p = rehearsed(iid)
     return (True, 'installer id %s passed its emulator test (%s)' % (iid, _rel(p))) if p else \
-        (False if needed else None, 'installer id %s has not passed its emulator test on this Mac: run  cic test installer' % iid)
+        (False if needed else None, 'installer id %s has no passed emulator test, which a flash write needs: run  cic test installer' % iid)
 
 
 def _differences(stage_dir: str, snap: Snapshot) -> tuple[list[str], list[str]]:
@@ -412,10 +416,10 @@ def _install_platform(u: Unit, snap: Snapshot, work: str, dry: bool, yes: bool) 
               [['differs' if r in snap.files else 'missing', '%s/%s' % (st.APPS, r)] for r in hdd])
     else:
         _show_first(st, look, missing + [st.HOST_KEY] * need_host + [st.AUTHORIZED] * need_auth, pools)
-    rows = [(True, 'the Plugins tree and our files are read and verified on the Mac'), (True, 'the audits of the shim and the binaries pass'), _p4(iid, not u.emu),
+    rows = [(True, 'the Plugins tree and our files are read and verified on the Mac'), (True, 'the audits of the shim and the binaries pass'),
             (bool(u.answers('CIC_TELNET_PORT')), 'telnet answers (install.sh runs in a telnet session)')]
-    if first:
-        rows.append(remote_hmi(snap.coding))
+    if first:                                              # the only case with a flash write
+        rows += [_p4(iid, not u.emu), remote_hmi(snap.coding)]
     if missing:
         rows.append(_sshd_built(missing))
     if not need_auth:

@@ -3,6 +3,7 @@
 Server (inside `cic run`): a unix socket, one command per line, reply lines ended by a line '.'.  Commands:
   key NAME..            tap keys (enter, BACK, MENU, OPTION, RADIO, CD, NAV, TEL, up/right/down/left, quit = BACK held long)
   hold NAME SECS        hold a key               rot N             knob detents (+ clockwise, - counter-clockwise)
+  button NAME [SECS]    a button that reaches the HMI over MOST: voice, phone (steering wheel), fav1..fav8 (favourites; 3 s stores)
   shot [NAME]           screenshot, replies the .png path (the .ppm lies beside it)
   wait-quiet [SECS]     until the screen stops changing, replies the .png path
   sh CMD                guest shell command on the serial console, replies its output;  sh-nowait CMD  types it without waiting
@@ -28,6 +29,16 @@ import paths
 from . import screen
 from .config import cfg
 from .keys import Keys, SerialSink
+
+
+def most(fblock: int, inst: int, fkt: int, data: list[int]) -> str:
+    """the fake-mtp inject line of one status telegram, as the car's gateway delivers it to the HMI"""
+    b = [0, 12 + len(data), 2, 0, 1, 0, fblock, inst, fkt >> 8, fkt & 255, 0x0C, 0] + data
+    return 'hex ' + ' '.join('%02X' % x for x in b)
+
+
+# (fblock, instance, function) of the steering wheel's one-byte buttons: 01 pressed, 00 released
+WHEEL = {'voice': (0x15, 0x02, 0x512), 'phone': (0x15, 0x02, 0x400)}
 
 
 class Server:
@@ -115,6 +126,20 @@ class Server:
         if cmd == 'inj':
             with self.lock:
                 g.type('echo "%s" >> /dev/shmem/inj' % arg.replace('"', ''))
+            return 'ok'
+        if cmd == 'button':
+            name, secs = (arg.split() + ['0.2'])[:2]
+            if name in WHEEL:
+                steps = [(most(*WHEEL[name], [1]), float(secs)), (most(*WHEEL[name], [0]), 0)]
+            elif re.fullmatch(r'fav[1-8]', name):
+                fav = lambda v: most(0x15, 0x0C, 0xC02, [v if k == int(name[3]) - 1 else 0 for k in range(8)])
+                steps = [(fav(1), 0.3), (fav(2), float(secs)), (fav(1), 0.2), (fav(0), 0)]      # finger on it, pressed, released
+            else:
+                return 'ERR button: voice, phone, fav1..fav8'
+            for line, wait in steps:
+                with self.lock:
+                    g.type('echo "%s" >> /dev/shmem/inj' % line)
+                time.sleep(wait)
             return 'ok'
         if cmd == 'reset':
             self.ready.clear()

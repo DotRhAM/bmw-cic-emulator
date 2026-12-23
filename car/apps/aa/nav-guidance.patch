@@ -1,5 +1,5 @@
 libcicaa: the phone's navigation (status, next turn, street, distance) -> shared memory /cicaa_nav, for the head-up display app.
-By Pedro98XX (https://github.com/Pedro98XX/bmw-cic-hud-carplay, V1.2, androidauto/patches 0001 and 0002, unchanged), a change to
+By Pedro98XX (https://github.com/Pedro98XX/bmw-cic-hud-carplay, V1.2, androidauto/patches 0001 and 0002; here on channel 9, not 8, which is the telephone's), a change to
 josemalm32's libcicaa and under its license, PolyForm Noncommercial 1.0.0.  What Google Maps and Waze send: found by seriyodessit.
 The service is announced to the phone only while the hud app is installed and On (include/aap_paths.h: AAP_HUD_ON, AAP_HUD_OFF).
 

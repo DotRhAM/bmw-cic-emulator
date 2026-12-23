@@ -21,6 +21,10 @@
  * Test aid: creating TEST_ERROR makes the DSP report one decode error, as its patched image does (cicaalive must then ask for a new
  * key frame); the file is removed.
  *
+ * An image that holds the c64avc decoder (cpldspload) decodes 1280x720 the car's way (host side: src/cicaalive/cpr.inc of the AA sources):
+ * the stream names a mailbox page; every picture is written into one of the host's three buffers in graphics memory (QEMU 0038 does the
+ * decoder's PCI writes) and announced there.  No video port, no overlay.
+ *
  * NOT modelled: DSP load and timing, audio output (audio is accepted and dropped).  ASSUMED, no evidence: AUDIO_FULL, the amount of
  * audio that starts the clock; which command channel an event arrives on (0x15).
  * EMULATOR ONLY.  usage: dev-dspipc [-v]   (installed under the car's name) */
@@ -40,6 +44,9 @@
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
+#include <sys/iomgr.h>
+#include <hw/pci.h>
+#include <sys/pci_serv.h>
 
 #define IMAGE_FILE "/mnt/EFS_RO/DSP/DM642/dvd_dm642.bin"
 #define TEST_ERROR "/dev/shmem/dsp-decode-error"
@@ -134,7 +141,7 @@ static void mem_del(int id)
 enum { HP_MAGIC = 0x00, HP_STATUS = 0x08, HP_TX_LEN = 0x10, HP_GEN = 0x20, HP_TX_TOTAL = 0x24 };
 #define QL_PHYS 0x13ef0000ul
 #define QO(o)   (*(volatile uint32_t *)(ql + (o)))
-enum { QO_CTRL = 0x40, QO_KICK = 0x60 };
+enum { QO_CTRL = 0x40, QO_SEQ = 0x5c, QO_KICK = 0x60, QO_COPY = 0x64 };
 static volatile unsigned char *hp, *ql;
 static void output(int on) { if (ql) { QO(QO_CTRL) = on ? QO(QO_CTRL) | 1 : QO(QO_CTRL) & ~1u; if (on) QO(QO_KICK) = 1; } }
 static int host_send(const unsigned char *b, unsigned n)
@@ -156,6 +163,7 @@ static struct {
     uint64_t clk_us; unsigned long packets, frames, abytes;
     unsigned es; uint32_t ring;                 /* ES bytes waiting for a complete NAL; position in the 1 MiB video ring */
     struct { uint32_t pts; } show[256]; unsigned sr, sw; uint32_t shown;
+    int hd; volatile uint32_t *mbx; uint32_t mbus, seen, done, skip; int buf, pic;     /* hd: the image decodes with c64avc */
 } D;
 static unsigned char es[ES_MAX];
 
@@ -169,18 +177,65 @@ static void image_load(void)
     if (!f) { say("no DSP image %s: nothing will decode", IMAGE_FILE); return; }
     for (i = 0; i < 2; i++)
         if (!fseek(f, P[i].at, SEEK_SET) && fread(b, 1, 4, f) == 4) { wide += !memcmp(b, P[i].wide, 4); stock += !memcmp(b, P[i].stock, 4); }
+    fseek(f, 0, SEEK_END); D.hd = ftell(f) == 2363004 + 1085736;                     /* the stock image + h264blob.bin's decoder */
     fclose(f);
+    if (D.hd) { D.max_w = 1280; say("image loaded: c64avc, pictures up to 1280x720"); return; }
     D.max_w = wide == 2 ? 800 : stock ? 720 : 0;
     if (D.max_w) say("image loaded: %s, pictures up to %d wide", wide == 2 ? "patched" : "stock", D.max_w);
     else say("unknown DSP image: nothing will decode");
 }
 static void dsp_stop(void)
 {
-    int w = D.max_w;
+    int w = D.max_w, hd = D.hd;
     if (D.packets) say("stopped: %lu packets, %lu pictures, %lu audio bytes", D.packets, D.frames, D.abytes);
-    output(0); memset(&D, 0, sizeof D); D.max_w = w;
+    output(0);
+    if (D.mbx) munmap((void *)D.mbx, 4096);
+    memset(&D, 0, sizeof D); D.max_w = w; D.hd = hd;
 }
 static void fail(const char *why) { say("error: %s", why); text(why); event(3, 1); D.refused = 1; output(0); }
+/* the SEI before every key frame: "bmw-cic-rgb-mbx1" "CPRB:01:<session>:<mailbox>" */
+static void mailbox(const unsigned char *n, unsigned l)
+{
+    char t[26]; unsigned se, bus; void *m;
+    if (l < 44 || (n[0] & 31) != 6 || memcmp(n + 3, "bmw-cic-rgb-mbx1", 16)) return;
+    memcpy(t, n + 19, 25); t[25] = 0;
+    if (sscanf(t, "CPRB:01:%8X:%8X", &se, &bus) != 2 || bus == D.mbus) return;
+    if (D.mbx) munmap((void *)D.mbx, 4096);
+    D.mbx = 0; D.mbus = bus; D.done = 0; D.buf = 0;
+    m = mmap_device_memory(0, 4096, PROT_READ | PROT_WRITE | PROT_NOCACHE, 0, bus);
+    if (m != MAP_FAILED) D.mbx = m;
+    say("mailbox %08x%s", bus, D.mbx ? "" : " cannot be mapped");
+}
+/* a new decoded picture: into the next buffer, then announced; not while the host has two it did not take yet.  mu held */
+static void picture(void)
+{
+    volatile uint32_t *h = D.mbx, *d = h + 16; uint32_t q; static uint32_t session;
+    if (!h || !ql || h[0] != 0x48525043u || !h[3] || (q = QO(QO_SEQ)) == D.seen) return;
+    D.seen = q;
+    if (d[0] != 0x44525043u || h[11] != session) { session = h[11]; D.done = 0; D.buf = 0; }
+    if (D.done - h[10] >= 2) { D.skip++; h[0x74 / 4] = D.skip; return; }
+    QO(QO_COPY) = h[D.buf < 2 ? 8 + D.buf : 14];
+    h[0x70 / 4] = D.frames; d[2] = D.buf; d[10] = h[11]; d[11] = h[2]; d[14] = 0x80000000u; d[15] = 2; d[0] = 0x44525043u;
+    d[1] = ++D.done;
+    if (D.done == 1) say("first picture in buffer %d", D.buf);
+    D.buf = (D.buf + 1) % 3;
+}
+static uint32_t shown(uint32_t el)               /* time stamp (45 kHz) of the picture on the screen el us after the clock started */
+{
+    while (D.sr != D.sw && D.show[D.sr % 256].pts <= el) D.shown = D.show[D.sr++ % 256].pts;
+    return (uint32_t)((uint64_t)D.shown * 45u / 1000u);
+}
+/* c64avc's clock block, mailbox +0xa0, every 20 ms: the host limits its time stamps to this clock and counts the pictures shown */
+static void clock_block(void)
+{
+    volatile uint32_t *k; uint64_t now = now_us(); static uint64_t last; uint32_t el, s;
+    if (!D.mbx || D.mbx[0x80 / 4] != 0x48435043u || !D.mbx[0x80 / 4 + 3] || now - last < 20000u) return;
+    last = now; k = D.mbx + 0xa0 / 4; el = (uint32_t)(now - D.clk_us); s = k[1] | 1u;
+    k[1] = s;                                   /* odd while it is written */
+    k[2] = (uint32_t)now; k[5] = D.clock ? (uint32_t)((uint64_t)el * 45u / 1000u) : 0xffffffffu; k[6] = 0; k[13] = 0;
+    k[11] = D.clock ? shown(el) : 0xffffffffu; k[14] = D.mbx[11]; k[0] = 0x44435043u;
+    k[1] = s + 1;
+}
 static int params(const unsigned char *c, unsigned n)           /* avcC -> SPS/PPS as Annex-B */
 {
     static const unsigned char SC[4] = { 0, 0, 0, 1 }; unsigned p = 6, k, i, l;
@@ -198,24 +253,29 @@ static int params(const unsigned char *c, unsigned n)           /* avcC -> SPS/P
 }
 static void nals(void)                          /* send the complete NAL units waiting in es[] */
 {
-    static const unsigned char AUD[6] = { 0, 0, 0, 1, 9, 0xf0 }, SC[4] = { 0, 0, 0, 1 }; unsigned o = 0, sent = 0;
+    static const unsigned char AUD[6] = { 0, 0, 0, 1, 9, 0xf0 }, SC[4] = { 0, 0, 0, 1 }; unsigned o = 0;
     while (o + 4 <= D.es) {
         uint32_t l = (uint32_t)es[o] << 24 | es[o + 1] << 16 | es[o + 2] << 8 | es[o + 3];
         if (!l || l > ES_MAX - 4) { fail("bad NAL length in the video stream"); D.es = 0; return; }
         if (o + 4 + l > D.es) break;
         if ((es[o + 4] & 31) != 12) {           /* 12 = filler, ignored by decoders */
             if ((D.ring & 0xfffff) + 4 + l > 0x100000) say("note: a NAL unit crosses the 1 MiB video ring (decoded wrongly on the car)");
+            if (D.hd) mailbox(es + o + 4, l);
             if (host_send(SC, 4) || host_send(es + o + 4, l)) { fail("picture output lost"); D.es = 0; return; }
-            sent = 1;
+            D.pic = 1;
         }
         D.ring += 4 + l; o += 4 + l;
     }
     memmove(es, es + o, D.es -= o);
-    if (sent && !D.es) {                        /* a whole picture: the decoder shows it at its time stamp */
+    if (D.pic && (!D.es || (D.es > 4 && (es[4] & 31) == 12))) {     /* a whole picture (the filler after it may come in more packets):
+                                                   the decoder shows it at its time stamp */
+        D.pic = 0;
         host_send(AUD, 6);
         D.show[D.sw++ % 256].pts = D.vpts;
         if (!D.frames++) say("first picture %ux%u", D.w, D.h);
-        if (!D.showing) { D.showing = 1; output(1); }
+        if (D.hd && !D.clock) { text("StartRefClk: avSync:Clk Start Video only"); D.clock = 1; D.clk_us = now_us(); }
+        if (!D.showing && !D.hd) { D.showing = 1; output(1); }
+        if (D.hd && D.mbx) D.mbx[0x70 / 4] = D.frames;
     }
 }
 static void video(const unsigned char *b, unsigned n)
@@ -225,7 +285,7 @@ static void video(const unsigned char *b, unsigned n)
         char s[80];
         if (n < 92) { fail("short video format block"); return; }
         D.w = b[0x1c] | b[0x1d] << 8; D.h = b[0x1e] | b[0x1f] << 8; D.vhdr = 2;
-        if (!D.w || !D.h || (int)D.w > D.max_w || ((D.w + 15) / 16) * ((D.h + 15) / 16) > MAX_MBS) {
+        if (!D.w || !D.h || (int)D.w > D.max_w || (!D.hd && ((D.w + 15) / 16) * ((D.h + 15) / 16) > MAX_MBS)) {
             snprintf(s, sizeof s, "Unsupported picture size %ux%u (image allows %d wide)", D.w, D.h, D.max_w); fail(s);
         }
         return;
@@ -294,8 +354,7 @@ static void *ticker(void *u)                    /* the DSP's time reports: time 
         if (D.started && hp && HR(HP_GEN) != D.gen) { D.gen = HR(HP_GEN); if (D.frames && !D.refused) fail("host decoder restarted"); }
         if (D.clock) {
             uint32_t el = (uint32_t)(now_us() - D.clk_us), b[2] = { 0, 0 };
-            while (D.sr != D.sw && D.show[D.sr % 256].pts <= el) D.shown = D.show[D.sr++ % 256].pts;
-            b[1] = (uint32_t)((uint64_t)D.shown * 45u / 1000u);
+            b[1] = shown(el);
             if (b[1]) message(0xe7, 1, b, 8);
         }
         if (D.showing && ql) QO(QO_KICK) = 1;
@@ -303,6 +362,29 @@ static void *ticker(void *u)                    /* the DSP's time reports: time 
         pthread_mutex_unlock(&mu);
     }
     return 0;
+}
+
+static void *painter(void *u) { (void)u; for (;;) { struct timespec t = { 0, 10000000 }; nanosleep(&t, 0); pthread_mutex_lock(&mu); if (D.hd && D.started) { picture(); clock_block(); } pthread_mutex_unlock(&mu); } return 0; }
+
+/* ---------------- /dev/pci ----------------
+ * The car's players ask the PCI server where the graphics memory is, and nothing else: the Carmine (10cf:202b), base address 2.  Answered
+ * with the emulated chip's memory, 1:1 on CPU and bus.  Message layout: sys/pci_serv.h; the reply is the whole message. */
+#define GFX_MEM 0x10000000u
+static int pci_msg(resmgr_context_t *ctp, io_msg_t *msg, RESMGR_OCB_T *ocb)
+{
+    struct _pci_message m; struct pci_dev_info *c = &m.msg.lock.configbuffer;
+    (void)ocb;
+    if (msg->i.mgrid != _IOMGR_PCI) return ENOSYS;
+    memset(&m, 0, sizeof m);
+    if (MsgRead(ctp->rcvid, &m, sizeof m, 0) < 16) return EBADMSG;
+    if (msg->i.subtype == IOM_PCI_ATTACH_DEVICE) {
+        if (c->VendorId != 0x10cf || c->DeviceId != 0x202b) return ENODEV;
+        m.msg.lock.handle = (void *)1;
+        c->PciBaseAddress[2] = c->CpuBaseAddress[2] = GFX_MEM; c->BaseAddressSize[2] = 0x2000000;
+        say("pci: graphics chip asked for: memory at %08x", GFX_MEM);
+    } else if (msg->i.subtype != IOM_PCI_DETACH_DEVICE) return ENOSYS;
+    m.rep_hdr.reply_status = 0;
+    return MsgReply(ctp->rcvid, 0, &m, sizeof m) == -1 ? errno : _RESMGR_NOREPLY;
 }
 
 /* ---------------- resource manager ---------------- */
@@ -413,7 +495,11 @@ int main(int argc, char **argv)
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &cf, _RESMGR_IO_NFUNCS, &iof);
     cf.open = dsp_open; iof.devctl = dsp_devctl; iof.close_ocb = dsp_close; iof.unblock = dsp_unblock;
     if (resmgr_attach(dpp, &ra, "/dev/dspipc/dm642.0", _FTYPE_ANY, _RESMGR_FLAG_DIR, &cf, &iof, 0) == -1) { perror("resmgr_attach"); return 1; }
-    if (pthread_create(&th, 0, ticker, 0)) { perror("pthread_create"); return 1; }
+    {   static resmgr_connect_funcs_t pc; static resmgr_io_funcs_t pi; static iofunc_attr_t pa;
+        iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &pc, _RESMGR_IO_NFUNCS, &pi); pi.msg = pci_msg; iofunc_attr_init(&pa, S_IFNAM | 0666, 0, 0);
+        if (resmgr_attach(dpp, &ra, "/dev/pci", _FTYPE_ANY, 0, &pc, &pi, &pa) == -1) { perror("/dev/pci"); return 1; }
+    }
+    if (pthread_create(&th, 0, painter, 0) || pthread_create(&th, 0, ticker, 0)) { perror("pthread_create"); return 1; }
     say("up pid=%d", getpid());
     ctp = dispatch_context_alloc(dpp);
     for (;;) { if (!(ctp = dispatch_block(ctp))) { perror("dispatch_block"); return 1; } dispatch_handler(ctp); }

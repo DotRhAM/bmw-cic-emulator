@@ -34,3 +34,7 @@ stat 82 00 C01 16 19
 set 82 00 C01 C01 P0 P1
 stat E1 00 411 02 02 00 BB
 set E1 00 410 411 02 02 P0 P1
+
+# audio ConnectionMaster 03.00: grants every sound connection it is asked for and lists it (model in fake-mtp.c, from the car recording
+# private/captures/cic7331-seq.log); HmiMain asks on behalf of an app, e.g. 0x2E = the microphone (car/platform/shim.cpp, CONN_MIC)
+cm 03 00

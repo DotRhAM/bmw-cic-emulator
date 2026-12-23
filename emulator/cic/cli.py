@@ -140,6 +140,13 @@ def wait_quiet(ctx: typer.Context, secs: Annotated[float, typer.Argument(help='q
 
 
 @ctl_app.command()
+def button(ctx: typer.Context, name: Annotated[str, typer.Argument(help='voice, phone (steering wheel), fav1..fav8')],
+           hold: Annotated[float, typer.Option(help='seconds; 3 stores a favourite')] = 0.2):
+    """Press a button of the steering wheel or a favourite button."""
+    _ctl(ctx, 'button %s %s' % (name, hold))
+
+
+@ctl_app.command()
 def inj(ctx: typer.Context, line: Annotated[list[str], typer.Argument(help="fake-mtp inject line, e.g. 'rot 1', 'click', 'hex 00 0D ...'")]):
     """Inject one fake-mtp line (a MOST telegram) into the HMI."""
     _ctl(ctx, 'inj ' + ' '.join(line))

@@ -62,6 +62,7 @@ a logged test, it goes in a domain document, labelled.
 
 | doc | lines | what it is | read it when |
 |---|---|---|---|
+| `AA-INTEGRATION.md` | 174 | native AA: sound, voice button, microphone, calls: what upstream does, what this build has, why it needs HmiMain's own thread, what was built instead, the car tests | before any audio or telephone work on native AA |
 | `AA-INTEGRATION-BLUEPRINT.md` | 1112 | the AA plugin's load ABI, private surface, transports, build model. **§3 addresses are wrong for our build** | studying the plugin without adopting it |
 | `CFW-ASSESSMENT.md` | 502 | third-party plugin framework: what it wraps, flash footprint, honest triage | considering CFW, or "did anyone solve this" |
 | `PLUGINAPP-CONNECTOR.md` | 331 | `IPluginAppConnector` dead end, documented so nobody re-treads it | you are about to try the connector |

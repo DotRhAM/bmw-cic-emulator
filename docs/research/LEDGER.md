@@ -389,6 +389,65 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - `naad` died of a SIGBUS when it touched `/cicaa_nav` between its creation and its sizing by libcicaa; now it checks the size first (PROVEN-EMU, the same moment with the old and the new program).
 - UNTESTED: a real phone asked for its directions, and everything on the car.
 
+### 2026-12-23, emulator and static: sound, voice button, microphone and calls for native Android Auto (`AA-INTEGRATION.md`)
+
+- An audio connection of the CIC can only be asked for on HmiMain's ProcUnit thread. A shim addition that called the connection master's factory from the shim's tick killed HmiMain at every boot of the emulator (PROVEN-EMU); `create()` and `start()` run on thread 4, the boot hook, the tick and the page handlers on others (PROVEN-EMU). The addition is not in the tree; the shim is byte-identical to `main`.
+- The addresses upstream uses for the connection master and the voice button exist in this car's HmiMain as its profile says, and its voice-button pattern matches the handler at `0x08ba10c8` (PROVEN, static).
+- Correction to `car/platform/README.md` and `shim.cpp`, which call the thread of the shim's handlers and closures "the HMI thread": it is the plugin framework's dispatcher (several threads), not the thread HmiMain's services belong to.
+- Built without a flash write, UNTESTED with a phone: `calls` (the phone reports its calls; AA asks to come back after the HMI's call page), `voice_bt` and `phone_mic` (speech output / microphone left out of what the phone is offered), `assist_hold` (the controller held = the assistant; PROVEN-EMU for the key handling).
+- `var/images/mycar-apps.ifs` and `cic-apps.ifs` predate the 16-slot shim; `cic test aa-conf` and `aa-ui` still expect the removed Screen setting.
+
+### 2026-12-23, emulator with the car's coding: the wheel's voice button for an app (branch aa-integration)
+
+- The shim puts its own handler into slot 6 of CPTTButton1's vtable (0x0920d9b0) from its tick, once an app on screen asks for the button, and only when the slot and the three functions are the analysed ones. HmiMain keeps running; `15:02 0x512` pressed three times over the running app: counted three times by the app; pressed in the main menu afterwards: passed to the car's handler, the app's count unchanged; 0 resets (PROVEN-EMU). No ProcUnit call and nothing at boot is needed for this. That BMW's voice control stays quiet is INFERRED (its listeners are not called; the emulator has no speech system).
+- Correction to `AA-INTEGRATION.md`: the voice button does not need code on HmiMain's ProcUnit thread or in create()/start(). Issue #144's silent navigation voice is a Korean unit; upstream's source says Asian units have no connection 0x58.
+- The voice button is `15:02 0x512` (PTTButton1), 0x513 is the special function button (static names).
+- The HMI's call screen on the centre display is run by `CPhoneCallController` (`onCallState` 0x08508000), not by the CIC* controllers, which belong to the instrument cluster (static).
+- Emulator: `cic ctl button voice|phone|fav1..fav8`.
+
+### 2026-12-23, emulator with the car's coding and a real phone: HD picture in the window, a whole call inside Android Auto (branch aa-integration)
+
+- HD Android Auto shows in the emulator window, 24 pictures a second, right colours (PROVEN-EMU). It was the emulator, not the decoder patch: the display driver did not list the 16-bit format, and the emulated video chip had no clock block and missed pictures followed by filler (QEMU patch 0038, `devg-qsm501.c`, `fakes/dspipc`).
+- Phone status, channel 8 (PROVEN-EMU, one phone): 4 when it rings, 1 when answered, 0 (empty list) at the end; a call that is not answered goes 4 -> 0.
+- The call was answered and ended with the controller on Android Auto's own panel; key 23 was sent 0.3 s before state 1 and 4.6 s before state 0. AA kept the screen and the focus. The emulated car has no Bluetooth phone, so the HMI's call screen was not part of this test.
+- During the call the phone opened neither the microphone nor a sound channel over USB. INFERRED: the call's sound goes over Bluetooth hands-free, so the car must keep the call itself; only its call screen may be held back.
+
+### 2026-12-23, emulator with the car's coding: BMW's call screens held back while an app is on screen (branch aa-integration)
+
+- The phone module (Combox) is FBlock 0x50, instance 2. Call state = function 0x253: two bytes of position, then per call (4) a state byte (0 none, 1 ringing, 2 active) and a second byte. `50 02 253` status with state 1 opens the HMI's popup "Incoming call", 2 its page "Active calls" (PROVEN-EMU). Other functions, from the class's init code (static): 0x251 hang up, 0x255 accept, 0x254 duration, 0x25a call info, 0x700 connection status.
+- Both screens take the focus from the running app, as in the car. Popup: container 19155, opened through the popup manager 0x089622bc; page: 0x201 through 0x0896d09c.
+- The shim (HMI_CALLS) holds both back while an app that asks for it is on screen. PROVEN-EMU: Example, four calls in a row, and Android Auto with a real phone connected and a fake call: focus and screen kept, no restart; MENU leaves the app while it rings; without an app on screen the car's popup and page open as before.
+- **A first version answered every question about pages during a call and HmiMain died (watchdog reset, emulator).** Another answered every check of the popup's id and kept a part of the HMI in a loop. Now only the two places that open something get the other answer; both have a path for "no".
+- UNTESTED: the car; that the wheel's telephone button and the cluster behave as before; a call on a second phone that is not the Android Auto phone (its screens are held back too while AA is on screen).
+- fake-mtp dropped queue lines over 1024 characters (one message, the FM station list 40.01 0xC02): fixed.
+
+### 2026-12-23, emulator with the car's coding: both wheel buttons and calls in one test (`cic test wheel`)
+
+- 9 of 9 (PROVEN-EMU): the voice button goes to the app on screen; the phone button (`15:02 0x400`) still reaches the HMI's own `onTelephoneButtonPressed`; calls in states 1 to 6 take the screen from the app in none; without an app BMW's popup opens.
+- Correction: the wheel's phone button does not start or, as far as known, answer a call: on the car it opens the contacts or the last calls in the instrument cluster, and the call starts from there with the wheel's knob (user). What it does while a call rings is UNTESTED on the car.
+- Not provable here: answering with BMW's own controls. With no app on screen the HMI sends no accept (0x255) either, neither from the phone button nor from the popup's Accept: the emulated phone module is only its call state.
+- The microphone and voice connections do not have to be asked for at the start of the HMI. The handler of the voice button already runs our code on the HMI's own thread at the press (INFERRED to be the right thread for the request; to be tried in the emulator).
+
+### 2026-12-23, emulator with the car's coding: the microphone connection from the wheel's voice button (branch aa-integration)
+
+- **The connection 0x2E is asked for, granted and given back by HmiMain for an app, without a crash (PROVEN-EMU, `cic test wheel` 14 of 14).** The handler of the voice button runs on the HMI's own thread: there the shim notes the processing unit (`CurrentPU`; its queue is at +0x3c8, as upstream found) and calls the connection master's proxy at once; later requests go into that queue. Nothing of it runs at the start of the HMI. On the bus: `03.00 0x053 op 6 F0 xx 00 2E`, the format of the car's recording. Given back when the app leaves the screen, no longer wants it, or is killed.
+- The queue refuses a job without an owner (second argument 0). A proxy whose device is not available answers 0 and sends nothing.
+- The HMI treats a MOST device as available only when the NetworkMaster's central registry (02.00 0xA01) lists it. The emulator's list had neither the ConnectionMaster (03.00) nor the phone module (50.02): added. Corrects the entry above ("the HMI sends no accept here either"): with the phone module listed it does.
+- **The wheel's phone button answers a ringing call (0x255) and ends a call (0x251), also while the shim holds BMW's call pages back (PROVEN-EMU).** When there is no call it opens the lists in the cluster (user, car).
+- Android Auto (naad) asks for 0x2E while the phone listens and 0x58 while it speaks, from libcicaa's own state; UNTESTED with a phone so far. The emulator has sound devices for it: `fakes/asound` (a microphone that speaks a recorded question while 0x2E is held, a speaker recorded while 0x58 is held).
+- UNTESTED on the car: whether the microphone reaches FACBMIC under 0x2E, whether FABNavi is heard under 0x58 (issue #144 is a Korean unit).
+
+### 2026-12-23, emulator and a real phone: Android Auto's microphone and voice over the car's connections (branch aa-integration)
+
+- PROVEN-EMU with one phone: wheel's voice button -> key 84 -> the assistant opens and pauses the music -> the phone opens the car's microphone (channel 7) -> 0x2E granted -> 307 and 319 sound blocks sent in about 10 s, all acknowledged, the recorded question in them at a normal level -> the phone's tones on channel 5 -> 0x58 granted -> 22528 bytes played to FABNavi, no errors -> both connections given back. No restart of the HMI.
+- NOT SHOWN: an answer of the assistant. It listened and gave up both times. First recording: over its listening tone. Second: a fast synthetic voice in digital silence (INFERRED as the reason). Runs after that do not count: the Mac was in Low Power Mode and the emulated unit far too slow (14 blocks in 7 s).
+- 0x58 was granted 1.7 to 2.3 s after the phone began to speak: the shim looks once a second. The app holds the sound until then.
+
+### 2026-12-23, emulator and a real phone: the assistant answers through the car's microphone and voice output (branch aa-integration)
+
+- PROVEN-EMU, one phone, normal speed: voice button -> microphone granted -> a recorded question with some background noise, 1.8 s after the grant -> the phone closes the microphone by itself 5.1 s after opening it -> 3.5 s of speech -> all of it on FABNavi under 0x58 (135168 bytes, no errors) -> both connections given back, music goes on. The two earlier silences came from the recordings (over the tone; synthetic in digital silence).
+- 0x58 granted 2.0 s after the phone's first tone and just before the answer began; nothing of the sound was lost.
+
 ### 2026-12-23, car (user present, engine running) and emulator: the engine read over the OBD cable; the Car app (`car/apps/car`, `docs/car-data.md`)
 
 - The CIC's diagnosis service (`*.10200`) answers the Mac on the OBD Ethernet: hello after 10 ms, registry with 06/FA but not 06/F7; requests as tester FA are answered, F7 is silent (PROVEN-HW).

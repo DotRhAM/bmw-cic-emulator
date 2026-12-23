@@ -1,0 +1,22 @@
+libcicaa: what the phone is offered.  speech.off in the app directory (naad: voice_bt = on): no speech output (channel 5);
+mic.off (naad: phone_mic = on): no microphone (channel 7).  The phone then has to use its own outputs and microphone.
+--- a/src/libcicaa/aa_audio.h
++++ b/src/libcicaa/aa_audio.h
+@@ -144,12 +144,16 @@
+     for(i=0;i<3;++i) {
+         pb_t ch,sub,cfg;
+         if(i==0 && !g_usb_media) continue;
++        /* speech.off (naad: voice_bt = on): no speech output is offered, so the phone keeps navigation, the assistant's voice and
++           messages on its own outputs (Bluetooth to the car, as its music).  The system sounds' output stays: a phone ends the
++           session when no audio output at all is offered (upstream, v17). */
++        if(i==1 && access(AAP_DIR "/speech.off",0)==0) continue;
+         memset(&ch,0,sizeof ch); memset(&sub,0,sizeof sub);memset(&cfg,0,sizeof cfg);
+         pb_u(&cfg,1,i==0?48000:16000);pb_u(&cfg,2,16);pb_u(&cfg,3,i==0?2:1);
+         pb_u(&sub,1,(i==0&&g_aac)?2:1);pb_u(&sub,2,i==0?3:i==1?1:2);pb_msg(&sub,3,&cfg);
+         pb_u(&sub,5,1);pb_u(&ch,1,4+i);pb_msg(&ch,3,&sub);pb_msg(sd,1,&ch);
+     }
+-    {
++    if(access(AAP_DIR "/mic.off",0)) {       /* mic.off (naad: phone_mic = on): no microphone of the car is offered */
+         pb_t ch,sub,cfg;
+         memset(&ch,0,sizeof ch);memset(&sub,0,sizeof sub);memset(&cfg,0,sizeof cfg);
+         /* AVInputChannel is field 5, not an additional output/sink. */

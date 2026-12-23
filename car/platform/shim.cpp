@@ -242,6 +242,209 @@ static unsigned page_app(unsigned page) {
     return count(shm(), &only) == 1 ? only : CICAPPS_NONE;
 }
 
+/* ---- the wheel's voice button ----
+ * HmiMain (this build: B1107-501-1123S) hands every message of the button to the handler in slot 6 of CPxyControlElementsMFL::CPTTButton1's
+ * vtable, on its own thread.  Once an app on screen asks for the button (HMI_VOICE_BUTTON) the tick puts ours there: never at boot, only
+ * if the slot and the three functions are byte for byte the analysed ones, and only once.  Ours calls the car's handler unless that app is
+ * on screen; then it reads the message the way the car's does and tells the app instead of BMW's voice control (the way of upstream's
+ * plugin, bmw-cic-androidauto AAPlugin.cpp ptt_hook, car-tested there). */
+typedef int (*BtnFn)(void*, void*);
+static BtnFn g_btn = 0;                  /* the car's handler; 0 = ours is not in place */
+static int g_btn_bad = 0, g_btn_was = 0;
+static unsigned long* const BTN_SLOT = reinterpret_cast<unsigned long*>(0x0920d9b0);
+enum { BTN_FN = 0x08ba10c8, BTN_VALID = 0x08d1b120, BTN_DECODE = 0x08ba1658, BTN_VALUE = 124 };
+static unsigned sum(unsigned long at, unsigned n) {
+    const unsigned* w = reinterpret_cast<const unsigned*>(at); unsigned h = 0x811c9dc5u;
+    for (unsigned i = 0; i < n; ++i) h = (h ^ w[i]) * 0x01000193u;
+    return h;
+}
+typedef int (*HmiFn3)(void*, void*, void*);
+struct Hook { unsigned long slot, fn; unsigned words, sum; HmiFn3 mine; };     /* slot 0: only code that must be the known one */
+static unsigned hooks_known(const Hook* h, unsigned n) {      /* how many of them, from the first on, are the analysed code */
+    for (unsigned i = 0; i < n; ++i)
+        if ((h[i].slot && *reinterpret_cast<unsigned long*>(h[i].slot) != h[i].fn) || sum(h[i].fn, h[i].words) != h[i].sum) return i;
+    return n;
+}
+/* the app on screen, if it asked for this control of the car's (HMI_*) */
+static CicApp* hmi_app(unsigned what) { CicAppsShm* s = g_shm; CicApp* a = s ? slot(s, s->active) : 0; return a && a->focus && (a->hmi_want & what) && app_alive(a) ? a : 0; }
+static void pu_note();
+static void mic_now();
+static int on_button(void* self, void* msg) {
+    CicApp* a = hmi_app(HMI_VOICE_BUTTON);
+    if (!a || static_cast<unsigned char*>(msg)[8] != 12) return g_btn(self, msg);
+    pu_note();                                  /* only with an app on screen that asked for the button (CLAUDE.md G2b 4) */
+    int* value = reinterpret_cast<int*>(static_cast<char*>(self) + BTN_VALUE);
+    reinterpret_cast<void (*)(void*, int)>(BTN_VALID)(self, 0);
+    if (!reinterpret_cast<int (*)(void*, void*, int)>(BTN_DECODE)(msg, value, 3)) return 0;
+    reinterpret_cast<void (*)(void*, int)>(BTN_VALID)(self, 1);
+    if (*value == 1 && g_btn_was != 1) { a->voice_n++; slog("voice button to app", g_shm->active); if (a->hmi_want & HMI_VOICE_MIC) mic_now(); }   /* (each press comes several times) */
+    g_btn_was = *value;
+    return 1;
+}
+static void button_hook() {
+    if (g_btn || g_btn_bad || !hmi_app(HMI_VOICE_BUTTON)) return;
+    if (*BTN_SLOT != BTN_FN || sum(BTN_FN, 48) != 0xa5abab23U || sum(BTN_VALID, 16) != 0x966f0f78U || sum(BTN_DECODE, 16) != 0xf3aac242U) { g_btn_bad = 1; slog("voice button: not the known HMI"); return; }
+    g_btn = reinterpret_cast<BtnFn>(BTN_FN);
+    __asm__ __volatile__("" ::: "memory");
+    *BTN_SLOT = reinterpret_cast<unsigned long>(&on_button);
+    slog("voice button: hooked");
+}
+
+/* ---- a sound connection for the app on screen (CONN_*) ----
+ * The microphone reaches io-audio only while the car's connection master (FBlock 03) holds a connection, and only HmiMain can ask for one,
+ * on its own thread: its services are per thread (asked from a thread of the plugin framework HmiMain died).  So: the voice button's
+ * handler, which runs there, notes the HMI's processing unit (never at boot); from then on the tick can put one job at a time into that
+ * unit's queue, as upstream's plugin does (bmw-cic-androidauto AAPlugin.cpp iba_queue), and the job calls the HMI's own proxy: build
+ * or remove a connection.  The answer is read from the table of connections the HMI keeps. */
+enum { CM_BUILD = 0x6c8, CM_REMOVE = 0x760, CM_TABLE = 0x890,            /* members of CPxyConnectionMaster */
+       VT_BUILD = 0x0920d398, VT_REMOVE = 0x0920d354, VT_TABLE = 0x0920d2cc, VT_EXEC = 0x0922da94,
+       FN_PU = 0x08d5c930, FN_ADD = 0x08d5fdac, FN_CM = 0x08b9d5b8, FN_BUILD = 0x08b9d710, FN_REMOVE = 0x08b9d868, FN_ROLE = 0x08d6efc4 };
+static const Hook CONN_CODE[] = { {0, FN_PU, 20, 0x6811ad1eU, 0}, {0, FN_ADD, 64, 0xa1bcb12fU, 0}, {0, FN_CM, 15, 0x4c2dfb81U, 0},
+    {0, FN_BUILD, 48, 0x8f15580cU, 0}, {0, FN_REMOVE, 48, 0x39bea7ccU, 0}, {0, FN_ROLE, 20, 0x59ba7a44U, 0} };
+enum { NCONN = sizeof CONN_CODE / sizeof CONN_CODE[0] };
+static char* volatile g_pu = 0;                 /* the HMI's processing unit, noted at a press of the voice button */
+static char* volatile g_exec = 0;               /* its queue */
+static int g_pu_bad = 0;
+static volatile int g_job = 0;                  /* a job is queued or runs */
+static volatile unsigned g_conn_do = 0;         /* what the job is to do: the connection wanted (0 = give back) */
+static volatile unsigned g_conn = 0;            /* the connection asked for (0 = none) */
+static unsigned g_conn_seq = 0;
+static unsigned long word(const void* p, unsigned off) { return *reinterpret_cast<const unsigned long*>(static_cast<const char*>(p) + off); }
+static char* exec_of(char* pu, unsigned n) {    /* the queue is a member of the unit: the one word that is its vtable */
+    for (unsigned i = 0; i < n; ++i) if (word(pu, 0xfc + 4 * i) == VT_EXEC) return pu + 0xfc + 4 * i;
+    return 0;
+}
+static void pu_note() {                         /* on the HMI's thread */
+    if (g_exec || g_pu_bad) return;
+    if (hooks_known(CONN_CODE, NCONN) != NCONN) { g_pu_bad = 1; slog("connections: not the known HMI"); return; }
+    char* pu = static_cast<char*>(reinterpret_cast<void* (*)()>(FN_PU)());
+    char* ex = pu ? exec_of(pu, 449) : 0;
+    if (!ex) { g_pu_bad = 1; slog("connections: no queue"); return; }
+    g_pu = pu; g_exec = ex;
+    slog("connections: queue at", static_cast<unsigned>(ex - pu));
+}
+/* is this connection in the HMI's table?  1, 0, or -1 = the table is not known */
+static int conn_row(const unsigned char* rows, unsigned n, unsigned id) {
+    for (unsigned i = 0; i < n; ++i) if (*reinterpret_cast<const unsigned short*>(rows + 8 * i) == id) return 1;
+    return 0;
+}
+static int conn_listed(const char* cm, unsigned id) {
+    const char* t = cm + CM_TABLE;
+    if (word(t, 0) != VT_TABLE || !word(t, 100)) return -1;
+    unsigned n = static_cast<unsigned char>(t[116]); unsigned long rows = word(t, 132);
+    if (n && (!rows || (rows & 3))) return -1;
+    return conn_row(reinterpret_cast<const unsigned char*>(rows), n, id);
+}
+static int conn_call(unsigned long fn, void* method, unsigned id) {        /* handle: as the HMI makes its own, from its role and a counter */
+    unsigned h = (((static_cast<unsigned>(reinterpret_cast<unsigned short (*)()>(FN_ROLE)()) << 4) | 0xf000U) + (g_conn_seq++ & 15U)) & 0xffffU;
+    return reinterpret_cast<int (*)(void*, unsigned short, unsigned short)>(fn)(method, h, id);
+}
+static void conn_job(void*, int, void*) {       /* on the HMI's thread, from its queue */
+    char* cm = reinterpret_cast<void* (*)()>(FN_PU)() == g_pu ? static_cast<char*>(reinterpret_cast<void* (*)(int)>(FN_CM)(0)) : 0;
+    unsigned want = g_conn_do, have = g_conn;
+    if (!cm || word(cm, CM_BUILD) != VT_BUILD || word(cm, CM_REMOVE) != VT_REMOVE) { g_pu_bad = 1; slog("connections: no connection master"); g_job = 0; return; }
+    if (want != have) {
+        if (have) slog("connection given back", have, "rc", conn_call(FN_REMOVE, cm + CM_REMOVE, have));
+        int rc = want ? conn_call(FN_BUILD, cm + CM_BUILD, want) : 0;
+        if (want) slog("connection asked for", want, "rc", rc);
+        g_conn = rc ? want : 0;                 /* not sent (the car's sound master is not there yet): the next tick tries again */
+    }
+    CicAppsShm* s = g_shm; CicApp* a = s ? slot(s, s->active) : 0;
+    int on = g_conn ? conn_listed(cm, g_conn) : 0;
+    if (a) { unsigned v = on == 1 ? g_conn : 0; if (a->conn_have != v) { a->conn_have = v; slog("connection granted", v); } }
+    g_job = 0;
+}
+enum { MIC_KEEP = 3000 };
+static volatile long g_mic_until = 0;           /* a press asked for the microphone: kept until then without the app's conn_want */
+static void mic_now() {                         /* at a press, on the HMI's thread: no way round through the queue */
+    if (!g_exec || g_pu_bad || g_job) return;
+    g_mic_until = now_ms() + MIC_KEEP;
+    g_conn_do = CONN_MIC; g_job = 1;
+    conn_job(0, 0, 0);
+}
+static void nothing(void*) {}
+static void conn_tick() {
+    static unsigned long run[16], vt[12];       /* the queue's job object: all its virtual functions do nothing */
+    CicAppsShm* s = g_shm; CicApp* a = s ? slot(s, s->active) : 0;
+    unsigned ask = a && a->focus && app_alive(a) ? a->conn_want : 0;
+    unsigned want = ask == CONN_MIC || ask == CONN_VOICE ? ask : a && a->focus && app_alive(a) && g_mic_until && now_ms() - g_mic_until < 0 ? CONN_MIC : 0;
+    if (!want) g_mic_until = 0;
+    if (!g_exec || g_pu_bad || g_job || (want == g_conn && (!want || a->conn_have == want))) return;
+    for (unsigned i = 0; i < 16; ++i) { run[i] = 0; if (i < 12) vt[i] = reinterpret_cast<unsigned long>(&nothing); }
+    run[0] = reinterpret_cast<unsigned long>(vt);
+    g_conn_do = want; g_job = 1;
+    typedef int (*Add)(void*, void*, void (*)(void*, int, void*), int, void*);        /* queue, owner (not 0), function, its number, job */
+    if (reinterpret_cast<Add>(FN_ADD)(g_exec, run, &conn_job, 0, run) == -1) { g_job = 0; g_pu_bad = 1; slog("connections: the queue refused the job"); }
+}
+
+/* ---- calls ----
+ * When a call rings or is answered, HmiMain (CPhoneCallController 0x0850c624) opens its popup or its page with the active calls over
+ * whatever is shown.  An app on screen can ask for that to be held back (HMI_CALLS).  A call state message goes through the handler in
+ * slot 6 of CPxyTelephone::CCallState's vtable: ours notes which app is on screen and calls the car's.  The next popup or page change
+ * then gets another answer to a question it asks: the popup's id (CHmiContainer slot 7: an invalid id = the popup manager opens nothing)
+ * and the application a page change goes to (CHmiApplicationManager slot 8 = none, slot 5 = nothing done).  The HMI knows of the call
+ * all the same: the wheel's telephone button, the cluster and the sound stay the car's.  Put in place like the button: from the tick,
+ * once, and only if all of it is the analysed code. */
+static volatile int g_calls = 0, g_calls_bad = 0;
+/* the app that was on screen, and asked for this, when a call state message came, and when that was (ms).  Decided there: the app's page
+ * loses the focus just before the HMI asks for its popup */
+static CicApp* volatile g_call_app = 0;
+static volatile long g_call_end = 0;            /* until when (ms) its page or popup is waited for */
+enum { CALL_WAIT = 10000,                       /* the first popup is built when it is needed: 2.6 s in the emulator */
+       CALL_MORE = 500 };                       /* after the first thing held back: a page change is asked for twice */
+static CicApp* call_now() { CicApp* a = g_call_app; return a && now_ms() - g_call_end < 0 ? a : 0; }
+static void held(const char* what) { CicApp* a = call_now(); if (a) { a->calls_n++; g_call_end = now_ms() + CALL_MORE; } slog(what); }
+static int on_call(void* self, void* msg, void* x);
+static int on_popup_id(void* self, void* a, void* b);
+static int on_page_app(void* self, void* a, void* b);
+static int on_page_go(void* self, void* a, void* b);
+enum { NHOOK = 6 };
+static const Hook CALL_HOOKS[NHOOK] = {
+    {0x092218ec, 0x08c96244, 48, 0x427c8ff6U, &on_call}, {0x091bc290, 0x088f43f4, 6, 0x5ed3d601U, &on_popup_id},
+    {0x091e1b1c, 0x0894c124, 32, 0x00975f27U, &on_page_app}, {0x091e1b10, 0x0894c298, 32, 0x69a31ff4U, &on_page_go},
+    {0, 0x0896d09c, 68, 0x0277ef3eU, 0}, {0, 0x0838ffe4, 6, 0x9f30ef9aU, 0} };
+/* the places that ask, all of which know the answer "no": the page change 0x0896d09c (application; two ways to go there) and the
+ * check of an id 0x0838ffe4.  Others ask the same things during a call and must get the car's answer (without this HmiMain died). */
+enum { AT_PAGE_APP = 0x0896d13a, AT_PAGE_GO1 = 0x0896d176, AT_PAGE_GO2 = 0x0896d198, AT_ID_CHECK = 0x0838fff0, AT_POPUP = 0x089622f2 };
+enum { ID_RINGING = 19155 };                    /* the popup of a ringing call */
+static unsigned long asker(void* ra) { return reinterpret_cast<unsigned long>(ra); }
+static int car(unsigned i, void* self, void* a, void* b) { return reinterpret_cast<HmiFn3>(CALL_HOOKS[i].fn)(self, a, b); }
+static int on_call(void* self, void* msg, void* x) { g_call_app = 0; g_call_end = now_ms() + CALL_WAIT; g_call_app = hmi_app(HMI_CALLS); return car(0, self, msg, x); }
+static int on_popup_id(void* self, void* a, void* b) {
+    int id = car(1, self, a, b);
+    if (id != ID_RINGING || asker(__builtin_return_address(0)) != AT_ID_CHECK || !call_now()) return id;
+    /* who had the id checked: only the popup manager 0x089622bc gets the other answer.  (Those who walk up from the popup's parts ask in a
+     * loop until the id is valid.)  Frames of this compiler: [0] the return address, [1] the caller's frame, which is above ours */
+    unsigned long* me = static_cast<unsigned long*>(__builtin_frame_address(0));
+    unsigned long* up = reinterpret_cast<unsigned long*>(me[1]);
+    if (up <= me || up - me > 64 || up[0] != AT_POPUP) return id;
+    held("call popup held back"); return -1;
+}
+static int on_page_app(void* self, void* a, void* b) {
+    if (asker(__builtin_return_address(0)) != AT_PAGE_APP || !call_now()) return car(2, self, a, b);
+    held("call page held back"); return 0;
+}
+static int on_page_go(void* self, void* a, void* b) {
+    unsigned long at = asker(__builtin_return_address(0));
+    if ((at != AT_PAGE_GO1 && at != AT_PAGE_GO2) || !call_now()) return car(3, self, a, b);
+    held("call page change held back"); return 0;
+}
+static void hooks_set(const Hook* h, unsigned n, bool ours) {
+    for (unsigned i = 0; i < n; ++i) if (h[i].slot) *reinterpret_cast<unsigned long*>(h[i].slot) = ours ? reinterpret_cast<unsigned long>(h[i].mine) : h[i].fn;
+}
+static void calls_hook() {
+    if (g_calls || g_calls_bad || !hmi_app(HMI_CALLS)) return;
+    unsigned k = hooks_known(CALL_HOOKS, NHOOK);
+    if (k != NHOOK) { g_calls_bad = 1; slog("calls: not the known HMI, part", k); return; }
+    g_calls = 1;
+    hooks_set(CALL_HOOKS, NHOOK, true);
+    slog("calls: hooked");
+}
+static void calls_unhook() {
+    if (g_calls) hooks_set(CALL_HOOKS, NHOOK, false);
+    g_calls = 0;
+}
+
 /* ---- boot hook: a posted closure, run on the HMI's dispatcher thread ---- */
 static Pmf pmf_of(void (*fn)(bmw::PluginApp*)) {
     struct { void (*f)(bmw::PluginApp*); long delta; } raw = {fn, 0};
@@ -344,6 +547,7 @@ static void tick(bmw::PluginApp* app) {
     CicApp* a = slot(s, s ? s->active : CICAPPS_NONE);      /* the app on screen wants to leave: not while a key is held (its release
                                                                must not reach the page we return to) */
     if (a && a->focus && (a->app_want & WANT_LEAVE) && !g_held) { g_self = 1; leave(app, "app asked to leave (tick)"); }
+    button_hook(); calls_hook(); conn_tick();
     post(app, &tick, TICK_MS);
 }
 /* the list button of slot k: on our list page 30 shows that app; pressed from anywhere else (a favourite button) the app opens */
@@ -480,6 +684,8 @@ extern "C" void* shim_create(bmw::IDispatcher& d, const char* name, const bmw::B
 }
 extern "C" void shim_destroy(void* app) {
     if (!app) return;
+    if (g_btn) { *BTN_SLOT = BTN_FN; g_btn = 0; }
+    calls_unhook();
     if (g_shm && g_shm->active < CICAPPS_MAX) g_shm->app[g_shm->active].focus = 0;
     g_app = 0;
     typedef void (*DeletingDestructor)(void*);

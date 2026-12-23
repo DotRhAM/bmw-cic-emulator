@@ -186,7 +186,7 @@ static int validate(const unsigned char *d, unsigned n, const char *what)
 
 static int load_queue(const char *path)
 {
-    FILE *f = fopen(path, "r"); char line[1024]; int ln = 0, cnt = 0;
+    FILE *f = fopen(path, "r"); static char line[3 * 4096]; int ln = 0, cnt = 0;   /* the FM station list is 1280 bytes */
     if (!f) { logf_("MTP err cannot open queue file %s: %s\n", path, strerror(errno)); return -1; }
     while (fgets(line, sizeof line, f)) {
         unsigned char b[MAXTEL]; unsigned n = 0; char *p = line; ln++;
@@ -541,6 +541,8 @@ static void cm_status(unsigned fb, unsigned inst)
     for (i = 0; i < g_nconn; i++) { o[n++] = g_conn[i] >> 8; o[n++] = g_conn[i]; o[n++] = 0; }
     send_tel(fb, inst, 0xC03, 0xC, o, n);
     logf_("MTP info rule cm: %02X.%02X 0xC03 status, %u connection(s)\n", fb, inst, g_nconn);
+    {   FILE *f = fopen("/dev/shmem/emu-conn", "w"); unsigned i;     /* for the sound devices (fakes/asound) */
+        if (f) { for (i = 0; i < g_nconn; i++) fprintf(f, "%X\n", g_conn[i]); fclose(f); } }
 }
 static int cm_in(unsigned fb, unsigned inst, unsigned fkt, unsigned op, const unsigned char *pl, unsigned pn)
 {

@@ -2,13 +2,14 @@
 # car/apps/aa/build.sh -- native Android Auto, the first platform app (car/apps/aa/notes/native-aa-design.md, car/platform/README.md):
 #   naad                 the AA daemon (the same binary in the emulator and in the car)
 #   cicaalive, dspload   upstream's DSP feeder and DSP image tool at $LIVE_REV, the last one that shows the picture through the car's
-#                        video capture (later ones draw from inside HmiMain), extracted to build/live/.  One change: cicaalive counts the
-#                        pictures it has taken (ring word frames_done), which libcicaa's flow control reads
+#                        video capture (later ones draw from inside HmiMain), extracted to build/live/.  Two changes: cicaalive counts
+#                        the pictures it has taken (ring word frames_done), which libcicaa's flow control reads, and its pause
+#                        after a start is at most 1 s
 #   naaroute             route module (car/apps/aa/notes/route-module.md)
 #                        + naaroute.{imports,dis,strings,relplt} for car/apps/aa/audit_route.py
 #   libcicaa.so          libcicaa at $LIB_REV (third_party/bmw-cic-androidauto, PolyForm Noncommercial), extracted to build/lib/, AAP_DIR
-#                        re-pointed to the app directory by include/aap_paths.h.  Two changes: its session thread runs at priority 10
-#                        at most (CLAUDE.md G2b), and the USB recovery that kills the car's io-usb is left out (its host-test stubs)
+#                        re-pointed to the app directory by include/aap_paths.h.  Three changes: its session thread runs at priority 10
+#                        at most (CLAUDE.md G2b), usb-reconnect.patch, and the USB recovery that kills the car's io-usb is left out (its host-test stubs)
 # There is one build of everything: the emulator runs the car's files.
 # mbedTLS: the AA repo's own submodule third_party/mbedtls (github.com/Mbed-TLS/mbedtls @ 068ff080); the AA repo's x509
 # UTC-offset patch is applied to a copy in build/patched/.  SH-4 QNX 6.3.2 SDK container; sources mounted read-only; link-only stubs
@@ -34,10 +35,14 @@ cp "$B/lib/src/libcicaa/aa_ring.h" "$B/live/src/libcicaa/aa_ring.h"      # the s
 one() { [ "$(grep -cF "$2" "$1")" = 1 ] || { echo "AA sources: not exactly once in $1: $2"; exit 2; }; }
 f=$B/lib/src/libcicaa/cicaa.c; one $f "sp.sched_priority = 11;"
 sed "s/sp.sched_priority = 11;/sp.sched_priority = 10;/" $f > $f.n && mv $f.n $f
+patch -s -p1 -d "$B/lib" < "$HERE/usb-reconnect.patch"
 f=$B/live/src/cicaalive/live.inc; one $f "r->rpos = r->wpos; r->want_idr = 1;"; one $f "r->rpos = (rp + (uint32_t)((sizeof h + h.len + 3) & ~3u)) % r->size;"
 sed -e "s/r->rpos = r->wpos; r->want_idr = 1;/& r->frames_done = r->frames_in - r->frames_drop;/" \
     -e "s/r->rpos = r->wpos; waiting_idr = 1;/& r->frames_done = r->frames_in - r->frames_drop;/" \
     -e "s/^\( *\)r->rpos = (rp + (uint32_t).*/&\n\1r->frames_done++;/" $f > $f.n && mv $f.n $f
+# after a start (and when the queue has grown) it skips pictures until the queue is empty: at most 1 s, not 2.8
+one $f "last_idr_req = now - 200000u;"; sed "s/last_idr_req = now - 200000u;/last_idr_req = now - 2000000u;/" $f > $f.n && mv $f.n $f
+g=$B/live/src/cicaalive/cicaalive.c; one $g "now - since >= 2700000u"; sed "s/now - since >= 2700000u/now - since >= 900000u/" $g > $g.n && mv $g.n $g
 [ "$(grep -c frames_done $f)" = 3 ] || { echo "AA sources: frames_done not added"; exit 2; }
 [ -f "$MB/library/ssl_tls.c" ] || { echo "mbedTLS missing at $MB"; exit 2; }
 cp "$MB/library/x509.c" "$B/patched/library/x509.c"

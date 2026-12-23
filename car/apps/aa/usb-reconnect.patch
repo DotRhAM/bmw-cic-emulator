@@ -1,0 +1,21 @@
+libcicaa aa_usb_open: a phone that drops off the bus after it was asked to become an accessory and comes back as a plain phone (a loose
+cable) is asked again.  Before: once per open, then 30 s of waiting for nothing (car log 2026-12-22).
+--- a/src/libcicaa/aa_usb_qnx.c
++++ b/src/libcicaa/aa_usb_qnx.c
+@@ -330,3 +330,3 @@
+     usbd_device_instance_t in;
+-    int rc, s, switched = 0;
++    int rc, s, switched = 0, asked_s = 0; unsigned asked_gen = 0;
+     LG = lg;
+@@ -372,7 +372,9 @@
+         }
+-        if (!switched && find_inst(0, &in)) {
++        /* 3 s: the normal way back as an accessory takes 1 to 2 */
++        if ((!switched || ((unsigned)g_gen != asked_gen && s - asked_s >= 3)) && find_inst(0, &in)) {
+             st("AA: phone detected, switching to AOA");
++            if (switched) lg("USB the phone came back as a phone: asked again");
+             rc = aoa_switch(&in);
+-            if (rc > 0) switched = 1;
++            if (rc > 0) { switched = 1; asked_s = s; asked_gen = (unsigned)g_gen; }
+             else if (rc == -2) { lg("USB device is not AOA capable (vid=%04x)", (unsigned)in.ident.vendor); }
+         }

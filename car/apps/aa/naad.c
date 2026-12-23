@@ -96,6 +96,7 @@ enum { SESS_IDLE, SESS_STARTING, SESS_RUNNING, SESS_VIDEO, SESS_ENDED, SESS_NOLI
 static unsigned g_sess = SESS_IDLE;             /* phone session state (this daemon's own) */
 static volatile unsigned g_frames;              /* video frames that arrived for cicaalive this session (ring) */
 enum { V_OFF, V_ON, V_NOPATCH, V_FAIL, V_TAKEN };
+static volatile int live_stale;                 /* a setting changed: a cicaalive kept in the background has the old value */
 static volatile int g_video;                    /* the picture: off, on, needs dsp_patch = on, failed (route or DSP), the HMI has the capture */
 static volatile int g_stop;
 static long t0;
@@ -428,7 +429,7 @@ static void settings_poll(int busy)
             int r = conf_set(SET[i].key, SET[i].val[v]);
             st->err = (unsigned)r;
             if (r) LOG("SET %s = %s: naa.conf not written (%s) -> unchanged", SET[i].key, SET[i].val[v], strerror(r));
-            else { any = 1; LOG("SET %s = %s: naa.conf written (%s)", SET[i].key, SET[i].val[v], (now_mask(i, busy) >> v & 1) ? "now" : "next phone session"); }
+            else { any = 1; live_stale = 1; LOG("SET %s = %s: naa.conf written (%s)", SET[i].key, SET[i].val[v], (now_mask(i, busy) >> v & 1) ? "now" : "next phone session"); }
         }
         e->ack_seq = seq;
     }
@@ -536,6 +537,8 @@ static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0
 
 /* ---------------- video: the car's DSP, fed by upstream's cicaalive ---------------- */
 static pid_t live;                              /* cicaalive, 0 = not running */
+#define LIVE_KEEP_MS 120000                     /* it goes on decoding this long while AA is not on screen: back at once, no new start.  Then
+                                                   it lets go of the video DSP, which the CIC's own DVD player uses too */
 /* the DSP can decode AA's 800 pixel wide video: V_ON, else why not.  At most one DSP restart per CIC boot (the link stays) */
 static int dsp_ready(void)
 {
@@ -581,14 +584,14 @@ static ring_hdr *ring_map(void)                 /* libcicaa's ring, only looked 
 /* follows the focus: DSP image, route, cicaalive.  Its own thread: the steps take seconds, naad's heartbeat must not wait */
 static void *video_thread(void *arg)
 {
-    ring_hdr *r = 0; unsigned seq = ~0u; uint32_t n = 0; long retry = 0, last_stat = ms(), look = 0, busy_at = 0;
+    ring_hdr *r = 0; unsigned seq = ~0u; uint32_t n = 0; long retry = 0, last_stat = ms(), look = 0, busy_at = 0, hidden = 0;
     (void)arg;
     while (!g_stop) {
         long now = ms(); int foc = S->focus;
         if (S->focus_seq != seq) {              /* (a lost and regained focus between two looks counts as both) */
             seq = S->focus_seq; retry = 0;
             if (g_video == V_ON) LOG("video: focus -> off");
-            live_stop(); route_release();
+            route_release(); hidden = now;
             if (foc || g_video == V_ON || g_video == V_TAKEN) g_video = V_OFF;    /* a failure stays on the page's status line until the next Open */
         }
         if ((g_video == V_ON || g_video == V_TAKEN) && now - look >= CAP_LOOK_MS) {
@@ -597,15 +600,22 @@ static void *video_thread(void *arg)
             if (g_video == V_ON && st == CAP_HMI) {
                 g_video = V_TAKEN;
                 LOG("video: the HMI took the video capture (camera) -> picture off");
-                live_stop(); route_release(); busy_at = ms();
+                route_release(); busy_at = ms();
             } else if (g_video == V_TAKEN && now - busy_at >= CAP_FREE_MS) { LOG("video: the capture is free again"); g_video = V_OFF; retry = 0; }
         }
+        if (live && g_video != V_ON) {
+            if (live_gone()) ;
+            else if (!foc && (live_stale || now - hidden > LIVE_KEEP_MS)) { LOG("video: stopped in the background"); live_stop(); }
+        }
         if (foc && g_video == V_OFF && now >= retry) {
+            if (live && live_stale) live_stop();
+            live_stale = 0;
             int v = cap_state() == CAP_HMI ? V_TAKEN : dsp_ready(), rc = 0;
             if (v == V_ON) {
                 if (!routed && (rc = run_wait(NAA_ROUTE, "set", 0)) == 0) routed = 1;
                 if (rc == 5) v = V_TAKEN;
                 else if (!routed) { LOG("video: route refused -> no picture (AA keeps running)"); v = V_FAIL; }
+                else if (live) LOG("video: goes on (cicaalive pid=%d)", (int)live);
                 else if (live_start()) { route_release(); v = V_FAIL; }
             }
             if (v == V_TAKEN) { LOG("video: the HMI uses the video capture (camera) -> no picture until it is free"); busy_at = ms(); }

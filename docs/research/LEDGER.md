@@ -286,3 +286,10 @@ never delete a row; close it with a pointer to its evidence.
 - **Android Auto shows the phone's picture on the car (PROVEN-HW):** `dsp_patch` = on, patched image of variant C1A accepted, DSP restart 1.06 s; Open to first frame 7.2 s; 800x480, 28 to 30 frames per second over 50 s, no frame dropped. Video route and capture state put back on leaving.
 - One earlier attempt ended after `version 1.7 OK`, the next two with no answer from the phone. The owner's phone was set to charge only on USB; it worked after Android Auto was chosen on the phone. That this was the cause is INFERRED (Logging was off).
 - **Not tested yet: the rear-view camera with Android Auto open and after it, with the patched DSP image.**
+
+## 2026-12-22, about 23:20 to 23:50, car: Android Auto with the newer phone connection
+
+- libcicaa dea2e07 (without its io-usb restart, session thread priority 10): steady 25 pictures per second, no drop in 60 s (PROVEN-HW, log). The knob responds faster than before, not yet as fast as in other cars (owner).
+- A loose cable: the phone came back as a plain phone (04e8:6860) after it had been asked once, and libcicaa waited 30 s for nothing (PROVEN-HW, log). Fixed by `usb-reconnect.patch`; in the emulator a new session starts 5 to 8 s after the cable is back.
+- Back from MENU: picture after about 1 s, then a pause of 3.8 s in cicaalive ("fresh start", its drain ran into the time limit) (PROVEN-HW, log). Fixed: cicaalive goes on in the background for up to 2 minutes, and the pause is at most 1 s.
+- Speech over USB (a read-out message) is silent (owner). Pinned.

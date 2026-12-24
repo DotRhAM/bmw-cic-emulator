@@ -91,15 +91,30 @@ class CarApp(unittest.TestCase):
     def test_rev_band(self):
         exe = os.path.join(self.d, 'band')
         src = '#include <stdio.h>\n#include <string.h>\n#include "revband.h"\nint main(void) { int m, r; for (m = 4000; m <= 9000; m += 100) for (r = -50; r < 10500; r += 50) {' \
-              ' HudScene s; int top = (m / 1000 + 1) * 1000; unsigned i, red = 0; memset(&s, 0, sizeof s); revband(&s, r, m, top); for (i = 0; i < s.npoly; i++) red += s.poly[i].colour == HUD_RED;' \
+              ' HudScene s; int top = (m / 1000 + 1) * 1000; unsigned i, red = 0; memset(&s, 0, sizeof s); revband(&s, r, m, top, (r / 50 + m / 100) % 13 - 1); for (i = 0; i < s.npoly; i++) red += s.poly[i].colour == HUD_RED;' \
               ' for (i = 0; i < s.npoly; i++) { HudPoly *p = &s.poly[i]; int k, plus = 0, minus = 0; for (k = 0; k < p->n; k++) {' \
               ' unsigned char *a = p->xy + 2 * k, *b = p->xy + 2 * ((k + 1) % p->n), *c = p->xy + 2 * ((k + 2) % p->n); int z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); plus += z > 0; minus += z < 0; }' \
               ' if (plus && minus) { printf("%d %d: shape %u is not convex\\n", m, r, i); return 1; } }' \
-              ' if (!hud_scene_ok(&s) || s.npoly > 11 || s.npoly < 4 || (r >= m) != (red > 1)) { printf("%d %d: %u shapes, %u red\\n", m, r, s.npoly, red); return 1; } } return 0; }'
+              ' if (!hud_scene_ok(&s) || s.npoly > 16 || s.npoly < 4 || (r >= m) != (red > 1)) { printf("%d %d: %u shapes, %u red\\n", m, r, s.npoly, red); return 1; } } return 0; }'
         car, plat = os.path.join(ROOT, 'car/apps/car'), os.path.join(ROOT, 'car/platform')
         subprocess.run(['cc', '-Wall', '-I', car, '-I', plat, '-x', 'c', '-', os.path.join(car, 'revband.c'), '-lm', '-o', exe], input=src, text=True, check=True)
         p = subprocess.run([exe], capture_output=True, text=True)
         self.assertEqual((p.returncode, p.stdout), (0, ''))                 # every speed and Max rpm: within the display's rules; the band red from Max rpm on
+        cover = '#include <stdio.h>\n#include <string.h>\n#include "revband.h"\nstatic int in(const HudPoly *p, double x, double y) { int k, a = 0, b = 0; for (k = 0; k < p->n; k++) {' \
+                ' const unsigned char *u = p->xy + 2 * k, *v = p->xy + 2 * ((k + 1) % p->n); double z = (v[0] - u[0]) * (y - u[1]) - (v[1] - u[1]) * (x - u[0]); a += z > 0; b += z < 0; } return !(a && b); }\n' \
+                'int main(void) { static unsigned char was[126][126]; int r, x, y; unsigned i, base; HudScene s; memset(&s, 0, sizeof s); revband(&s, 0, 6500, 7000, 1); base = s.npoly;' \
+                ' for (r = 0; r <= 7000; r += 20) { memset(&s, 0, sizeof s); revband(&s, r, 6500, 7000, 1); for (x = 0; x < 126; x++) for (y = 0; y < 126; y++) { int c = 0;' \
+                ' for (i = base; i < s.npoly; i++) c |= in(&s.poly[i], x + 0.5, y + 0.5); if (was[x][y] && !c) { printf("%d rpm: %d,%d\\n", r, x, y); return 1; } was[x][y] = c; }' \
+                ' for (i = 0; i < s.npoly; i++) { int k; for (k = 0; k < 2 * s.poly[i].n; k++) if (s.poly[i].xy[k] > 113) { printf("%d rpm: off the display\\n", r); return 1; } } } return 0; }'
+        subprocess.run(['cc', '-Wall', '-I', car, '-I', plat, '-x', 'c', '-', os.path.join(car, 'revband.c'), '-lm', '-o', exe], input=cover, text=True, check=True)
+        p = subprocess.run([exe], capture_output=True, text=True)
+        self.assertEqual((p.returncode, p.stdout), (0, ''))                 # a longer band covers a shorter one completely (it is painted over it), and nothing is past the display's edge
+
+    def test_gear(self):
+        sim = car_sim.Car(10200)
+        (a,), _, _ = self.live(sim, ['n %x 0 1' % (0xFF | 1 << KEYS.index('gear')), 't 4500', 'g'])
+        self.assertEqual((a['v']['gear'], a['v']['rpm'], a['grouped']), (4, 2140, 1))
+        self.assertEqual({t for t, q in sim.sent if t not in (0x12, 0xDF, 0xEF)}, set())      # from the engine: no gearbox computer is asked
 
     def test_power(self):
         sim = car_sim.Car(10200)

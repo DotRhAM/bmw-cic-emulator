@@ -219,6 +219,37 @@ that changes the layout of `/dev/shmem/cichud` works after the next restart of t
 Tests: `python3 -m unittest tests.test_hud` (the phone's messages, every arrow, the choice between sources; `python3 tests/test_hud.py preview OUT.svg`
 draws the arrows) and `cic test hud` (the emulator; its gateway is a stand-in, so what the real display does is not covered).
 
+### Speed and colours
+
+The dashboard's row *Speed and colours* opens a page; left and right change a row, and the display follows at once.
+
+- **Speed**: 1x is 120 ms between two commands, the pace of every test until 2026-12-23. It starts at 5x (24 ms): run on the car on 2026-12-24 with a simulated rev
+  band, about 1900 commands, none refused, smooth (owner). 10x and 24x (5 ms) are **untested**: parked, one step at a time. It is saved when the page is left: if the CIC restarts while a speed is being tried, the old one is back.
+- **Orange, Red, Green**: the display shows its sixteen colours, 0 to 3 in the first row, 12 to 15 in the last; choose the number that looks right. At first
+  orange is 2, red is 3, and green is 7, a white that stays white: no green was found.
+
+The colours of the car's display at night, seen by the owner on 2026-12-24 (PROVEN-HW, photos):
+
+| Number | Display white | Display amber (headlight switch changed) |
+|---|---|---|
+| 0, 1, 4, 12, 14, 15 | white | amber |
+| 7 | white | white |
+| 2, 5, 6, 11 | orange | amber, the same as the rest |
+| 3, 8 | red | reddish brown |
+| 13 | dim greyish green | reddish brown |
+| 9, 10 | not visible | not visible |
+| 16 to 255 | white | amber (160 to 195 seen, the others not looked at) |
+
+The numbers follow the car's own day and night style, for BMW's text and our shapes alike. In amber an orange warning cannot be told from the rest;
+only red can. By day: not looked at. The number picks from a fixed list; colours cannot be mixed with it. Lines have a colour of their own (`218`), from the same list: no blue, no bright green there either.
+
+**Any colour, blue too, would need a picture instead of shapes** (function `C05`, BMW's junction view): 32 bits per point, and this car has
+that path switched on. Tried on the car on 2026-12-24: accepted, but **nothing was drawn**; see "Full-colour pictures" in [research/HUD.md](research/HUD.md).
+
+`hudlink` sends the number before the drawing, and also in the middle of a long one. What only grew since the last picture (a bar, the rev band while the
+speed rises) is painted over the picture on show (`grow.h`); anything else is a new picture in the hidden area.
+Calculated for the rev band: 2.1 s behind at 1x while the engine speed rises, 0.1 s at 5x; falling, 2.4 and 0.4 s.
+
 ### First try in the car
 
 Parked, owner present, phone and time for a restart of the CIC at hand. The apps go over ssh: no flash write, no restart.

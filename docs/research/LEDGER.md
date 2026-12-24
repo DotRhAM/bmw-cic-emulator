@@ -458,6 +458,15 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - The rev band: a new picture takes about 1.6 s with the pause of 0.12 s between commands (PROVEN-EMU). Colours other than number 4 are UNTESTED: hudlink sends 4 for all.
 - UNTESTED: the Car app and the hud app on the CIC itself, the fault reading on the car, the tab and start-up fixes of the app against the car.
 
+### 2026-12-24, car: the hud app and the Car app run on the CIC (user's report)
+
+- Both work (PROVEN-HW, seen by the user). The rev band was far behind the instrument cluster and the Car app's own page, and every shape was white: 120 ms between commands, and colour number 4 for all, as written before.
+- Answer on branch hud-speed, UNTESTED on the car: speed and colour numbers set on the dashboard; the number first; growing shapes painted over the picture on show. Whether the display takes a shape added to the picture on show without flicker is unknown (BMW draws only into the hidden one).
+- Colour numbers 0 to 255 shown on the car's display with `hudsend`, over a second connection next to `hudlink`: every command accepted, no restart of the CIC. 2, 5, 6, 11 are orange, 3 and 8 red, 13 a dim greyish green, 9 and 10 not visible, all others white; with the headlight switch changed white and orange become amber, 3, 8 and 13 reddish brown, 7 stays white (PROVEN-HW, owner's photos and words; table in `docs/hud.md`). New first values: orange 2, red 3, green 7 (no green exists).
+- Full colour: Second's code sends junction views as 32-bit RGBA pictures (0xC05), and this car's dumps have that path on (display kind 3, junction view coded). Static, nothing sent: `HUD.md`, "Full-colour pictures". Then tried on the car the same night: accepted by the gateway, nothing drawn (owner: text only), no restart.
+- **BMW's menu on the HUD takes lists from our own program (PROVEN-HW, owner):** three status messages of block CA to the group address 0x03C8, through the gateway, no code in HmiMain, no restart. The kind chooses icon and colour (yellow, blue-green for the phone, grey for voice). The wheel's turn (`15:02 0xC30`) and press (`0xC31`) are readable; HmiMain acts on them too. `HUD.md`, car test about 03:03.
+- **Speed (PROVEN-HW, owner):** the Car app's rev band with simulated values at 24 ms between commands: smooth, nothing refused. The hud app now starts at that. The gear read from the engine is still UNTESTED on the car.
+
 ### 2026-12-24, car: calls stay in Android Auto and the assistant hears the car's microphone (platform 1.2.0)
 
 - **PROVEN-HW (user, on the car): a call during Android Auto works, and the assistant takes the car's microphone and "works great".** So on this car connection 0x2E, asked for from the voice button's handler, does bring the microphone to FACBMIC, and the HMI runs with the shim's entries in its tables.

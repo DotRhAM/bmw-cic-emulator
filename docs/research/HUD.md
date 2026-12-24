@@ -972,3 +972,100 @@ The owner, sitting in the car, saw and heard no restart at 16:36-16:38: the musi
 - **16:36 was a restart (PROVEN-HW):** same traces, and `sshd`, started by hand before it, was off afterwards. This replaces "Not reconciled" in the addendum above. The owner accepts it.
 - Sleep with two senders connected, then a new start at about 18:15: normal (owner, one time).
 - `hudwatch.py` missed this restart (it hung on the dead connection); fixed afterwards.
+
+## Full-colour pictures (2026-12-24, static analysis of Second, plus the dumps of 2026-12-22; nothing sent)
+
+Asked by the owner: the colour numbers of 0x21B hold no blue, but other menus of the display do.
+
+- **This car's terminal is the full-colour one, and the junction-view path is on.** `onKombi_DisplaySelectionUpdate` stores the display kind at renderer+2976; any value but 3 leads to
+  `FCHUD de-selected` (`S:0x089cc7e0-0x089cc88e`). In all eight complete `hudread` dumps it is **3**, and "junction views coded" (+2964) is **1**. Proven.
+- **Pixel format: 32-bit RGBA.** The help text of BMW's own test function says so: `1:raw transmission, 2:transmit as 32bit RLE compressed RGBA` (`S:0x09ad9ef8`). The test function
+  (`requestShowJVTest`) sends a raw bitmap file from disk. Proven that the sender does this; that the display shows it is untested.
+- **Compression** (`S:0x089dde3c`): a run is `0x80 | count` and one point, literals are `count` (up to 127) and that many points. A point is written as input byte 3, 0, 1, 2 (alpha first, if the
+  input is RGBA); one flag inverts byte 3. Proven for the byte order; which of the bytes is red and which blue is untested.
+- **Sending** (`S:0x089cf164`): 0xC05 with 0, 0, kind (1 when the mode is 1, else 2), two bytes for segment number and count, 1, data; 60000 bytes per segment. Which of the two bytes is which: read once more
+  before use.
+- **Areas:** the third frame and two picture areas have ids on this car: renderer+3056 on holds 17, 18, 20, 21, 19. Which is which is inferred from section 10.3 (17 = frame 3, 20 and 21 = the pictures).
+- **Open:** the size of the picture (0xC03 asks the display; renderer+3226/+3228 are 0, so BMW never asked on this car), how fast a picture gets through, and whether the display takes it outside a junction view.
+
+### Car test 2026-12-24, about 02:40-02:50: pictures are accepted by the gateway but not drawn (owner present)
+
+Senders `var/pic/hudpic.c` and `hudpic2.c` (local, `hudsend` with 0xC05), each a further connection beside `hudlink` and `hudsend`; no restart of the CIC.
+
+| Sent | Seen by the owner |
+|---|---|
+| packed bands, 32000 points, to area 20 in frame 17 | nothing |
+| the same to area 5 in frame 1, with a title | the title only |
+| area 5 emptied, 0xC04, then exactly 126 x 126 points, with a title | text only |
+| frame 17: text in area 18, a red polygon in area 20, then the picture there | no shape, no picture |
+
+- The gateway took every command. That says nothing about the display: its answers (result or error) were not found; the function objects and error counters in Second did not change.
+- The red polygon in frame 17 did not show either, so that frame or its picture area may not be on display at all.
+- **Corrections to the section above:** kind 1 is packed, 2 raw (`S:0x089cf1ba`, `S:0x089cefec`); the first of the two segment bytes is the current one, the second the count (`S:0x089cf2d8`); the size is asked with
+  0xC04, not 0xC03 (accessor +15588 is the object with id 0xC04); the pictures are areas 20 (renderer+3064) and 21 (+3068). The packer pads to 8 bytes and does not swap bytes.
+- **Open:** the display's answer to 0xC04 and 0xC05. Without it more tries are guesses.
+
+### Car recording 2026-12-24, about 02:52: the phone list opened from the wheel (receive only, `:7331`; owner's photo)
+
+- **The CIC sends no drawing and no colour (PROVEN-HW for this trace).** Wheel phone button `15:02 0x400` 01, 00; 5 ms after the release HmiMain sends CA:00 0xC02 (20 rows, all with the same codes `02 00 01`),
+  0xC03 (20 rows, cursor 1) and 0xC01 (kind `08 01`, n = 3, no title, end `03 01 02`). Three openings, the same each time. 8 s after opening HmiMain sends the empty list by itself and the menu closes.
+- **On the HUD:** blue-green scrollbar with a white handle, blue-green phone icon, signal bars (3 of 5 lit), the selected row between two orange lines that fade out, texts white. So whoever draws
+  the list has these colours of its own (inferred: the cluster). None of them is in the 16 numbers of 0x21B.
+- **Inferred:** the handle follows cursor and row count of 0xC03; the 3 lit bars are n = 3 of 0xC01.
+- **Untested:** whether a second program can send these three messages through the gateway, as `hudlink` does for block 0x82. The earlier note that this list needs code inside HmiMain is therefore open again.
+- Recording local in `private/captures/car-20261224/` (holds contact names).
+- **The wheel while the list is open (PROVEN-HW, same recording; answers Q11 for 0xC30):** `15:02 0xC30`, one byte: `7E` one row down, `7D` two, `80` one row up, `81` two, `82` three. About 2 ms later
+  HmiMain sends only a new 0xC03 with the new cursor. With no list open the first step opens a 3-row list (kind `03 00`). The menu closed 8 s after the last step.
+- So the cursor is kept by HmiMain; nothing from the display was seen in between. The press (0xC31) is not in the recording yet.
+- **For an app:** the wheel's messages can be read by another program (`:7331`, ch4), but HmiMain acts on them too. Keeping them from HmiMain while an app wants them would need a change like the
+  voice button's in the shim (`car/platform/shim.cpp`): a new G2 install and the owner's decision.
+- **Pressing the wheel on the 3-row music list (PROVEN-HW, same recording, 5 presses; answers Q11 for 0xC31):** `15:02 0xC31` 01 = pressed, 00 = released (each with a `0xC30 7F` = no step). About 2 ms after the
+  **release** HmiMain sends to the player `24:0E 0x439` value 1: op 3 (increment) with the cursor on row 1, op 4 (decrement) with it on row 3. The player reports the new track, HmiMain asks for its texts
+  (0x4A4) and sends the list again (CA:00 0xC02, 0xC03, 0xC01). Decrement 4 s into a track only restarted it; a second one went to the previous track.
+- **The list has a colour of its own.** HmiMain's strings name the fields of 0xC01 `ListIdentifier`, `ListFormat`, `ListColor` (values `LC1_Default` … `LC1_Signalinvalid`) and of 0xC02 `ListContentType`,
+  `TextFormat1`, `ListTextFormat2`, `ListSymbol` (proven: `H:0x090af980-0x090afc84`). Owner's photos: phone list blue-green, music list yellow with a disc icon. In the recordings the last byte of 0xC01 is 02 for
+  the phone list and calls (kinds 08, 09) and 03 for music, radio and AUX (03, 01, 06): so that byte is probably `ListColor`, 2 blue-green, 3 yellow, and the kind picks the icon (inferred).
+- **The previous/next symbols** are codes, not text: rows 1 and 3 of the music list are empty, type 03, with the last byte 01 and 02 (`ListSymbol`, inferred). In the photo the last row shows "previous" (code 02).
+- Never seen or tried: other colours, other kinds.
+
+### Car test 2026-12-24, about 03:03: our own list in BMW's menu (owner present) -- works
+
+- A program beside HmiMain (`var/list/hudlist.c`, local; attached like `hudlink`) sent the three messages of block CA itself: header `len 02 00 | address | CA 00 | function | 0C 01`, payloads as in 11.3. The builder
+  reproduces all 105 list messages of the recording byte for byte.
+- List A (TEST 1-3, kind 08, colour 02) went to the display's address 0x0011, list B (GROUP 1-3, kind 03, colour 03) to the group address 0x03C8 that HmiMain uses for 0x247. **The owner saw one list (PROVEN-HW).**
+  Then eight lists in A's form (colours 0 to 7) went to 0x0011: **nothing was drawn.** So the visible one was not A but B, sent to the group address (confirmed below).
+  Six empty CA:00 messages per run came back to HmiMain, one per message of one of the lists; which one is not known.
+- **Group address, third run: drawn (PROVEN-HW, owner).** GROUP again, then eight lists that differed only in the last byte of 0xC01 (0 to 7): all in the same colour. **So that byte does not choose the
+  colour**, against the inference above. Left: the kind (phone 08 blue-green, music 03 yellow) or the bytes that differ with it.
+- No restart; HmiMain's own menu still opened from the wheel afterwards (trace, 1:25:33). **Correction:** the list does not need code inside HmiMain.
+- **The kind (second byte of 0xC01) chooses icon and colour together (PROVEN-HW, owner).** Lists to the group address, kinds 1 to 11, all else as in the music list: the phone kinds are blue-green, 10 has a voice
+  icon and is grey, the others have different icons in the same colour as the music list (yellow). KIND 8 with the music list's other bytes was blue-green too, so those bytes do not matter for the colour.
+  The owner did not say number by number which kinds count as phone (8 and 9 by BMW's own use), nor which icon each has. Kinds above 11: not tried.
+
+### Car test 2026-12-24, about 03:17: outline colour, shape types, 0x21C (owner's photos, display white; PROVEN-HW unless said)
+
+Sender `var/draw/huddraw.c` (local). Pages of squares, corners at 8/38/68/98 and 20 wide.
+
+| Page | Seen |
+|---|---|
+| type 3, fill 9 (invisible), outline width 6, outline colours 0-15 | nothing: **type 3 is the fill only** |
+| type 1, the same | **open lines through the points, not closed**, in the outline colour and 6 thick. Colours as the fill table (0, 1, 4, 7, 12-15 white; 2, 5, 6, 11 orange; 3, 8 red; 9, 10 not visible), but 13 is white |
+| type 2, fill colours 0-15, outline 4, width 1 | the same thin white lines sixteen times: type 2 is a line too, the fill colour does not count |
+| 0x21C values 0-7, white squares | all the same; meaning unknown |
+| big blocks 13, 4, 2 | 13 is a pale grey-green, not the blue-green of the phone list |
+
+- **0x218 is the outline colour**, sent as op 0 (Set): `u8 colour`. **0x219 is the line width.** Both accepted and visible in the type 1 page.
+- **No blue-green, blue or bright green** in fill or outline. The phone list's colour is not reachable with shapes, as far as tried.
+- **The canvas ends before 118** in both directions: lines at x or y = 118 are not visible (width 6), and blocks to 118 and 120 are cut at about 115 (estimated from the photos).
+- **Idea:** BMW sends up to 100 points in one polygon command. A thick line would draw a whole arc with one command instead of one per shape (inferred, not tried).
+
+### Car test 2026-12-24, about 03:24: simulated rpm with thick lines, three speeds (owner present)
+
+`var/rpm/rpm.py` and `hudrpm.c` (local): the rev band as lines of width 9 (type 1), the gear as one line, rising rpm painted onto the picture on show, all points between 4 and 111. The same run at 120, 60 and 24 ms
+between commands: **823 lines, every command accepted, no restart (PROVEN-HW)**; the pages took the calculated time. Calculated time for one step: 0.64, 0.23 and 0.09 s on average, 1.44, 0.72 and 0.34 s at a gear change.
+How it looked: the owner's report is open.
+**Owner's report on that run: very smooth, very responsive and fast; the drawing itself poor (the thick lines).** Then the Car app's own band (`car/apps/car/revband.c`, now within 113 points and in 48 steps) was sent at
+24 ms between commands, twice: as the app draws it, and with falling rpm wiped off with colour 9 instead of a new picture.
+**Owner's report (photos, video, PROVEN-HW):** the app's band at 24 ms "went great"; nothing cut off; band and number together. Seen in the photos: white specks at the bend after the change to orange (rounding of the
+slanted part), a notch at the end of the band when wiping with colour 9 ("some trouble keeping up"), the gear touching a mark. **So:** no wiping; slope at 45 degrees (a test now checks that a longer band covers a
+shorter one completely); gear clear of the marks; the hud app starts at 24 ms. Shapes painted onto the picture on show: no flicker reported.

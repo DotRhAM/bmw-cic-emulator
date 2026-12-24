@@ -16,6 +16,7 @@ static int is_rpm(int v) { return V[v].did == RPM_DID; }
 void value_text(char *to, int v, double x)
 {
     if (x == NOVAL) { strcpy(to, "-"); return; }
+    if (!strcmp(V[v].key, "gear") && x == 0) { strcpy(to, "N"); return; }
     if (x < 0 && x > -0.5 / (V[v].dec == 2 ? 100 : V[v].dec ? 10 : 1)) x = 0;                  /* never "-0" */
     snprintf(to, 16, "%.*f", V[v].dec, x);
 }

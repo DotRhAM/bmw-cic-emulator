@@ -45,6 +45,7 @@ static const Value V[] = {
     { "altload", "Alternator load", "%", 0x4614, 1, 0.390625, 0, 0, 100, 0, 0, 4, 0 },
     { "alttemp", "Alternator", "\177C", 0x4603, -2, 0.1, 0, 0, 150, 0, 0, 4, 0 },
     { "power", "Power", "PS", 0x58D1, -1, 8 / 7023.5, 0, 0, 500, 0, 0, 0, 0, RPM_DID },
+    { "gear", "Gear", "", 0x5881, 1, 1, 0, 0, 6, 0, 0, 5, 0 },     /* "berechneter Gang", from the engine: also with a manual gearbox.  UNTESTED: 0 = neutral?  Reverse? */
 };
 #define NV ((int)(sizeof V / sizeof V[0]))
 #define ON_MAX 16                                /* two temporary lists of eight */

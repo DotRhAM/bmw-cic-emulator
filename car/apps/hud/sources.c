@@ -1,4 +1,5 @@
-/* sources.c -- see sources.h.  hud.conf (written by the app only): one line per source in the user's order, "on|off NAME TITLE" */
+/* sources.c -- see sources.h.  hud.conf (written by the app only): one line per source in the user's order, "on|off NAME TITLE";
+ * and "set speed MS", "set warn|red|green NUMBER" */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,9 +26,16 @@ static Source *add(Sources *l, const char *name, const char *title, int on)
 void src_load(Sources *l, const char *conf)
 {
     FILE *f = fopen(conf, "r"); char b[128], on[8], name[17], title[25];
-    memset(l, 0, sizeof *l);
+    static const char *const MEANS[HUD_COLOURS] = { "plain", "warn", "red", "green" }; int i, v;
+    memset(l, 0, sizeof *l); l->pace = PACE_FIRST; for (i = 0; i < HUD_COLOURS; i++) l->number[i] = COLOUR_BMW;
+    l->number[HUD_WARN] = COLOUR_ORANGE; l->number[HUD_RED] = COLOUR_RED; l->number[HUD_GREEN] = COLOUR_WHITE;
     while (f && fgets(b, sizeof b, f)) {
         title[0] = 0;
+        if (sscanf(b, "set %16s %d", name, &v) == 2) {
+            if (!strcmp(name, "speed") && v >= PACE_MIN && v <= PACE_SLOW) l->pace = v;
+            for (i = 1; i < HUD_COLOURS; i++) if (!strcmp(name, MEANS[i]) && v >= 0 && v < 16) l->number[i] = v;
+            continue;
+        }
         if (b[0] != '#' && sscanf(b, "%7s %16s %24[^\n]", on, name, title) >= 2 && (!strcmp(on, "on") || !strcmp(on, "off"))) add(l, name, title, on[1] == 'n');
     }
     if (f) fclose(f);
@@ -39,7 +47,8 @@ int src_save(const Sources *l, const char *conf)
     snprintf(tmp, sizeof tmp, "%s.tmp", conf);
     for (pass = 0; pass < 2; pass++) {            /* a new file, then its name; in place where rename is missing (emulator) */
         if (!(f = fopen(pass ? conf : tmp, "w"))) return errno;
-        fprintf(f, "# written by the head-up display app: its dashboard sets the order and on/off\n");
+        fprintf(f, "# written by the head-up display app: its dashboard sets the order and on/off, its page Speed and colours the rest\n");
+        fprintf(f, "set speed %d\nset warn %d\nset red %d\nset green %d\n", l->pace, l->number[HUD_WARN], l->number[HUD_RED], l->number[HUD_GREEN]);
         for (i = 0; i < l->n; i++) fprintf(f, "%s %s %s\n", l->s[i].on ? "on" : "off", l->s[i].name, l->s[i].title);
         e = ferror(f) ? EIO : 0;
         if (fclose(f) && !e) e = errno;
@@ -111,6 +120,25 @@ static void test_picture(HudScene *s, unsigned now)
         unsigned char x = 38 + 5 * v, b[8] = { 38, 55, 0, 55, 0, 71, 38, 71 };
         b[2] = b[4] = x; s->poly[4].n = 4; memcpy(s->poly[4].xy, b, 8); s->npoly = 5;
     }
+}
+void tune_colours(HudScene *s, const char *what, int number)
+{
+    int i; char t[24];
+    memset(s, 0, sizeof *s); s->visible = 1; s->npoly = 16;
+    snprintf(t, sizeof t, "%s: colour", what); hud_text(s->street, 24, t); snprintf(t, sizeof t, "%d", number); hud_text(s->dist, 12, t);
+    for (i = 0; i < 16; i++) {
+        unsigned char x = 5 + i % 4 * 30, y = 5 + i / 4 * 30, *p = s->poly[i].xy;
+        s->poly[i].n = 4; s->poly[i].colour = HUD_NUMBER + i;
+        p[0] = x; p[1] = y; p[2] = x + 25; p[3] = y; p[4] = x + 25; p[5] = y + 25; p[6] = x; p[7] = y + 25;
+    }
+}
+void tune_speed(HudScene *s, unsigned now, int pace)
+{
+    unsigned k = now / 60 % 100; unsigned char w = 2 + (k < 50 ? k : 100 - k) * 2, b[8] = { 12, 50, 0, 50, 0, 75, 12, 75 }; char t[12];
+    memset(s, 0, sizeof *s); s->visible = 1; hud_text(s->street, 24, "Speed");
+    snprintf(t, sizeof t, "%u", (k < 50 ? k : 100 - k) * 2); hud_text(s->dist, 12, t); hud_text(s->unit, 6, "%"); (void)pace;
+    { static const unsigned char F[8] = { 10, 80, 116, 80, 116, 84, 10, 84 }; s->poly[0].n = 4; memcpy(s->poly[0].xy, F, 8); }
+    b[2] = b[4] = 12 + w; s->poly[1].n = 4; memcpy(s->poly[1].xy, b, 8); s->npoly = 2;
 }
 void src_read(Sources *l, unsigned now)
 {

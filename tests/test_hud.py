@@ -227,8 +227,28 @@ class SourceList(unittest.TestCase):
         self.put('music', 'Music', 'x', 1)
         self.assertEqual(self.ask('s', 'c'), '-: oil !aa music test')
         with open(self.conf) as f:
-            self.assertEqual(f.read().splitlines()[1:], ['on oil oil', 'off aa aa', 'on music Music', 'on test Test picture'])
+            self.assertEqual(f.read().splitlines()[1:], ['set speed 24', 'set warn 2', 'set red 3', 'set green 7', 'on oil oil', 'off aa aa', 'on music Music', 'on test Test picture'])
         self.assertEqual(json.loads(self.ask('r 9000', 'w'))['text'], ['Test picture', '60', '%'])
+
+    def test_speed_and_colours(self):
+        with open(self.conf, 'w') as f:
+            f.write('set speed 40\nset red 7\nset warn 99\nset green 0\noff test Test picture\n')
+        self.assertEqual(self.ask('l', 'q'), '40 2 7 0')                    # out of range: the first value stays
+        with open(self.conf, 'w') as f:
+            f.write('set speed 1\nset speed 9999\non test Test picture\n')
+        self.assertEqual(self.ask('l', 'q'), '24 2 3 7')
+        chart = run('T')
+        self.assertEqual((len(chart), chart[0][0]), (1, '1'))               # every picture of the page is within the rules
+        self.assertEqual(json.loads(chart[0][2:])['text'], ['Red: colour', '7', ''])
+
+    def test_grown(self):
+        """only what grows is painted over the picture on show"""
+        edge, bar, wide = '0,0,90,0,90,4,0,4', '10,20,40,20,40,40,10,40', '10,20,60,20,60,40,10,40'
+        slope, more = '20,60,40,40,50,50,30,70', '20,60,61,19,71,29,30,70'  # a point beside the line: rounding
+        for old, new, n in ((f'{edge} {bar}', f'{edge} {wide}', 1), (f'{edge} {wide}', f'{edge} {bar}', -1), (f'{edge} {bar}', f'{edge} {bar}', 0),
+                            (edge, f'{edge} {bar}', 1), (f'{edge} {bar}', edge, -1), (slope, more, 1), (more, slope, -1),
+                            (f'{bar} {edge}', f'{wide} {edge}', 1), (f'{bar} 50,30,55,30,55,35', f'{wide} 50,30,55,30,55,35', -1)):   # it would hide the last one
+            self.assertEqual(run(f'G {old} | {new}'), [str(n)], (old, new))
 
     def test_uninstalled_and_damaged(self):
         self.put('ghost', 'Ghost', 'x', 1, install=False)

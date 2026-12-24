@@ -21,7 +21,7 @@ static int number(unsigned did, unsigned char *o)
     switch (did) {
     case 0x4201: v = 11457; break; case 0x4202: v = (int)(16500 + 6000 * sin(s / 4)); break; case 0x4402: v = 1043; break; case 0x586A: v = 127; n = 1; break;
     case 0x4807: v = (int)(3900 + 3100 * sin(s / 5)); break; case 0x4300: v = 192; n = 1; break; case 0x4200: v = 105; n = 1; break;
-    case 0x4A4B: v = (int)(120 + 100 * sin(s / 4)); n = 1; break; case 0x583B: v = 38; n = 1; break; default: return 0;
+    case 0x4A4B: v = (int)(120 + 100 * sin(s / 4)); n = 1; break; case 0x583B: v = 38; n = 1; break; case 0x5881: v = 1 + t.tv_sec / 6 % 6; n = 1; break; default: return 0;
     }
     if (n == 2) { o[0] = v >> 8; o[1] = v; } else o[0] = v;
     return n;

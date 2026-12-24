@@ -475,3 +475,7 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - 0x58 came 1.4 s after a direction began and 1.6 to 2.0 s after an answer began; the sound is held until then, nothing is lost. One answer had 9 underruns (a gap of 0.6 s in the writing).
 - Still so: before the first press of the voice button after a start, and while Android Auto is not on screen, the voice is silent with this setting Off.
 - Correction to the delay above (user: "the answer wasn't late"): the 1.6 to 2.0 s are from the phone's tone after the question, not from the answer. The answers themselves began 0.2 s before and 0.9 s after 0x58 was granted, so they are not late. Only a direction, which comes without a tone before it, starts about 1.4 s late.
+
+### 2026-12-24, car: the first direction after a restart of the CIC is silent (user)
+
+- PROVEN-HW: with "Voice via Bluetooth" Off and the voice button not pressed since the restart, the first spoken direction was not heard. As built: the shim knows the HMI's work queue only from the first press. Switching the car off is not a restart: the CIC went on running for over two hours (boot.log, naad's clock).

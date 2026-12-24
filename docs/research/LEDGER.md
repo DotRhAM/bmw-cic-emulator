@@ -496,3 +496,8 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - The wait of 20 s before the supervisor starts is gone (user). Emulator, both side by side: HMI menu after 59 s with and without it, no reset; the supervisor 3.8 s earlier (INFERRED: there the disk is what it waits for). Car: UNTESTED; there it started at about 32 s, 20 of them the wait.
 - cicsup starts the apps marked for the start before it asks the others for their settings: on the car that took 1 to 25 s, depending on the disk (cicsup.log).
 - Installer test 28 of 28 (id 1cd4cef2ded3).
+
+### 2026-12-24: Android Auto's settings page without the switches of the test phase (user)
+
+- Gone, with their code: "Video chip patch" (always on: no picture without it), "Mic of the phone" and "Hold knob: assistant" (stopgaps; the car's microphone and the wheel's button work), and naad's asking to come back after a call change (BMW's call pages no longer open over it). On from the start: "Stay on in calls", "Wheel voice button".
+- PROVEN-EMU, without a phone: six settings on the page; a file with the old keys is read, `dsp_patch` ignored with a line in the log; the chip's program is changed and started at Open. `cic test aa-ui` and `aa-conf` still expect settings that are gone (since 2026-12-23): to be rewritten.

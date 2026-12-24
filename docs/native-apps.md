@@ -91,11 +91,10 @@ page, Open, a setting, kill and uninstall on the emulator, `cic test apps-start`
 fresh picture after a decode error) and `dspload` (its program patch), the route module `naaroute` (sets the CIC's video capture for the phone picture and
 restores it), and `naa.conf`. The emulator runs the same programs as the car, unmodified (`cic run --enable-apps`): they see an emulated USB phone, which a relay on the
 Mac connects to the real phone's head-unit server (`adb forward tcp:5277 tcp:5277`); the video chip is a stand-in. The test that needs the
-phone: `cic test aa --phone`. None of it has run in a car yet.
+phone: `cic test aa --phone`. It runs in a car (F13, 2026-12-24).
 
-**The picture needs "Video chip patch" (`dsp_patch`) switched on**, on the app's page; it is off by default. The CIC's video chip refuses
-Android Auto's 800 pixel wide video; with the setting on, the first Open after each start of the CIC loads a patched copy of the chip's program
-from RAM and restarts the chip. Nothing is written to flash; restarting the CIC undoes it.
+The CIC's video chip cannot decode Android Auto's picture with its own program: the first Open after each start of the CIC loads a changed
+copy of that program from RAM and restarts the chip (a DVD that is playing stops). Nothing is written to flash; restarting the CIC undoes it.
 
 Open it from the HMI: CD/Multimedia, Apps, Open Android Auto. MENU leaves it.
 
@@ -108,11 +107,13 @@ logged and defaulted. Changes apply at the next phone session; made before the f
 
 | key | values | meaning |
 |---|---|---|
-| `dsp_patch` | off, on | the video chip patch described above; off = no picture |
 | `logging` | on, off | write `logs/cicaa.log` and `logs/naad.log` in the app directory |
 | `autoconnect` | on, off | also start sessions in the background: from boot when the app is set to "Starts at boot" in the status app, else after the first Open |
 | `audio` | bt, usb | usb is not available yet (falls back to bt) |
 | `driver` | left, right | driver seat side told to the phone |
+| `calls` | on, off | "Stay on in calls": BMW's call pages do not open over Android Auto; the wheel's phone button still answers and hangs up |
+| `voice_button` | on, off | "Wheel voice button": starts the phone's assistant while Android Auto is on screen, through the car's microphone |
+| `voice_bt` | off, on | "Voice via Bluetooth": off = directions and the assistant come from the car's speakers over USB |
 | `gps` | phone, car | car is not available yet |
 | `keymap` | `cic_key:android_key ...` | iDrive key to Android key code mapping |
 | `video_lead_ms` | 50..1000 | how much later than its arrival a picture is shown |

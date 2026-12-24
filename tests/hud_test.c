@@ -20,6 +20,7 @@ static unsigned long long mono_us(void) { return clock_us; }
 #include "aa_nav.h"
 #include "hudnav.h"
 #include "sources.h"
+#include "grow.h"
 static char logs[65536];
 static void lg(const char *f, ...) { va_list a; size_t n = strlen(logs); va_start(a, f); vsnprintf(logs + n, sizeof logs - n, f, a); va_end(a); }
 
@@ -62,6 +63,12 @@ int main(void)
         else if (l[0] == 'v') { int x, y; sscanf(l, "v %d %d", &x, &y); src_move(&L, x, y); src_save(&L, D[2]); }
         else if (l[0] == 'o') { v = atoi(l + 2); L.s[v].on = !L.s[v].on; src_save(&L, D[2]); }
         else if (l[0] == 'c') { int c = src_choose(&L); printf("%s:", c < 0 ? "-" : L.s[c].name); for (c = 0; c < L.n; c++) printf(" %s%s", L.s[c].on ? "" : "!", L.s[c].name); printf("\n"); }
+        else if (l[0] == 'T') { tune_colours(&s, "Red", 7); printf("%d ", hud_scene_ok(&s)); out(&s); for (v = 0; v < 20000; v += 7) { tune_speed(&s, v, 40); if (!hud_scene_ok(&s)) printf("BAD %u\n", v); } }
+        else if (l[0] == 'q') printf("%d %d %d %d\n", L.pace, L.number[1], L.number[2], L.number[3]);
+        else if (l[0] == 'G') {                              /* "G x,y,.. x,y,..": is the second painted over the first? */
+            HudScene o; const char *p = l + 1; int k, n, todo[HUD_POLYS]; HudScene *w[2]; w[0] = &o; w[1] = &s; memset(&o, 0, sizeof o); memset(&s, 0, sizeof s);
+            for (k = 0; k < 2; k++) for (; *p == ' '; ) { HudPoly *q = &w[k]->poly[w[k]->npoly++]; int x, y; p++; if (*p == '|') { p++; w[k]->npoly--; break; } while (*p != ' ' && sscanf(p, "%d,%d%n", &x, &y, &n) == 2) { q->xy[2 * q->n] = x; q->xy[2 * q->n + 1] = y; q->n++; p += n; if (*p == ',') p++; } }
+            printf("%d\n", hud_grown(&s, &o, todo)); }
         else if (l[0] == 'w') { int c = src_choose(&L); if (c >= 0) out(&L.s[c].scene); }
         else if (sscanf(l, "k %u %d", &v, &ang) == 2) { memset(&g, 0, sizeof g); g.alive_ms = nav_ms(); g.status = 1; g.type = v; g.angle = ang; g.has_angle = ang != 0; g.meters = -1; scene_nav(&s, &g, nav_ms()); out(&s); }
     }

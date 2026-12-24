@@ -26,8 +26,9 @@
 #include <sys/procfs.h>
 #include <sys/states.h>
 #include "hudshm.h"
+#include "grow.h"
 #define LOG "/mnt/hbuser/cicapps/log/hudlink.log"
-#define PACE_MS 120
+#define MOST_ITEMS 40                                                      /* shapes added to a picture on show before it is drawn anew */
 
 /* BMW's navigation, B1107-501-1123S: its code, and its display object (car/tools/hudread.c, hudread_decode.py) */
 enum { OBJ = 3684, BLOCK = 16384, MAX_MAPS = 4096, MAX_KB = 131072 };
@@ -42,7 +43,7 @@ enum { FRAME, STREET, DIST, UNIT, ARROW_A, ARROW_B, NAREA };              /* six
 static HudShm *H; static FILE *lg; static int nlog;
 static pid_t srv, hmi; static int as_ = -1, coid = -1, dead;
 static unsigned long obj; static unsigned dev, area[NAREA];
-static HudScene on; static int clean_, framed, front;                     /* what the display shows; front: 0 = arrow A, 1 = arrow B */
+static HudScene on; static int clean_, framed, front, items;                     /* what the display shows; front: 0 = arrow A, 1 = arrow B */
 
 static void say(const char *f, ...)
 {
@@ -154,7 +155,7 @@ static int cmd(unsigned fkt, unsigned a, const unsigned char *d, int n)
     TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY, NULL, &lim, NULL);
     rc = MsgSend_r(coid, b, len, &back, sizeof back);
     if (rc < 0 || back != len) { dead = 1; say("send failed, never again: function %03x rc %d back %d", fkt, rc, back); state(LINK_FAILED); return 0; }
-    delay(PACE_MS);
+    { unsigned p = H->pace; delay(p < PACE_MIN || p > PACE_SLOW ? PACE_SLOW : p); }
     return 1;
 }
 static int show(unsigned a, int yes) { unsigned char v = yes; return cmd(0x204, a, &v, 1); }
@@ -165,20 +166,41 @@ static int text(unsigned a, const unsigned short *t)
     d[n++] = 0; d[n++] = 0;
     return cmd(0x210, a, d, n);
 }
+static int number(int means) { int n = means >= HUD_NUMBER ? means - HUD_NUMBER : H->number[means]; return n > 15 ? COLOUR_BMW : n; }
+static int shape(unsigned a, const HudPoly *p, int item, int *colour)
+{
+    unsigned char d[4 + 4 * HUD_POINTS], c = number(p->colour); unsigned k;
+    if (c != *colour) { if (!cmd(0x21b, a, &c, 1)) return 0; *colour = c; }
+    d[0] = 0; d[1] = item; d[2] = 3; d[3] = p->n;
+    for (k = 0; k < 2u * p->n; k++) { d[4 + 2 * k] = 0; d[5 + 2 * k] = p->xy[k]; }
+    return cmd(0x21d, a, d, 4 + 4 * p->n);
+}
+/* a long picture under way: the number does not wait for its end */
+static int number_now(void)
+{
+    static HudScene s;
+    if (!framed || !hud_scene_copy(&s, (const HudScene *)&H->scene, &H->seq) || !s.visible || memcmp(s.street, on.street, sizeof s.street) || !memcmp(s.dist, on.dist, sizeof s.dist)) return 1;
+    if (!text(area[DIST], s.dist)) return 0;
+    memcpy(on.dist, s.dist, sizeof on.dist);
+    return 1;
+}
+/* what only grows is painted over what is on show: one or two commands, not a new picture.  1 done, 0 failed, -1 it needs a new picture */
+static int grow(const HudScene *s)
+{
+    int todo[HUD_POLYS], n = 0, colour = -1, i;
+    if (!framed || (n = hud_grown(s, &on, todo)) < 0 || n > 4 || items + n > MOST_ITEMS) return -1;
+    for (i = 0; i < n; i++) if (!shape(area[ARROW_A + front], &s->poly[todo[i]], ++items, &colour)) return 0;
+    return 1;
+}
 static int polygons(const HudScene *s)                                    /* into the hidden arrow area, then the switch */
 {
-    /* the display's colour numbers.  4 is the only one seen on the car (BMW's own on a head-up display): the others stay 4 until they are
-     * looked at in the car (docs/hud.md) */
-    static const unsigned char NUMBER[HUD_COLOURS] = { 4, 4, 4, 4 };
-    unsigned char colour = NUMBER[HUD_PLAIN], d[4 + 4 * HUD_POINTS], to[2]; unsigned i, k, a = area[ARROW_A + !front];
-    if (!cmd(0x220, a, d, 0) || !cmd(0x21b, a, &colour, 1)) return 0;
+    unsigned char to[2]; unsigned i, a = area[ARROW_A + !front], t = ms(); int colour = -1;
+    if (!cmd(0x220, a, to, 0)) return 0;
     for (i = 0; i < s->npoly; i++) {
-        const HudPoly *p = &s->poly[i];
-        if (NUMBER[p->colour] != colour) { colour = NUMBER[p->colour]; if (!cmd(0x21b, a, &colour, 1)) return 0; }
-        d[0] = 0; d[1] = i + 1; d[2] = 3; d[3] = p->n;
-        for (k = 0; k < 2u * p->n; k++) { d[4 + 2 * k] = 0; d[5 + 2 * k] = p->xy[k]; }
-        if (!cmd(0x21d, a, d, 4 + 4 * p->n)) return 0;
+        if (!shape(a, &s->poly[i], i + 1, &colour)) return 0;
+        if (i % 4 == 3 && !number_now()) return 0;
     }
+    items = s->npoly; H->took = ms() - t + H->pace;
     to[0] = 0; to[1] = a;
     if (!cmd(0x20e, area[ARROW_A + front], to, 2)) return 0;
     front = !front;
@@ -196,14 +218,16 @@ static int hide(void) { if (framed && show(area[FRAME], 0)) framed = 0; return !
 
 static void draw(const HudScene *s)
 {
+    static unsigned colours_on; unsigned colours = H->number[HUD_PLAIN] | H->number[HUD_WARN] << 8 | H->number[HUD_RED] << 16 | (unsigned)H->number[HUD_GREEN] << 24;
     if (!clean_ && !start_clean()) return;
-    if (s->npoly != on.npoly || memcmp(s->poly, on.poly, sizeof on.poly)) {
-        if (!polygons(s)) return;
-        on.npoly = s->npoly; memcpy(on.poly, s->poly, sizeof on.poly);
-    }
     if (memcmp(s->street, on.street, sizeof on.street)) { if (!text(area[STREET], s->street)) return; memcpy(on.street, s->street, sizeof on.street); }
     if (memcmp(s->unit, on.unit, sizeof on.unit)) { if (!text(area[UNIT], s->unit)) return; memcpy(on.unit, s->unit, sizeof on.unit); }
     if (memcmp(s->dist, on.dist, sizeof on.dist)) { if (!text(area[DIST], s->dist)) return; memcpy(on.dist, s->dist, sizeof on.dist); }
+    if (s->npoly != on.npoly || memcmp(s->poly, on.poly, sizeof on.poly) || colours != colours_on) {
+        int g = colours != colours_on ? -1 : grow(s);
+        if (!g || (g < 0 && !polygons(s))) return;
+        on.npoly = s->npoly; memcpy(on.poly, s->poly, sizeof on.poly); colours_on = colours;
+    }
     if (!framed && show(area[FRAME], 1)) framed = 1;
 }
 
@@ -261,6 +285,6 @@ int main(void)
         if (want && coid == -1 && !attach()) { delay(1000); continue; }
         if (want) { state(LINK_DRAWING); draw(&s); }
         else { if (coid != -1) hide(); state(LINK_IDLE); }
-        delay(100);
+        delay(want && H->pace < 50 ? 20 : 100);
     }
 }

@@ -24,6 +24,7 @@ class Display:
     """areas 1..6 as docs/hud.md describes them; .bad: commands outside the rules"""
     def __init__(self):
         self.shown, self.text, self.poly, self.bad, self.n = {}, {}, {5: [], 6: []}, [], 0
+        self.colour, self.colours = None, set()
 
     def take(self, b: bytes):
         self.n += 1
@@ -37,15 +38,21 @@ class Display:
             self.text[a] = d[1:-2].decode('utf-16-be')
         elif fkt == 0x20e and a in (5, 6) and d == bytes([0, 11 - a]):
             self.shown[a], self.shown[11 - a] = False, True
-        elif fkt == 0x21b and a in (5, 6) and d == b'\4':
-            pass
+        elif fkt == 0x21b and a in (5, 6) and len(d) == 1 and d[0] < 16:
+            self.colour = d[0]
+            self.colours.add(d[0])
         elif fkt == 0x220 and a in (5, 6) and not d:
             self.poly[a] = []
             if self.shown.get(1) and self.shown.get(a):
                 self.bad.append('drawing emptied while on show')
         elif fkt == 0x21d and a in (5, 6) and d[2] == 3 and len(d) == 4 + 4 * d[3]:
             v = struct.unpack('>%dH' % (2 * d[3]), d[4:])
-            self.poly[a].append([list(v[i:i + 2]) for i in range(0, len(v), 2)])
+            new = [list(v[i:i + 2]) for i in range(0, len(v), 2)]
+            under = [k for k, old in enumerate(self.poly[a]) if self.shown.get(a) and all(min(p[j] for p in new) <= q[j] <= max(p[j] for p in new) for q in old for j in (0, 1))]
+            if under:                                          # painted over on show (car/apps/hud/grow.h; upright bars only): what is seen is the new one
+                self.poly[a][under[0]] = new
+            else:
+                self.poly[a].append(new)
         else:
             self.bad.append(b.hex())
 
@@ -54,7 +61,7 @@ class Display:
         if not self.shown.get(1):
             return None
         a = [k for k in (5, 6) if self.shown.get(k)]
-        return {'polys': self.poly[a[0]] if len(a) == 1 else 'arrow areas on show: %s' % a, 'text': [self.text.get(k, '') if self.shown.get(k) else None for k in (2, 3, 4)]}
+        return {'polys': list(self.poly[a[0]]) if len(a) == 1 else 'arrow areas on show: %s' % a, 'text': [self.text.get(k, '') if self.shown.get(k) else None for k in (2, 3, 4)]}
 
 
 def host():
@@ -205,7 +212,7 @@ def run(t: Test) -> int:
         t.C('test picture: the display shows exactly the pictures of the Mac build', len(seen) >= 5 and not wrong, '%d right, %d wrong %s' % (len(seen), len(wrong), str(wrong[:1])[:200]))
         t.C('every command within the rules; never emptied on show', not d.bad, '%d commands %s' % (d.n, d.bad[:2]))
         gaps = [b[0] - a[0] for a, b in zip(tl, tl[1:])]
-        t.C('at least 0.1 s between commands', gaps and min(gaps) >= 100, 'min %d ms' % min(gaps or [0]))
+        t.C('at least 24 ms between commands', gaps and min(gaps) >= 24, 'min %d ms' % min(gaps or [0]))
         # ---- another app: known to nobody, a source as soon as it runs ----
         for _ in range(3):                                         # a detent lost under load opens the neighbour: until it runs
             e.to_app('example', 'ex')
@@ -229,6 +236,31 @@ def run(t: Test) -> int:
         dashboard('back-on')
         press(-9, 'row 0')
         t.C('test picture on again', press(1, 'row 1') and press('right', 'HUD SOURCES aa test example (on)') and shows('Test picture'))
+        closed()
+        # ---- the page Speed and colours: at once on the display, saved when it is left ----
+        dashboard('tune')
+        ok = press(9, 'row 4') and press(-1, 'row 3') and press('enter', 'HUD TUNE speed 24 ms') and press('left', 'speed 40 ms') and press('left', 'speed 60 ms')
+        n = len(telegrams())
+        time.sleep(12)
+        tl = telegrams()[n:]
+        gaps = sorted(b[0] - a[0] for a, b in zip(tl, tl[1:]))
+        t.C('speed 2x: the commands follow each other more slowly', ok and gaps and 60 <= gaps[len(gaps) // 2] < 100 and shows('Speed'), 'median %s ms of %d' % (gaps and gaps[len(gaps) // 2], len(gaps)))
+        t.C('not saved yet', 'set speed 24' in sh('/bin/cat %s/apps/hud/hud.conf' % B))
+        ok = press(2, 'row 2') and press('right', 'red 4')
+        def chart():                                               # the colours are sent into the hidden area first: wait for the picture itself
+            p = display().picture()
+            return p and len(p['polys']) == 16 and p['text'][:2] == ['Red: colour', '4']
+        chart_ok = wait(chart, 40)
+        e.shot('dash-colours')
+        d = display()
+        t.C('the chart: sixteen shapes, each in its own colour', ok and chart_ok and d.colours >= set(range(16)), '%s %s' % (sorted(d.colours), str(d.picture())[-120:]))
+        ok = press(9, 'row 4') and press('enter', 'HUD SOURCES aa test example (speed and colours)')
+        conf = sh('/bin/cat %s/apps/hud/hud.conf' % B)
+        t.C('left: saved', ok and 'set speed 60' in conf and 'set red 4' in conf and shows('Test picture'), conf[:160])
+        ok = press(-9, 'row 0') and press(9, 'row 4') and press(-1, 'row 3') and press('enter', 'HUD TUNE speed 60 ms') and press('right', 'speed 40 ms') and press('right', 'speed 24 ms')
+        c.key('BACK')
+        t.C('BACK: to the list, saved', ok and c.wait_line('(speed and colours)', 20, 0) and wait(lambda: 'set speed 24' in sh('/bin/cat %s/apps/hud/hud.conf' % B), 15))
+        t.C('all of it within the rules', not display().bad, str(display().bad[:2]))
         closed()
         # ---- BMW's guidance wins ----
         c.inj('hudguide 1')
@@ -259,19 +291,19 @@ def run(t: Test) -> int:
         # ---- Disconnect: the one way out, the knob twice ----
         dashboard('disc')
         up = shows('Test picture', 40)
-        ask = press(9, 'row 3') and press('enter', 'confirm?')
+        ask = press(9, 'row 4') and press('enter', 'confirm?')
         e.shot('dash-confirm')
-        press(-1, 'row 2')
+        press(-1, 'row 3')
         for _ in range(4):                                         # the question stays: it once vanished on every other press
             mk = c.console_mark()
-            ask = ask and press(1, 'row 3') and press('enter', 'row 3 confirm?')
+            ask = ask and press(1, 'row 4') and press('enter', 'row 4 confirm?')
             time.sleep(3)
             ask = ask and c.lines('HUD SCREEN', mk) and c.lines('HUD SCREEN', mk)[-1].endswith('confirm?')
-            press(-1, 'row 2')
+            press(-1, 'row 3')
         t.C('Disconnect asks first, five times; turning cancels', up and ask and not c.lines('CIC-IOC-RESET', 0) and lives(link()[0]), str(ask))
         t.save('hudlink.log', link()[2])
         t.save('hud.txt', '\n'.join(l for l in c.console_since(0).splitlines() if 'HUD ' in l))
-        ok = press(1, 'row 3') and press('enter', 'confirm?')
+        ok = press(1, 'row 4') and press('enter', 'confirm?')
         t.C('pressed twice: the CIC restarts', ok and press('enter', 'CIC-IOC-RESET', 60))
         t.save('mtp-hud.txt', '\n'.join('%d %s' % (ms, b.hex()) for ms, b in tl))
     return t.finish()

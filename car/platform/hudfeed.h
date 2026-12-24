@@ -22,7 +22,8 @@
 #define HUD_POLYS   20
 #define HUD_POINTS  8
 #define HUD_STALE_MS 3000
-enum { HUD_PLAIN, HUD_WARN, HUD_RED, HUD_GREEN, HUD_COLOURS };             /* what a shape means; the hud app knows this display's colours */
+enum { HUD_PLAIN, HUD_WARN, HUD_RED, HUD_GREEN, HUD_COLOURS };             /* what a shape means; the user says on the hud app's screen which of the display's colours that is */
+#define HUD_NUMBER 16                    /* 16 + n: the display's own colour n (0..15), for the hud app's colour chart */
 typedef struct { unsigned char n, colour, xy[2 * HUD_POINTS]; } HudPoly;          /* 3 to 8 points, convex, 0..125, y down.  Each costs 0.12 s to draw */
 typedef struct {
     unsigned visible;
@@ -68,7 +69,7 @@ static __inline__ int hud_scene_ok(const HudScene *s)
     unsigned i, k;
     if (s->npoly > HUD_POLYS || s->street[23] || s->dist[11] || s->unit[5]) return 0;
     for (i = 0; i < s->npoly; i++) {
-        if (s->poly[i].n < 3 || s->poly[i].n > HUD_POINTS || s->poly[i].colour >= HUD_COLOURS) return 0;
+        if (s->poly[i].n < 3 || s->poly[i].n > HUD_POINTS || (s->poly[i].colour >= HUD_COLOURS && s->poly[i].colour < HUD_NUMBER) || s->poly[i].colour >= HUD_NUMBER + 16) return 0;
         for (k = 0; k < 2u * s->poly[i].n; k++) if (s->poly[i].xy[k] > 125) return 0;
     }
     return 1;

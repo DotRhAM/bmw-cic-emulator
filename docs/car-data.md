@@ -13,7 +13,7 @@ flash write. It is an app of the platform like any other ([native-apps.md](nativ
 | Record | the ticked values as CSV, `rec-01.csv` to `rec-12.csv` in the app's folder; the oldest is replaced |
 
 **Max rpm** (page of the engine speed) is yours to set and only for drawing: red and all shift lights from there on. The engine does not tell it.
-**On the head-up display** (with the `hud` app, [hud.md](hud.md)): engine speed as a bar or as a bent band, any other value as a bar; a second one in the
+**On the head-up display** (with the `hud` app, [hud.md](hud.md)): engine speed as a bar or as a bent band with the gear, any other value as a bar; a second one in the
 line above. Which source is shown is the user's order on the hud app's dashboard.
 
 The connection stays open on every page and for 30 s after the last need. A fault reading takes it for itself. With the engine off and nobody
@@ -33,6 +33,11 @@ recognised and left alone; its faults are still read.
 On a 2012 F13 650i, engine idling and revved without load (2026-12-23, from an emulated CIC over the OBD cable, see below): boost, oil, coolant, rpm, intake air, load, fuel,
 battery (586A; 460A is always 0 there), alternator load and temperature give plausible numbers; about 40 ms per answer, 12 rounds of eight values a second.
 The other values, the fault reading and the app on the CIC itself: **untested**.
+
+## Gear
+
+The engine's own calculated gear (`5881`), so a manual gearbox has it too, in the same answer as the engine speed. **Untested on a car**: what it says in neutral
+(taken as 0) and in reverse is not known; a number above 9 is not drawn.
 
 ## Build
 

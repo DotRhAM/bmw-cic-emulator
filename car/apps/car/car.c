@@ -190,7 +190,8 @@ static void hud(HudFeed *f)
         hud_text(s.unit, 6, V[a].unit[0] == 127 ? (V[a].unit[1] ? "\xc2\xb0" "C" : "\xc2\xb0") : V[a].unit);
         if (b >= 0 && P.live.now[b] != NOVAL) { value_text(n, b, P.live.now[b]); snprintf(t, sizeof t, "%s %s%s", V[b].name, n, V[b].unit[0] == 127 ? "\xc2\xb0" : ""); hud_text(s.street, 22, t); }
         else hud_text(s.street, 22, V[a].name);
-        if (P.band && V[a].did == RPM_DID) { revband(&s, P.live.now[a], P.rpm_max, value_top(a, P.rpm_max)); hudfeed_put(f, &s); return; }
+        if (P.band && V[a].did == RPM_DID) { for (i = 0; i < NV && strcmp(V[i].key, "gear"); i++) ;
+            revband(&s, P.live.now[a], P.rpm_max, value_top(a, P.rpm_max), i < NV && P.live.now[i] != NOVAL ? (int)P.live.now[i] : -1); hudfeed_put(f, &s); return; }
         w = (int)(k * 16 + 0.5) * 4;             /* sixteen steps: every new drawing takes the display most of a second */
         { static const unsigned char base[8] = { 31, 84, 95, 84, 95, 88, 31, 88 }; s.poly[0].n = 4; memcpy(s.poly[0].xy, base, 8); s.npoly = 1; }
         if (w) { unsigned char r[8] = { 31, 58, 0, 58, 0, 80, 31, 80 }; r[2] = r[4] = 31 + w; s.poly[1].n = 4; memcpy(s.poly[1].xy, r, 8); s.npoly = 2; }
@@ -198,6 +199,13 @@ static void hud(HudFeed *f)
     hudfeed_put(f, &s);
 }
 
+/* the rev band shows the gear, ticked or not */
+static unsigned long long with_band(void)
+{
+    int i; unsigned long long b = 0, rpm = 0;
+    for (i = 0; i < NV; i++) { if (V[i].did == RPM_DID) rpm = 1ULL << i; if (!strcmp(V[i].key, "gear")) b = 1ULL << i; }
+    return P.band && P.hud & rpm ? b : 0;
+}
 static int plain(void) { int i; for (i = 0; i < NV; i++) if (P.on >> i & 1 && P.style[i] != S_TILE) return 0; return 1; }
 static void press(BdApp *app)
 {
@@ -242,7 +250,7 @@ int main(void)
             if (!(app = bd_create(&cfg))) cat = -1; else bd_language(app, BD_EN);
             g_fresh = 1;
         }
-        live_need(P.on, P.hud, S->focus);        /* on every page: only a reading of the faults needs the line for itself (live_yield) */
+        live_need(P.on, P.hud | with_band(), S->focus);        /* on every page: only a reading of the faults needs the line for itself (live_yield) */
         live_get(&P.live);
         if (ms() - fed >= 200) { fed = ms(); hud(f); }
         { char b[48]; const char *t = live_word(&P, b, sizeof b); status(P.live.rec ? "recording" : app && !bd_idle(app) ? "reading faults" : *t ? t : "ready"); }

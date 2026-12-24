@@ -80,7 +80,8 @@ void dash_draw(CicApp *a, const HudScene *s, const char *title, const DashRow *r
     box(560, 40, 562, 400, GREY);
     if (s->visible) {
         dash_ascii(t, sizeof t, s->street); text(PX, 40, t, AMBER, ZOOM);
-        for (i = 0; i < s->npoly; i++) { static const uint32_t TINT[HUD_COLOURS] = { AMBER, 0xFF6000FFu, 0xFF2010FFu, 0x40D060FFu }; polygon(&s->poly[i], TINT[s->poly[i].colour]); }
+        for (i = 0; i < s->npoly; i++) { static const uint32_t TINT[HUD_COLOURS] = { AMBER, 0xFF6000FFu, 0xFF2010FFu, 0x40D060FFu }; int n = s->poly[i].colour; polygon(&s->poly[i], n < HUD_COLOURS ? TINT[n] : 0x505050FFu);
+            if (n >= HUD_NUMBER) { snprintf(d, sizeof d, "%d", n - HUD_NUMBER); text(PX + s->poly[i].xy[0] * ZOOM + 12, PY + s->poly[i].xy[1] * ZOOM + 26, d, WHITE, ZOOM); } }
         dash_ascii(t, sizeof t, s->dist); dash_ascii(u, sizeof u, s->unit);
         snprintf(d, sizeof d, "%s %s", t, u); text(PX + 100 * ZOOM, PY + 96 * ZOOM, d, AMBER, ZOOM);
     } else text(PX + 60, 220, "nothing is sent", GREY, ZOOM);

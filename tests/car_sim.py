@@ -88,4 +88,4 @@ class Car:
 READS = (0x1A, 0x22, 0x17, 0x18, 0x19)
 # the engine's numbers: did -> bytes.  Outside 950 hPa, manifold 1570, oil 104.3, coolant 96, battery 14.1, 2140 rpm, exhaust -
 ENGINE = {0x4201: b'\x2c\xc1', 0x4202: b'\x49\xf6', 0x4402: b'\x04\x13', 0x4300: b'\xc0', 0x586A: b'\x7f', 0x4807: b'\x08\x5c', 0x4200: b'\x69',
-          0x4A4B: b'\x76', 0x583B: b'\x26', 0x58D1: b'\xfb', 0x4816: b'\xff\xce'}
+          0x4A4B: b'\x76', 0x583B: b'\x26', 0x58D1: b'\xfb', 0x5881: b'\x04', 0x4816: b'\xff\xce'}

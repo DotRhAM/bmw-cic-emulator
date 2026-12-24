@@ -38,9 +38,11 @@ enum { WANT_BACK = 1,           /* the app takes BACK: a short BACK goes to the 
 
 enum { HMI_VOICE_BUTTON = 1,    /* the wheel's voice button: presses go to the app, BMW's voice control does not see them */
        HMI_CALLS = 2,           /* a telephone call does not open BMW's call pages over the app; the car still handles the call */
-       HMI_VOICE_MIC = 4 };     /* a press of the voice button asks for the microphone at once (else within a second of conn_want);
+       HMI_VOICE_MIC = 4,       /* a press of the voice button asks for the microphone at once (else within a second of conn_want);
                                    conn_want must follow within 3 s to keep it */
-enum { CONN_MIC = 0x2E,         /* sound connections of the car an app can ask for while it is on screen: the microphone (io-audio FACBMIC), */
+       HMI_SOUND = 8 };         /* the app will need sound connections: the shim gets ready for them, and grants CONN_VOICE also while
+                                   the app runs behind BMW's pages.  The microphone: only on screen */
+enum { CONN_MIC = 0x2E,         /* sound connections of the car an app can ask for: the microphone (io-audio FACBMIC; only while it is on screen), */
        CONN_VOICE = 0x58 };     /* the voice of the navigation (FABNavi); units for Asia have none */
 
 typedef struct {
@@ -71,9 +73,8 @@ typedef struct {
     volatile unsigned app_beat;             /* ++ at least every second: the supervisor's hang detector */
     volatile unsigned app_want;             /* WANT_* */
     volatile unsigned hmi_want;             /* HMI_*: what of the car's own controls the app takes while it is on screen */
-    volatile unsigned conn_want;            /* CONN_*: the sound connection the app needs, 0 = none.  Asked for once the wheel's voice
-                                               button was pressed (then the shim knows the HMI's work queue); given back when the app
-                                               no longer wants it, leaves the screen or dies */
+    volatile unsigned conn_want;            /* CONN_*: the sound connection the app needs, 0 = none.  Given back when the app no longer wants
+                                               it or dies; the microphone, and without HMI_SOUND the voice too, when it leaves the screen */
     volatile unsigned screen_owned;         /* 1 while the app replaced the visible layermanager set: the supervisor shows the
                                                HMI's displayable again if the app dies */
     volatile unsigned open_req;             /* ++ asks to come on screen without a button press; honoured only with

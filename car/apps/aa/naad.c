@@ -538,14 +538,14 @@ static void camera_return(int foc, int was, long now)
 static void route_release(void) { if (routed) { run_wait(NAA_ROUTE, "restore", 0); routed = 0; } }
 
 /* ---------------- the car's microphone and the voice of the phone ----------------
- * libcicaa records FACBMIC and plays the phone's speech (assistant, navigation) on FABNavi, both only while AA is on screen, and says what it
- * needs: 1 the phone listens, 2 it speaks.  The car gives either a sound only with a connection, which the shim asks for (CONN_*). */
+ * libcicaa records FACBMIC while AA is on screen and plays the phone's speech (assistant, navigation) on FABNavi, also behind BMW's pages, and
+ * says what it needs: 1 the phone listens, 2 it speaks.  The car gives either a sound only with a connection, which the shim asks for (CONN_*). */
 static void speech_sound(int foc)
 {
-    static int held; static unsigned want, have; int hold = foc && g_sess == SESS_VIDEO; unsigned w, h;
+    static int held; static unsigned want, have; int on = g_sess == SESS_VIDEO, hold = foc && on; unsigned w, h;
     if (!AA.speech || !AA.mic_hold || !AA.mic_conn || !AA.voice_conn) return;
-    if (hold != held) { held = hold; if (!C.phone_mic) AA.mic_hold(hold); if (!hold) { AA.mic_conn(0); AA.voice_conn(0); } }
-    w = !hold ? 0 : AA.speech() == 1 ? CONN_MIC : AA.speech() == 2 ? CONN_VOICE : 0;
+    if (hold != held) { held = hold; if (!C.phone_mic) AA.mic_hold(hold); if (!hold) AA.mic_conn(0); }
+    w = !on ? 0 : AA.speech() == 1 ? (hold ? CONN_MIC : 0) : AA.speech() == 2 ? CONN_VOICE : 0;
     if (w != want) { want = w; S->conn_want = w; LOG("sound: %s", w == CONN_MIC ? "the phone listens" : w ? "the phone speaks" : "none"); }
     h = S->conn_have;
     if (h != have) { have = h; AA.mic_conn(h == CONN_MIC); AA.voice_conn(h == CONN_VOICE); LOG("sound: connection %x", h); }
@@ -909,7 +909,7 @@ int main(int argc, char **argv)
             if (g_sess != last_sess) { last_sess = g_sess; LOG("session state %u (%s)", g_sess, AA.status()); }
             {                                                    /* the wheel's voice button, taken by the shim while AA is on screen */
                 static unsigned vn; static int known;
-                S->hmi_want = g_sess != SESS_VIDEO ? 0 : (C.wheel ? HMI_VOICE_BUTTON | (C.phone_mic ? 0 : HMI_VOICE_MIC) : 0) | (C.calls ? HMI_CALLS : 0);
+                S->hmi_want = g_sess != SESS_VIDEO ? 0 : (C.wheel ? HMI_VOICE_BUTTON | (C.phone_mic ? 0 : HMI_VOICE_MIC) : 0) | (C.calls ? HMI_CALLS : 0) | (C.phone_mic && C.voice_bt ? 0 : HMI_SOUND);
                 speech_sound(foc);
                 if (known && S->voice_n != vn && foc && busy) { AA.input(CICAA_IN_KEY, KEY_ASSIST, 1); AA.input(CICAA_IN_KEY, KEY_ASSIST, 0); LOG("voice button -> the phone's assistant"); }
                 vn = S->voice_n; known = 1;

@@ -14,7 +14,9 @@
 
 **Revised 2026-12-22 (later), at the user's instruction:** P2 is a proven rescue over telnet instead of the serial console (the console port is inside the unit; reaching it means taking the center console out). G2 and G2b recover over telnet.
 
-**Revised 2026-12-22 (later), at the user's instruction:** G2b condition 6: starting at boot is off after an install and is switched on only on the CIC. The 20 s of G2b condition 2 stay; no longer wait.
+**Revised 2026-12-22 (later), at the user's instruction:** G2b condition 6: starting at boot is off after an install and is switched on only on the CIC. The 20 s of G2b condition 2 stay; no longer wait (removed 2026-12-24).
+
+**Revised 2026-12-24, at the user's instruction:** G2b condition 2: the wait of 20 s before the supervisor starts is gone.
 
 **Revised 2026-12-23, at the user's instruction:** G2b condition 4: the shim may call checked functions of HmiMain while an app that asks for it is on screen.
 
@@ -62,7 +64,7 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
 | # | Prerequisite | How it is met | Status |
 |---|---|---|---|
 | **P1** | Running HmiMain is the image we analysed | read-only compare of a live `/proc/<pid>/as` region against the `fs0p2` carve (`p_mem`), as done for ESA in `docs/research/CICROOT-LIVE.md` | open |
-| **P2** | The plugin can be removed over telnet while the HMI fails | (a) `car/installer/rescue.py` passed its emulator tests (`cic test rescue-crash rescue-freeze`); (b) on the car, user present: `rescue.py --check` across one restart, the time from restart to login recorded; (c) the same across a G1 freeze: the login keeps working until the unit resets and works again after it. Accepted by the user 2026-12-22: the shim acts 20 s after it is loaded, before telnet is up; a crash at exactly that point at every boot cannot be rescued over telnet | met 2026-12-22 (LEDGER) |
+| **P2** | The plugin can be removed over telnet while the HMI fails | (a) `car/installer/rescue.py` passed its emulator tests (`cic test rescue-crash rescue-freeze`); (b) on the car, user present: `rescue.py --check` across one restart, the time from restart to login recorded; (c) the same across a G1 freeze: the login keeps working until the unit resets and works again after it. Accepted by the user 2026-12-22: the shim acts right after it is loaded (20 s after, until 2026-12-24), before telnet is up; a crash at exactly that point at every boot cannot be rescued over telnet | met 2026-12-22 (LEDGER) |
 | **P3** | One HMI failure has been observed and the unit recovered | the G1 test below, with `sloginfo` captured before and after. **Recommended, no longer blocking G2** (relaxed 2026-12-20: the emulator's watchdog tests stand in) | observed and recovered 2026-12-22, without `sloginfo` (LEDGER) |
 | **P4** | The installer version being used passed its emulator rehearsal | `car/installer/rehearse.py` (full install/uninstall plus its fault runs) green on that exact installer version, guard report 0 FORBIDDEN | open |
 
@@ -89,7 +91,7 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
 - **Scope:** the platform shim (`Plugins/APP/CicApps.so` + `.xml` + `.manifest`) may, once per HmiMain process, spawn `/bin/ksh` with the fixed launcher string in `car/platform/shim.cpp`. Everything that leads to lives under `/mnt/hbuser/cicapps` and `/mnt/hbuser/openssh` (HDD, PERSISTENT class) and is replaced over ssh/FTP **without any further flash write**. Adding, updating or removing an app is PERSISTENT, not a G2 action.
 - **Conditions (all must hold in the installed shim and supervisor):**
   1. nothing in `create()` but the framework constructor, handler registrations and the vtable copy whose `start()` makes one `PluginApp::post()`; no file, thread or spawn there;
-  2. the spawn happens only from that posted closure, on the HMI thread after HmiMain is dispatching, at least 20 s after the framework started the app;
+  2. the spawn happens only from that posted closure, on the HMI thread after HmiMain is dispatching; no waiting time (user decision 2026-12-24, after their tests on the car; it was 20 s);
   3. a single attempt per HmiMain process (no retry loop in HmiMain); the child has fds 0–2 closed, no zombie, its own session and a priority below the HMI's;
   4. nothing on the HMI thread touches the HDD; every shim handler is bounded and only uses the RAM shared memory and the plugin framework. **Exception (user decision 2026-12-23):** while an app that asks for it is on screen, the shim may put its own functions into the analysed entries of HmiMain's tables in RAM and call the analysed functions of HmiMain behind them, for the wheel's voice button, BMW's call pages and the sound connections for microphone and voice; never at boot, and only after every one of these functions and entries was checked to be the known code (otherwise it does nothing). Without such an app its functions only pass on to the car's own, and a sound connection still held is given back;
   5. kill switch: `/mnt/hbuser/cicapps/DISABLE` makes the launcher and the supervisor do nothing; it can be created over ssh, telnet, FTP or from the status app;

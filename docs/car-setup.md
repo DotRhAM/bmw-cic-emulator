@@ -26,7 +26,7 @@ inside one short `mount -uw` window. Everything else lives on the HDD under `/mn
 sshd and its entropy pools, and one app, the status app. After that, other apps are installed and removed over ssh with no flash write
 and no mount.
 
-At every boot the HMI loads the shim; the shim posts one delayed callback; 20 s later the callback starts the supervisor from the HDD, which
+At every boot the HMI loads the shim; the shim posts one callback; it starts the supervisor from the HDD, which
 brings up sshd (once the unit's network is up) and the installed apps. A kill switch on the HDD (`touch /mnt/hbuser/cicapps/DISABLE`) stops
 the supervisor; `apps/NAME/DISABLE` stops one app.
 
@@ -64,7 +64,7 @@ A plugin is loaded on every boot. If the shim crashed HmiMain, the inferred path
 `cic car rescue` on the Mac (P2): start it, let the unit restart; it waits for telnet, logs in and removes the `APP`
 directory in one G2 window. `cic car rescue --check` changes nothing and measures, across one restart that you make, how long after it the login works. The
 time window inside such a loop is untested on a car. On this unit telnet starts about 41 s after power-on, 24 s after the HMI reports ready;
-whether it starts when the HMI never gets that far is unknown. A crash of the shim's boot hook itself, 20 s after loading, comes before
+whether it starts when the HMI never gets that far is unknown. A crash of the shim's boot hook itself, right after loading, comes before
 telnet and cannot be rescued this way (accepted, CLAUDE.md P2). In the emulator's watchdog model (a model result, not the car): a shim that crashes after registration (`cic test watchdog --mode
 late`) gives a reset loop of about 75 s per boot, with the HMI menu up for a short time in each; one that crashes in `create()`
 (`--mode crash`) leaves HmiMain dead without any reset, because the HMI never registered with the heartbeat watchdog.
@@ -134,7 +134,7 @@ cic car install                                     # the install
    unit undoes the write itself; run `cic car install --dry-run` to see what is there before you restart anything;
 5. writes `report.txt` next to the snapshot. Its last part is the entry for `CIC-CHANGES.md`: copy it there (CLAUDE.md section 9).
 
-Restart the CIC yourself, and measure from power-on to the telnet login and to the plugin load (G2). About 20 s after the HMI is up the supervisor starts and
+Restart the CIC yourself, and measure from power-on to the telnet login and to the plugin load (G2). The supervisor starts with the HMI and
 sshd follows once the network is up. In the HMI, CD/Multimedia -> Apps is the status app's page, and Open shows its screen.
 `ksh /mnt/hbuser/cicapps-stage/verify.sh` in a shell on the unit shows the same in detail.
 

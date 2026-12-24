@@ -6,7 +6,7 @@
  *              start() and then makes ONE PluginApp::post() of the boot hook (a post before start() is dropped by the framework:
  *              PluginAppHandler::enqueue drops while the handler is not started, archive/analysis/libs/libAppFramework.A.so.dis 0xeb8a,
  *              0xee4c, 0xf050, 0xa71c).  Nothing else: no file, no shm, no thread, no spawn.
- *   boot hook  BOOT_DELAY_MS after the framework started the app, on the HMI's dispatcher thread, once per HmiMain process: spawns
+ *   boot hook  right after the framework started the app, a posted closure on the HMI's dispatcher thread, once per HmiMain process: spawns
  *              /bin/ksh (boot IFS = RAM) with a fixed launcher that, in its own process, waits for the HDD and runs
  *              /mnt/hbuser/cicapps/boot.sh (kill switch, then the supervisor).  Child: fds 0-2 closed, no zombie, own session,
  *              priority below the HMI's.  It then posts the tick.
@@ -83,7 +83,7 @@ static const PageIds P30 = { PAGE_APP, 51, 191, 193, 53, 192, 501, 521, 541, 69,
 /* RHMI component properties (setProperty(component, id, Parcel(bool))): 1 enabled, 3 visible (emulator-proven) */
 enum { PROP_ENABLED = 1, PROP_VISIBLE = 3, NCMP = 520 };
 #ifndef BOOT_DELAY_MS
-#define BOOT_DELAY_MS 20000              /* after the framework's start(); the closure runs on the HMI thread at or after this */
+#define BOOT_DELAY_MS 0                  /* after the framework's start(): no wait (user, 2026-12-24); still a posted closure, on the HMI thread */
 #endif
 #ifndef BOOT_PRIO
 #define BOOT_PRIO 9                      /* HmiMain runs at 11 */
@@ -292,15 +292,17 @@ static void button_hook() {
 
 /* ---- a sound connection for the app on screen (CONN_*) ----
  * The microphone reaches io-audio only while the car's connection master (FBlock 03) holds a connection, and only HmiMain can ask for one,
- * on its own thread: its services are per thread (asked from a thread of the plugin framework HmiMain died).  So: the voice button's
- * handler, which runs there, notes the HMI's processing unit (never at boot); from then on the tick can put one job at a time into that
- * unit's queue, as upstream's plugin does (bmw-cic-androidauto AAPlugin.cpp iba_queue), and the job calls the HMI's own proxy: build
+ * on its own thread: its services are per thread (asked from a thread of the plugin framework HmiMain died).  So: a handler that runs
+ * there notes the HMI's processing unit, never at boot: the voice button's at a press, or, once an app says it will need sound (HMI_SOUND),
+ * the one for a container's id, which the HMI calls all the time.  From then on the tick can put one job at a time into that unit's queue, as upstream's plugin does (bmw-cic-androidauto AAPlugin.cpp iba_queue), and the job calls the HMI's own proxy: build
  * or remove a connection.  The answer is read from the table of connections the HMI keeps. */
 enum { CM_BUILD = 0x6c8, CM_REMOVE = 0x760, CM_TABLE = 0x890,            /* members of CPxyConnectionMaster */
        VT_BUILD = 0x0920d398, VT_REMOVE = 0x0920d354, VT_TABLE = 0x0920d2cc, VT_EXEC = 0x0922da94,
-       FN_PU = 0x08d5c930, FN_ADD = 0x08d5fdac, FN_CM = 0x08b9d5b8, FN_BUILD = 0x08b9d710, FN_REMOVE = 0x08b9d868, FN_ROLE = 0x08d6efc4 };
+       FN_PU = 0x08d5c930, FN_ADD = 0x08d5fdac, FN_CM = 0x08b9d5b8, FN_BUILD = 0x08b9d710, FN_REMOVE = 0x08b9d868, FN_ROLE = 0x08d6efc4,
+       FN_THREAD = 0x08d6e8f4, VT_UNIT = 0x08fe01cc };                  /* the HMI's object of this thread, 0 on others'; the type of its main unit */
 static const Hook CONN_CODE[] = { {0, FN_PU, 20, 0x6811ad1eU, 0}, {0, FN_ADD, 64, 0xa1bcb12fU, 0}, {0, FN_CM, 15, 0x4c2dfb81U, 0},
-    {0, FN_BUILD, 48, 0x8f15580cU, 0}, {0, FN_REMOVE, 48, 0x39bea7ccU, 0}, {0, FN_ROLE, 20, 0x59ba7a44U, 0} };
+    {0, FN_BUILD, 48, 0x8f15580cU, 0}, {0, FN_REMOVE, 48, 0x39bea7ccU, 0}, {0, FN_ROLE, 20, 0x59ba7a44U, 0},
+    {0, FN_THREAD, 9, 0x95c7d288U, 0} };
 enum { NCONN = sizeof CONN_CODE / sizeof CONN_CODE[0] };
 static char* volatile g_pu = 0;                 /* the HMI's processing unit, noted at a press of the voice button */
 static char* volatile g_exec = 0;               /* its queue */
@@ -309,6 +311,8 @@ static volatile int g_job = 0;                  /* a job is queued or runs */
 static volatile unsigned g_conn_do = 0;         /* what the job is to do: the connection wanted (0 = give back) */
 static volatile unsigned g_conn = 0;            /* the connection asked for (0 = none) */
 static unsigned g_conn_seq = 0;
+static CicApp* volatile g_conn_app = 0;         /* the app it is for */
+static volatile long g_mic_until = 0;           /* a press asked for the microphone: kept until then without the app's conn_want */
 static unsigned long word(const void* p, unsigned off) { return *reinterpret_cast<const unsigned long*>(static_cast<const char*>(p) + off); }
 static char* exec_of(char* pu, unsigned n) {    /* the queue is a member of the unit: the one word that is its vtable */
     for (unsigned i = 0; i < n; ++i) if (word(pu, 0xfc + 4 * i) == VT_EXEC) return pu + 0xfc + 4 * i;
@@ -322,6 +326,24 @@ static void pu_note() {                         /* on the HMI's thread */
     if (!ex) { g_pu_bad = 1; slog("connections: no queue"); return; }
     g_pu = pu; g_exec = ex;
     slog("connections: queue at", static_cast<unsigned>(ex - pu));
+}
+static volatile int g_learn = 0;                /* an app will need sound and the unit is not known yet */
+static void unit_note() {                       /* from a handler the HMI calls on any of its threads: only its main unit's counts */
+    if (!g_learn || g_exec || g_pu_bad) return;
+    if (hooks_known(CONN_CODE, NCONN) != NCONN) { g_pu_bad = 1; slog("connections: not the known HMI"); return; }
+    void* th = reinterpret_cast<void* (*)()>(FN_THREAD)();
+    if (th && word(th, 0) == VT_UNIT) { g_learn = 0; pu_note(); }
+}
+/* the app whose connection counts: the one on screen, else one that speaks behind BMW's pages */
+static CicApp* sound_app() {
+    CicAppsShm* s = g_shm; CicApp* a = s ? slot(s, s->active) : 0;
+    if (a && a->focus && app_alive(a)) if (a->conn_want || g_mic_until) return a;
+    for (unsigned i = 0; i < CICAPPS_MAX; ++i) { a = slot(s, i); if (a && (a->hmi_want & HMI_SOUND) && a->conn_want == CONN_VOICE && app_alive(a)) return a; }
+    return 0;
+}
+static bool sound_soon() {                      /* does a running app say it will need sound? */
+    for (unsigned i = 0; i < CICAPPS_MAX; ++i) { CicApp* a = slot(g_shm, i); if (a && (a->hmi_want & HMI_SOUND) && app_alive(a)) return true; }
+    return false;
 }
 /* is this connection in the HMI's table?  1, 0, or -1 = the table is not known */
 static int conn_row(const unsigned char* rows, unsigned n, unsigned id) {
@@ -349,29 +371,32 @@ static void conn_job(void*, int, void*) {       /* on the HMI's thread, from its
         if (want) slog("connection asked for", want, "rc", rc);
         g_conn = rc ? want : 0;                 /* not sent (the car's sound master is not there yet): the next tick tries again */
     }
-    CicAppsShm* s = g_shm; CicApp* a = s ? slot(s, s->active) : 0;
+    CicApp* a = g_conn_app;
     int on = g_conn ? conn_listed(cm, g_conn) : 0;
     if (a) { unsigned v = on == 1 ? g_conn : 0; if (a->conn_have != v) { a->conn_have = v; slog("connection granted", v); } }
     g_job = 0;
 }
 enum { MIC_KEEP = 3000 };
-static volatile long g_mic_until = 0;           /* a press asked for the microphone: kept until then without the app's conn_want */
 static void mic_now() {                         /* at a press, on the HMI's thread: no way round through the queue */
     if (!g_exec || g_pu_bad || g_job) return;
     g_mic_until = now_ms() + MIC_KEEP;
+    if (g_conn_app && g_conn_app != slot(g_shm, g_shm->active)) g_conn_app->conn_have = 0;
+    g_conn_app = slot(g_shm, g_shm->active);
     g_conn_do = CONN_MIC; g_job = 1;
     conn_job(0, 0, 0);
 }
 static void nothing(void*) {}
 static void conn_tick() {
     static unsigned long run[16], vt[12];       /* the queue's job object: all its virtual functions do nothing */
-    CicAppsShm* s = g_shm; CicApp* a = s ? slot(s, s->active) : 0;
-    unsigned ask = a && a->focus && app_alive(a) ? a->conn_want : 0;
-    unsigned want = ask == CONN_MIC || ask == CONN_VOICE ? ask : a && a->focus && app_alive(a) && g_mic_until && now_ms() - g_mic_until < 0 ? CONN_MIC : 0;
+    if (g_mic_until && now_ms() - g_mic_until >= 0) g_mic_until = 0;
+    g_learn = !g_exec && !g_pu_bad && sound_soon();
+    CicApp* a = sound_app();
+    unsigned ask = a ? a->conn_want : 0, want = ask == CONN_MIC || ask == CONN_VOICE ? ask : a && g_mic_until ? CONN_MIC : 0;
     if (!want) g_mic_until = 0;
     if (!g_exec || g_pu_bad || g_job || (want == g_conn && (!want || a->conn_have == want))) return;
     for (unsigned i = 0; i < 16; ++i) { run[i] = 0; if (i < 12) vt[i] = reinterpret_cast<unsigned long>(&nothing); }
     run[0] = reinterpret_cast<unsigned long>(vt);
+    if (a) { if (g_conn_app && g_conn_app != a) g_conn_app->conn_have = 0; g_conn_app = a; }
     g_conn_do = want; g_job = 1;
     typedef int (*Add)(void*, void*, void (*)(void*, int, void*), int, void*);        /* queue, owner (not 0), function, its number, job */
     if (reinterpret_cast<Add>(FN_ADD)(g_exec, run, &conn_job, 0, run) == -1) { g_job = 0; g_pu_bad = 1; slog("connections: the queue refused the job"); }
@@ -412,6 +437,7 @@ static int car(unsigned i, void* self, void* a, void* b) { return reinterpret_ca
 static int on_call(void* self, void* msg, void* x) { g_call_app = 0; g_call_end = now_ms() + CALL_WAIT; g_call_app = hmi_app(HMI_CALLS); return car(0, self, msg, x); }
 static int on_popup_id(void* self, void* a, void* b) {
     int id = car(1, self, a, b);
+    unit_note();
     if (id != ID_RINGING || asker(__builtin_return_address(0)) != AT_ID_CHECK || !call_now()) return id;
     /* who had the id checked: only the popup manager 0x089622bc gets the other answer.  (Those who walk up from the popup's parts ask in a
      * loop until the id is valid.)  Frames of this compiler: [0] the return address, [1] the caller's frame, which is above ours */
@@ -433,7 +459,7 @@ static void hooks_set(const Hook* h, unsigned n, bool ours) {
     for (unsigned i = 0; i < n; ++i) if (h[i].slot) *reinterpret_cast<unsigned long*>(h[i].slot) = ours ? reinterpret_cast<unsigned long>(h[i].mine) : h[i].fn;
 }
 static void calls_hook() {
-    if (g_calls || g_calls_bad || !hmi_app(HMI_CALLS)) return;
+    if (g_calls || g_calls_bad || (!hmi_app(HMI_CALLS) && !sound_soon())) return;
     unsigned k = hooks_known(CALL_HOOKS, NHOOK);
     if (k != NHOOK) { g_calls_bad = 1; slog("calls: not the known HMI, part", k); return; }
     g_calls = 1;

@@ -457,3 +457,8 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 - Android Auto's directions with a real phone, emulator: arrow and text on the stand-in display; gone when navigation is cancelled and 0.1 s after unplugging; the first source in the user's order gets the display (PROVEN-EMU).
 - The rev band: a new picture takes about 1.6 s with the pause of 0.12 s between commands (PROVEN-EMU). Colours other than number 4 are UNTESTED: hudlink sends 4 for all.
 - UNTESTED: the Car app and the hud app on the CIC itself, the fault reading on the car, the tab and start-up fixes of the app against the car.
+
+### 2026-12-24, car: calls stay in Android Auto and the assistant hears the car's microphone (platform 1.2.0)
+
+- **PROVEN-HW (user, on the car): a call during Android Auto works, and the assistant takes the car's microphone and "works great".** So on this car connection 0x2E, asked for from the voice button's handler, does bring the microphone to FACBMIC, and the HMI runs with the shim's entries in its tables.
+- Not reported one by one, so still open for the car: the assistant's answer through FABNavi under 0x58, the wheel's phone button while a call rings, a call on a second phone, navigation prompts before the first press of the voice button.

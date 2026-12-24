@@ -1,6 +1,6 @@
-/* car.c -- the Car app (docs/car-data.md): what the car's control units say, live and as faults, READ-ONLY (prepare.sh).
+/* car.c -- the Car app (docs/car-data.md): what the car's control units say, live and as faults; it only reads, but for clearing a fault memory (prepare.sh).
  *   Live     a tile per ticked value; press: gauge, last five minutes, highest and lowest, on the head-up display or not
- *   Faults   the pages of josemalm32's cic-bmw-diagnostics (app.c): only read when the user presses
+ *   Faults   the pages of josemalm32's cic-bmw-diagnostics (app.c): read, and cleared after a question, only when the user presses
  *   Values   which values are ticked (16 at most); kept in car.conf, like the ones for the head-up display
  *   Record   the ticked values into rec-NN.csv, also while the app is not on screen
  * Turn: select.  Press: do it.  Left/right: the next page.  BACK: one page back, then out.
@@ -36,11 +36,24 @@ static unsigned ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t)
 static void status(const char *t) { if (strncmp(t, (const char *)S->status, sizeof S->status - 1)) { snprintf((char *)S->status, sizeof S->status, "%s", t); S->status_seq++; } }
 
 /* ---- the user's choice ---- */
+/* the units: BMW's file, but the last change heard from the menu while the file is still the one from before it (BMW saves it when the car goes to sleep) */
+#define BMW_SETTINGS "/usr/Hmi/data/rw"
+static Units U, U_heard, U_file;
+static void units_log(const char *from) { printf("CAR UNITS %s: temperature %d distance %d pressure %d power %d torque %d\n", from, U.temp, U.dist, U.press, U.power, U.torque); }
+static void units_start(void)
+{
+    Units f; memset(&f, 0, sizeof f); units_file(BMW_SETTINGS, &f);
+    U = f; U.power = U_heard.power ? U_heard.power : 2; U.torque = U_heard.torque ? U_heard.torque : 1;        /* these two are not in the file; until heard: hp and Nm */
+    if (U_heard.temp && !memcmp(&f, &U_file, sizeof f)) U = U_heard;
+    U_file = f; units_set(&U); units_log("at the start");
+}
 static void conf_load(void)
 {
+    units_set(&U);                               /* V before anything looks a value up in it */
     FILE *f = fopen(CONF, "r"); char l[80], what[8], key[16]; int i, seen = 0, styled = 0, st;
     while (f && fgets(l, sizeof l, f)) {
         if (sscanf(l, "%7s %15s", what, key) != 2 || l[0] == '#') continue;
+        if (!strcmp(what, "units")) { Units h, k; memset(&h, 0, sizeof h); memset(&k, 0, sizeof k); if (sscanf(l, "%*s %d %d %d %d %d %d %d %d", &h.temp, &h.dist, &h.press, &h.power, &h.torque, &k.temp, &k.dist, &k.press) == 8) { U_heard = h; U_file = k; } continue; }
         if (!strcmp(what, "band")) { P.band = atoi(key) == 1; continue; }
         if (!strcmp(what, "maxrpm")) { i = atoi(key); if (i >= RPM_LOW && i <= RPM_HIGH) P.rpm_max = i; continue; }
         for (i = 0; i < NV && strcmp(V[i].key, key); i++) ;
@@ -50,6 +63,7 @@ static void conf_load(void)
         seen = 1;
     }
     if (f) fclose(f);
+    units_start();
     if (!P.rpm_max) for (i = 0; i < NV; i++) if (V[i].did == RPM_DID) P.rpm_max = (int)V[i].warn;
     if (!seen) P.on = 0xff;                      /* the first eight */
     if (!styled) for (i = 0; i < NV; i++) P.style[i] = V[i].did == RPM_DID ? S_LIGHTS : !strcmp(V[i].key, "boost") ? S_DIAL : S_TILE;
@@ -62,6 +76,7 @@ static void conf_save(void)
         if (!(f = fopen(pass ? CONF : CONF ".tmp", "w"))) break;
         fprintf(f, "# written by the Car app: ticked values, which of them the head-up display shows, and how each is shown (as: 0 tile, 1 dial, 2 graph, 3 dial and shift lights)\n");
         fprintf(f, "maxrpm %d\nband %d\n", P.rpm_max, P.band);
+        if (U_heard.temp) fprintf(f, "units %d %d %d %d %d %d %d %d\n", U_heard.temp, U_heard.dist, U_heard.press, U_heard.power, U_heard.torque, U_file.temp, U_file.dist, U_file.press);
         for (i = 0; i < NV; i++) { if (P.on >> i & 1) fprintf(f, "on %s\n", V[i].key); if (P.hud >> i & 1) fprintf(f, "hud %s\n", V[i].key); fprintf(f, "as %s %d\n", V[i].key, P.style[i]); }
         if (fclose(f)) break;
         if (!pass && !rename(CONF ".tmp", CONF)) { printf("CAR CONF saved on=%llx hud=%llx\n", P.on, P.hud); return; }
@@ -187,7 +202,7 @@ static void hud(HudFeed *f)
         double k = (P.live.now[a] - V[a].lo) / (value_top(a, P.rpm_max) - V[a].lo);
         s.visible = 1; k = k < 0 ? 0 : k > 1 ? 1 : k;
         value_text(n, a, P.live.now[a]); hud_text(s.dist, 12, n);
-        hud_text(s.unit, 6, V[a].unit[0] == 127 ? (V[a].unit[1] ? "\xc2\xb0" "C" : "\xc2\xb0") : V[a].unit);
+        hud_text(s.unit, 6, V[a].unit[0] == 127 ? (V[a].unit[1] == 'F' ? "\xc2\xb0" "F" : V[a].unit[1] ? "\xc2\xb0" "C" : "\xc2\xb0") : V[a].unit);
         if (b >= 0 && P.live.now[b] != NOVAL) { value_text(n, b, P.live.now[b]); snprintf(t, sizeof t, "%s %s%s", V[b].name, n, V[b].unit[0] == 127 ? "\xc2\xb0" : ""); hud_text(s.street, 22, t); }
         else hud_text(s.street, 22, V[a].name);
         if (P.band && V[a].did == RPM_DID) { for (i = 0; i < NV && strcmp(V[i].key, "gear"); i++) ;
@@ -251,6 +266,7 @@ int main(void)
             g_fresh = 1;
         }
         live_need(P.on, P.hud | with_band(), S->focus);        /* on every page: only a reading of the faults needs the line for itself (live_yield) */
+        if (units_poll(&U)) { U_heard = U; units_set(&U); units_log("changed"); conf_save(); g_fresh = 1; memset(&D, 0xff, sizeof D); }
         live_get(&P.live);
         if (ms() - fed >= 200) { fed = ms(); hud(f); }
         { char b[48]; const char *t = live_word(&P, b, sizeof b); status(P.live.rec ? "recording" : app && !bd_idle(app) ? "reading faults" : *t ? t : "ready"); }
@@ -287,5 +303,5 @@ int main(void)
     }
     screen_close(); live_record(0); live_stop();
     printf("CAR EXIT clean\n");
-    _exit(0);                                    /* a fault reading under way is not waited for: it only reads */
+    _exit(0);                                    /* a fault reading or clearing under way is not waited for: clearing is one request per unit, it has gone out or not */
 }

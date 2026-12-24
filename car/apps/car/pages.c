@@ -44,7 +44,7 @@ const char *live_word(const Pages *p, char *b, int size)
 static void head(Canvas *c, const Pages *p)
 {
     int i, x = 32; char b[64]; char f[32]; const char *w = p->tab == T_FAULTS ? f : live_word(p, b, sizeof b);
-    snprintf(f, sizeof f, p->nfault > 8 ? "%d/%d    Read only" : "Read only", p->sel + 1, p->nfault);
+    f[0] = 0; if (p->nfault > 8) snprintf(f, sizeof f, "%d/%d", p->sel + 1, p->nfault);
     box(c, 0, 0, c->w, 57, C_BAR); box(c, 0, 57, c->w, 2, C_LINE);
     for (i = 0; i < TABS; i++) {
         int e = text(c, MID, x, 11, TAB[i], i == p->tab ? C_CREAM : C_GREY, 0);
@@ -116,11 +116,11 @@ static void face(Canvas *c, int v, int hud, int sel)
 }
 static void dial(Canvas *c, const Pages *p, int item, int x, int y)
 {
-    static struct { int v, how, rpm; uint32_t *px; } kept[4]; static int next; int v = tile_value(p, item), how = (p->hud >> v & 1) | (item == p->sel) << 1 | 4, i, j; Canvas f; double a = turn(share(v, p->live.now[v])); char t[16];
+    static struct { int v, how, rpm, units; uint32_t *px; } kept[4]; static int next; int v = tile_value(p, item), how = (p->hud >> v & 1) | (item == p->sel) << 1 | 4, i, j; Canvas f; double a = turn(share(v, p->live.now[v])); char t[16];
     f.w = f.pitch = DW; f.h = DH;
-    for (i = 0; i < 4 && !(kept[i].px && kept[i].v == v && kept[i].how == how && kept[i].rpm == rpm_); i++) ;
+    for (i = 0; i < 4 && !(kept[i].px && kept[i].v == v && kept[i].how == how && kept[i].rpm == rpm_ && kept[i].units == units_gen); i++) ;
     if (i == 4) {
-        i = next; next = (next + 1) % 4; kept[i].v = v; kept[i].how = how; kept[i].rpm = rpm_;
+        i = next; next = (next + 1) % 4; kept[i].v = v; kept[i].how = how; kept[i].rpm = rpm_; kept[i].units = units_gen;
         if (!kept[i].px && !(kept[i].px = (uint32_t *)malloc(DW * DH * 4))) return;
         f.px = kept[i].px; box(&f, 0, 0, DW, DH, C_BG); face(&f, v, how & 1, how & 2);
     }

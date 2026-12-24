@@ -8,11 +8,13 @@
 #include "app.h"
 #include "transport_moip.h"
 #include "live.h"
+#include "units.h"
 static void nothing(void *c) { (void)c; }
 static void snooze(unsigned n) { (void)n; }
 int main(int argc, char **argv)
 {
     static char row[BD_ROWS_MAX][BD_ROW_MAX]; char l[64]; BdConfig cfg; BdApp *a; int i, n; setvbuf(stdout, 0, _IOLBF, 0);
+    { Units u; memset(&u, 0, sizeof u); units_set(&u); }
     if (argc > 1 && !strcmp(argv[1], "allow")) {             /* stdin: TARGET HEX -> 1 let through, 0 refused */
         char h[600]; unsigned to, v; CicFwMoip m; int fd[2];
         if (pipe(fd)) return 1;

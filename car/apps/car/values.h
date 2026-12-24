@@ -3,12 +3,14 @@
  * rpm, alternator load and temperature give plausible numbers.  Battery: 460A is always 0 there, 586A (battery sensor) said 14.0 V.  The others: UNTESTED.
  * key (car.conf, CSV), name, unit, number, bytes (negative: signed), factor, offset, shown range, decimals, from here on orange (0: never), group.
  * diff: another number, subtracted (boost = manifold - outside); times: another number, multiplied (power = torque x engine speed) */
+#ifndef CAR_VALUES_H
+#define CAR_VALUES_H
 typedef struct { const char *key, *name, *unit; unsigned did; int bytes; double mul, add, lo, hi; int dec; double warn; int group; unsigned diff, times; } Value;
 #define ENGINE_INDEX 0x0F1090UL
 #define RPM_DID 0x4807
 static const char *const GROUP[] = { "Engine", "Temperatures", "Air and boost", "Fuel", "Electrical", "Driving" };
 #define HPA 0.08291752636
-static const Value V[] = {
+static const Value BASE[] = {                      /* as shown: V, units.h */
     { "boost", "Boost", "bar", 0x4202, 2, HPA / 1000, 0, -1, 1.2, 2, 1.0, 2, 0x4201 },
     { "oil", "Oil", "\177C", 0x4402, -2, 0.1, 0, 0, 160, 0, 130, 1, 0 },
     { "coolant", "Coolant", "\177C", 0x4300, 1, 0.75, -48, 0, 140, 0, 118, 1, 0 },
@@ -47,5 +49,6 @@ static const Value V[] = {
     { "power", "Power", "PS", 0x58D1, -1, 8 / 7023.5, 0, 0, 500, 0, 0, 0, 0, RPM_DID },
     { "gear", "Gear", "", 0x5881, 1, 1, 0, 0, 6, 0, 0, 5, 0 },     /* "berechneter Gang", from the engine: also with a manual gearbox.  UNTESTED: 0 = neutral?  Reverse? */
 };
-#define NV ((int)(sizeof V / sizeof V[0]))
+#define NV ((int)(sizeof BASE / sizeof BASE[0]))
 #define ON_MAX 16                                /* two temporary lists of eight */
+#endif

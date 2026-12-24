@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include "cicfw/diag.h"
 #include "live.h"
+#include "units.h"
 #define ENGINE 0x12
 #define ROUND_MS 60                              /* at least, from the start of one round to the next */
 #define PARK_MS 600000u                          /* engine off, nobody looking: not asked any more, or the car could not go to sleep */
@@ -77,7 +78,7 @@ static double number(const unsigned char *p, int bytes)
 /* ---- one round: the numbers needed, in lists ---- */
 typedef struct { unsigned did; int bytes, ok; double v; } Item;
 static Item it[2 * NV + 1]; static int ni, listed; static signed char grouped = 1;
-static int size_of(unsigned did) { int i; for (i = 0; i < NV; i++) if (V[i].did == did || V[i].diff == did) return abs(V[i].bytes); return 2; }
+static int size_of(unsigned did) { int i; for (i = 0; i < NV; i++) if (BASE[i].did == did || BASE[i].diff == did) return abs(BASE[i].bytes); return 2; }
 static void item(unsigned did, int bytes) { int i; for (i = 0; i < ni; i++) if (it[i].did == did) return; it[ni].did = did; it[ni].bytes = bytes; it[ni].ok = 0; ni++; }
 static int find(unsigned did) { int i; for (i = 0; i < ni; i++) if (it[i].did == did) return i; return -1; }
 static int single(int i)
@@ -94,7 +95,7 @@ static int plan(Bits want)
     static signed char known[2 * NV + 1]; static unsigned kdid[2 * NV + 1]; static int nk; int i, k, j, r; unsigned n; unsigned char q[36], a[512];
     if (!listed) nk = 0;                          /* a new connection */
     ni = 0; item(RPM_DID, 2);
-    for (i = 0; i < NV; i++) if (want >> i & 1) { item(V[i].did, abs(V[i].bytes)); if (V[i].diff) item(V[i].diff, size_of(V[i].diff)); if (V[i].times) item(V[i].times, size_of(V[i].times)); }
+    for (i = 0; i < NV; i++) if (want >> i & 1) { item(BASE[i].did, abs(BASE[i].bytes)); if (BASE[i].diff) item(BASE[i].diff, size_of(BASE[i].diff)); if (BASE[i].times) item(BASE[i].times, size_of(BASE[i].times)); }
     for (i = 0; i < ni; i++) {
         for (k = 0; k < nk && kdid[k] != it[i].did; k++) ;
         if (k == nk) { if (single(i)) return -1; if (!it[i].ok) return 1; kdid[nk] = it[i].did; known[nk++] = it[i].ok; if (it[i].ok < 0) printf("CAR LIVE the engine has no %04X\n", it[i].did); }
@@ -134,7 +135,7 @@ static void rec_open(Bits what)
     for (k = 1; k <= RECS; k++) { rec_name(b, k); if (stat(b, &st)) { best = k; break; } if (k == 1 || st.st_mtime < old) { old = st.st_mtime; best = k; } }
     rec_name(b, best); rec = fopen(b, "w");
     if (tm) strftime(d, sizeof d, "%Y-%m-%d %H:%M:%S", tm);
-    if (rec) { fprintf(rec, "seconds"); for (i = 0; i < NV; i++) if (what >> i & 1) fprintf(rec, ",%s%s%s%s", V[i].name, *V[i].unit ? " [" : "", V[i].unit[0] == 127 ? (V[i].unit[1] ? "degC" : "deg") : V[i].unit, *V[i].unit ? "]" : ""); fprintf(rec, ",started %s\n", d); }
+    if (rec) { fprintf(rec, "seconds"); for (i = 0; i < NV; i++) if (what >> i & 1) fprintf(rec, ",%s%s%s%s", BASE[i].name, *BASE[i].unit ? " [" : "", BASE[i].unit[0] == 127 ? (BASE[i].unit[1] ? "degC" : "deg") : BASE[i].unit, *BASE[i].unit ? "]" : ""); fprintf(rec, ",started %s\n", d); }
     pthread_mutex_lock(&mu); L.rec = rec ? best : 0; L.rec_err = !rec; L.rec_s = L.rec_kb = 0; pthread_mutex_unlock(&mu);
     rec_t0 = rec_flushed = ms(); rec_what = what; printf("CAR REC %s %s\n", rec ? "started" : "cannot write", b);
 }
@@ -148,7 +149,7 @@ static void rec_row(const double *v)
 {
     int i, bad; long at; unsigned t = ms();
     fprintf(rec, "%.2f", (t - rec_t0) / 1000.0);
-    for (i = 0; i < NV; i++) if (rec_what >> i & 1) { if (v[i] == NOVAL) fputc(',', rec); else fprintf(rec, ",%.*f", V[i].dec + 1, v[i]); }
+    for (i = 0; i < NV; i++) if (rec_what >> i & 1) { if (v[i] == NOVAL) fputc(',', rec); else fprintf(rec, ",%.*f", BASE[i].dec + 1, v[i]); }
     bad = fputc('\n', rec) == EOF;
     if (t - rec_flushed >= 5000) { bad |= fflush(rec) != 0; rec_flushed = t; }       /* a sudden end loses 5 s */
     at = ftell(rec);
@@ -161,12 +162,12 @@ static void take_round(Bits want)
     double v[NV]; unsigned t = ms(); int i, a, b;
     for (i = 0; i < NV; i++) {
         v[i] = NOVAL;
-        if (!(want >> i & 1) || (a = find(V[i].did)) < 0 || it[a].ok <= 0) continue;
+        if (!(want >> i & 1) || (a = find(BASE[i].did)) < 0 || it[a].ok <= 0) continue;
         v[i] = it[a].v;
-        if (V[i].bytes < 0 && v[i] >= (double)(1UL << (8 * -V[i].bytes - 1))) v[i] -= (double)(1UL << (8 * -V[i].bytes));
-        if (V[i].diff) { if ((b = find(V[i].diff)) < 0 || it[b].ok <= 0) { v[i] = NOVAL; continue; } v[i] -= it[b].v; }
-        if (V[i].times) { if ((b = find(V[i].times)) < 0 || it[b].ok <= 0) { v[i] = NOVAL; continue; } v[i] *= it[b].v; }
-        v[i] = v[i] * V[i].mul + V[i].add;
+        if (BASE[i].bytes < 0 && v[i] >= (double)(1UL << (8 * -BASE[i].bytes - 1))) v[i] -= (double)(1UL << (8 * -BASE[i].bytes));
+        if (BASE[i].diff) { if ((b = find(BASE[i].diff)) < 0 || it[b].ok <= 0) { v[i] = NOVAL; continue; } v[i] -= it[b].v; }
+        if (BASE[i].times) { if ((b = find(BASE[i].times)) < 0 || it[b].ok <= 0) { v[i] = NOVAL; continue; } v[i] *= it[b].v; }
+        v[i] = v[i] * BASE[i].mul + BASE[i].add;
     }
     pthread_mutex_lock(&mu);
     for (i = 0; i < NV; i++) {
@@ -233,13 +234,19 @@ void live_yield(int on)
     if (on) { yield_ = 1; pthread_mutex_lock(&bus); pthread_mutex_unlock(&bus); }     /* its thread closes before it lets go */
     else yield_ = 0;
 }
-void live_get(Live *to) { pthread_mutex_lock(&mu); *to = L; pthread_mutex_unlock(&mu); }
+void live_get(Live *to)
+{
+    int i;
+    pthread_mutex_lock(&mu); *to = L; pthread_mutex_unlock(&mu);
+    for (i = 0; i < NV; i++) { to->now[i] = shown(i, to->now[i]); to->hi[i] = shown(i, to->hi[i]); to->lo[i] = shown(i, to->lo[i]); }
+}
 int live_history(int v, float *to)
 {
     int i, n;
     pthread_mutex_lock(&mu); n = hist_n;
     for (i = 0; i < n; i++) to[i] = hist[v][(hist_at - n + i + HIST) % HIST];
     pthread_mutex_unlock(&mu);
+    for (i = 0; i < n; i++) to[i] = (float)shown(v, to[i]);
     return n;
 }
 void live_record(Bits what) { pthread_mutex_lock(&mu); rec_want = what; L.rec_err = 0; pthread_mutex_unlock(&mu); }

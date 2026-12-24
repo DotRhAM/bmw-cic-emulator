@@ -9,6 +9,7 @@ UNITS = {0x12: (0x0F1090, ((0x021201, 0x2C), (0x021204, 0x2F))), 0x10: (0x0F1190
 class Car:
     def __init__(self, port: int = 0, units=None):
         self.units, self.sent, self.sessions = dict(UNITS if units is None else units), [], 0
+        self.engine_off = False
         self.lists, self.allow_lists, self.most, self.open_now = {}, True, 0, 0
         self.s = socket.socket()
         self.s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -43,8 +44,13 @@ class Car:
             return b'\x62\xf1\x50' + index.to_bytes(3, 'big')
         if req[:2] == b'\x19\x02':
             return b'\x59\x02\xff' + b''.join(c.to_bytes(3, 'big') + bytes([s]) for c, s in faults)
+        if req == b'\x14\xff\xff\xff':
+            self.units[unit] = (index, ())
+            return b'\x54'
         if unit == 0x12 and req[0] == 0x22 and len(req) == 3:
             did = req[1] << 8 | req[2]
+            if did == 0x4807 and self.engine_off:
+                return b'\x62\x48\x07\0\0'
             if did in ENGINE:
                 return b'\x62' + req[1:] + ENGINE[did]
             if did in self.lists:

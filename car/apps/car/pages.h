@@ -3,6 +3,7 @@
 #define CAR_PAGES_H
 #include "draw.h"
 #include "live.h"
+#include "units.h"
 enum { T_LIVE, T_FAULTS, T_VALUES, T_RECORD, TABS };
 enum { S_TILE, S_DIAL, S_GRAPH, S_LIGHTS };       /* how a value is shown on the live page; S_LIGHTS: a dial, with shift lights above the page (engine speed only) */
 #define GRAPHS 4                                 /* on one page */

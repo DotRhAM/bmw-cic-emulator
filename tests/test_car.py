@@ -1,5 +1,5 @@
 """tests/test_car.py -- the Car app (car/apps/car) on the Mac, against a stand-in for the car (car_sim.py): faults, live values, recording, and nothing
-but read requests and the engine's temporary lists.  Needs third_party/cic-bmw-diagnostics and port 10200 free.   python3 -m unittest tests.test_car -v"""
+but read requests, the engine's temporary lists and, once confirmed, "clear the fault memory".  Needs third_party/cic-bmw-diagnostics and port 10200 free.   python3 -m unittest tests.test_car -v"""
 import json
 import os
 import re
@@ -25,7 +25,7 @@ class CarApp(unittest.TestCase):
         subprocess.run(['sh', os.path.join(ROOT, 'car/apps/car/prepare.sh'), SRC, cls.d], check=True)
         s, c = os.path.join(cls.d, 'src/src'), os.path.join(cls.d, 'src/third_party/cfw-diag')
         cls.exe = os.path.join(cls.d, 't')
-        subprocess.run(['cc', '-g', '-w', '-DLINGER_MS=1500', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-I', s, '-I', c, '-o', cls.exe, os.path.join(ROOT, 'tests/car_test.c'), '-I', os.path.join(ROOT, 'car/apps/car'), os.path.join(ROOT, 'car/apps/car/live.c')]
+        subprocess.run(['cc', '-g', '-w', '-DLINGER_MS=1500', '-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-I', s, '-I', c, '-o', cls.exe, os.path.join(ROOT, 'tests/car_test.c'), '-I', os.path.join(ROOT, 'car/apps/car'), os.path.join(ROOT, 'car/apps/car/live.c'), os.path.join(ROOT, 'car/apps/car/units.c')]
                        + [os.path.join(s, f) for f in ('app.c', 'catalog.c', 'proto.c', 'transport_moip.c')] + [os.path.join(c, 'moip.c'), '-lpthread', '-lm'], check=True)
 
     def allowed(self, *asks) -> list[bool]:
@@ -139,6 +139,46 @@ class CarApp(unittest.TestCase):
         self.assertGreater(len(rows), 20)
         self.assertTrue(all(len(r.split(',')) == 3 and float(r.split(',')[2]) == 104.3 for r in rows[1:]), rows[1:4])
 
+    def test_clear(self):
+        """asks first, never with the engine running, a report before, one unit or all, nothing but 14 FF FF FF to the units meant"""
+        car, d = car_sim.Car(10200), tempfile.mkdtemp(prefix='carclear')
+        self.addCleanup(car.close)
+        p = subprocess.Popen([self.exe, CAT if os.path.isdir(CAT) else SRC, d], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        self.addCleanup(lambda: (p.stdin.close(), p.wait(20), p.stdout.close()))
+
+        def do(*cmd):
+            p.stdin.write('\n'.join(cmd) + '\np\n')
+            return list(iter(lambda: p.stdout.readline().rstrip('\n'), '--'))
+        press = lambda rows, text: do('s %d' % next(i for i, r in enumerate(rows) if text in r), 'w')
+        cleared = lambda: [t for t, q in car.sent if q[0] == 0x14]
+        do()                                                                # a row can be pressed once it was shown
+        rows = do('s 0', 'w')
+        page = press(rows, 'N63')
+        ask = press(page, 'Clear faults of this unit')
+        self.assertEqual((ask[0], cleared()), ('Cancel', []))
+        self.assertIn('Vehicle stopped, ignition on, engine off', ask)
+        page = press(ask, 'Cancel')
+        self.assertEqual(cleared(), [])
+        page = press(press(page, 'Clear faults of this unit'), 'Yes, clear')               # 2140 rpm
+        self.assertTrue(any('engine is running' in r for r in page), page)
+        self.assertEqual(cleared(), [])
+        car.engine_off = True
+        page = press(press(page, 'Clear faults of this unit'), 'Yes, clear')
+        self.assertEqual(cleared(), [0x12])
+        with open(os.path.join(d, 'before-clear.txt')) as f:
+            self.assertIn('DTC\t021201', f.read())
+        self.assertFalse(any('021201' in r for r in page), page)
+        press(press(press(page, 'Back'), 'Clear all faults'), 'Yes, clear')
+        self.assertEqual(cleared(), [0x12, 0x40])                           # only the unit that still had one
+        os.chmod(d, 0o500)                                                  # the report cannot be written
+        car.units[0x12] = car_sim.UNITS[0x12]
+        self.addCleanup(os.chmod, d, 0o700)
+        os.chmod(os.path.join(d, 'before-clear.txt'), 0o400)
+        page = press(do('s 0', 'w'), 'N63')
+        page = press(press(page, 'Clear faults of this unit'), 'Yes, clear')
+        self.assertTrue(any('could not be saved' in r for r in page), page)
+        self.assertEqual(cleared(), [0x12, 0x40])
+
     def test_whole_diagnosis(self):
         car = car_sim.Car(10200)
         self.addCleanup(car.close)
@@ -166,7 +206,6 @@ class CarApp(unittest.TestCase):
         fault = do('s %d' % next(i for i, r in enumerate(page) if r.startswith('021201')), 'w')
         self.assertTrue(fault[1].startswith('Fault 021201'), fault)
         everything = first + rows + page + fault + do('s 0') + do('s 0')
-        self.assertFalse([r for r in everything if 'lear' in r and 'fault' in r.lower()], 'a page offers to clear')
         p.stdin.close()
         self.assertEqual(p.wait(20), 0)
         p.stdout.close()

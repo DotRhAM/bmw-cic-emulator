@@ -479,3 +479,11 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 ### 2026-12-24, car: the first direction after a restart of the CIC is silent (user)
 
 - PROVEN-HW: with "Voice via Bluetooth" Off and the voice button not pressed since the restart, the first spoken direction was not heard. As built: the shim knows the HMI's work queue only from the first press. Switching the car off is not a restart: the CIC went on running for over two hours (boot.log, naad's clock).
+
+### 2026-12-24, emulator: the phone's voice without a press of the button and behind BMW's pages; no wait at the start (platform 1.3.0)
+
+- The HMI calls a container's id function some 300 times a second while an app runs, always on its main unit's thread (PROVEN-EMU, measured). The shim now notes the work queue there, as soon as an app says it needs sound (HMI_SOUND). The type of the thread's object is checked before anything of it is read; on foreign threads the HMI gives none.
+- PROVEN-EMU, `cic test wheel` 18 of 18: 0x58 granted without any press since the start, kept and also newly asked for while the app runs behind BMW's pages, given back when done. The microphone stays bound to the screen.
+- The wait of 20 s before the supervisor starts is gone (user). Emulator, both side by side: HMI menu after 59 s with and without it, no reset; the supervisor 3.8 s earlier (INFERRED: there the disk is what it waits for). Car: UNTESTED; there it started at about 32 s, 20 of them the wait.
+- cicsup starts the apps marked for the start before it asks the others for their settings: on the car that took 1 to 25 s, depending on the disk (cicsup.log).
+- Installer test 28 of 28 (id 1cd4cef2ded3).

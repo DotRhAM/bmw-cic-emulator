@@ -450,9 +450,14 @@ static int slot_for(const char *name) {
     return i;
 }
 /* BASE/apps/NAME/app.conf -> slots */
+static void boot_start(int i) {
+    logf_("app %s: start=boot: start in the background", apps[i].name);
+    app_start(i);
+    if (apps[i].pid <= 0) boot_failed(&apps[i]);
+}
 static void scan_apps(void) {
     static int scanned;                    /* the first scan is the boot: only then start=boot apps are started */
-    DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, ran[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
+    DIR *d = opendir(APPSDIR); struct dirent *e; int seen[CICAPPS_MAX] = { 0 }, ran[CICAPPS_MAX] = { 0 }, todo[CICAPPS_MAX] = { 0 }, i, changed = 0, n = 0;
     while (d && (e = readdir(d))) {
         char dir[256], conf[300], dis[300]; struct stat st; int f = -1, dz, bt;
         if (!valid_name(e->d_name)) continue;
@@ -475,10 +480,14 @@ static void scan_apps(void) {
         declare(f); changed = 1;
         logf_("app %s: declared in slot %d: title '%s', exec %s%s%s", apps[f].name, f, apps[f].title, apps[f].exec, dz ? " (DISABLE present: not started)" : "",
               !apps[f].start ? "" : bt ? ", start at boot: on" : ", start at boot: off");
-        if (shm && apps[f].settings[0] && apps[f].pid <= 0) { run_settings(f, "--settings", 0); ran[f] = 1; }   /* the page shows them before any Open */
+        todo[f] = 1;
     }
     if (d) closedir(d);
+    /* the boot: the apps that start by themselves come first (the disk is slow while the CIC starts); they declare their own settings */
+    if (!scanned && shm) for (i = 0; i < CICAPPS_MAX; i++) if (todo[i] && apps[i].keep_up && apps[i].pid <= 0) boot_start(i);
     scanned = 1;
+    /* the page shows the settings before any Open */
+    for (i = 0; i < CICAPPS_MAX; i++) if (todo[i] && shm && apps[i].settings[0] && apps[i].pid <= 0) { run_settings(i, "--settings", 0); ran[i] = 1; }
     for (i = 0; i < CICAPPS_MAX; i++) if (apps[i].used && !seen[i]) {
         if (apps[i].pid > 0) app_stop(i, "its directory was removed");
         logf_("app %s: removed from slot %d", apps[i].name, i);
@@ -531,11 +540,7 @@ static void apps_tick(void) {
             else { a->fails = 0; a->keep_up = at_boot(a); app_start(i); }
             c->opens_seen = n;
         }
-        if (a->used && a->keep_up && a->pid <= 0 && now_ms() >= a->next_try) {
-            logf_("app %s: start=boot: start in the background", a->name);
-            app_start(i);
-            if (a->pid <= 0) boot_failed(a);
-        }
+        if (a->used && a->keep_up && a->pid <= 0 && now_ms() >= a->next_try) boot_start(i);
         if (a->pid > 0) self_open(i);
         if (a->pid > 0 && a->hang_ms > 0) {           /* hang: the heartbeat stopped after it had started */
             if (c->app_beat != a->beat) { a->beat = c->app_beat; a->beat_t = t; a->beating = 1; }

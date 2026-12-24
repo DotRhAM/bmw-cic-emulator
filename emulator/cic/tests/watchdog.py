@@ -5,7 +5,7 @@
   crash    the shim's fault build CicAppsCrash.so (NULL write in create()) as the plugin: HmiMain dies while loading it, before it
            has registered with the heartbeat watchdog.  In this model that resets nothing: HmiMain stays dead, the unit stays up and
            its console shell answers (pinned so a change of the model is noticed; what the car does here is untested)
-  late     CicAppsCrashHook.so (NULL write in the boot hook, after registration, ~20 s after the plugin starts): HmiMain dies at every
+  late     CicAppsCrashHook.so (NULL write in the boot hook, after registration, right after the plugin starts): HmiMain dies at every
            boot after the HMI came up: a boot loop (the risk CLAUDE.md G2 names); per-boot reset, loop period, the console shell
            running the bring-up after every reset
 crash and late run on an image built for them (emulator/image/mkimg-unit.sh --shim ..., made here when missing or older than the

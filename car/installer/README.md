@@ -14,7 +14,7 @@ Status: proven in the emulator (`cic test installer`); **untested on a car**.
 | PERSISTENT+ (G2) | one new directory `/mnt/EFS_RO/Hmi/data/ro/Plugins/APP/` with `CicApps.manifest`, `CicApps.xml`, `CicApps.so`, written in one `sync; mount -uw; mkdir; cp x3; sync; mount -ur` window. No existing EFS_RO file is touched; the installer refuses if `APP` exists and differs |
 | PERSISTENT (HDD) | `/mnt/hbuser/cicapps` (supervisor, `boot.sh`, `app.sh`, config, `etc/version`, logs, entropy pools, `apps/status`), missing files of `/mnt/hbuser/openssh`, the logs in `/mnt/hbuser/cicapps-stage` |
 | READ-ONLY (unit) | the whole `Plugins/` tree, fetched to the Mac over FTP and hashed on the unit (`cicprobe fnv`) before each window |
-| boot effect (G2b) | HmiMain loads the shim at every boot; about 20 s later the shim starts `ksh boot.sh`, which starts the supervisor (`cicsup`), which starts sshd and, when you open them, the apps |
+| boot effect (G2b) | HmiMain loads the shim at every boot; the shim then starts `ksh boot.sh`, which starts the supervisor (`cicsup`), which starts sshd and, when you open them, the apps |
 | never | `/dev/fs0*`, `/mnt/HBpersistence`, `/mnt/equalizing`, `starter.cfg`, `inetd.conf`, `START_*` flags, `NO_HMI_WATCHDOG`, signals to system processes, reboot |
 
 Kill switches: `touch /mnt/hbuser/cicapps/DISABLE` (the launcher and the supervisor do nothing), `apps/NAME/DISABLE` (one app). The

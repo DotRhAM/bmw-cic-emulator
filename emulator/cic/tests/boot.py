@@ -50,7 +50,7 @@ def run(t: Test) -> int:
 
 
 def platform(t: Test, c, e):
-    """the shim's boot hook (posted 20 s after the framework started the plugin) -> launcher -> boot.sh -> cicsup, once; every app declared,
+    """the shim's boot hook (posted when the framework started the plugin) -> launcher -> boot.sh -> cicsup, once; every app declared,
     settings published without starting anything; sshd"""
     import subprocess
     from ..features import apps as apps_feature

@@ -4,7 +4,8 @@ opens the contacts / the last calls in the instrument cluster, which the emulato
 dialled, opens none of BMW's call pages over the app; MENU leaves the app while it rings; without an app BMW's pages open as before.
 The phone button still answers and ends a call while BMW's pages are held back (commands 0x255 / 0x251 to the phone module).  The
 microphone: a press makes the example ask for the connection 0x2E and the next one give it back; it is given back too when the app leaves
-the screen or is killed.  The calls are state messages of the phone module (Combox, FBlock 0x50 instance 2, CallState 0x253)."""
+the screen or is killed.  The voice connection 0x58 (SIGUSR2 to the example) is granted without any press of the button since the start,
+and is kept while the app runs behind BMW's pages.  The calls are state messages of the phone module (Combox, FBlock 0x50 instance 2, CallState 0x253)."""
 import re
 import time
 
@@ -43,9 +44,9 @@ def run(t: Test) -> int:
             m = re.search(r' conn=(\w+)/(\w+)', e.slot('example'))
             return m.groups() if m else ('?', '?')
 
-        def active():
-            """the connections the car's connection master holds, from the emulator's model of it"""
-            r = [l for l in mtp('rule cm: .*(build|remove) connection 2E')]
+        def active(conn='2E'):
+            """does the car's connection master hold it?  From the emulator's model of it"""
+            r = [l for l in mtp('rule cm: .*(build|remove) connection %s' % conn)]
             return bool(r) and 'build' in r[-1]
 
         def handler():
@@ -62,6 +63,24 @@ def run(t: Test) -> int:
             time.sleep(2)
         t.C('example on screen, both hooks in place', app()[0] == 1 and all(any(w in l for l in e.shim_lines()) for w in ('voice button: hooked', 'calls: hooked')))
 
+        def speak():
+            c.sh('kill -USR2 %d' % e.app_pid('example'))
+            time.sleep(5)
+
+        ready = any('connections: queue at' in l for l in e.shim_lines())
+        speak()
+        t.C('voice: granted without any press of the button', ready and app()[1] == 0 and mic() == ('58', '58') and active('58'), 'ready %s %s' % (ready, mic()))
+        c.key('MENU')
+        time.sleep(4)
+        t.C("voice: kept behind BMW's pages", app()[0] == 0 and mic() == ('58', '58') and active('58'), str(mic()))
+        speak()
+        t.C('voice: given back when the app is done', mic() == ('0', '0') and not active('58'), str(mic()))
+        speak()
+        on = active('58')
+        speak()
+        t.C("voice: also asked for and given back behind BMW's pages", on and not active('58'))
+        e.to_app('example')
+        e.nav('rot-9 enter w4')
         c.ok('button voice')
         time.sleep(2)
         a = app()

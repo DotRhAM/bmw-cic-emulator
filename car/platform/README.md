@@ -9,7 +9,7 @@ platform's state and holds its switches. Native Android Auto (`car/apps/aa`) and
 HmiMain (car binary)
  └─ Plugins/APP/CicApps.so  (G2: installed ONCE by car/installer; never changes when apps come and go)
      create(): ctor + handlers + vtable copy (start() posts the boot hook once)       RAM shm /cicapps (cicapps.h)
-     boot hook (20 s after start): spawn /bin/ksh launcher ──► boot.sh ──► cicsup ◄──────────────┐
+     boot hook (right after start): spawn /bin/ksh launcher ──► boot.sh ──► cicsup ◄──────────────┐
      pages: entry "Apps" -> app page / app list, terminalUI 210 (screen + keys to the app)        │
                                                                                                     │
 /mnt/hbuser/cicapps  (HDD, PERSISTENT)                                                              │

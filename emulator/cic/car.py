@@ -373,7 +373,7 @@ def _show_first(st, d: str, keys: list[str], pools: int):
         p = os.path.join(paths.SSHD_BUNDLE, k)
         rows.append(['%d B' % os.path.getsize(p) if os.path.isfile(p) else 'new', '%s/%s' % (st.SSHD, k)])
     table('Written to the hard disk (uploaded to %s first; install.sh copies it from there)' % st.STAGE, ['size', 'file'], rows)
-    say('\nAt every start of the CIC afterwards: about 20 s after the HMI is up the platform starts, with sshd.  No app starts by itself.')
+    say('\nAt every start of the CIC afterwards: the platform starts with the HMI, and with it sshd.  No app starts by itself.')
 
 
 def install(apps: list[str], dry: bool, profile: str | None, target: str | None, yes: bool) -> int:

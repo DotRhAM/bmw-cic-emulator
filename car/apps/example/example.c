@@ -37,6 +37,8 @@ static const char *const VAL[] = { "hello", "hi", "hey" }, *const TXT[] = { "Hel
 static volatile int g_stop;
 static CicApp *S;
 static void on_sig(int s) { if (s == SIGUSR1) S->open_req++; else g_stop = 1; }
+static volatile int g_speak;                    /* SIGUSR2: the voice connection wanted / given back, also behind BMW's pages (tests) */
+static void on_usr2(int s) { (void)s; g_speak ^= 1; }
 
 static int conf_read(void)                      /* "greeting = hello|hi|hey"; anything else: hello */
 {
@@ -132,7 +134,7 @@ int main(int argc, char **argv)
     g->cur = g->live = (unsigned)conf_read(); g->now_mask = 7; g->ack_seq = g->want_seq; st->err = 0; st->note[0] = 0;
     st->n = 1; __asm__ __volatile__("" ::: "memory"); st->version = APPSET_VERSION;
     if (mode) { st->err = err; printf("EXAMPLE SETTINGS published: greeting=%s\n", VAL[g->cur]); return 0; }
-    signal(SIGUSR1, on_sig);
+    signal(SIGUSR1, on_sig); signal(SIGUSR2, on_usr2);
     printf("EXAMPLE UP pid=%d slot=%d greeting=%s\n", getpid(), slot, VAL[g->cur]);
     status("ready");
     hud = hudfeed_open("example", "Example");
@@ -148,7 +150,7 @@ int main(int argc, char **argv)
             g->ack_seq = seq;
         }
         { static unsigned vn; static int known; if (known && S->voice_n != vn) { S->conn_want = S->conn_want ? 0 : CONN_MIC; printf("EXAMPLE voice button %u: microphone %s\n", S->voice_n, S->conn_want ? "wanted" : "given back"); } vn = S->voice_n; known = 1; }
-        S->hmi_want = HMI_VOICE_BUTTON | HMI_CALLS | HMI_VOICE_MIC;          /* the wheel's voice button comes here while it is on screen */
+        S->hmi_want = HMI_VOICE_BUTTON | HMI_CALLS | HMI_VOICE_MIC | HMI_SOUND; { static int was_sp; if (g_speak != was_sp) { was_sp = g_speak; S->conn_want = g_speak ? CONN_VOICE : 0; } }          /* the wheel's voice button comes here while it is on screen */
         if (S->focus != was) { was = S->focus; printf("EXAMPLE focus %u\n", was); g_failed = 0; dirty = 1; }
         if (S->focus) {
             while (S->ridx != S->widx) {

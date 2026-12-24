@@ -104,8 +104,7 @@ Replaced, because the hardware or the other control units are absent:
 
 - **Apps** (`--enable-apps`): the platform and its apps, see [native-apps.md](native-apps.md). Native Android Auto (`aa`) runs the
   car's files: its USB traffic goes through the emulated phone and a relay on the Mac to the phone's head-unit server
-  (`adb forward tcp:5277 tcp:5277`), and what it feeds the video DSP is decoded on the Mac into an SM501 overlay. It needs the
-  "Video chip patch" setting, as on a car ([native-apps.md](native-apps.md)). Doom (`doom`) needs your own WAD.
+  (`adb forward tcp:5277 tcp:5277`), and what it feeds the video DSP is decoded on the Mac. Doom (`doom`) needs your own WAD.
 - **Shadow mode** (`--shadow`): real or recorded CIC bus data fed into the emulator, read-only toward the car. `cic run --shadow SRC`
   replays recordings (session files, `:7331` trace logs, ch4 dumps; comma-separated), `cic run --shadow car` runs the read-only tap
   `p_mirror` on a car over ssh (for a session with you present). The emulated menu's own requests (song title, call list names) get

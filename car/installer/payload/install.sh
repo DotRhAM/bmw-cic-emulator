@@ -18,7 +18,7 @@
 #   PERSISTENT+ (G2, CLAUDE.md 1a) ONE new directory /mnt/EFS_RO/Hmi/data/ro/Plugins/APP with 3 new files (CicApps.manifest,
 #               CicApps.xml, CicApps.so), written inside  sync; mount -uw /mnt/EFS_RO; mkdir; cp x3; sync; mount -ur /mnt/EFS_RO.
 #               No existing EFS_RO file is modified, replaced or deleted (the script refuses if APP exists and differs).
-#               Boot effect: HmiMain loads the shim at every boot; ~20 s after load the shim starts /bin/ksh -> boot.sh -> cicsup
+#               Boot effect: HmiMain loads the shim at every boot; the shim then starts /bin/ksh -> boot.sh -> cicsup
 #               (supervisor) -> entropy-pool + sshd, and the apps of apps/ when the user Opens them.  This is the boot persistence gate G2b covers (CLAUDE.md 1a).
 #   NOT TOUCHED /dev/fs0* (any), /mnt/HBpersistence, /mnt/equalizing, starter.cfg, inetd.conf, any START_* flag, NO_HMI_WATCHDOG,
 #               HmiMain/CicHighEceUsaRoot/procnto (no slay, no kill of a system process), no reboot.
@@ -201,7 +201,7 @@ say "== 4. verify"
 [ $DRY = 1 ] || $KSH $STAGE/verify.sh --static | while read l; do say "   $l"; done
 T1=$(ms)
 say "== done in $((T1 - T0)) ms.  Nothing runs until the next start; restart the CIC yourself when you are ready."
-say "   after the reboot: about 20 s after the HMI loads the plugin, cicsup starts entropy-pool and sshd; check with verify.sh"
+say "   after the reboot: when the HMI has loaded the plugin, cicsup starts entropy-pool and sshd; check with verify.sh"
 say "   kill switch (supervisor does nothing at the next boot, or stops now if running):  $TOUCH $APPS/DISABLE"
 if [ $G2_NEEDED = 1 ] && [ $DRY = 0 ]; then
 cat <<EOF | while read l; do say "$l"; done

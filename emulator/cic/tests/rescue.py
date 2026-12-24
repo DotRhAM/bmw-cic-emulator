@@ -2,7 +2,7 @@
 where install.sh puts it; the unit restarts; telnet comes up as late as on the car (NETDELAY after the HMI's launch, cic.sh).
   rescue-crash    HmiMain dies while loading the plugin (CicAppsCrash.so): no HMI and no restart
   rescue-freeze   the real shim; HmiMain is frozen (slay -h) and the unit restarts 60-90 s later
-Not covered, because telnet comes too late for it (accepted, CLAUDE.md P2): a crash of the shim's boot hook, 20 s after it is loaded.
+Not covered, because telnet comes too late for it (accepted, CLAUDE.md P2): a crash of the shim's boot hook, right after it is loaded.
 After the removal and a restart: the HMI menu is up and stays, the plugin directory is gone, EFS_RO is read-only."""
 import argparse
 import os

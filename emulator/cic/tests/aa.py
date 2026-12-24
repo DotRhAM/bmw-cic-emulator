@@ -203,7 +203,7 @@ def run_conf(t: Test) -> int:
     shown, twice, once with the focus lost meanwhile, and once while naad is killed."""
     if t.skip('aa', 'the whole aa-conf group'):
         return t.finish()
-    extra = ['dsp_patch = on', 'screen = native', 'logging = on', 'audio = usb', 'deinterlace = sideways', 'colour = red', 'keymap = 12:62, 15:9999']
+    extra = ['screen = native', 'logging = on', 'audio = usb', 'deinterlace = sideways', 'colour = red', 'keymap = 12:62, 15:9999']
     log = []
 
     with t.emu(enable_apps=True, aa_conf=conf_file(t, extra)) as e:
@@ -467,7 +467,7 @@ def run_aa(t: Test) -> int:
     if not aa_feature.wait_phone(cfg.aa.phone_port):
         console.bad('PHONE-BUSY')
         return 3
-    conf = conf_file(t, ['logging = on', 'dsp_patch = on'])
+    conf = conf_file(t, ['logging = on'])
     mode = aa_feature.value(aa_feature.lines_for(conf), 'screen', 'normal')
     geo = GEO[mode]
     dx, dw = geo[4], geo[6]

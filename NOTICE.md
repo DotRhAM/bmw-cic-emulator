@@ -2,6 +2,9 @@
 
 Required Notice: Copyright (c) 2026 isaacrivas10 (https://github.com/isaacrivas10)
 
+Changes in the DotRhAM fork (2026): Linux/WSL2 build support, GTK window backend, a 64 MiB EFS NV window and Linux sparse-copy fixes.
+These changes are offered under the same PolyForm Noncommercial License 1.0.0. The original project is by isaacrivas10.
+
 The code and documents of this project that isaacrivas10 wrote are licensed under the **PolyForm Noncommercial License 1.0.0**
 ([LICENSE.md](LICENSE.md)): use, study, change and share them for any noncommercial purpose. That license covers **only** our own work.
 

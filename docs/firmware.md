@@ -66,7 +66,7 @@ dump) and `carfs.map` (which local input is made from which item). Import verifi
 
 | from the dump | size | used for |
 |---|---|---|
-| `flash/fs0p3.img` | 32 MiB | the emulated flash window holding `/mnt/EFS_RO` (the HMI userland the unit's flash shows) |
+| `flash/fs0p3.img` | 32 MiB (reference dump) | `/mnt/EFS_RO` (the HMI userland the unit's flash shows). The EFS NV window is 64 MiB in this fork (patch 0039), so larger dumps such as 44.25 MiB fit after adjusting the template's `needs.txt` sizes and `flash.windows.efs.size` (see [windows-wsl.md](windows-wsl.md#larger-efs-dumps)) |
 | `flash/fs0p1.img`, `fs0p5.img`, `fs0p6.img` | 0.75, 12, 0.75 MiB | the other emulated flash window: `/mnt/equalizing`, `/mnt/HBpersistence` (FSC certificates and coding of the car), `/mnt/logistics` |
 | `flash/fs0p2.img` | 75 MiB | the root image: the boot files, the HMI binary `HmiMain`, the libraries and drivers are carved out of it (`boot:` and `img:` sources of `carfs.map`) |
 | 52 files of `EFS_RO/` | 23 MB | the HMI's resources (`Hmi/data/ro`: ResDB, fonts, registry, station lists, the stock plugins PIM, TerminalUIApp, A4AApp) and a few tools (`bin`, `opt/bin`) |

@@ -17,13 +17,13 @@
   ]
  },
  "flash": {
-  "_comment": "the car's four flash FILE SYSTEMS, byte copies of the example data (stock firmware, made-up personal values), in QEMU's two host-backed NV windows (patch 0034): window 'efs' (32 MiB at 0x06000000, devf-ram array 9) = fs0p3; window 'sys' (16 MiB at 0x05000000, array 10) = fs0p1 + fs0p5 + fs0p6, the rest erased (0xFF).  256 KiB units.  fs0p0 (IPL), fs0p2 (boot IFS), fs0p4 (blank), fs0p7 (BIOSCTRL) are not mapped: the emulator boots its own IFS.",
+  "_comment": "the car's four flash FILE SYSTEMS, byte copies of the example data (stock firmware, made-up personal values), in QEMU's two host-backed NV windows (patches 0034/0039): window 'efs' (64 MiB at 0x01000000, devf-ram array 9) = fs0p3; window 'sys' (16 MiB at 0x05000000, array 10) = fs0p1 + fs0p5 + fs0p6, the rest erased (0xFF).  256 KiB units.  fs0p0 (IPL), fs0p2 (boot IFS), fs0p4 (blank), fs0p7 (BIOSCTRL) are not mapped: the emulator boots its own IFS.",
   "dir": "firmware/profiles/f13-us/data/flash",
   "unit_size": 262144,
   "windows": {
    "efs": {
     "qemu_id": "cicnv",
-    "size": 33554432,
+    "size": 67108864,
     "parts": [
      [
       "fs0p3.img",

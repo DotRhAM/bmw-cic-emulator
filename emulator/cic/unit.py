@@ -21,6 +21,7 @@ import shutil
 import socket
 import struct
 import subprocess
+import sys
 import tarfile
 import time
 
@@ -137,7 +138,7 @@ class Unit:
             os.replace(s.nv[w] + '.tmp', s.nv[w])
         h = s.p['hdd']; tpl = s.hdd_template()
         if not os.path.exists(s.hdd) and os.path.exists(tpl):
-            subprocess.run(['cp', '-c', tpl, s.hdd], check=True)                    # APFS clone: instant, sparse
+            subprocess.run((['cp', '-c'] if sys.platform == 'darwin' else ['cp', '--reflink=auto', '--sparse=always']) + [tpl, s.hdd], check=True)                    # APFS clone: instant, sparse
             s.meta['factory_done'] = True; s.meta['hdd_from'] = 'profile factory image'
             s.meta['pristine'] = not nv_existed     # disks exactly as the profile makes them, never booted: a boot snapshot can stand in for the boot
         if not os.path.exists(s.hdd):
@@ -154,7 +155,7 @@ class Unit:
         tpl = s.hdd_template()
         if not os.path.exists(tpl):
             os.makedirs(os.path.dirname(tpl), exist_ok=True)
-            subprocess.run(['cp', '-c', s.hdd, tpl + '.tmp'], check=True); os.replace(tpl + '.tmp', tpl)
+            subprocess.run((['cp', '-c'] if sys.platform == 'darwin' else ['cp', '--reflink=auto', '--sparse=always']) + [s.hdd, tpl + '.tmp'], check=True); os.replace(tpl + '.tmp', tpl)
         try: os.remove(s.seed)
         except OSError: pass
     def build_seed(s):

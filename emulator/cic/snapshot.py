@@ -22,6 +22,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 
 import paths
@@ -60,7 +61,7 @@ def _copy_mmap(src, dst):
     os.replace(dst + '.tmp', dst)
 
 def _clone(src, dst):
-    subprocess.run(['cp', '-c', src, dst + '.tmp'], check=True); os.replace(dst + '.tmp', dst)
+    subprocess.run((['cp', '-c'] if sys.platform == 'darwin' else ['cp', '--reflink=auto', '--sparse=always']) + [src, dst + '.tmp'], check=True); os.replace(dst + '.tmp', dst)
 
 class Snap:
     def __init__(s, kind, inputs, files=(), mode='auto', eligible=True, why=''):

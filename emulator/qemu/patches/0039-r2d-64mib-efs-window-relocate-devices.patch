@@ -1,0 +1,56 @@
+--- a/hw/sh4/r2d.c
++++ b/hw/sh4/r2d.c
+@@ -330,7 +330,7 @@
+     memory_region_add_subregion(address_space_mem, SDRAM2_BASE, sdram2);
+     /* Register peripherals */
+     s = sh7750_init(cpu, address_space_mem);
+-    fpga = r2d_fpga_init(address_space_mem, 0x04000000, sh7750_irl(s));
++    fpga = r2d_fpga_init(address_space_mem, 0x1c000000, sh7750_irl(s));
+ 
+     dev = qdev_new("sh_pci");
+     busdev = SYS_BUS_DEVICE(dev);
+@@ -385,7 +385,7 @@
+     /*
+      * CIC emu (patch 0033, replaced by 0034): optional host-backed, non-volatile memory windows in area 1, outside the guest's RAM
+      * in the syspage, each only when the command line defines its `-object memory-backend-file,id=...,share=on`:
+-     *   cicnv   at 0x06000000, <= 32 MiB: the car's EFS_RO flash file system (fs0p3 copy)
++     *   cicnv   at 0x01000000 (after pflash), <= 64 MiB: the car's EFS_RO flash file system (fs0p3 copy; F30 needs 44.25 MiB)
+      *   cicnv2  at 0x05000000, <= 16 MiB: the car's equalizing + HBpersistence + logistics file systems (fs0p1, fs0p5, fs0p6 copies)
+      * The guest runs one devf-ram array per window (-i9 / -i10, never /dev/fs0*).  devf-ram takes the largest power of two dividing
+      * its window size as the chip size, hence two power-of-two windows instead of one.  The bytes live in the host files and survive
+@@ -393,7 +393,7 @@
+      */
+     {
+         static const struct { const char *path; hwaddr base; uint64_t max; } nvw[] = {
+-            { "/objects/cicnv", 0x06000000, 0x02000000 }, { "/objects/cicnv2", 0x05000000, 0x01000000 },
++            { "/objects/cicnv", 0x01000000, 0x04000000 }, { "/objects/cicnv2", 0x05000000, 0x01000000 },
+         };
+         for (int i = 0; i < 2; i++) {
+             Object *nv = object_resolve_path_type(nvw[i].path, TYPE_MEMORY_BACKEND, NULL);
+@@ -426,14 +426,14 @@
+             sysbus_connect_irq(ibus, 0, &fpga->irq[CF_CD]);     /* before realize: mmio-ide copies its irq at realize */
+             sysbus_realize_and_unref(ibus, &error_fatal);
+             mmio_ide_init_drives(ide, hd, drive_get(IF_IDE, 0, 1));   /* slave: the factory seed disk, first boot only */
+-            sysbus_mmio_map(ibus, 0, 0x04900000);
+-            sysbus_mmio_map(ibus, 1, 0x04900206);
++            sysbus_mmio_map(ibus, 0, 0x1c200000);
++            sysbus_mmio_map(ibus, 1, 0x1c200206);
+             fpga->irlmsk |= irqtab[CF_CD].msk;
+         }
+     }
+ 
+     if (qemu_find_nic_info("smc91c111", false, NULL)) {
+-        smc91c111_init(0x04800000, &fpga->irq[CF_IDE]);   /* 0034: moved from 0x05000000 (NV window) */
++        smc91c111_init(0x1c100000, &fpga->irq[CF_IDE]);   /* 0034: moved from 0x05000000 (NV window) */
+         fpga->irlmsk |= irqtab[CF_IDE].msk;
+     }
+ 
+@@ -453,7 +453,7 @@
+     dev = qdev_new("platform-ehci-usb");
+     busdev = SYS_BUS_DEVICE(dev);
+     sysbus_realize_and_unref(busdev, &error_fatal);
+-    sysbus_mmio_map(busdev, 0, 0x04a00000);
++    sysbus_mmio_map(busdev, 0, 0x1c300000);
+     sysbus_connect_irq(busdev, 0, &fpga->irq[KEY]);
+     fpga->irlmsk |= irqtab[KEY].msk;
+ 

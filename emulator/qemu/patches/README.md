@@ -352,3 +352,10 @@ start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against t
   R 15..11, G 10..6, B 5..1, A 0. This is what the car's `c64avc` decoder does over PCI. Guest: `fakes/dspipc`.
 - Layer format 6 = RGBA5551, as the car's display reads 16-bit windows. The driver uses it for every 16-bit layer but layer 0 (the
   HMI's own surface, filled by libffb with alpha first).
+
+## 0039 - r2d: 64 MiB EFS NV window, devices moved to 0x1c000000 (2026-12-25, Linux/WSL2 + larger EFS dumps)
+
+`hw/sh4/r2d.c`. Plain `diff -u` against the tree after 0038; apply with `patch -p1`. This supersedes the memory-map addresses in 0034/0036:
+- `cicnv` (EFS_RO) moves from 0x06000000 (32 MiB max) to 0x01000000 (64 MiB max, ending at 0x05000000 just before `cicnv2`). Needed for CIC dumps whose `fs0p3` is larger than 32 MiB (e.g. 177 units = 44.25 MiB).
+- The devices that occupied 0x04xxxxxx move to free space at 0x1c000000 (after SDRAM2, before SH PCI at 0x1e200000): `r2d_fpga` 0x1c000000, SMC91C111 0x1c100000, IDE command/control 0x1c200000/0x1c200206, EHCI 0x1c300000. (Putting the 64 MiB window at 0x1c000000 overlaps SH PCI and stalls boot.)
+- Guest updates in the same commit: `emulator/guest/boot/cic.sh` (`devf-ram -i9 -s0x01000000,64m,,,256k`; ioports 0x1c100000 / 0x1c200000:0x1c200206 / 0x1c300000) and `firmware/profiles/f13-us/profile.json` (`flash.windows.efs.size = 67108864`). Units and snapshots created with the old layout must be re-created (`cic run NAME --fresh`); old `var/units` are not compatible.

@@ -3,8 +3,8 @@
 An emulator of the BMW CIC head unit (QNX 6.3.2 on SH-4) and a small app platform
 for the real unit. Both run on the car's own firmware: an example car (`f13-us`) ships with the repository, and you can import your own.
 
-- **Emulator** (`emulator/`): boots the car's unmodified HMI in a patched QEMU on macOS, with a window, iDrive keys, a control socket,
-  snapshots and an acceptance suite (`cic test`).
+- **Emulator** (`emulator/`): boots the car's unmodified HMI in a patched QEMU on macOS or Linux (including WSL2 on Windows 11), with a window
+  (Cocoa on macOS, GTK on Linux / WSLg), iDrive keys, a control socket, snapshots and an acceptance suite (`cic test`).
 - **App platform** (`car/`): one small plugin that adds an "Apps" entry to the HMI, one supervisor on the unit's HDD, and apps that are
   plain programs with a manifest: native Android Auto (`aa`), Doom (`doom`, with your own WAD) and a minimal `example`. The installer
   is rehearsed on the emulator first.
@@ -19,7 +19,9 @@ for the real unit. Both run on the car's own firmware: an example car (`f13-us`)
 - One firmware profile ships (`f13-us`, CIC with US coding, personal data replaced by made-up values). To run your own car, bring a dump:
   `cic car dump` over ssh and `cic firmware import DIR` (recommended) or, as a fallback, the USB stick (`cic usb prepare` / `import`; the car's USB mechanism
   writes the stick script to its flash, see `docs/firmware.md`) turns it into a profile.
-- macOS only (the QEMU build and the window use Cocoa).
+- Platform support: macOS (Cocoa window) and Linux, including **Windows 11 via WSL2** (GTK window through WSLg; `--headless` also works).
+  The Windows path is a verified WSL2 build with the QNX 6.3.2 SDK; see [docs/windows-wsl.md](docs/windows-wsl.md) for tested steps and
+  known limits. The upstream acceptance suite is still macOS-first; Linux regression testing is ongoing.
 
 ## Safety
 
@@ -67,6 +69,7 @@ To run your own car's firmware, import it as a profile and add `--profile mycar`
 | document | for |
 |---|---|
 | [docs/getting-started.md](docs/getting-started.md) | prerequisites, builds, first boot, keys |
+| [docs/windows-wsl.md](docs/windows-wsl.md) | Windows 11 + WSL2 build: packages, QNX SDK, GTK window, tested steps and limits |
 | [docs/emulator.md](docs/emulator.md) | `cic run/ctl/unit/snapshot/test`, units, snapshots, what is emulated and what is faked |
 | [docs/car-setup.md](docs/car-setup.md) | `cic car`: install the platform and apps on a car, uninstall, ssh, dump, rescue; the safety gates, rehearsing it first |
 | [docs/native-apps.md](docs/native-apps.md) | the platform, installing and writing apps, native Android Auto |
@@ -81,7 +84,7 @@ To run your own car's firmware, import it as a profile and add `--profile mycar`
 ## Layout
 
 ```
-emulator/   Mac side: the `cic` package, QEMU patches, guest code (drivers, fakes, boot script), image builder
+emulator/   Host side (macOS / Linux / WSL2): the `cic` package, QEMU patches, guest code (drivers, fakes, boot script), image builder
 car/        everything installed on or talking to a car: installer, platform, apps, guarded tools, usb/ (the dump stick)
 firmware/   profiles and the tools that turn firmware into emulator inputs; firmware/local is yours and gitignored
 sdk/        the cross-build container definition
@@ -97,3 +100,6 @@ Our own code and documents: [PolyForm Noncommercial 1.0.0](LICENSE.md), Copyrigh
 Third-party parts are not ours and keep their owners' licenses, also where we patch or extend them: the QEMU patches and the Doom app are
 GPL-2.0-or-later, the QNX startup files Apache-2.0. The head unit's firmware files belong to BMW, Harman, QNX and their suppliers and are not covered
 by any license of ours. [NOTICE.md](NOTICE.md) lists every part. Not affiliated with BMW, Harman, QNX or Google.
+
+Changes in this fork (2026, DotRhAM): Linux/WSL2 build support, GTK window backend, a 64 MiB EFS NV window and Linux sparse-copy fixes.
+These changes are offered under the same PolyForm Noncommercial 1.0.0 license; this fork remains source-available, noncommercial software.

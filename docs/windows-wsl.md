@@ -143,6 +143,11 @@ sanitized sample, not your car.
 .venv/bin/cic run mycar --profile mycar
 ```
 
+Upstream 1.4.0 (`39084fa`) adds `bin/gzip` to the emulator payload and makes the image build require it in the profile. If you
+imported a dump with an older checkout, copy the current `firmware/profiles/f13-us/carfs.map` into your template (the new
+`installer-carfs/root/bin/gzip img:bin/gzip` line), re-import with `force=True`, and rebuild; otherwise `cic image build` stops
+with `missing .../bin/gzip`.
+
 The upstream import was validated on the F13 US layout. Expect to adjust a template's `needs.txt` sizes, `coding.args` and
 `carfs/hmi/mtp-queue.txt` for another car; see [firmware.md](firmware.md).
 

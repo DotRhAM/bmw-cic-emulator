@@ -1,0 +1,43 @@
+--- a/hw/sh4/r2d.c
++++ b/hw/sh4/r2d.c
+@@ -369,11 +369,14 @@
+      * Rev. *E' datasheet, it is a 128Mbit NOR parallel flash
+      * addressable in words of 16bit.
+      */
+-    dinfo = drive_get(IF_PFLASH, 0, 0);
+-    pflash_cfi02_register(0x0, "r2d.flash", FLASH_SIZE,
+-                          dinfo ? blk_by_legacy_dinfo(dinfo) : NULL,
+-                          64 * KiB, 1, 2, 0x0001, 0x227e, 0x2220, 0x2200,
+-                          0x555, 0x2aa, 0);
++    /* CIC emu (patch 0039): not when the EFS_RO window takes area 0 (below); the CIC boots from RAM and never reads this flash. */
++    if (!object_resolve_path_type("/objects/cicnv", TYPE_MEMORY_BACKEND, NULL)) {
++        dinfo = drive_get(IF_PFLASH, 0, 0);
++        pflash_cfi02_register(0x0, "r2d.flash", FLASH_SIZE,
++                              dinfo ? blk_by_legacy_dinfo(dinfo) : NULL,
++                              64 * KiB, 1, 2, 0x0001, 0x227e, 0x2220, 0x2200,
++                              0x555, 0x2aa, 0);
++    }
+ 
+     /*
+      * CIC emu (patch 0033): an SMC91C111 Ethernet controller in area 1 at 0x04800000 (0x05000000 until patch 0034), only when the command line asks for one
+@@ -383,9 +386,9 @@
+      * because no guest software programs the r2d FPGA.
+      */
+     /*
+-     * CIC emu (patch 0033, replaced by 0034): optional host-backed, non-volatile memory windows in area 1, outside the guest's RAM
++     * CIC emu (patch 0033, replaced by 0034): optional host-backed, non-volatile memory windows in areas 0 and 1, outside the guest's RAM
+      * in the syspage, each only when the command line defines its `-object memory-backend-file,id=...,share=on`:
+-     *   cicnv   at 0x06000000, <= 32 MiB: the car's EFS_RO flash file system (fs0p3 copy)
++     *   cicnv   at 0x00000000, <= 64 MiB: the car's EFS_RO flash file system (fs0p3 copy); all of area 0 (patch 0039; 32 MiB at 0x06000000 before)
+      *   cicnv2  at 0x05000000, <= 16 MiB: the car's equalizing + HBpersistence + logistics file systems (fs0p1, fs0p5, fs0p6 copies)
+      * The guest runs one devf-ram array per window (-i9 / -i10, never /dev/fs0*).  devf-ram takes the largest power of two dividing
+      * its window size as the chip size, hence two power-of-two windows instead of one.  The bytes live in the host files and survive
+@@ -393,7 +396,7 @@
+      */
+     {
+         static const struct { const char *path; hwaddr base; uint64_t max; } nvw[] = {
+-            { "/objects/cicnv", 0x06000000, 0x02000000 }, { "/objects/cicnv2", 0x05000000, 0x01000000 },
++            { "/objects/cicnv", 0x00000000, 0x04000000 }, { "/objects/cicnv2", 0x05000000, 0x01000000 },
+         };
+         for (int i = 0; i < 2; i++) {
+             Object *nv = object_resolve_path_type(nvw[i].path, TYPE_MEMORY_BACKEND, NULL);

@@ -1,5 +1,5 @@
 """The installer without a unit: an app's package and its VERSION file, which installed app counts as another version, and app.sh itself (car/platform/app.sh
-with the Mac's tools and a stand-in for cicprobe): python3 -m unittest tests.test_installer"""
+with the host's tools and a stand-in for cicprobe): python3 -m unittest tests.test_installer"""
 import os
 import re
 import shutil
@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+KSH = shutil.which('ksh', path='/bin:/usr/bin')
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'emulator'), os.path.join(ROOT, 'car', 'platform')]
 import apppkg  # noqa: E402
@@ -16,14 +18,14 @@ from cic import car  # noqa: E402
 
 PROBE = r'''#!/bin/sh
 case "$1" in
-size) [ -f "$2" ] && stat -f %z "$2" || echo -1;;
+size) [ -f "$2" ] && echo $(($(wc -c < "$2"))) || echo -1;;
 apps) echo "platform boot=1 launcher=1 sup=1 sup_beat=1"
       i=0; for d in @B@/apps/*; do [ -f $d/app.conf ] || continue
       s=0; [ -f $d/RUNS ] && [ ! -e $d/DISABLE ] && s=1
       echo "slot $i name=\"${d##*/}\" title=\"x\" state=$s pid=0"; i=$((i + 1)); done;;
 esac
 '''
-MAC = {'/usr/bin/rm': '/bin/rm', '/bin/sync': '/usr/bin/true', '/mnt/EFS_RO/bin/': '/bin/', '/mnt/EFS_RO/opt/bin/chmod': '/bin/chmod', '/mnt/EFS_RO/opt/bin/': '/usr/bin/'}
+MAC = {'/usr/bin/rm': '/bin/rm', '/bin/sync': shutil.which('true'), '/mnt/EFS_RO/bin/': '/bin/', '/mnt/EFS_RO/opt/bin/chmod': '/bin/chmod', '/mnt/EFS_RO/opt/bin/': '/usr/bin/'}
 
 
 class Package(unittest.TestCase):
@@ -73,7 +75,7 @@ class Package(unittest.TestCase):
                     self.assertEqual('install.sh' in [l.split()[0] for l in f if l.split()], os.path.isfile(os.path.join(ROOT, 'car', 'apps', n, 'install.sh')), n)
 
 
-@unittest.skipUnless(sys.platform == 'darwin' and os.path.exists('/bin/ksh'), 'needs the Mac\'s ksh')
+@unittest.skipUnless(KSH, 'needs ksh')
 class AppSh(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()
@@ -105,7 +107,7 @@ class AppSh(unittest.TestCase):
             self.put(self.src, **{'install.sh': entry})
 
     def run_(self, *a):
-        r = subprocess.run(['/bin/ksh', os.path.join(self.b, 'bin', 'app.sh'), *a], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([KSH, os.path.join(self.b, 'bin', 'app.sh'), *a], capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout + r.stderr
 
     def tree(self):

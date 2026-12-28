@@ -1219,6 +1219,10 @@ vdev-eeprom (no args)  ──requires──►  /dev/tunnelipc  ──requires�
 
 `/mnt/EFS_RO/opt/bin/codingtool`, 163,692 B, SH4 EXEC. `NEEDED`: `libsocket.so.2`, `libecpp-ne.so.4`, `libc.so.2` — **it links sockets and C++**, i.e. it is a network/IPC client to a coding service, not a direct EEPROM writer.
 
+> **Correction (2026-12-26, proven).** The "network client, not a direct EEPROM writer" inference is wrong. `codingtool` is a **direct EEPROM writer**. Its dynamic symbol table imports `open`/`read`/`write`/`devctl`/`ConnectAttach`/`MsgSend`/`MsgSendv` and **no** `socket`/`connect`/`sendto`/`recvfrom`; it opens and writes `/dev/eeprom/Coding/Cod_Master/*` and `/dev/eeprom/Coding/Signature` through the `vdev-eeprom` resource manager (strings: `Codingvalue %s::%s::%s written value:%d`, `ERROR: Could not write HB-Coding Data`, `Writing of Coding Values not allowed`). `libsocket.so.2` is a transitive/unused dependency, not evidence of a coding-over-socket path. Coding is EEPROM behind the IOC, in no flash partition. Full analysis and the write-path design: `docs/research/CODING-WRITE-PATH.md`.
+>
+> **Correction (2026-12-27, proven).** Nor does it write: `set` is switched off in this build ("Writing of Coding Values not allowed", always). It is a reader. `CODING-WRITE-PATH.md` §2.1.
+
 It carries **1,177 distinct coding-parameter names**, of the form `f<UPPER>` (feature flag) and `v<VALUE>` (enumerated value). The ones that decide cluster/HUD/network behaviour, verbatim:
 
 ```

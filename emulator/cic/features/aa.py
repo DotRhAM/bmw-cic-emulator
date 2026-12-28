@@ -7,6 +7,7 @@ hprelay.py (emulator/aahost) connects the USB phone (QEMU 0036) to the phone's h
 import importlib.util
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -135,9 +136,12 @@ def ovl_match(ppm: str, ovl: str, geo=AA_GEOM, step: int = 6, tol: int = 40, wea
 
 
 def phone_busy(port: int) -> bool:
-    """another relay holds the phone's one AA session"""
+    """another relay holds the phone's one AA session (needs lsof, which a Linux host may lack)"""
+    if not shutil.which('lsof'):
+        console.warn('lsof is not installed: cannot tell whether another AA relay has a session with the phone')
+        return False
     t = subprocess.run(['lsof', '-nP', '-iTCP:%d' % port, '-sTCP:ESTABLISHED'], capture_output=True, text=True).stdout
-    return any(l.startswith('Python') and '->127.0.0.1:%d' % port in l for l in t.splitlines())
+    return any(l.lower().startswith('python') and '->127.0.0.1:%d' % port in l for l in t.splitlines())
 
 
 def wait_phone(port: int, cap: int = 2700) -> bool:

@@ -55,7 +55,7 @@ design and needs the real car's MOST state; pointing it at an emulator has no us
 ## 4. Flash: the car's own file systems (proven)
 
 - devf-ram takes the largest power of two dividing its window as the chip size (proven: `46m` gave a 2 MiB array, `46592k` 512 KiB),
-  so two power-of-two windows (patch 0034): `cicnv` 32 MiB at 0x06000000 = EFS_RO (array 9, `/dev/fs9p0`), `cicnv2` 16 MiB at
+  so two power-of-two windows (patch 0034): `cicnv` 32 MiB at 0x06000000 (since patch 0039: 64 MiB at 0) = EFS_RO (array 9, `/dev/fs9p0`), `cicnv2` 16 MiB at
   0x05000000 = equalizing + HBpersistence + logistics + erased tail (array 10, `/dev/fsA*`). Never `/dev/fs0*`.
 - All four mount by their stored names on the car images (proven, every boot since 10:55): `/mnt/equalizing`, `/mnt/EFS_RO`,
   `/mnt/HBpersistence`, `/mnt/logistics`; EFS_RO then `mount -ur` (proven). The IFS's EFS_RO files stay underneath (union).

@@ -1,5 +1,5 @@
 #!/bin/sh
-# emulator/guest/fakes/otf/build.sh -- build fake-eeprom for QNX 6.3.2 SH4 (SDK container, as fakes/mtp/build.sh)
+# emulator/guest/fakes/eeprom/build.sh -- build fake-eeprom for QNX 6.3.2 SH4 (SDK container, as fakes/mtp/build.sh)
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../../../paths.sh"

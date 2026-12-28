@@ -16,7 +16,7 @@ while not os.path.isfile(os.path.join(_d, 'emulator', 'paths.py')):
 sys.path.insert(0, os.path.join(_d, 'emulator')); import paths
 sys.path.insert(0, paths.AA_HOST)
 import carvideo as cv
-FF = '/opt/homebrew/bin/ffmpeg'
+FF = cv.FF
 LAYOUTS = {'normal (720x360 -> 960x480, default)': (0, 0, 720, 360, 256, 0, 960, 480),
            'full (720x270 -> 1280x480)': (0, 0, 720, 270, 0, 0, 1280, 480),
            'native (720x480 -> 720x480)': (0, 0, 720, 480, 376, 0, 720, 480),

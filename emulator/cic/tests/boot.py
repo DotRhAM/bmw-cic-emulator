@@ -22,6 +22,9 @@ def run(t: Test) -> int:
         c = e.ctl
         st = c.status()
         t.C('cold boot: HMI launched', st['boot']['launched'], 'boot to launch %s s' % st['boot']['boot_s'])
+        text = c.console_since(0)                               # the menu alone proves nothing: the image has the HMI's ro data underneath
+        lost = [m for m in ('equalizing', 'EFS_RO', 'HBpersistence', 'logistics') if 'UNIT-FLASH-MOUNTED /mnt/%s' % m not in text]
+        t.C('the four flash file systems are mounted from the unit\'s flash, EFS_RO read-only', not lost and re.search(r'UNIT-FLASH-EFSRO-RO\s', text), 'missing: %s' % lost)
         p0 = e.shot('menu')
         r0 = sel_row(p0)
         t.C('HMI menu drawn', nonblack(p0) > 50000, 'row %s, %s s to HMI-ready' % (r0, round(st['boot']['ready_s'] or 0)))

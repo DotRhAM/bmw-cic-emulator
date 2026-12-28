@@ -32,6 +32,8 @@ shadow_app = typer.Typer(help='Shadow mode sessions (cic run --shadow records th
 usb_app = typer.Typer(help='The USB dump stick, the FALLBACK when ssh (cic car dump) is not possible: the car stores and runs the stick script from /mnt/HBpersistence (a flash write by the car).', no_args_is_help=True)
 fw_app = typer.Typer(help='Firmware: profiles made from a dump of your car.', no_args_is_help=True)
 car_app = typer.Typer(help='A REAL car: install the app platform and apps, ssh, dump, rescue.  These commands talk to the connected CIC and can change it.', no_args_is_help=True)
+car_coding_app = typer.Typer()
+car_app.add_typer(car_coding_app, name='coding')
 app.add_typer(car_app, name='car')
 app.add_typer(ctl_app, name='ctl')
 app.add_typer(usb_app, name='usb')
@@ -321,6 +323,45 @@ def car_rescue(check: Annotated[bool, typer.Option('--check', help='change nothi
                target: Annotated[Optional[str], TARGET] = None):
     """Remove a plugin that breaks the HMI.  Over telnet, as often as it takes (a flash write)."""
     _car('rescue', check, target)
+
+
+CODING_TARGET = typer.Option('--target', metavar='car|emu:NAME', help='the unit to reach, always named: car, or emu:NAME, a running emulated unit')
+
+
+@car_coding_app.callback(invoke_without_command=True)
+def car_coding(ctx: typer.Context, target: Annotated[Optional[str], CODING_TARGET] = None):
+    """Look at a unit's coding and change it: interactive with only --target.
+
+    cic car coding --target car          opens the interactive session on the car
+
+    cic car coding --target emu:NAME     the same on a running emulated unit
+
+    In it: type to search, enter shows the values of a feature, ctrl+s shows the changes and saves them, esc leaves.  The commands
+    below do one thing and end."""
+    if ctx.invoked_subcommand is not None:
+        if target:
+            raise typer.BadParameter('put --target after `%s`' % ctx.invoked_subcommand)
+    elif not target:
+        raise typer.BadParameter('to open the interactive session name the unit: cic car coding --target car, or --target emu:NAME.  Nothing was reached.')
+    else:
+        _car('coding_session', target)
+
+
+@car_coding_app.command('read')
+def car_coding_read(feature: Annotated[Optional[list[str]], typer.Argument(metavar='FEATURE', help='only features whose name contains this text (case-insensitive)', show_default=False)] = None,
+                    target: Annotated[str, CODING_TARGET] = ...,
+                    block: Annotated[Optional[str], typer.Option('--block', help='only this block: HMI, ExBox, Audio_System, Telefon_Telematik_Online, System_Adjustment, APIX')] = None,
+                    vs: Annotated[Optional[str], typer.Option('--vs', metavar='DIR', help='show only features that differ from the Cod_Master files saved in DIR (e.g. a capture)')] = None,
+                    save: Annotated[Optional[str], typer.Option('--save', metavar='DIR', help='also save the raw Cod_Master files read, as a capture directory')] = None):
+    """Print a unit's live coding by feature name.  Only reads."""
+    _car('coding_read', target, save, vs, block, feature or [])
+
+
+@car_coding_app.command('set')
+def car_coding_set(assignments: Annotated[list[str], typer.Argument(metavar='FEATURE=VALUE', help='one or more feature settings, e.g. COUNTRY=ece NAVI_VARIANTE=2 (a number or an alias)')],
+                   target: Annotated[str, CODING_TARGET] = ..., yes: Annotated[bool, YES] = False):
+    """Set coding features by name.  Shows the change, asks, keeps a backup on the Mac, writes, and reads it back."""
+    _car('coding_set', target, assignments, yes)
 
 
 # ---- cic firmware ----

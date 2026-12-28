@@ -20,7 +20,8 @@ mkdir -p "$W/downloads" "$W/logs"
 if [ ! -f "$TARBALL" ]; then
     curl -fsSLo "$TARBALL" https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p1.tar.gz
 fi
-[ "$(shasum -a 256 "$TARBALL" | cut -d' ' -f1)" = "$SHA" ] || { echo "openssh-10.6p1.tar.gz: SHA-256 mismatch"; exit 2; }
+if command -v shasum >/dev/null 2>&1; then SHA256_TOOL="shasum -a 256"; else SHA256_TOOL="sha256sum"; fi
+[ "$($SHA256_TOOL "$TARBALL" | cut -d' ' -f1)" = "$SHA" ] || { echo "openssh-10.6p1.tar.gz: SHA-256 mismatch"; exit 2; }
 # fresh tree every time: the patch is applied exactly once.  (extracted on the Mac: the container's python/tar lack filter=data)
 rm -rf "$W/src" "$W/package"; mkdir -p "$W/src"
 python3 -I -c "import tarfile,sys;tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter='data')" "$TARBALL" "$W/src"
@@ -59,5 +60,5 @@ rm -rf "$SSHD_BUNDLE"; mkdir -p "$SSHD_BUNDLE/etc"
 cp -R "$W/package/sbin" "$W/package/libexec" "$W/package/bin" "$SSHD_BUNDLE/"
 cp "$HERE/sshd_config" "$SSHD_BUNDLE/etc/sshd_config"; chmod 600 "$SSHD_BUNDLE/etc/sshd_config"
 ( cd "$SSHD_BUNDLE" && { echo "CIC OpenSSH 10.6p1 (QNX 6.3.2 / SH7785), built by car/installer/build-sshd.sh; layout: bundle/<rel> -> /mnt/hbuser/openssh/<rel>"
-  find sbin libexec bin etc -type f | sort | while read f; do printf '%s  %s\n' "$(shasum -a 256 "$f" | cut -d' ' -f1)" "$f"; done; } > MANIFEST.txt )
+  find sbin libexec bin etc -type f | sort | while read f; do printf '%s  %s\n' "$($SHA256_TOOL "$f" | cut -d' ' -f1)" "$f"; done; } > MANIFEST.txt )
 echo "sshd bundle: $SSHD_BUNDLE"; cat "$SSHD_BUNDLE/MANIFEST.txt"

@@ -52,6 +52,8 @@ class Session:
             g.nm_bootstrap()
             self.server.ready.set()
             console.good('HMI ready (iDrive keys now drive the menu).')
+            if b'UNIT-FLASH-ABSENT /mnt/EFS_RO' in g.console:
+                console.warn("The unit's flash /mnt/EFS_RO is not there: QEMU or the image is older than this checkout.  Run `cic qemu build` and `cic image build`.")
             if g.shadow:
                 if cfg.shadow.autostart:
                     g.shadow.live()

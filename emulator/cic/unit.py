@@ -33,6 +33,7 @@ ROOT, UNITS = paths.ROOT, paths.UNITS
 PROFILE_CACHE = paths.PROFILE_CACHE     # per profile: hdd-factory.img (formatted + seeded HDD, cloned into new units)
 EMU_ENV = paths.EMU_ENV_FILE
 GUEST_IP, HOST_IP = '169.254.199.99', '169.254.199.2'
+EFS_WINDOW = 64 << 20                 # the guest's EFS_RO flash window (QEMU patch 0039, guest/boot/cic.sh), also for a profile imported when it was 32 MiB
 PORT_BASE, SLOTS = 52000, 8          # slot k: 52000+100k + {21 ftp, 22 ssh, 23 telnet, 31 trace 7331, 44 console}
 
 
@@ -40,7 +41,8 @@ def profile(name):
     d = paths.profile_dir(name)
     if not os.path.isfile(os.path.join(d, 'profile.json')):
         raise SystemExit('no profile %s: `cic firmware list` shows the profiles; make one with `cic car dump` and `cic firmware import`, or `cic usb import`' % name)
-    p = json.load(open(os.path.join(d, 'profile.json'))); p['_dir'] = d; return p
+    p = json.load(open(os.path.join(d, 'profile.json'))); p['_dir'] = d
+    p['flash']['windows']['efs']['size'] = EFS_WINDOW; return p
 
 def emu_creds(quiet: bool = False) -> tuple[str, str]:
     """the EMULATOR-only account (emulator/emu.env), never the car's; created with a random password when missing.
@@ -126,7 +128,12 @@ class Unit:
         fl = s.p['flash']
         nv_existed = all(os.path.exists(s.nv[w]) for w in fl['windows'])
         for w, wd in fl['windows'].items():
-            if os.path.exists(s.nv[w]): continue
+            if os.path.exists(s.nv[w]):
+                short = wd['size'] - os.path.getsize(s.nv[w])
+                if short > 0:                                                          # made when the window was smaller: the rest is erased flash
+                    s._check_not_running()
+                    with open(s.nv[w], 'ab') as o: o.write(b'\xff' * short)
+                continue
             with open(s.nv[w] + '.tmp', 'wb') as o:
                 for img, mp in wd['parts']:
                     d = open(os.path.join(ROOT, fl['dir'], img), 'rb').read()      # private/dumps/ read-only: copied, never written

@@ -18,7 +18,7 @@ Robustness (docs/research/emulator/aa-notes/aa-inwindow.md): the socket reader n
 so a stalled reader would freeze the whole emulator).  If the decoder falls behind (> 2 MiB queued) or dies, queued data is
 dropped, the decoder is restarted, and the connection is closed once so that QEMU reconnects: the tap then resends SPS/PPS and
 asks the phone for a fresh IDR.  Logs connection events, frame counts, stream parameters and first-frame times (no payload)."""
-import collections, mmap, os, socket, struct, subprocess, sys, threading, time
+import collections, mmap, os, socket, struct, subprocess, sys, threading, time, shutil
 
 lp, ovl_path, logf = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 rec = sys.argv[sys.argv.index('--record') + 1] if '--record' in sys.argv else None
@@ -26,7 +26,7 @@ NBUF, HDR = 2, 4096
 CAP = (1920 * 1088 * 3 // 2 + 4095) & ~4095            # one frame slot (largest stream the overlay file can hold)
 VLEAD = int(os.environ.get('CIC_VLEAD_MS', '50')) / 1000.0
 PAL_FRAME = 0.040                                      # DM642 video port: PAL, 25 frames (50 fields) per second
-FF = '/opt/homebrew/bin/ffmpeg'
+FF = os.environ.get('CIC_FFMPEG') or shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
 t0 = time.time()
 lk = threading.Lock()
 def log(m):

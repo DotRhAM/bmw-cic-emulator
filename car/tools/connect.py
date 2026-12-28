@@ -41,7 +41,7 @@ Usage:
 import argparse, ftplib, os, re, select, shlex, socket, subprocess, sys, tempfile, time
 
 HOST = "169.254.199.99"
-IFACE = "en8"
+MACOS = sys.platform == "darwin"
 NC = "/usr/bin/nc"
 CURL = "/usr/bin/curl"
 SSH = "/usr/bin/ssh"
@@ -114,6 +114,7 @@ def config():
 
 HOST = config().get("CIC_HOST") or HOST      # CIC_HOST may override the default
 PORT_TELNET, PORT_FTP, PORT_SSH = (int(config()[k]) for k in ("CIC_TELNET_PORT", "CIC_FTP_PORT", "CIC_SSH_PORT"))
+IFACE = config().get("CIC_IFACE") or ("en8" if MACOS else None)   # None: whichever interface has a 169.254 address
 FTP_ADVERTISE = config().get("CIC_FTP_ADVERTISE")   # emulated unit: the QEMU host alias active-mode PORT must name
 
 SECRETS = []                      # every string that must never be printed
@@ -937,10 +938,16 @@ class Ssh:
 # =============================================================================
 
 
+def nc_argv(host, port, secs, *flags):
+    """nc with a connect timeout.  -G is macOS's; elsewhere -w would also end an idle session, so only a port check (-z) gets it."""
+    wait = ["-G", f"{secs:g}"] if MACOS else ["-w", f"{max(1, round(secs))}"] if "-z" in flags else []
+    return [NC, *wait, *flags, host, str(port)]
+
+
 class Telnet:
     def __init__(self, host, port, connect_timeout=6.0):
         self.proc = subprocess.Popen(
-            [NC, "-G", f"{connect_timeout:g}", host, str(port)],
+            nc_argv(host, port, connect_timeout),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, bufsize=0)
         self.buf = ""
@@ -1112,7 +1119,7 @@ class Telnet:
 def nc_probe(host, port, t=2.0):
     """Port check through `nc -z`, not Python sockets (sockets lie on this link)."""
     try:
-        p = subprocess.run([NC, "-G", f"{t:g}", "-z", host, str(port)],
+        p = subprocess.run(nc_argv(host, port, t, "-z"),
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            timeout=t + 3)
         return p.returncode == 0
@@ -1121,23 +1128,25 @@ def nc_probe(host, port, t=2.0):
 
 
 def do_info(a):
-    print(f"[*] link: interface {IFACE}")
-    iface = subprocess.run(["ifconfig", IFACE], capture_output=True, text=True).stdout
+    name = IFACE or link_local_iface()
+    print(f"[*] link: interface {name or '(none with a 169.254 address)'}")
+    iface = iface_text(name) if name else ""
     for ln in iface.splitlines():
         s = ln.strip()
-        if s.startswith(("inet ", "ether ", "status:", "media:")):
+        if s.startswith(("inet ", "ether ", "status:", "media:", "link/ether")):
             print("    " + s)
     ip = re.search(r"inet (169\.254\.\d+\.\d+)", iface)
     if not iface:
-        print(f"[!] no {IFACE} -- ENET cable seated? adapter named en8?")
+        print(f"[!] no {name or 'link-local interface'} -- ENET cable seated? Set CIC_IFACE to the adapter's name.")
         return 1
-    if "status: active" not in iface:
+    if ("status: active" if MACOS else "LOWER_UP") not in iface:
         print("[!] link is NOT active -- the car's Ethernet comes up only with "
               "ignition/accessories ON.")
     if not ip:
-        print("[!] no 169.254/16 address on en8; the Mac self-assigns one on link up.")
+        print(f"[!] no 169.254/16 address on {name}" + ("; the Mac self-assigns one on link up." if MACOS else
+              f": sudo ip addr add 169.254.199.2/16 dev {name}"))
     else:
-        print(f"[*] Mac side: {ip.group(1)}")
+        print(f"[*] our side: {ip.group(1)}")
 
     print(f"\n[*] ports on {a.host} (nc -z, no payload sent)")
     open_ports = []
@@ -1163,7 +1172,7 @@ def do_info(a):
     print("    forced: --transport ssh | --transport telnet")
 
     print("\n[*] ARP table (link-local neighbours)")
-    arp = subprocess.run(["arp", "-an"], capture_output=True, text=True).stdout
+    arp = local_output(["arp", "-an"] if MACOS else ["ip", "neigh"])
     rows = [ln for ln in arp.splitlines() if "169.254." in ln or a.host in ln]
     for ln in (rows or ["(none)"]):
         print("    " + ln.strip())
@@ -1356,8 +1365,26 @@ def do_shell(a):
 
 
 # ---------------------------------------------------------------------- ftp
+def local_output(argv):
+    try:
+        return subprocess.run(argv, capture_output=True, text=True).stdout
+    except FileNotFoundError:
+        return ""
+
+
+def iface_text(iface):
+    return local_output(["ifconfig", iface] if MACOS else ["ip", "addr", "show", "dev", iface])
+
+
+def link_local_iface():
+    """Linux: the interface that has a 169.254 address, or None"""
+    m = re.search(r"^\d+:\s+(\S+)\s+inet 169\.254\.", local_output(["ip", "-o", "-4", "addr", "show"]), re.M)
+    return m.group(1) if m else None
+
+
 def iface_ipv4(iface):
-    out = subprocess.run(["ifconfig", iface], capture_output=True, text=True).stdout
+    iface = iface or link_local_iface()
+    out = iface_text(iface) if iface else ""
     m = re.search(r"inet (\d+\.\d+\.\d+\.\d+)", out)
     return m.group(1) if m else None
 
@@ -1395,11 +1422,11 @@ CURL_RC = {0: "ok", 9: "access denied / CWD failed", 18: "partial transfer",
 def ftp_curl(a, user, password):
     """Same job as ftplib, through a process macOS *does* permit.
 
-    Still ACTIVE mode: --ftp-port forces PORT/EPRT to our en8 address, which is
+    Still ACTIVE mode: --ftp-port forces PORT/EPRT to our address on the cable, which is
     what the unit's ftpd needs (its PASV reply advertises 160.48.x)."""
     src = FTP_ADVERTISE or iface_ipv4(IFACE)
     if not src:
-        sys.exit(f"[!] no IPv4 on {IFACE} -- active-mode FTP needs our address.")
+        sys.exit(f"[!] no IPv4 on {IFACE or 'a link-local interface'} -- active-mode FTP needs our address.")
     cfg, tmp = curlrc(user, password)
     try:
         base = [CURL, "-sS", "--max-time", "45", "-K", cfg, "--ftp-port", src]

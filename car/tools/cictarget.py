@@ -6,7 +6,7 @@
 
 An emulated unit writes var/units/<NAME>/target.env while it runs (host, forwarded ports, the address active-mode FTP
 must advertise, EMULATOR-ONLY credentials).  Nothing else changes: every tool keeps its guards, and the values are never printed.
-Environment variables CIC_HOST/CIC_USER/CIC_PASS/CIC_SSH_KEY/CIC_SSH_USER still win over the file (as before).
+Environment variables CIC_HOST/CIC_USER/CIC_PASS/CIC_SSH_KEY/CIC_SSH_USER/CIC_IFACE still win over the file (as before).
 """
 import os, sys
 _d = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +15,7 @@ while not os.path.isfile(os.path.join(_d, 'emulator', 'paths.py')):
 sys.path.insert(0, os.path.join(_d, 'emulator')); import paths
 CAR_FILES = [paths.CAR_ENV_FILE, os.path.join(paths.CAR_TOOLS, 'cic.local.env')]
 CAR_DEFAULTS = {'CIC_HOST': '169.254.199.99', 'CIC_FTP_PORT': '21', 'CIC_SSH_PORT': '22', 'CIC_TELNET_PORT': '23', 'CIC_TRACE_PORT': '7331'}
-OVERRIDES = ('CIC_HOST', 'CIC_USER', 'CIC_PASS', 'CIC_SSH_KEY', 'CIC_SSH_USER')
+OVERRIDES = ('CIC_HOST', 'CIC_USER', 'CIC_PASS', 'CIC_SSH_KEY', 'CIC_SSH_USER', 'CIC_IFACE')
 
 def read_env(path):
     out = {}

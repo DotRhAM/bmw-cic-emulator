@@ -1,11 +1,11 @@
 """One QEMU process: command line, console capture, key serial channel, QMP, screendumps.  Stdlib only."""
-import sys
 import json
 import os
 import shutil
 import socket
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -64,11 +64,8 @@ class Qemu:
         self.qkeys_path = os.path.join(self.work, 'qkeys.sock')
         self.key_path = os.path.join(self.work, 'key.sock')
         self.window = window
-        if window:
-            disp = ['-display', 'cocoa' if sys.platform == 'darwin' else 'gtk',
-                    '-chardev', 'socket,id=keys,path=%s,server=on,wait=off' % self.qkeys_path, '-device', 'cic-keys,chardev=keys']
-        else:
-            disp = ['-display', 'none']
+        disp = (['-display', 'cocoa' if sys.platform == 'darwin' else 'gtk', '-chardev', 'socket,id=keys,path=%s,server=on,wait=off' % self.qkeys_path, '-device', 'cic-keys,chardev=keys']
+                if window else ['-display', 'none'])
         cmd = [qemu_bin, '-M', 'r2d', '-cpu', 'sh7785', '-monitor', 'none', '-qmp', 'unix:%s,server,nowait' % self.qmp_path,
                '-serial', 'unix:%s,server,nowait' % self.key_path, '-serial', 'stdio',
                '-device', 'loader,file=%s,addr=0x08010000,force-raw=on' % ifs, '-device', 'loader,addr=%s,cpu-num=0' % ifs_entry(ifs),
@@ -107,7 +104,7 @@ class Qemu:
 
     def front(self):
         """best effort: bring the QEMU window to the front"""
-        if sys.platform != 'darwin':
+        if os.uname().sysname != 'Darwin':
             return
         time.sleep(1.5)
         subprocess.run(['osascript', '-e', 'tell application "System Events" to set frontmost of (first process whose unix id is %d) to true' % self.q.pid],

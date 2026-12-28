@@ -112,6 +112,25 @@ class KeyFile:
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
+class TestHost(unittest.TestCase):
+    """what differs between macOS and Linux"""
+    def test_nc_timeout(self):
+        with mock.patch.object(connect, "MACOS", True):
+            self.assertEqual(connect.nc_argv("h", 23, 6.0), [connect.NC, "-G", "6", "h", "23"])
+            self.assertEqual(connect.nc_argv("h", 23, 2.0, "-z"), [connect.NC, "-G", "2", "-z", "h", "23"])
+        with mock.patch.object(connect, "MACOS", False):
+            self.assertEqual(connect.nc_argv("h", 23, 6.0), [connect.NC, "h", "23"])      # -w would end an idle session
+            self.assertEqual(connect.nc_argv("h", 23, 2.0, "-z"), [connect.NC, "-w", "2", "-z", "h", "23"])
+
+    def test_linux_finds_the_cable(self):
+        out = ("1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever\n"
+               "3: enx00e04c    inet 169.254.7.8/16 brd 169.254.255.255 scope link enx00e04c\\       valid_lft forever\n")
+        with mock.patch.object(connect, "MACOS", False), mock.patch.object(connect, "local_output", return_value=out):
+            self.assertEqual(connect.link_local_iface(), "enx00e04c")
+        with mock.patch.object(connect, "MACOS", False), mock.patch.object(connect, "local_output", return_value=""):
+            self.assertIsNone(connect.iface_ipv4(None))
+
+
 class TestSelection(unittest.TestCase):
     def test_auto_picks_ssh_when_key_ready_and_probe_ok(self):
         with KeyFile() as key:

@@ -21,6 +21,10 @@ class Car:
         threading.Thread(target=self._accept, daemon=True).start()
 
     def close(self):
+        try:
+            self.s.shutdown(socket.SHUT_RDWR)       # Linux: close() alone leaves accept() waiting and the port taken
+        except OSError:
+            pass
         self.s.close()
 
     def _accept(self):

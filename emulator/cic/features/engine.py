@@ -12,6 +12,7 @@ import json
 import os
 import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -67,7 +68,7 @@ def connect(addr) -> socket.socket:
         s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         return s
     except OSError as e:
-        if e.errno != errno.EHOSTUNREACH or not os.path.exists('/usr/bin/nc'):
+        if sys.platform != 'darwin' or e.errno != errno.EHOSTUNREACH or not os.path.exists('/usr/bin/nc'):
             raise
     ours, theirs = socket.socketpair()
     with theirs:

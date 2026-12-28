@@ -17,10 +17,12 @@ Ubuntu 26.04.1 LTS, Docker 29.8.2 and Python 3.14.4:
 - The QEMU GTK window opens through WSLg on the Windows desktop (title `QEMU - Press Ctrl+Alt+G to release grab (Ubuntu)`),
   displays the 1280 x 480 CIC framebuffer, and `cic ctl --unit NAME shot FILE` saves the same screen from inside WSL.
 
+These runs used this fork's first 64 MiB window (EFS_RO at `0x01000000`, devices moved). The window has since been replaced by upstream's
+(see [Build](#4-build)); that version was tested on macOS and in a Debian 13 arm64 container, not yet on WSL2.
+
 Not yet verified on WSL2: the complete upstream `cic test` acceptance suite, `--enable-apps` (Android Auto / Doom / sshd),
-and interactive keyboard input inside the GTK window. The GTK window is still connected to the existing `cic-keys` input bridge,
-but until that path is regression-tested treat `cic ctl key ...` / `cic ctl rot ...` with `--headless` as the supported input
-path for now. Help with testing on other Windows / WSL builds is welcome.
+and interactive keyboard input inside the GTK window under WSLg. Upstream tested the GTK window's keyboard input in the Debian container;
+if it does not work under WSLg, `cic ctl key ...` / `cic ctl rot ...` drive the unit without it. Help with testing on other Windows / WSL builds is welcome.
 
 ## 1. Windows prerequisites
 
@@ -91,12 +93,13 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 ```
 
 `cic qemu build` downloads and verifies QEMU 11.1.4, applies patches 0001-0039 and builds `var/qemu/build/qemu-system-sh4`
-with GTK. Patch 0039 moves the emulated FPGA, NIC, IDE and EHCI devices out of the old `0x04xxxxxx` window and places the
-EFS_RO NV window at `0x01000000` with a 64 MiB maximum, so dumps with `fs0p3` larger than 32 MiB fit. `cic image build`
+with GTK. Patch 0039 puts the EFS_RO NV window in area 0 with a 64 MiB maximum, so dumps with `fs0p3` larger than 32 MiB fit;
+no device moves. `cic image build`
 builds the guest binaries in the i386 container and produces `var/images/cic.ifs` for the default `f13-us` profile.
 
-If you built an older checkout, delete `var/qemu/src` and `var/qemu/build` (or let `cic qemu build` re-extract after the patch
-change) and start new units; units and snapshots from the old 32 MiB memory map are not compatible.
+If you built an older checkout, run both `cic qemu build` and `cic image build` (for every profile you use): QEMU and the images have to
+match, a new image does not boot on an old QEMU. `cic qemu build` re-extracts the source by itself when the patches change, and boot
+snapshots are made again.
 
 ## 5. Run
 
@@ -156,7 +159,7 @@ The upstream import was validated on the F13 US layout. Expect to adjust a templ
 `firmware/profiles/f13-us/needs.txt` describes the reference 32 MiB `fs0p3.img`, while the EFS NV window is 64 MiB (patch 0039).
 For a car whose `fs0p3` is larger (the F30 dump tested here had 177 FFS3 units = 44.25 MiB), copy `firmware/profiles/f13-us`
 to a local template directory, update the `flash fs0p2.img` and `flash fs0p3.img` sizes in `needs.txt` (and other changed
-items), set `flash.windows.efs.size` to `67108864` in `profile.json`, and extract the 52 required EFS_RO inputs by basename
+items), and extract the 52 required EFS_RO inputs by basename
 from the dump's FFS3 partition (see `firmware/tools/extract_fs0.py`). Then call the Python importer with that template:
 
 ```py

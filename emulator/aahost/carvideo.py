@@ -10,7 +10,9 @@ Used by cic run (picture-in-the-window check) and for side-by-side images.
   carvideo.py side OVERLAY_FILE OUT.ppm [--shot SCREENDUMP.ppm]
       OUT = [old emulator path | car model (this file)] for the newest frame in OVERLAY_FILE (Normal-mode geometry);
       with --shot a third panel: that region of a QEMU screendump (what 0026 really showed)."""
-import os, struct, subprocess, sys
+import os, shutil, struct, subprocess, sys
+
+FF = os.environ.get('CIC_FFMPEG') or shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
 
 RASTER_W, RASTER_H = 720, 576
 GEO_NORMAL = (0, 0, 720, 360, 256, 0, 960, 480)          # AAPlugin AAP_GEOM_NORMAL: capture viewport -> panel rectangle
@@ -67,7 +69,7 @@ def old_path(f, geo=GEO_NORMAL):
     w, h, st, Y, U, V = f
     i420 = b''.join(Y[r * st:r * st + w] for r in range(h)) + b''.join(
         P[r * (st // 2):r * (st // 2) + (w + 1) // 2] for P in (U, V) for r in range((h + 1) // 2))
-    bgra = subprocess.run(['/opt/homebrew/bin/ffmpeg', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', '%dx%d' % (w, h),
+    bgra = subprocess.run([FF, '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', '%dx%d' % (w, h),
                            '-i', '-', '-pix_fmt', 'bgra', '-f', 'rawvideo', '-'], input=i420, capture_output=True).stdout
     sx, sy, sw, sh, dx, dy, dw, dh = geo
     def lerp(a, b, t): return (a * (256 - t) + b * t) >> 8

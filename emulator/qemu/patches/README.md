@@ -297,6 +297,16 @@ Notes: `emu/unit-notes/unit.md`.
   single-thread TCG the request was still BUSY (data words dropped, every mount "Corrupted file system detected").
 - Debug aid: `CICEMU_IRL_TRACE=1` prints every FPGA IRL change (irlmon/irlmsk/cicmask) on stderr. Off by default.
 
+## 0039 - r2d: the EFS_RO window is 64 MiB, in area 0 (2026-12-27)
+
+`hw/sh4/r2d.c`. Plain `diff -u` against the tree after 0038; apply with `patch -p1`. Replaces 0034's address of `cicnv`.
+- `cicnv` (EFS_RO) moves from 0x06000000 (<= 32 MiB) to 0x00000000 (<= 64 MiB), all of area 0: some cars' `fs0p3` is larger than 32 MiB
+  (44.25 MiB on an F30, reported by the DotRhAM fork). Guest: `devf-ram -i9 -s0x20000000,64m,,,256k`: devf-ram
+  takes address 0 for "none" and simulates an empty flash in RAM (tested), so it gets the mirror (the CPU ignores physical address bits 29 to 31).
+- The board's boot flash, which was there, is left out when `cicnv` is given; the CIC boots from RAM.
+- No device moves. (A window at 0x01000000 would cover the host pipes at 0x04B00000.) It no longer overlaps the shadow mode's host pipe at 0x06400000.
+- `cic` grows the `nv-efs.bin` of an existing unit with erased flash (0xFF). QEMU and the images must both be rebuilt; boot snapshots are made again.
+
 ## 0035 - sh4 / r2d: migratable machine state (2026-12-19, boot snapshots)
 
 Upstream marks the SH-4 CPU `unmigratable` and the sh7750/sh7785 on-chip blocks, the TMU, the SCIF, the r2d FPGA and the
@@ -352,10 +362,3 @@ start from it; notes `emu/play-notes/snapshots.md`). A plain `diff -u` against t
   R 15..11, G 10..6, B 5..1, A 0. This is what the car's `c64avc` decoder does over PCI. Guest: `fakes/dspipc`.
 - Layer format 6 = RGBA5551, as the car's display reads 16-bit windows. The driver uses it for every 16-bit layer but layer 0 (the
   HMI's own surface, filled by libffb with alpha first).
-
-## 0039 - r2d: 64 MiB EFS NV window, devices moved to 0x1c000000 (2026-12-25, Linux/WSL2 + larger EFS dumps)
-
-`hw/sh4/r2d.c`. Plain `diff -u` against the tree after 0038; apply with `patch -p1`. This supersedes the memory-map addresses in 0034/0036:
-- `cicnv` (EFS_RO) moves from 0x06000000 (32 MiB max) to 0x01000000 (64 MiB max, ending at 0x05000000 just before `cicnv2`). Needed for CIC dumps whose `fs0p3` is larger than 32 MiB (e.g. 177 units = 44.25 MiB).
-- The devices that occupied 0x04xxxxxx move to free space at 0x1c000000 (after SDRAM2, before SH PCI at 0x1e200000): `r2d_fpga` 0x1c000000, SMC91C111 0x1c100000, IDE command/control 0x1c200000/0x1c200206, EHCI 0x1c300000. (Putting the 64 MiB window at 0x1c000000 overlaps SH PCI and stalls boot.)
-- Guest updates in the same commit: `emulator/guest/boot/cic.sh` (`devf-ram -i9 -s0x01000000,64m,,,256k`; ioports 0x1c100000 / 0x1c200000:0x1c200206 / 0x1c300000) and `firmware/profiles/f13-us/profile.json` (`flash.windows.efs.size = 67108864`). Units and snapshots created with the old layout must be re-created (`cic run NAME --fresh`); old `var/units` are not compatible.

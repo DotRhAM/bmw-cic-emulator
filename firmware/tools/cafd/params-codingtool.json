@@ -1,0 +1,17 @@
+{"_source": "Features of the six coding files that BMW's table in the car's codingtool has and HmiMain's (params-f9-006-008-004.json) has not: the HMI does not read them, other programs of the unit may.  Left out: FAHRGESTELL_NR (chassis number), UNBELEGT (unused).  docs/research/CODING-WRITE-PATH.md 2.1",
+ "features": [
+  {"block": "HMI", "name": "SWITCH_MLS_MI", "offset": 48, "mask": 32, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "KEY_CONF_TAILGATE", "offset": 60, "mask": 1, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "KEY_CONF_COMFORT", "offset": 60, "mask": 2, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "KEY_CONF_COMFORT_TAILGATE", "offset": 60, "mask": 4, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "KEY_CONF_COMFORT_COOLING", "offset": 60, "mask": 8, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "KEY_CONF_TAILGATE_SMALL", "offset": 60, "mask": 48, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "KEY_CONF_TAILGATE_SMALL_NAME", "offset": 60, "mask": 192, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "rear_window"}, {"value": 2, "alias": "tailgate"}]},
+  {"block": "HMI", "name": "KEY_CONF_COMFORT_HOMELIGHT", "offset": 61, "mask": 1, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "KEY_CONF_UNLOCK_VEHICLE", "offset": 61, "mask": 2, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "HMI", "name": "TERMINAL_UI_PORT", "offset": 83, "mask": 192, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "sia"}, {"value": 2, "alias": "kuzu"}, {"value": 3, "alias": "both"}]},
+  {"block": "HMI", "name": "TERMINAL_UI_LINK", "offset": 84, "mask": 1, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "Audio_System", "name": "MSA_VOLUME_CONTROL", "offset": 7, "mask": 8, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]},
+  {"block": "Telefon_Telematik_Online", "name": "HFP_AUDIO_PROFILE", "offset": 39, "mask": 224, "values": [{"value": 0, "alias": "profile_1"}, {"value": 1, "alias": "profile_2"}, {"value": 2, "alias": "profile_3"}, {"value": 3, "alias": "profile_4"}, {"value": 4, "alias": "profile_5"}, {"value": 5, "alias": "profile_6"}, {"value": 6, "alias": "profile_7"}, {"value": 7, "alias": "profile_8"}]},
+  {"block": "System_Adjustment", "name": "PIA_POPUP_STARTUP", "offset": 11, "mask": 128, "values": [{"value": 0, "alias": "nicht_aktiv"}, {"value": 1, "alias": "aktiv"}]}
+ ]}

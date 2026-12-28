@@ -3,8 +3,8 @@
 An emulator of the BMW CIC head unit (QNX 6.3.2 on SH-4) and a small app platform
 for the real unit. Both run on the car's own firmware: an example car (`f13-us`) ships with the repository, and you can import your own.
 
-- **Emulator** (`emulator/`): boots the car's unmodified HMI in a patched QEMU on macOS or Linux (including WSL2 on Windows 11), with a window
-  (Cocoa on macOS, GTK on Linux / WSLg), iDrive keys, a control socket, snapshots and an acceptance suite (`cic test`).
+- **Emulator** (`emulator/`): boots the car's unmodified HMI in a patched QEMU on macOS or Linux (also WSL2 on Windows), with a window, iDrive keys, a control socket,
+  snapshots and an acceptance suite (`cic test`).
 - **App platform** (`car/`): one small plugin that adds an "Apps" entry to the HMI, one supervisor on the unit's HDD, and apps that are
   plain programs with a manifest: native Android Auto (`aa`), Doom (`doom`, with your own WAD) and a minimal `example`. The installer
   is rehearsed on the emulator first.
@@ -19,9 +19,7 @@ for the real unit. Both run on the car's own firmware: an example car (`f13-us`)
 - One firmware profile ships (`f13-us`, CIC with US coding, personal data replaced by made-up values). To run your own car, bring a dump:
   `cic car dump` over ssh and `cic firmware import DIR` (recommended) or, as a fallback, the USB stick (`cic usb prepare` / `import`; the car's USB mechanism
   writes the stick script to its flash, see `docs/firmware.md`) turns it into a profile.
-- Platform support: macOS (Cocoa window) and Linux, including **Windows 11 via WSL2** (GTK window through WSLg; `--headless` also works).
-  The Windows path is a verified WSL2 build with the QNX 6.3.2 SDK; see [docs/windows-wsl.md](docs/windows-wsl.md) for tested steps and
-  known limits. The upstream acceptance suite is still macOS-first; Linux regression testing is ongoing.
+- Hosts: macOS (Cocoa window) and Linux, also in WSL2 (GTK window).
 
 ## Safety
 

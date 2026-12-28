@@ -13,20 +13,20 @@ HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/../paths.sh"
 VERSION=11.1.4
 SHA256=2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458
 URL=https://download.qemu.org/qemu-$VERSION.tar.xz
-# macOS uses the Cocoa window; Linux (desktop or WSL2) uses the GTK window. Both feed iDrive keys through cic-keys.
-case "$(uname -s)" in
-    Darwin) DISPLAY_ARGS="--enable-cocoa --disable-gtk --disable-sdl" ;;
-    *)      DISPLAY_ARGS="--disable-cocoa --enable-gtk --disable-sdl" ;;
+# window backend: cocoa on macOS; elsewhere (Linux, WSL) gtk, and slirp for the guest network
+case $(uname -s) in
+  Darwin) UI_ARGS="--enable-cocoa --disable-gtk" ;;
+  *)      UI_ARGS="--disable-cocoa --enable-gtk --enable-slirp" ;;
 esac
-CONFIGURE_ARGS="--target-list=sh4-softmmu --disable-docs --disable-werror --enable-debug-info $DISPLAY_ARGS --enable-vnc --enable-png \
---disable-curses --disable-opengl --disable-libssh --disable-vde --disable-usb-redir \
+CONFIGURE_ARGS="--target-list=sh4-softmmu --disable-docs --disable-werror --enable-debug-info $UI_ARGS --enable-vnc --enable-png \
+--disable-sdl --disable-curses --disable-opengl --disable-libssh --disable-vde --disable-usb-redir \
 --disable-gnutls --disable-nettle --disable-gcrypt"
 
 TARBALL=$QEMU_DIR/qemu-$VERSION.tar.xz
 mkdir -p "$QEMU_DIR"
 
-if command -v shasum >/dev/null 2>&1; then SHA256_TOOL="shasum -a 256"; else SHA256_TOOL="sha256sum"; fi
-sha256() { $SHA256_TOOL "$1" | cut -d' ' -f1; }
+command -v shasum >/dev/null 2>&1 || shasum() { shift 2; sha256sum "$@"; }     # called as: shasum -a 256 [FILE]
+sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
 # ---- 1. download + verify ----
 if [ ! -f "$TARBALL" ]; then
@@ -38,7 +38,7 @@ fi
 
 # ---- 2. source tree = pristine release + patches ----
 PATCHES=$(ls "$QEMU_PATCHES"/[0-9][0-9][0-9][0-9]-*.patch)
-STAMP=$( { echo "$VERSION $SHA256"; for p in $PATCHES; do sha256 "$p"; done; } | $SHA256_TOOL | cut -d' ' -f1)
+STAMP=$( { echo "$VERSION $SHA256"; for p in $PATCHES; do sha256 "$p"; done; } | shasum -a 256 | cut -d' ' -f1)
 if [ "$(cat "$QEMU_SRC/.cic-patched" 2>/dev/null || true)" != "$STAMP" ]; then
     echo "extracting qemu-$VERSION to $QEMU_SRC and applying patches"
     rm -rf "$QEMU_SRC"; mkdir -p "$QEMU_SRC"

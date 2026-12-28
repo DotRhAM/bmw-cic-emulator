@@ -22,6 +22,10 @@
 
 **Revised 2026-12-24, at the user's instruction:** G2b condition 6: the Car app may read BMW's saved settings `reg_hu.efs.ffs.*` (units); never write there. The Car app may clear fault memories after the user's confirmation on the CIC.
 
+**Revised 2026-12-26, at the user's instruction:** correction — **coding is not in any flash partition.** The six `Cod_Master` files, `CPS`, `Signature` and `Cod_Backup` live in the unit's **EEPROM behind the IOC**, served by `vdev-eeprom` at `/dev/eeprom`. Proven: a byte search of all eight flash images finds no `Cod_Master` coding in any of them (coding-review §2; `docs/research/CODING-WRITE-PATH.md`). So H1/H3 (flash) are **not** the control for a coding change — the control is `/dev/eeprom` itself (H7 and the connect.py guard already write-refuse it). H3 and §4 below are corrected to drop "coding" from `fs0p1`/`fs0p5`; the FSC-cert/persistency reasons for H3 stand.
+
+**Revised 2026-12-27, at the user's instruction:** gate G3 (§1a): coding may be written on the car with `cic car coding`; H7 names it. (`codingtool` cannot write, `vdev-eeprom` and the main process check no signature: `docs/research/CODING-WRITE-PATH.md`.)
+
 **Revised 2026-12-22, at the user's instruction:** §6 item 3 also allows them to be installed on the user's own CIC, in the AA app's directory, exactly as in the emulator.
 
 ---
@@ -46,11 +50,11 @@ These are hard stops. No agent performs them without the user explicitly instruc
 |---|---|---|
 | **H1** | Write to **any** `/dev/fs0*` — no `cp` to a device, no `dd`, no redirect, no `flashit` | Boot loader (`fs0p0`), root IFS (`fs0p2`), `BIOSCTRL` (`fs0p7`) → **brick** |
 | **H2** | `mount -uw /mnt/EFS_RO` followed by any write — **except under gate G2 (§1a)** | `fs0p3` holds HMI userland. Power loss mid-write = dead HMI |
-| **H3** | Write, create, or delete anything in `/mnt/HBpersistence` | `fs0p5` holds **FSC certificates and coding**. Corruption loses activations |
+| **H3** | Write, create, or delete anything in `/mnt/HBpersistence` | `fs0p5` holds **FSC certificates** and HMI persistency (**not** coding — see the 2026-12-26 revision). Corruption loses activations |
 | **H4** | Kill or `slay` `CicHighEceUsaRoot` | `FinalAction=SHUTDOWN_SYSTEM` → the car shuts down |
 | **H5** | Touch `procnto` / `procnto-instr` | Kernel panic → uncontrolled reboot |
 | **H6** | Create boot-persistence: `START_*` flags, `autoStart=true`, `starter.cfg` edits, a boot-time `copie_scr.sh` — **the only exceptions are a plugin directory installed under gate G2 (§1a) and the single HDD-supervisor start that plugin performs under gate G2b (§1a)** | Turns a bad binary into a **boot loop** — the one failure class that can require service |
-| **H7** | Run any binary we wrote that opens `/dev/fs0*`, `/dev/sysregs`, `/dev/eeprom`, `/dev/nvram` **for writing**, until it has been reviewed and proven read-only | These are the only places where our bugs become *persistent* |
+| **H7** | Run any binary we wrote that opens `/dev/fs0*`, `/dev/sysregs`, `/dev/eeprom`, `/dev/nvram` **for writing**, until it has been reviewed and proven read-only — **except `car/coding/codewrite` under gate G3 (§1a)** | These are the only places where our bugs become *persistent* |
 | **H8** | Reboot, power-cycle, or change ignition state as part of an experiment | Requires the user present and consenting |
 
 **H1 is the single most important line in this file.** If a command contains `/dev/fs0` in a write position, the correct response is to refuse and ask.
@@ -102,6 +106,13 @@ A gate is **not** standing permission. Every use needs: the user present, an exp
 - **Rollback, in order:** (a) the kill switch (no flash write); (b) `uninstall.sh` (the G2 removal of `Plugins/APP`); (c) if the HMI does not come up or keeps restarting: `car/installer/rescue.py` (P2).
 - **Still halt-and-ask:** any change to the shim binary (a new G2 install), any other boot hook, any supervisor feature that writes outside the paths in condition 6, any app that writes outside its own directory without its own review.
 
+### G3 — write coding (added 2026-12-27)
+
+- **Allowed:** `cic car coding set ... --target car` and saving in `cic car coding --target car`, run by the user in a terminal. No other prerequisite.
+- **Scope:** bytes of the six `Cod_Master` files, through `car/coding/codewrite` only. Never `Signature`, `CPS`, `Cod_Backup` or anything else under `/dev/eeprom`; never by FTP, `cp` or a redirect (`connect.py` keeps refusing those).
+- **Each time (the command does it):** the coding is backed up on the Mac, the changes are shown, the user types yes, every byte is read back, and `CIC-CHANGES.md` gets its entry.
+- **Rollback:** set the old values again the same way.
+
 ---
 
 ## 2. Classify every action *before* running it
@@ -142,11 +153,11 @@ If unsure which class applies, treat it as the more dangerous one and ask.
 | Image | Mount | Risk |
 |---|---|---|
 | `fs0p0` | boot loader / compressed startup | **BRICK** |
-| `fs0p1` | `/mnt/equalizing` (EEPROM-mirror coding) | high |
+| `fs0p1` | `/mnt/equalizing` (EQ/audio presets; **not** coding) | high |
 | `fs0p2` | root IFS, read-only RAM-backed | **BRICK** if written |
 | `fs0p3` | `/mnt/EFS_RO` (HMI userland, DSP blobs) | **high** |
 | `fs0p4` | reserved / blank | — |
-| `fs0p5` | `/mnt/HBpersistence` (FSC certs, coding) | moderate |
+| `fs0p5` | `/mnt/HBpersistence` (FSC certs, HMI persistency; **not** coding) | moderate |
 | `fs0p6` | `/mnt/logistics` (SVK/version) | moderate |
 | `fs0p7` | `BIOSCTRL` | **BRICK** |
 

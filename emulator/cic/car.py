@@ -10,6 +10,7 @@ in a telnet session whose questions the user answers at the terminal.  The CIC i
 import contextlib
 import glob
 import hashlib
+import io
 import json
 import os
 import re
@@ -28,6 +29,8 @@ from .console import good, head, say, table, warn
 
 POOLS, POOLS_EMU, POOLS_LOW = 200, 20, 10      # one-use entropy pools brought; the stock below which more are brought (one per start of the CIC)
 CODING = '/dev/eeprom/Coding/Cod_Master/HMI'   # REMOTE_HMI = byte 19, bits 3-5 (car/platform/cicprobe.c)
+COD_MASTER = '/dev/eeprom/Coding/Cod_Master'   # the unit's live coding store; the six Cod_Master files HmiMain reads
+CODEWRITE = os.path.join(paths.CAR, 'coding', 'build', 'codewrite')     # writes coding, on an emulated unit and on the car (car/coding)
 SMALL = 1 << 20                                # a bigger settings file (a recording) is not copied to the Mac; app.sh keeps it on the unit
 LATER = ('the running HMI is the version this installer was made for', 'EFS_RO is read-only and has room; 4 MB are free on the hard disk',
          'the backup on the Mac equals the live Plugins tree, again right before the flash window')
@@ -112,7 +115,7 @@ class Unit:
 
     def answers(self, port_key: str, secs: float = 20) -> bytes:
         """the first bytes a service sends (nc, as connect.py: a port check alone succeeds on an emulated unit's forwards)"""
-        p = subprocess.Popen([self.c.NC, '-G', '5', self.tc['CIC_HOST'], str(self.tc[port_key])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        p = subprocess.Popen(self.c.nc_argv(self.tc['CIC_HOST'], self.tc[port_key], 5), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         try:
             return os.read(p.stdout.fileno(), 256) if select.select([p.stdout], [], [], secs)[0] else b''
         finally:
@@ -375,6 +378,185 @@ def remote_hmi(coding: bytes | None) -> tuple[bool | None, str]:
         return None, 'REMOTE_HMI coding: not readable from here, install.sh checks it on the unit'
     v = (coding[19] & 0x38) >> 3
     return v != 0, 'REMOTE_HMI coding = %d: the HMI %s' % (v, 'loads plugins' if v else 'refuses plugins; activate it with your coding tool first')
+
+
+def read_coding(u: 'Unit') -> dict:
+    """{block: bytes} of the unit's live Cod_Master files, read over FTP (class READ-ONLY: an FTP GET of /dev/eeprom files, the
+    same mechanism remote_hmi() uses).  A block whose file cannot be read is left out.  The one place coding is read from a unit,
+    so the `cic car coding read` command and its test drive the identical path."""
+    from . import coding
+    files: dict[str, bytes] = {}
+    with u.ftp() as f:
+        for b in coding.BLOCKS:
+            d = u.stage.get(f, COD_MASTER + '/' + b)
+            if d is not None:
+                files[b] = d
+    return files
+
+
+def coding_read(target: str, save: str | None = None, vs: str | None = None, block: str | None = None, filters: list[str] | None = None) -> int:
+    """`cic car coding read`: the live coding over FTP, by feature name.  Only reads"""
+    from . import coding
+    filters = [s.lower() for s in (filters or [])]
+    if block and block not in coding.BLOCKS:
+        raise SystemExit('unknown block %r; one of: %s' % (block, ', '.join(coding.BLOCKS)))
+    u = coding_unit(target)
+    files = read_coding(u)
+    if not files:
+        raise SystemExit('read no coding from %s (is /dev/eeprom serving %s?)' % (u.name, COD_MASTER))
+    for b in coding.BLOCKS:
+        if b not in files:
+            warn('could not read %s/%s' % (COD_MASTER, b))
+    if save:
+        os.makedirs(save, exist_ok=True)
+        for b, d in files.items():
+            with open(os.path.join(save, b), 'wb') as o:
+                o.write(d)
+        good('saved %d Cod_Master files read from %s to %s' % (len(files), u.name, save))
+    rows = coding.decode(files)
+    if block:
+        rows = [r for r in rows if r['block'] == block]
+    if filters:
+        rows = [r for r in rows if any(s in r['name'].lower() for s in filters)]
+    if vs:
+        d = coding.diff(rows, coding.decode(coding.read_dir(vs)))
+        table('%s vs %s: %d feature(s) differ' % (u.name, vs, len(d)), ['feature', 'block', u.name, vs],
+              [[r['name'], r['block'], coding.show_alias({'alias': r['a_alias'], 'value': r['a_value']}),
+                coding.show_alias({'alias': r['b_alias'], 'value': r['b_value']})] for r in d])
+    else:
+        table('Coding read from %s (%d feature%s)' % (u.name, len(rows), '' if len(rows) == 1 else 's'),
+              ['block', 'feature', 'setting'], [[r['block'], r['name'], coding.show_alias(r)] for r in rows])
+    return 0
+
+
+def write_coding(u: 'Unit', old: dict, new: dict):
+    """change the unit's coding from OLD to NEW ({block: bytes}) with car/coding/codewrite, the same program for an emulated unit and the car:
+    uploaded to RAM, run over telnet, removed.  It changes only the bytes that differ, only if they still are what OLD says, and reads
+    everything back from the EEPROM.  Not over FTP: the car's EEPROM server does not survive a file sent in pieces (CODING-WRITE-PATH.md 2.2)"""
+    for b in new:
+        if len(new[b]) != len(old[b]):
+            raise SystemExit('refusing to change the length of %s (%d bytes, not %d): coding files are fixed length' % (b, len(old[b]), len(new[b])))
+    todo = ['%s:%x:%x:%x' % (b, i, x, y) for b in new for i, (x, y) in enumerate(zip(old[b], new[b])) if x != y]
+    if not os.path.isfile(CODEWRITE):
+        raise SystemExit('%s is not built: run  sh car/coding/build.sh.  %s' % (_rel(CODEWRITE), UNCHANGED))
+    prog, args = '/dev/shmem/codewrite', '/dev/shmem/codewrite.txt'      # RAM; /tmp is a link to it, which FTP does not list
+    with u.ftp() as f:
+        u.stage.put_files(f, [(prog, _read(CODEWRITE), 0o755), (args, ' '.join(todo).encode(), 0o600)])       # a file: a telnet line is too short for many
+    s = u.telnet()
+    try:
+        s.send('%s $(/bin/cat %s); /bin/rm %s %s; echo CICCAR_""END\r' % (prog, args, prog, args))
+        text, done = s.expect('CICCAR_END', 60)
+        s.send('exit\r')
+    finally:
+        s.close()
+    said = re.search(r'CODEWRITE [^\r\n]*', console.plain(text))
+    said = said.group() if said else ''
+    if said == 'CODEWRITE ok %d' % len(todo):
+        return
+    if u.emu and 'cannot read' in said:                              # its fake EEPROM does not know "Invalidate Cache"
+        raise SystemExit('The coding was NOT changed: this unit was started from an image that cannot save coding yet.  Quit it, rebuild its image '
+                         '(cic image build --profile PROFILE, with --enable-apps if you run it with that) and start it again.')
+    raise SystemExit('The coding was NOT changed.  The unit said: %s' % said if 'refused' in said else
+                     'Writing the coding did not finish: some of the %d bytes may have changed.  Look with `cic car coding read` before you restart '
+                     'the unit.  The unit said: %s' % (len(todo), said or ('nothing' if done else 'no answer')))
+
+
+def coding_unit(target: str) -> 'Unit':
+    """the unit named, never another one: no default, and an emulated unit is on this Mac (an exported CIC_HOST would win over its file)"""
+    if target != 'car' and not re.fullmatch(r'emu:[\w.-]+', target or ''):
+        raise SystemExit('--target %r: name the unit, car or emu:NAME.  Nothing was reached.' % target)
+    u = Unit(target)
+    if u.emu != (target != 'car') or (u.emu and u.tc['CIC_HOST'] != '127.0.0.1'):
+        raise SystemExit('--target %s leads to %s: is CIC_HOST set in this shell?  Nothing was reached.' % (target, u.tc['CIC_HOST']))
+    return u
+
+
+def backup_coding(u: 'Unit', files: dict) -> str:
+    """the coding as it was read, on the Mac, read back; where"""
+    d = os.path.join(paths.RUNS if u.emu else paths.PRIVATE, 'coding-backups', time.strftime('%Y%m%d-%H%M%S'))
+    os.makedirs(d, mode=0o700)
+    for b, data in files.items():
+        with open(os.path.join(d, b), 'wb') as o:
+            o.write(data)
+    if {b: _read(os.path.join(d, b)) for b in files} != files:
+        raise SystemExit('The backup in %s is not readable.  %s' % (_rel(d), UNCHANGED))
+    return d
+
+
+def log_coding(names: list[str], backup: str, path: str = os.path.join(paths.ROOT, 'CIC-CHANGES.md')):
+    """the entry of a change of the car (CLAUDE.md 9).  Names only: the car's coding itself stays in the backup, which is not published"""
+    with open(path, 'a') as f:
+        f.write('\n## %s - coding changed: %s\n- Target:      /dev/eeprom/Coding/Cod_Master (EEPROM)\n- Class:       PERSISTENT+ (gate G3)\n'
+                '- Action:      cic car coding --target car (car/coding/codewrite)\n- Backup:      on the Mac: %s (all six files, read back)\n'
+                '- Rollback:    set the old values again: cic car coding read --target car --vs %s shows them\n'
+                '- Verified:    read back from the EEPROM after the write; after the restart: \n'
+                % (time.strftime('%Y-%m-%d %H:%M'), ', '.join(names), _rel(backup), _rel(backup)))
+    say('Noted in %s' % _rel(path))
+
+
+def _coding_of(u: 'Unit') -> dict:
+    files = read_coding(u)
+    if not files:
+        raise SystemExit('read no coding from %s (is /dev/eeprom serving %s?)' % (u.name, COD_MASTER))
+    return files
+
+
+def coding_apply(u: 'Unit', files: dict, model: list[dict], changes: dict) -> dict:
+    """write CHANGES ({feature: value or alias}) to the unit, whose coding is FILES, save them and show what changed; the coding it has then"""
+    from . import coding
+    before = coding.decode(files, model)
+    new = coding.encode(files, model, changes)                       # validates every name and value; raises a clear message otherwise
+    changed = {b: new[b] for b in new if new[b] != files[b]}
+    bn, tn = {r['name']: r for r in before}, {r['name']: r for r in coding.decode(new, model)}
+    table('%s: coding to set' % u.name, ['feature', 'block', 'from', 'to'],
+          [[name, bn[name]['block'], coding.show_alias(bn[name]), coding.show_alias(tn[name])] for name in changes])
+    if not changed:
+        good('\n%s already holds these values: nothing to write.' % u.name)
+        return files
+    u.confirm('This changes the coding of %s (%s).' % (u.name, ', '.join(sorted(changed))))
+    backup = backup_coding(u, files)
+    say('Backup of the coding as it was: %s' % _rel(backup))
+    write_coding(u, files, new)
+    files = _coding_of(u)
+    d = coding.diff(before, coding.decode(files, model))
+    table('%s: coding after the write (%d feature%s changed)' % (u.name, len(d), '' if len(d) == 1 else 's'), ['feature', 'block', 'before', 'after'],
+          [[r['name'], r['block'], coding.show_alias({'alias': r['a_alias'], 'value': r['a_value']}),
+            coding.show_alias({'alias': r['b_alias'], 'value': r['b_value']})] for r in d])
+    if not u.emu:
+        log_coding([r['name'] for r in d], backup)
+    good('\nCoding of %s changed and read back.  The HMI reads its coding only when it starts: restart the unit to see the change.' % u.name)
+    return files
+
+
+def coding_set(target: str, assignments: list[str], yes: bool = False) -> int:
+    """`cic car coding set`: FEATURE=VALUE ..."""
+    from . import coding
+    u = coding_unit(target)
+    u.user_only(yes)
+    changes: dict[str, str] = {}
+    for a in assignments:
+        if a.count('=') != 1 or not a.split('=', 1)[0].strip():
+            raise SystemExit('expected FEATURE=VALUE (a value or an alias), got %r' % a)
+        k, v = a.split('=', 1)
+        changes[k.strip()] = v.strip()
+    if not changes:
+        raise SystemExit('nothing to set: give at least one FEATURE=VALUE')
+    coding_apply(u, _coding_of(u), coding.load_model(), changes)
+    return 0
+
+
+def coding_session(target: str) -> int:
+    """`cic car coding`: browse the coding and, where it can be written, change it.  The unit is read once, and again after a save"""
+    from . import coding, coding_ui
+    if not coding_ui.usable():
+        raise SystemExit('The interactive session needs a terminal.  In a script: `cic car coding read` and `cic car coding set`.')
+    u, model = coding_unit(target), coding.load_model()
+    files = _coding_of(u)
+    say('%d coding features read from %s' % (len(coding.decode(files, model)), u.name))
+    while changes := coding_ui.run(files, model):
+        files = coding_apply(u, files, model, changes)
+        say()
+    return 0
 
 
 def rehearsed(iid: str) -> str | None:

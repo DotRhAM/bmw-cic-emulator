@@ -31,6 +31,7 @@ bin "$GUEST_UNIT" unit-trip
 bin "$GUEST_TOOLS/p_ch4" p_ch4
 bin "$GUEST_MIRROR_RX" mirror-rx
 bin "$CAR_MIRROR" p_mirror
+bin "$CAR/coding" codewrite
 sh "$IMAGE_BUILDER/mkimg-unit.sh" "$PROFILE"
 [ -n "$APPS" ] || exit 0
 # the apps' sources are git submodules; a clone made without --recurse-submodules gets them here.  Offline: the app is left out below

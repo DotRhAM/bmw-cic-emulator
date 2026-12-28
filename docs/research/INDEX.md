@@ -40,6 +40,7 @@ a logged test, it goes in a domain document, labelled.
 |---|---|---|---|
 | `HUD.md` | 1000 | head-up display: widget terminal 0x82, cluster lists 0xCA, settings, all car tests. **Start with `../hud.md`** (rules, commands, how to draw) | the record behind `../hud.md` |
 | `CIC-VEHICLE-NETWORK-REVIEW.md` | 1390 | MOST/FBlock, CAN-via-IOC, cluster/HUD, coding layer | working with the vehicle bus |
+| `CODING-WRITE-PATH.md` | 237 | where coding lives (EEPROM behind the IOC, not flash), why `codingtool` cannot write it and how `cic car coding` does, whether a bad coding state is recoverable, the safe write primitive, the fake-eeprom rehearsal plan | writing coding, or judging a coding-change risk |
 | `NATIVE-API-RECOVERY.md` | 1031 | the native service-client map: what replaces each HmiMain address; everything refuted | asking "can we do X without HmiMain" |
 | `GF-API-PROTOTYPES.md` | 1027 | 40 recovered `gf_vcap`/`gf_layer` prototypes, `lmgrSetOpacity`, the blacklist, 24+4 verified live declarations | calling `libgf` / the layermanager client correctly |
 | `VCAP-STRUCT-VALIDATION.md` | 603 | video-capture object layout, source-value mapping, driver analysis | touching video input select |
@@ -55,6 +56,7 @@ a logged test, it goes in a domain document, labelled.
 | `SCREENSHOT-FEASIBILITY.md` | 400 | why `lmgrScreenshot` **cannot** capture the video plane; the devctl family it belongs to; the silent-failure trap | deciding whether a screenshot can prove anything about the plane |
 | `SSH-ON-CIC.md` | 378 | whether we can run `sshd` instead of telnet: payload, entropy without `/dev/random`, config traps, risk and rollback | planning the transport for the test bench |
 | `BLUETOOTH-COMBUS-ARCHITECTURE.md` | 1004 | BT is external (Combox/MOST); the unwired CSR chip path; Combox detection; what the bus unlocks | Bluetooth, A2DP, telephony, audio routing |
+| `COMBOX-MOST.md` | 78 | The Combox on MOST, the MOST over IP port (10200): function blocks, sound connections (which source to which amplifier input), a call step by step, what `:7331` cannot show | Combox, phone, Bluetooth music, MOST names |
 | `SYMBOL-USAGE-AUDIT.md` | 120 | who imports what across 453 ELFs — proven-in-production vs available-but-unused | "is this API actually used?" |
 | `LIBRARY-INVENTORY.md` | 138 | what the unit already provides; what is worth compiling; header gaps | "do we vendor this?" |
 
@@ -106,6 +108,7 @@ fact an existing one already owns.**
 | "Is this library worth using?" | `LIBRARY-INVENTORY.md` + `SYMBOL-USAGE-AUDIT.md` |
 | "What ships on this unit?" | `CIC-DUMP-FORENSIC-REVIEW.md` |
 | "MOST / CAN / coding" | `CIC-VEHICLE-NETWORK-REVIEW.md` |
+| "How is coding written, and is a bad coding state recoverable?" | `CODING-WRITE-PATH.md` |
 | "CAN frames as a third party saw them" | `CIC-THIRD-PARTY-ARTIFACTS.md` §6 |
 | "Vehicle data fields" | `MODEL-NAMESPACE.md` |
 | "What is left to do?" | `LEDGER.md` |

@@ -501,3 +501,30 @@ Run from RAM, owner present; 1280x480, each figure includes the flip (15 to 16 m
 
 - Gone, with their code: "Video chip patch" (always on: no picture without it), "Mic of the phone" and "Hold knob: assistant" (stopgaps; the car's microphone and the wheel's button work), and naad's asking to come back after a call change (BMW's call pages no longer open over it). On from the start: "Stay on in calls", "Wheel voice button".
 - PROVEN-EMU, without a phone: six settings on the page; a file with the old keys is read, `dsp_patch` ignored with a line in the log; the chip's program is changed and started at Open. `cic test aa-ui` and `aa-conf` still expect settings that are gone (since 2026-12-23): to be rewritten.
+
+### 2026-12-26: coding read in the CLI; coding lives in EEPROM, not flash (two doc corrections)
+
+- **`cic car coding read`** reads the live `/dev/eeprom/Coding/Cod_Master/*` over FTP (class READ-ONLY) and decodes it by feature name (`emulator/cic/coding.py` + `car.read_coding`); `--vs DIR` diffs, `--save DIR` captures. PROVEN-EMU: `cic test coding` 6/6 against a booted `mycar` unit; byte-exact vs `private/captures/car-20261222/coding`. The decode matches the car's own `remote_hmi()` byte-19 read.
+- **Correction (PROVEN):** coding is **not** in any flash partition. A byte search of all eight `flash-20261215` images finds no `Cod_Master` coding in `fs0p1`/`fs0p5` or any other; the store is EEPROM behind the IOC, served by `vdev-eeprom` at `/dev/eeprom` (coding-review §2). CLAUDE.md H3/§4 corrected (revision 2026-12-26). `fs0p1` = EQ presets, `fs0p5` = FSC certs + persistency.
+- **Correction (PROVEN):** `codingtool` is a **direct EEPROM writer** (imports `open`/`write`/`devctl`/`ConnectAttach`/`MsgSend`; no `socket`/`connect`; writes `/dev/eeprom/Coding/{Cod_Master/*,Signature}`), not the network client `CIC-VEHICLE-NETWORK-REVIEW.md` §G.3 inferred. Correction appended there.
+- **Write path (research, `docs/research/CODING-WRITE-PATH.md`):** HmiMain reads only the six Cod_Master files at boot and never `Signature`/`CPS` (PROVEN-EMU), so bad coding degrades the HMI but does not stop `HMIReady` (telnet stays reachable to write bytes back); the real persistent risk is corrupting the EEPROM store during the write/flush. **Load-bearing OPEN question:** does `vdev-eeprom` re-validate the signature on a direct `Cod_Master` write, or accept raw bytes? Closes with SH4 disassembly (Ghidra) of `codingtool`/`vdev-eeprom`, or a gated emulator/car write-back test.
+- **Next (in progress):** teach `emulator/guest/fakes/eeprom/fake-eeprom.c` to apply writes (same length) + model a `devctl` flush that persists to the backing files, so a full `read → set → write → reboot → read` loop can be rehearsed with no car risk before any `cic car coding write` is designed (that write stays gated, user-present; connect.py's guard refuses `/dev/eeprom` writes today).
+
+### 2026-12-27, emulator: coding can be set, saved, and is there after a restart
+
+- **PROVEN-EMU, `cic test coding-set` 22 of 22:** `cic car coding set COUNTRY=ece --target emu:NAME` changes that one feature and saves it; after quitting the emulator and starting the unit again it is still set, the HMI reads it and draws its menu, no reset. A field written without the save is gone after the restart. A changed profile coding replaces what was set on the unit. How: `CODING-WRITE-PATH.md` §6.
+- The fake first took every unknown devctl as the save. `isatty()` sends one (`0x318`) on every open, so FTP writes saved themselves by accident; now only the flush command saves.
+- Correction to 2026-12-26: an emulator test cannot answer whether the car's `vdev-eeprom` checks the signature, because our fake accepts everything. That needs the disassembly, or one gated write on the car. The car's flush command is UNTESTED too.
+
+### 2026-12-27 (later): the car's `codingtool` cannot write; one writer of ours for emulator and car
+
+- **Correction (PROVEN, disassembly and a run in the emulator):** `codingtool set` always ends in "Writing of Coding Values not allowed" and writes nothing. It only reads. This replaces "direct EEPROM writer" of 2026-12-26.
+- **PROVEN (disassembly):** the car's `vdev-eeprom` (in the boot IFS of `fs0p2`) checks no signature and stores a byte before `write()` returns. There is no flush: `0xc0050504` is "Invalidate Cache". This replaces the "save" of the entry above; the fake now behaves like the car's server and `eeprom-flush` is gone.
+- **PROVEN-EMU:** `car/coding/codewrite` is the one writer behind `cic car coding set` and the interactive `cic car coding`. `cic test coding-set` 25 of 25 (saved over a restart, 81 features in one run and back, `codingtool get` agrees), `coding-ui` 22 of 22.
+- The 402 settings our model names "-" are all `AKTIV` in `codingtool`'s table. 13 features are longer than one byte: shown by their length, not settable.
+- **UNTESTED:** any coding write on the car.
+- **PROVEN (disassembly):** the main process (`CicHighEceUsaRoot`/`Second`, one program) never reads `Coding/Signature` or `CPS`; a stale signature cannot make it act at a start of the unit.
+- Every coding command needs `--target car` or `--target emu:NAME`; there is no default (user).
+- **Gate G3 (user, 2026-12-27):** coding may be written on the car with `cic car coding`; the code no longer treats the car differently, except that the user confirms at a terminal and the change is noted in `CIC-CHANGES.md`.
+- 14 more features of the six files, known to `codingtool` and not to HmiMain (`firmware/tools/cafd/params-codingtool.json`), are read and set too: 642 in all. With them every bit of the car's six files has a name or is marked unused. Whether changing one shows on the screen is UNTESTED.
+- **Other control units (open, later at the car):** their coding is not in the CIC. First step: a read-only scan through the gateway that lists the units and backs up their coding. Names of their options: none yet, the CAFD files of PSdZ are encrypted.

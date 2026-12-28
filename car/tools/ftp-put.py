@@ -150,7 +150,7 @@ def main(argv):
     user, password = m.credentials()
     src = m.iface_ipv4(m.IFACE)
     if not src:
-        sys.exit(f"no IPv4 on {m.IFACE} -- PORT must name a reachable address")
+        sys.exit(f"no IPv4 on {m.IFACE or 'a link-local interface'} -- PORT must name a reachable address")
     p1, p2 = DATA_PORT // 256, DATA_PORT % 256
     port_arg = f"{src.replace('.', ',')},{p1},{p2}"
 

@@ -15,7 +15,7 @@ state = {"up": None, "at": 0.0}
 
 def reader(host, port, end):
     while time.time() < end:
-        p = subprocess.Popen(["nc", "-G", "3", host, port], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        p = subprocess.Popen(["nc", *(["-G", "3"] if sys.platform == "darwin" else []), host, port], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         state["p"] = p
         for line in p.stdout:
             m = STAMP.search(line)
